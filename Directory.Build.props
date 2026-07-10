@@ -1,0 +1,7 @@
+<Project>
+  <!-- Disable the Roslyn shared build server: in this environment it caches
+       stale generated (GlobalUsings) files and emits spurious NUL-byte errors. -->
+  <PropertyGroup>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+</Project>

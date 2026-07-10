@@ -1,0 +1,63 @@
+// Runnable emulator host. Serves the Auth, Launcher and Tether gRPC services
+// (the emulator subset of ICS). Bindings are configurable via the usual
+// ASP.NET Core config: env DOTNET_ / ASPNETCORE_ vars or appsettings.json.
+// Defaults: HTTP/2 on port 5000 (http) and 5001 (https).
+
+using Aoc.Services.Auth;
+using Aoc.Services.Launcher;
+using Aoc.Services.Tether;
+using Aoc.Services.XClient;
+using Aoc.Tether;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    // gRPC requires HTTP/2. Listen on an explicit http2 endpoint so plaintext
+    // clients (the emulator's own test tooling) can connect without TLS.
+    var httpPort = builder.Configuration.GetValue<int>("HttpPort", 5000);
+    options.ListenAnyIP(httpPort, o => o.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
+});
+
+builder.Services.AddGrpc(options =>
+{
+    options.EnableDetailedErrors = builder.Environment.IsDevelopment();
+});
+
+// The emulators are stateless and cheap to construct; register as singletons
+// so a single instance serves all calls.
+builder.Services.AddSingleton<AuthEmulator>();
+builder.Services.AddSingleton<LauncherEmulator>();
+builder.Services.AddSingleton<Aoc.Services.Tether.TetherSession>();
+builder.Services.AddSingleton<XClientEmulator>();
+
+// UDP tether transport — the real transport the game client (AOCClient.exe) speaks.
+// It delivers the auth tags + advertises the ICS gRPC endpoint (our own host).
+var httpPort = builder.Configuration.GetValue<int>("HttpPort", 5000);
+var tetherPort = builder.Configuration.GetValue<int>("TetherPort", 19021);
+var tetherServer = new UdpTetherServer(new TetherAuthTags(), tetherPort, "127.0.0.1", httpPort);
+tetherServer.Start();
+
+var app = builder.Build();
+
+// Stamp the actual (runtime) UDP tether port onto the launcher connection-infos
+// reply so AOCClient.exe is told where to open its tether.
+app.Services.GetRequiredService<LauncherEmulator>().TetherPort = tetherServer.Port;
+
+app.Lifetime.ApplicationStopping.Register(() => tetherServer.Stop());
+
+app.MapGrpcService<AuthServiceImpl>();
+app.MapGrpcService<LauncherServiceImpl>();
+app.MapGrpcService<TetherServiceImpl>();
+app.MapGrpcService<XClientServiceImpl>();
+
+// Minimal health/liveness endpoint (HTTP/1.1) so the host can be probed.
+app.MapGet("/", () => $"AoC-ROTP-CS emulator host. gRPC endpoints: AuthService, LauncherService, TetherService, XClientService. UDP tether: {tetherServer.Port}.");
+
+app.Logger.LogInformation("UDP tether transport bound on port {Port}; advertises ICS endpoint 127.0.0.1:{HttpPort}", tetherServer.Port, httpPort);
+
+app.Run();
+
+// Make the entry-point type reachable by the integration-test project
+// (WebApplicationFactory<Program>) under .NET 9, which is stricter than .NET 10.
+public partial class Program;
