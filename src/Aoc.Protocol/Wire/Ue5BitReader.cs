@@ -2,7 +2,6 @@
 // LSB-first per-byte bit I/O, matching UE5 FBitReader/FBitWriter convention.
 // This is the ONE source of truth for wire-format primitives in the C# port.
 
-using System;
 using System.Text;
 
 namespace Aoc.Protocol.Wire;
@@ -13,13 +12,27 @@ namespace Aoc.Protocol.Wire;
 /// </summary>
 public ref struct Ue5BitReader
 {
+    public readonly struct Snapshot
+    {
+        public readonly int Pos;
+        public readonly bool Overflowed;
+
+        public Snapshot(int pos, bool overflowed)
+        {
+            Pos = pos;
+            Overflowed = overflowed;
+        }
+    }
+    
     private readonly ReadOnlySpan<byte> _data;
     private readonly int _effectiveBits;
     private int _pos;
     private bool _overflowed;
+    
+    public Snapshot Save() => new(_pos, _overflowed);
+    public void Restore(Snapshot s) { _pos = s.Pos; _overflowed = s.Overflowed; }
 
-    public Ue5BitReader(ReadOnlySpan<byte> data)
-        : this(data, data.Length * 8) { }
+    public Ue5BitReader(ReadOnlySpan<byte> data) : this(data, data.Length * 8) { }
 
     public Ue5BitReader(ReadOnlySpan<byte> data, int effectiveBits)
     {
@@ -86,58 +99,72 @@ public ref struct Ue5BitReader
             shift += 7;
             if (shift >= 64) break;
         }
-        if (_pos > _effectiveBits) { _pos = before; _overflowed = true; return null; }
+
+        if (_pos > _effectiveBits)
+        {
+            _pos = before; _overflowed = true; return null;
+        }
+        
         return value;
     }
 
     /// <summary>UE5 FString. Returns null on malformed/overflow.</summary>
     public string? ReadFString(int maxChars = 1024)
     {
-        if (_pos + 32 > _effectiveBits) { _overflowed = true; return null; }
-        int saveNum = (int)ReadUInt32();
-        if (saveNum == 0) return string.Empty;
+        if (_pos + 32 > _effectiveBits)
+        {
+            _overflowed = true; return null;
+        }
+        
+        int saveNum = (int) ReadUInt32();
+        if (saveNum == 0) { return string.Empty; }
         bool isUtf16 = saveNum < 0;
         int count = isUtf16 ? -saveNum : saveNum;
-        if (count < 1 || count > maxChars) return null;
+        
+        if (count < 1 || count > maxChars)
+        {
+            return null;
+        }
 
-        var sb = new StringBuilder();
+        StringBuilder builder = new StringBuilder();
+        
         if (!isUtf16)
         {
             for (int i = 0; i < count; i++)
             {
-                if (_pos + 8 > _effectiveBits) { _overflowed = true; return null; }
-                char c = (char)ReadUInt8();
-                if (c == '\0') break;
-                sb.Append(c);
+                if (_pos + 8 > _effectiveBits)
+                {
+                    _overflowed = true;
+                    return null;
+                }
+                char readUInt8 = (char) ReadUInt8();
+                if (readUInt8 == '\0') { break; }
+                
+                builder.Append(readUInt8);
             }
-            while (sb.Length + 1 < count)
+            while (builder.Length + 1 < count)
             {
-                if (_pos + 8 > _effectiveBits) break;
+                if (_pos + 8 > _effectiveBits) { break; }
                 ReadUInt8();
-                sb.Append('?');
-                if (sb.Length + 1 >= count) break;
+                builder.Append('?');
+                if (builder.Length + 1 >= count) { break; }
             }
         }
         else
         {
             for (int i = 0; i < count; i++)
             {
-                if (_pos + 16 > _effectiveBits) { _overflowed = true; return null; }
-                ushort c16 = (ushort)ReadBits(16);
-                if (c16 == 0) break;
-                sb.Append(c16 < 128 ? (char)(c16 & 0xFF) : '?');
+                if (_pos + 16 > _effectiveBits)
+                {
+                    _overflowed = true;
+                    return null;
+                }
+                ushort readBits = (ushort) ReadBits(16);
+                if (readBits == 0) { break; }
+                builder.Append(readBits < 128 ? (char) (readBits & 0xFF) : '?');
             }
         }
-        return sb.ToString();
-    }
-
-    public Snapshot Save() => new(_pos, _overflowed);
-    public void Restore(Snapshot s) { _pos = s.Pos; _overflowed = s.Overflowed; }
-
-    public readonly struct Snapshot
-    {
-        public readonly int Pos;
-        public readonly bool Overflowed;
-        public Snapshot(int pos, bool overflowed) { Pos = pos; Overflowed = overflowed; }
+        
+        return builder.ToString();
     }
 }

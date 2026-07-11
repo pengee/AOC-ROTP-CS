@@ -9,7 +9,9 @@ file is specific to the C# port.
 
 - .NET 9, `net9.0`. Open **`AOC-ROTP-CS.sln`** in VS 2022 (17.12+). Do NOT target net10
   (VS 2022 can't load it).
-- `dotnet build AOC-ROTP-CS.sln` then `dotnet test AOC-ROTP-CS.sln` → 82 tests pass.
+- `dotnet build AOC-ROTP-CS.sln` then `dotnet test AOC-ROTP-CS.sln` → 123 tests pass
+  (Aoc.Protocol.Tests 30 + Aoc.Services.Tests 34 + Aoc.Tether.Tests 19 +
+  Aoc.GameServer.Tests 37 + Aoc.Server.Tests 3).
 - Emulation-only. No proxy-to-real-server, no AES-GCM/NMT crypto.
 
 ## Project map (C++ source → C#)
@@ -23,6 +25,15 @@ file is specific to the C# port.
 | `src/services/launcher/*` (+ `launcher_main.cpp`) | `Aoc.Services/Launcher/*` |
 | `src/services/tether/tether_service.h` (CANONICAL UDP impl) | `Aoc.Services/Tether/*` + `Aoc.Tether/*` |
 | `src/services/xclient/xclient_service.h` | `Aoc.Services/XClient/*` |
+| `src/net/game_server.h` (handshake + game packet framing) | `Aoc.GameServer/Net/*`, `Aoc.GameServer/Wire/*` |
+| `src/net/bootstrap/packet_recipe.h` + `src/protocol/emit/nmt_builder.h` | `Aoc.GameServer/Wire/NmtBuilder.cs`, `Net/NmtOpcodes.cs`, `Net/NmtDispatcher.cs` |
+| `src/protocol/net_guid_allocator.h` / `emit/intrepid_netguid.h` / `emit/package_map_exporter.*` | `Aoc.GameServer/Net/NetGuidAllocator.cs`, `Aoc.GameServer/Wire/{IntrepidNetGuid,PackageMapExporter}.cs` |
+| `src/protocol/emit/actor_builder.*` + `protocol/schema/*` | `Aoc.GameServer/Protocol/{Schema,Emit}/*` |
+| `src/world/simulation/world_clock.h` | `Aoc.GameServer/World/WorldClock.cs` |
+| `src/world/events/world_events.h` | `Aoc.GameServer/World/WorldEvents.cs` |
+| `src/world/simulation/{actor_registry,simulation_actor}.h` | `Aoc.GameServer/World/{ActorRegistry,SimulationActor}.cs` |
+| `src/world/replication/{visibility_manager,broadcast_manager,packet_emitter}.h` | `Aoc.GameServer/Replication/{VisibilityManager,BroadcastManager,PacketEmitter}.cs` |
+| `src/net/bootstrap/native_connect_sequencer.*` | `Aoc.GameServer/Net/NativeConnectSequencer.cs` (+ `Wire/GamePacketBuilder.cs`, `GameServerHost.cs`) |
 | `src/tether_server_main.cpp` / `src/launcher_main.cpp` launch wiring | `Aoc.Server/Program.cs` |
 | `udp_tether_server.h` (legacy, never compiled) | **NOT ported** (do not copy) |
 
@@ -68,16 +79,73 @@ file is specific to the C# port.
 - To add a project, remember `dotnet new sln --format sln` is required to regenerate a
   classic `.sln` (plain `dotnet new sln` now defaults to `.slnx`).
 
+## Game-packet wire-format fidelity (Aoc.GameServer)
+
+These were reverse-engineered from the C++ and MUST stay byte-faithful. Do not "simplify":
+
+1. **AoC sentinel bit before UE5 termination.** `GamePacketBuilder.Finish()` writes
+   `WriteBits(1,1)` (AoC sentinel) THEN `AddTermination()` (UE5 bit). Missing the sentinel
+   → the client logs "0's in last byte" and silently drops every game-data packet.
+2. **Jitter = 1023** (max) on synthesized S→C packets (`WritePacketInfo(true,1023,false)`).
+   Jitter 0 deviates from the client's expectation.
+3. **Custom field is gated AND captured during the handshake.** `WriteServerPrefix` writes
+   the 48-bit custom field only `if (cs.CustomFieldCaptured)`, and the value is the client's
+   `IntrepidExtData[0:6]` — captured in `GameServer.HandleInitial` from
+   `HandshakePacket.IntrepidExtRaw[0:6]` (NOT only in `HandleGameData`). Spawn packets are sent
+   in `NativeConnectSequencer.OnHandshakeComplete` *before* any C→S game-data, so capturing only
+   in `HandleGameData` would leave `CustomFieldCaptured=false` at spawn → client mis-aligns the
+   bunch and drops the spawn. (The C++ parser also captures from the C→S data packet — that path
+   stays.) S>C 48-vs-56-bit custom field is a `// TODO` (real client may want 7 bytes).
+4. **`GamePacketParser` reads jitter ONLY `if (HasPktInfo)`** (else 0). Reading it
+   unconditionally mis-aligns all `hasPktInfo=0` packets by 10 bits.
+5. **`BuildGamePacket` advances `cs.OutSeq` internally** (`(cs.OutSeq+1)&SEQ_MASK`) — callers
+   must NOT also increment it (the old `NativeConnectSequencer` did; that is removed).
+6. **Handshake `Response` timestamp is logged, not enforced** (`pkt.Timestamp` vs
+   `cs.ChallengeTimestamp`); a mismatch is a `Console.Error` warning only.
+
 ## What is done
 
 Phases 0–7: scaffold → wire core → crypto/handshake → auth/launcher/tether gRPC
 emulators → runnable host → real UDP tether transport → launcher `-LauncherTetherPort`
-wiring → XClient gRPC service. All 82 tests green.
+wiring → XClient gRPC service.
+
+Phases A–F (the live-world `Aoc.GameServer`):
+- **A** — game-packet framing (38-bit outer header, FNetPacketNotify, 48-bit AoC custom
+  field), full StatelessConnect handshake (HMAC-SHA1 cookie), `UdpGameTransport` on UDP 7229.
+- **B** — NMT builder/opcodes/dispatcher (Welcome/Challenge/NetGuidAssign + 25 opcodes).
+- **C** — NetGuidAllocator (stride-2 player blocks), IntrepidNetGuid (128-bit), PackageMapExporter.
+- **D** — schema-driven actor builder + per-class spawn emitters (PC/Pawn/PlayerState) +
+  NameUpdateBunch + PlayerPawnSplicer. Captured RepLayout tails are **spliced verbatim**
+  from `src/protocol/tools/captured_*.bin` fixtures (embedded in `Aoc.GameServer.Tests/Resources/`)
+  because the client's PC RepLayout property layout is not yet reverse-engineered; this is a
+  `// TODO` for live-client iteration.
+- **E** — `WorldClock`, `EventBus` + event structs, `SimulationActor`, `ActorRegistry`,
+  `VisibilityManager` (flat all-see-all), `BroadcastManager` (20 Hz tick, fans spawn/delta/
+  destroy/movement to clients), `NativeConnectSequencer` (allocates a player NetGUID block on
+  handshake and builds the 4 Session-G bunches: PC / Pawn / PlayerState / NameUpdate).
+- **F** — host integration: `Aoc.Server` now constructs `GameServerHost`, starts
+  `UdpGameTransport` on UDP 7229, wires `HandshakeComplete → BroadcastManager.AddClient`, and
+  runs the 20 Hz replication tick. `GamePacketBuilder.BuildGamePacket` wraps each spawn bunch
+  in a proper game packet (SC prefix + PacketInfo + bunch bits + termination). Spawn bunches are
+  framed and delivered to the client after handshake. `GameServerHostTests` drives a real UDP
+  StatelessConnect handshake and asserts the 4 spawn game-packets are received + parseable.
+
+All 123 tests green.
 
 ## What is NOT done / out of scope
 
 - **AES-GCM / NMT channel encryption.** The original C++ emulator does not implement it
   either, so there is no reference behavior to port. The UE5 channel stays cleartext.
+- **Reverse-engineered PC RepLayout property stream.** Phases D/F splice the captured
+  RepLayout tail verbatim (`captured_pc_tail_bytes.bin`). A generated stream needs the
+  client's PC property layout (live-client `NetTraffic` logs). `// TODO`.
+- **Live-client tuning.** The S>C AoC custom field is written as 48 bits (6 bytes) on every
+  game packet (matches the shipped code; the C++ comments hint a 56-bit/7-byte S>C variant for
+  the real client — flip `CustomFieldBytes` if the live client rejects packets). The custom
+  field value itself is zero-filled until a captured value is available. Spawn-bunch channel
+  sequence numbers and the broadcast of ongoing property deltas to in-world clients beyond the
+  initial Session-G spawn are implemented but unverified against the real `AOCClient.exe`
+  (no Windows client in this environment). This needs operator iteration with `NetTraffic` logs.
 - **Legacy `udp_tether_server.h`** (single-packet `open_session`, no retransmit ring) —
   deliberately not ported; it makes the real client hang.
 - **XClient proxy-mode forwarding** (`proxy_forward`, `set_proxy_channel`,

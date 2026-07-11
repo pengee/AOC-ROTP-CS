@@ -48,15 +48,19 @@ public sealed class HandshakeCrypto
         BitConverter.GetBytes(timestamp).CopyTo(input, 0);
         Encoding.UTF8.GetBytes(clientAddress, 0, clientAddress.Length, input, 8);
 
-        using var hmac = new HMACSHA1(_secret);
+        using HMACSHA1 hmac = new HMACSHA1(_secret);
         return hmac.ComputeHash(input);
     }
 
     /// <summary>Verify a cookie by recomputing and comparing all 20 bytes.</summary>
-    public bool VerifyCookie(double timestamp, string clientAddr, ReadOnlySpan<byte> expected)
+    public bool VerifyCookie(double timestamp, string clientAddress, ReadOnlySpan<byte> expected)
     {
-        if (expected.Length != CookieSize) return false;
-        byte[] actual = GenerateCookie(timestamp, clientAddr);
+        if (expected.Length != CookieSize)
+        {
+            return false;
+        }
+        
+        byte[] actual = GenerateCookie(timestamp, clientAddress);
         // Constant-time compare.
         int diff = 0;
         for (int i = 0; i < CookieSize; i++)

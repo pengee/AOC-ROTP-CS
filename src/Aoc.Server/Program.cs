@@ -8,6 +8,7 @@ using Aoc.Services.Launcher;
 using Aoc.Services.Tether;
 using Aoc.Services.XClient;
 using Aoc.Tether;
+using Aoc.GameServer;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,15 +47,24 @@ app.Services.GetRequiredService<LauncherEmulator>().TetherPort = tetherServer.Po
 
 app.Lifetime.ApplicationStopping.Register(() => tetherServer.Stop());
 
+// Live-world game-server transport (UDP 7229): StatelessConnect handshake +
+// Session-G player spawn (PC/Pawn/PlayerState) replication. The host owns the
+// NetGuid allocator, actor registry, visibility + broadcast manager, and the
+// native connect sequencer that emits the spawn bunches after handshake.
+var gameServerHost = new GameServerHost();
+gameServerHost.Start();
+
+app.Lifetime.ApplicationStopping.Register(() => gameServerHost.Stop());
+
 app.MapGrpcService<AuthServiceImpl>();
 app.MapGrpcService<LauncherServiceImpl>();
 app.MapGrpcService<TetherServiceImpl>();
 app.MapGrpcService<XClientServiceImpl>();
 
 // Minimal health/liveness endpoint (HTTP/1.1) so the host can be probed.
-app.MapGet("/", () => $"AoC-ROTP-CS emulator host. gRPC endpoints: AuthService, LauncherService, TetherService, XClientService. UDP tether: {tetherServer.Port}.");
+app.MapGet("/", () => $"AoC-ROTP-CS emulator host. gRPC endpoints: AuthService, LauncherService, TetherService, XClientService. UDP tether: {tetherServer.Port}. UDP game server: {gameServerHost.Port}.");
 
-app.Logger.LogInformation("UDP tether transport bound on port {Port}; advertises ICS endpoint 127.0.0.1:{HttpPort}", tetherServer.Port, httpPort);
+app.Logger.LogInformation("UDP tether transport bound on port {Port}; UDP game server bound on port {GamePort}; advertises ICS endpoint 127.0.0.1:{HttpPort}", tetherServer.Port, gameServerHost.Port, httpPort);
 
 app.Run();
 

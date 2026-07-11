@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Aoc.GameServer</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aoc.Protocol\Aoc.Protocol.csproj" />
+    <ProjectReference Include="..\Aoc.Services\Aoc.Services.csproj" />
+  </ItemGroup>
+
+</Project>

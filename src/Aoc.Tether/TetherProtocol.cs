@@ -1,6 +1,6 @@
-using System.Net;
 using Aoc.Services.Tether;
 using Aoc.Tether.Wire;
+using System.Net;
 
 namespace Aoc.Tether;
 
@@ -18,8 +18,7 @@ public sealed class TetherProtocol
     private readonly string _icsHost;
     private readonly int _icsPort;
 
-    public TetherProtocol(TetherAuthTags authTags, ITetherSender sender,
-                          string icsHost = "127.0.0.1", int icsPort = 443)
+    public TetherProtocol(TetherAuthTags authTags, ITetherSender sender, string icsHost = "127.0.0.1", int icsPort = 443)
     {
         _authTags = authTags ?? new TetherAuthTags();
         _sender = sender;
@@ -32,128 +31,169 @@ public sealed class TetherProtocol
     // ── entry point ──────────────────────────────────────────────────────────
     public void HandlePacket(ReadOnlySpan<byte> datagram, IPEndPoint peer)
     {
-        if (datagram.Length < TetherHeader.HeaderSize) return;
-        var hdr = TetherHeader.Decode(datagram);
-        if (!hdr.IsValid) return;
+        if (datagram.Length < TetherHeader.HeaderSize) { return; }
+        
+        TetherHeader header = TetherHeader.Decode(datagram);
+        if (!header.IsValid) { return; }
 
-        var payload = datagram.Slice(TetherHeader.HeaderSize);
-        switch (hdr.MsgId)
+        ReadOnlySpan<byte> payload = datagram[TetherHeader.HeaderSize..];
+        switch (header.MsgId)
         {
             case TetherMsgId.Connect:
-                OnConnect(hdr, payload, peer);
+                OnConnect(header, payload, peer);
                 break;
             case TetherMsgId.Data:
-                if (_session.Connected && _session.SessionId == hdr.SessionId)
-                    OnData(hdr, payload);
+                if (_session.Connected && _session.SessionId == header.SessionId)
+                {
+                    OnData(header, payload);
+                }
                 break;
+            // no retransmit tracking needed in the emulator
             case TetherMsgId.Ack:
-                break; // no retransmit tracking needed in the emulator
+                break;
             case TetherMsgId.AskWindow:
-                if (_session.Connected && _session.SessionId == hdr.SessionId)
-                    OnAskWindow(hdr);
+                if (_session.Connected && _session.SessionId == header.SessionId)
+                {
+                    OnAskWindow(header);
+                }
                 break;
             case TetherMsgId.TellWindow:
-                if (_session.Connected && _session.SessionId == hdr.SessionId)
-                    _session.WindowSize = hdr.WindowSize;
+                if (_session.Connected && _session.SessionId == header.SessionId)
+                {
+                    _session.WindowSize = header.WindowSize;
+                }
                 break;
         }
     }
 
     // ── ARQ handlers ──────────────────────────────────────────────────────────
-    private void OnConnect(TetherHeader hdr, ReadOnlySpan<byte> payload, IPEndPoint peer)
+    private void OnConnect(TetherHeader header, ReadOnlySpan<byte> payload, IPEndPoint peer)
     {
         // Connect payload: [int32BE addrLen + addr] [int32BE pidLen + pid] (pid only if ver>=2)
         int off = 0;
         if (off + 4 <= payload.Length)
         {
             int alen = (int)ReadUInt32(payload, off); off += 4;
-            if (off + alen <= payload.Length) off += alen; // remote_addr (unused)
+            if (off + alen <= payload.Length)
+            {
+                // remote_addr (unused)
+                off += alen;
+            } 
         }
-        if (hdr.Version >= 2 && off + 4 <= payload.Length)
+        
+        if (header.Version >= 2 && off + 4 <= payload.Length)
         {
             int pil = (int)ReadUInt32(payload, off); off += 4;
-            if (off + pil <= payload.Length) off += pil;   // processor_id (unused)
+            if (off + pil <= payload.Length)
+            {
+                // processor_id (unused)
+                off += pil;
+            }
         }
 
-        _session.SessionId = hdr.SessionId;
-        _session.RecvSeq = hdr.SequenceNumber;
-        _session.SendSeq = 0;
-        _session.WindowSize = hdr.WindowSize > 0 ? hdr.WindowSize : 64;
-        _session.Version = hdr.Version;
+        _session.SessionId = header.SessionId;
+        _session.ReceiveSequence = header.SequenceNumber;
+        _session.SendSequence = 0;
+        _session.WindowSize = header.WindowSize > 0 ? header.WindowSize : 64;
+        _session.Version = header.Version;
         _session.ConnectionInfoPushed = false;
         _session.Peer = peer;
         _session.Connected = true;
 
-        Send(PktConnectResponse());
+        Send(PacketConnectResponse());
     }
 
-    private void OnData(TetherHeader hdr, ReadOnlySpan<byte> payload)
+    private void OnData(TetherHeader header, ReadOnlySpan<byte> payload)
     {
-        _session.RecvSeq = hdr.SequenceNumber;
-        Send(PktAck());
+        _session.ReceiveSequence = header.SequenceNumber;
+        Send(PacketAck());
 
-        if (payload.Length == 0) return;
+        if (payload.Length == 0) { return; }
 
-        var msg = TetherMessage.Decode(payload);
-        if (!msg.Tags.TryGetValue("message_type_name", out var type)) return;
+        TetherMessage message = TetherMessage.Decode(payload);
+        if (!message.Tags.TryGetValue("message_type_name", out string? type)) { return; }
 
         switch (type)
         {
-            case "request_open_session": HandleOpenSession(msg); break;
-            case "request_close_session": HandleCloseSession(msg); break;
-            case "request_echo": HandleEcho(msg); break;
-            case "request_game_client_connection_info": SendConnectionInfo(); break;
+            case "request_open_session":
+                HandleOpenSession(message);
+                break;
+            case "request_close_session":
+                HandleCloseSession(message);
+                break;
+            case "request_echo":
+                HandleEcho(message);
+                break;
+            case "request_game_client_connection_info":
+                SendConnectionInfo();
+                break;
         }
     }
 
     // ── application message handlers ───────────────────────────────────────────
-    private void HandleOpenSession(TetherMessage req)
+    private void HandleOpenSession(TetherMessage message)
     {
         // seq=0: echo of the request (message_type_name stays "request_open_session") + auth tags.
-        var echo = new TetherMessage { DataString = req.DataString, DataBytes = req.DataBytes };
-        foreach (var (k, v) in req.Tags) echo.Tags[k] = v;
+        TetherMessage echo = new TetherMessage { DataString = message.DataString, DataBytes = message.DataBytes };
+        foreach ((string k, string v) in message.Tags)
+        {
+            echo.Tags[k] = v;
+        }
         _authTags.ApplyTo(echo.Tags);
-        Send(PktData(echo.Encode()));
+        Send(PacketData(echo.Encode()));
 
         // seq=1: the proper reply_open_session the client is waiting for.
-        var reply = new TetherMessage();
-        reply.Tags["message_type_name"] = "reply_open_session";
-        reply.Tags["type"] = "reply_open_session";
-        reply.Tags["result"] = "ok";
+        TetherMessage reply = new TetherMessage
+        {
+            Tags =
+            {
+                ["message_type_name"] = "reply_open_session",
+                ["type"] = "reply_open_session",
+                ["result"] = "ok"
+            }
+        };
         _authTags.ApplyTo(reply.Tags);
-        Send(PktData(reply.Encode()));
+        Send(PacketData(reply.Encode()));
     }
 
-    private void HandleCloseSession(TetherMessage req)
+    private void HandleCloseSession(TetherMessage message)
     {
-        var reply = new TetherMessage();
-        reply.Tags["message_type_name"] = "reply_close_session";
-        reply.Tags["type"] = "reply_close_session";
-        Send(PktData(reply.Encode()));
+        TetherMessage reply = new TetherMessage
+        {
+            Tags =
+            {
+                ["message_type_name"] = "reply_close_session",
+                ["type"] = "reply_close_session"
+            }
+        };
+        Send(PacketData(reply.Encode()));
         _session.Connected = false;
     }
 
-    private void HandleEcho(TetherMessage req)
+    private void HandleEcho(TetherMessage message)
     {
-        var reply = new TetherMessage { DataString = req.DataString, DataBytes = req.DataBytes };
-        foreach (var (k, v) in req.Tags) reply.Tags[k] = v;
+        TetherMessage reply = new TetherMessage { DataString = message.DataString, DataBytes = message.DataBytes };
+        foreach ((string k, string v) in message.Tags)
+        {
+            reply.Tags[k] = v;
+        }
         reply.Tags["message_type_name"] = "reply_echo";
         reply.Tags["type"] = "reply_echo";
-        Send(PktData(reply.Encode()));
+        Send(PacketData(reply.Encode()));
     }
 
-    private void OnAskWindow(TetherHeader hdr)
+    private void OnAskWindow(TetherHeader header)
     {
-        long wanted = hdr.NextExpectedRecvSeq;
-        if (wanted < _session.SendSeq)
+        long wanted = header.NextExpectedReceiveSequence;
+        if (wanted < _session.SendSequence)
         {
-            var payload = _session.GetSent(wanted);
+            byte[]? payload = _session.GetSent(wanted);
             if (payload != null)
             {
-                Send(PktDataRetransmit(wanted, payload));
+                Send(RetransmitPacketData(wanted, payload));
                 return;
             }
-            Send(PktTellWindow());
+            Send(PacketTellWindow());
         }
         else
         {
@@ -164,7 +204,7 @@ public sealed class TetherProtocol
             }
             else
             {
-                Send(PktTellWindow());
+                Send(PacketTellWindow());
             }
         }
     }
@@ -172,124 +212,134 @@ public sealed class TetherProtocol
     // ── connection_info reply (advertises the ICS gRPC endpoint) ────────────────
     private void SendConnectionInfo()
     {
-        var port_s = _icsPort.ToString();
-        var endpoint = $"{_icsHost}:{port_s}";
-        var msg = new TetherMessage();
-        msg.Tags["message_type_name"] = "reply_game_client_connection_info";
-        msg.Tags["type"] = "reply_game_client_connection_info";
-        msg.Tags["result"] = "ok";
-        msg.Tags["ics_host"] = _icsHost;
-        msg.Tags["ics_port"] = port_s;
-        msg.Tags["ics_endpoint"] = endpoint;
-        msg.Tags["ics_address"] = endpoint;
-        msg.Tags["connection_address"] = endpoint;
-        msg.Tags["connection_host"] = _icsHost;
-        msg.Tags["connection_port"] = port_s;
-        Send(PktData(msg.Encode()));
+        string port = _icsPort.ToString();
+        string endpoint = $"{_icsHost}:{port}";
+        TetherMessage message = new TetherMessage
+        {
+            Tags =
+            {
+                ["message_type_name"] = "reply_game_client_connection_info",
+                ["type"] = "reply_game_client_connection_info",
+                ["result"] = "ok",
+                ["ics_host"] = _icsHost,
+                ["ics_port"] = port,
+                ["ics_endpoint"] = endpoint,
+                ["ics_address"] = endpoint,
+                ["connection_address"] = endpoint,
+                ["connection_host"] = _icsHost,
+                ["connection_port"] = port
+            }
+        };
+        Send(PacketData(message.Encode()));
     }
 
     // ── packet builders ────────────────────────────────────────────────────────
-    private byte[] PktConnectResponse()
+    private byte[] PacketConnectResponse()
     {
-        var h = new TetherHeader
+        TetherHeader header = new TetherHeader
         {
             MagicNumber = TetherHeader.BuildMagic(_session.Version, TetherMsgId.Connect),
             SessionId = _session.SessionId,
             WindowSize = 64,
             SequenceNumber = 0,
-            NextExpectedRecvSeq = _session.RecvSeq,
-            TimestampMsec = NowMsec(),
+            NextExpectedReceiveSequence = _session.ReceiveSequence,
+            Timestamp = CurrentTimestamp(),
         };
-        var pkt = new byte[TetherHeader.HeaderSize + (_session.Version >= 2 ? 4 + 15 : 0)];
-        h.Encode(pkt);
+        
+        byte[] packetBytes = new byte[TetherHeader.HeaderSize + (_session.Version >= 2 ? 4 + 15 : 0)];
+        header.Encode(packetBytes);
+        
         if (_session.Version >= 2)
         {
             const string pid = "launcher-id-101";
-            WriteUInt32(pkt, TetherHeader.HeaderSize, 15);
-            var pidBytes = System.Text.Encoding.ASCII.GetBytes(pid);
-            pidBytes.CopyTo(pkt, TetherHeader.HeaderSize + 4);
+            WriteUInt32(packetBytes, TetherHeader.HeaderSize, 15);
+            byte[] pidBytes = System.Text.Encoding.ASCII.GetBytes(pid);
+            pidBytes.CopyTo(packetBytes, TetherHeader.HeaderSize + 4);
         }
-        return pkt;
+        return packetBytes;
     }
 
-    private byte[] PktAck()
+    private byte[] PacketAck()
     {
-        var h = new TetherHeader
+        TetherHeader header = new TetherHeader
         {
             MagicNumber = TetherHeader.BuildMagic(_session.Version, TetherMsgId.Ack),
             SessionId = _session.SessionId,
             WindowSize = 64,
-            SequenceNumber = _session.RecvSeq,
-            NextExpectedRecvSeq = _session.RecvSeq + 1,
-            TimestampMsec = NowMsec(),
+            SequenceNumber = _session.ReceiveSequence,
+            NextExpectedReceiveSequence = _session.ReceiveSequence + 1,
+            Timestamp = CurrentTimestamp(),
         };
-        var pkt = new byte[TetherHeader.HeaderSize];
-        h.Encode(pkt);
-        return pkt;
+        
+        byte[] packetBytes = new byte[TetherHeader.HeaderSize];
+        header.Encode(packetBytes);
+        return packetBytes;
     }
 
-    private byte[] PktTellWindow()
+    private byte[] PacketTellWindow()
     {
-        var h = new TetherHeader
+        TetherHeader header = new TetherHeader
         {
             MagicNumber = TetherHeader.BuildMagic(_session.Version, TetherMsgId.TellWindow),
             SessionId = _session.SessionId,
             WindowSize = 64,
-            NextExpectedRecvSeq = _session.RecvSeq + 1,
-            TimestampMsec = NowMsec(),
+            NextExpectedReceiveSequence = _session.ReceiveSequence + 1,
+            Timestamp = CurrentTimestamp()
         };
-        var pkt = new byte[TetherHeader.HeaderSize];
-        h.Encode(pkt);
-        return pkt;
+        
+        byte[] packetTellWindow = new byte[TetherHeader.HeaderSize];
+        header.Encode(packetTellWindow);
+        return packetTellWindow;
     }
 
-    private byte[] PktData(byte[] payload)
+    private byte[] PacketData(byte[] payload)
     {
-        var h = new TetherHeader
+        TetherHeader header = new TetherHeader
         {
             MagicNumber = TetherHeader.BuildMagic(_session.Version, TetherMsgId.Data),
             SessionId = _session.SessionId,
             WindowSize = 64,
             DataLength = (ushort)payload.Length,
-            SequenceNumber = _session.SendSeq++,
-            NextExpectedRecvSeq = _session.RecvSeq + 1,
-            TimestampMsec = NowMsec(),
+            SequenceNumber = _session.SendSequence++,
+            NextExpectedReceiveSequence = _session.ReceiveSequence + 1,
+            Timestamp = CurrentTimestamp(),
         };
-        _session.StoreSent(h.SequenceNumber, payload);
-        var pkt = new byte[TetherHeader.HeaderSize + payload.Length];
-        h.Encode(pkt);
-        payload.CopyTo(pkt, TetherHeader.HeaderSize);
-        return pkt;
+        
+        _session.StoreSent(header.SequenceNumber, payload);
+        byte[] packetBytes = new byte[TetherHeader.HeaderSize + payload.Length];
+        header.Encode(packetBytes);
+        payload.CopyTo(packetBytes, TetherHeader.HeaderSize);
+        return packetBytes;
     }
 
-    private byte[] PktDataRetransmit(long seq, byte[] payload)
+    private byte[] RetransmitPacketData(long seq, byte[] payload)
     {
-        var h = new TetherHeader
+        TetherHeader header = new TetherHeader
         {
             MagicNumber = TetherHeader.BuildMagic(_session.Version, TetherMsgId.Data),
             SessionId = _session.SessionId,
             WindowSize = 64,
             DataLength = (ushort)payload.Length,
             SequenceNumber = seq,
-            NextExpectedRecvSeq = _session.RecvSeq + 1,
-            TimestampMsec = NowMsec(),
+            NextExpectedReceiveSequence = _session.ReceiveSequence + 1,
+            Timestamp = CurrentTimestamp(),
         };
-        var pkt = new byte[TetherHeader.HeaderSize + payload.Length];
-        h.Encode(pkt);
-        payload.CopyTo(pkt, TetherHeader.HeaderSize);
-        return pkt;
+        
+        byte[] packetBytes = new byte[TetherHeader.HeaderSize + payload.Length];
+        header.Encode(packetBytes);
+        payload.CopyTo(packetBytes, TetherHeader.HeaderSize);
+        return packetBytes;
     }
 
-    private void Send(byte[] pkt) => _sender.Send(_session.Peer!, pkt);
+    private void Send(byte[] packet) => _sender.Send(_session.Peer!, packet);
 
-    private static long NowMsec() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    private static long CurrentTimestamp() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    private static uint ReadUInt32(ReadOnlySpan<byte> s, int o) =>
-        (uint)s[o] << 24 | (uint)s[o + 1] << 16 | (uint)s[o + 2] << 8 | s[o + 3];
+    private static uint ReadUInt32(ReadOnlySpan<byte> span, int o) => (uint)span[o] << 24 | (uint)span[o + 1] << 16 | (uint)span[o + 2] << 8 | span[o + 3];
 
-    private static void WriteUInt32(Span<byte> d, int o, uint v)
+    private static void WriteUInt32(Span<byte> data, int o, uint v)
     {
-        d[o] = (byte)(v >> 24); d[o + 1] = (byte)(v >> 16);
-        d[o + 2] = (byte)(v >> 8); d[o + 3] = (byte)v;
+        data[o] = (byte)(v >> 24); data[o + 1] = (byte)(v >> 16);
+        data[o + 2] = (byte)(v >> 8); data[o + 3] = (byte)v;
     }
 }

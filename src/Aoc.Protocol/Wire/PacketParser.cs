@@ -2,11 +2,9 @@
 // phase1_parser.py's parse_packet() / parse_bunch_header(). Same algorithm,
 // field order, and validation rules as the C++ original.
 
-using System;
-
 namespace Aoc.Protocol.Wire;
 
-public enum Direction { ServerToClient, ClientToServer }
+public enum PacketDirection { ServerToClient, ClientToServer }
 
 public static class PacketParser
 {
@@ -18,142 +16,178 @@ public static class PacketParser
     public const uint MaxChSeq = 1024;
     public const uint MaxNetworkedHardcodedName = 511;
 
-    public static ParsedPacket? ParsePacket(ReadOnlySpan<byte> data, Direction dir)
+    public static ParsedPacket? ParsePacket(ReadOnlySpan<byte> data, PacketDirection direction)
     {
-        if (data.Length < 4) return null;
+        if (data.Length < 4)
+        {
+            return null;
+        }
 
         int outerBits = Ue5Primitives.StripTermination(data);
-        if (outerBits < OuterHdrBits + 64) return null;
+        if (outerBits < OuterHdrBits + 64)
+        {
+            return null;
+        }
 
-        var r = new Ue5BitReader(data, outerBits);
-        r.Position = OuterHdrBits;
+        Ue5BitReader reader = new Ue5BitReader(data, outerBits)
+        {
+            Position = OuterHdrBits
+        };
 
-        var pkt = new ParsedPacket
+        ParsedPacket packet = new ParsedPacket
         {
             InnerStartBit = OuterHdrBits,
             InnerEndBit = outerBits,
         };
 
         // Packed header (32 bits)
-        if (r.RemainingBits < 32) return null;
-        uint packedHdr = r.ReadUInt32();
-        pkt.HistWordCount = (uint)((packedHdr & 0xF) + 1);
-        pkt.AckSeq = (ushort)((packedHdr >> 4) & 0x3FFF);
-        pkt.Seq = (ushort)((packedHdr >> 18) & 0x3FFF);
+        if (reader.RemainingBits < 32) { return null; }
+        
+        uint packedHdr = reader.ReadUInt32();
+        packet.HistWordCount = ((packedHdr & 0xF) + 1);
+        packet.AckSeq = (ushort) ((packedHdr >> 4) & 0x3FFF);
+        packet.Sequence = (ushort) ((packedHdr >> 18) & 0x3FFF);
 
         // History words
-        pkt.History = new uint[pkt.HistWordCount];
-        for (uint i = 0; i < pkt.HistWordCount; i++)
+        packet.History = new uint[packet.HistWordCount];
+        for (uint i = 0; i < packet.HistWordCount; i++)
         {
-            if (r.RemainingBits < 32) return null;
-            pkt.History[i] = r.ReadUInt32();
+            if (reader.RemainingBits < 32) { return null; }
+            packet.History[i] = reader.ReadUInt32();
         }
 
         // AoC custom field (48 bits)
-        if (r.RemainingBits < CustomFieldBits) return null;
-        pkt.CustomField = r.ReadBits(CustomFieldBits);
+        if (reader.RemainingBits < CustomFieldBits) { return null; }
+        packet.CustomField = reader.ReadBits(CustomFieldBits);
 
         // PacketInfo
-        if (r.RemainingBits == 0) return pkt;
+        if (reader.RemainingBits == 0) { return packet; }
 
-        pkt.HasPktInfo = r.ReadBit() != 0;
-        if (pkt.HasPktInfo)
-            pkt.JitterMs = r.ReadSerializeInt(1024);
+        packet.HasPacketInfo = reader.ReadBit() != 0;
+        if (packet.HasPacketInfo)
+        {
+            packet.JitterMs = reader.ReadSerializeInt(1024);
+        }
 
-        pkt.HasSrvFrame = r.ReadBit() != 0;
-        if (pkt.HasSrvFrame && dir == Direction.ServerToClient)
-            pkt.FrameTimeByte = r.ReadUInt8();
+        packet.HasServerFrame = reader.ReadBit() != 0;
+        if (packet.HasServerFrame && direction == PacketDirection.ServerToClient)
+        {
+            packet.FrameTimeByte = reader.ReadUInt8();
+        }
 
         // Bunch parsing loop
         const int maxBunches = 64;
-        while (r.Position < outerBits && pkt.Bunches.Count < maxBunches)
+        while (reader.Position < outerBits && packet.Bunches.Count < maxBunches)
         {
-            var bunch = ParseBunchHeader(ref r, outerBits);
-            if (bunch == null) break;
+            ParsedBunch? bunch = ParseBunchHeader(ref reader, outerBits);
+            if (bunch == null) { break; }
 
-            int nextPos = bunch.DataStartBit + (int)bunch.BunchDataBits;
-            if (nextPos > outerBits) break;
-            r.Position = nextPos;
+            int nextPos = bunch.DataStartBit + (int) bunch.BunchDataBits;
+            if (nextPos > outerBits) { break; }
+            reader.Position = nextPos;
 
-            pkt.Bunches.Add(bunch);
+            packet.Bunches.Add(bunch);
         }
 
-        return pkt;
+        return packet;
     }
 
-    public static ParsedBunch? ParseBunchHeader(ref Ue5BitReader r, int contentEndBits)
+    public static ParsedBunch? ParseBunchHeader(ref Ue5BitReader reader, int contentEndBits)
     {
-        var start = r.Save();
+        Ue5BitReader.Snapshot start = reader.Save();
 
-        var b = new ParsedBunch();
-        b.DataStartBit = r.Position;
-
-        b.IsControl = r.ReadBit() != 0;
-        if (b.IsControl)
+        ParsedBunch bunch = new ParsedBunch
         {
-            b.IsOpen = r.ReadBit() != 0;
-            b.IsClose = r.ReadBit() != 0;
-            if (b.IsClose)
-                b.CloseReason = r.ReadSerializeInt(15);
+            DataStartBit = reader.Position,
+            IsControl = reader.ReadBit() != 0
+        };
+
+        if (bunch.IsControl)
+        {
+            bunch.IsOpen = reader.ReadBit() != 0;
+            bunch.IsClose = reader.ReadBit() != 0;
+            if (bunch.IsClose)
+            {
+                bunch.CloseReason = reader.ReadSerializeInt(15);
+            }
         }
 
-        b.IsPaused = r.ReadBit() != 0;
-        b.IsReliable = r.ReadBit() != 0;
+        bunch.IsPaused = reader.ReadBit() != 0;
+        bunch.IsReliable = reader.ReadBit() != 0;
 
-        var chIdx = r.ReadSip();
-        if (chIdx == null || chIdx > 100000) { r.Restore(start); return null; }
-        b.Channel = (uint)chIdx.Value;
-
-        b.HasPackageMapExports = r.ReadBit() != 0;
-        b.HasMustMapGuids = r.ReadBit() != 0;
-        b.IsPartial = r.ReadBit() != 0;
-
-        if (b.IsReliable)
-            b.ChSequence = r.ReadSerializeInt(MaxChSeq);
-
-        if (b.IsPartial)
+        ulong? channel = reader.ReadSip();
+        if (channel is null or > 100000)
         {
-            b.PartialInitial = r.ReadBit() != 0;
-            b.PartialHasCompExport = r.ReadBit() != 0;
-            b.PartialFinal = r.ReadBit() != 0;
+            reader.Restore(start);
+            return null;
+        }
+        
+        bunch.Channel = (uint) channel.Value;
+
+        bunch.HasPackageMapExports = reader.ReadBit() != 0;
+        bunch.HasMustMapGuids = reader.ReadBit() != 0;
+        bunch.IsPartial = reader.ReadBit() != 0;
+
+        if (bunch.IsReliable)
+        {
+            bunch.CheckSequence = reader.ReadSerializeInt(MaxChSeq);
         }
 
-        if (b.IsReliable || b.IsOpen)
+        if (bunch.IsPartial)
         {
-            var name = ParseStaticName(ref r);
-            if (name == null) { r.Restore(start); return null; }
-            b.ChannelName = name;
+            bunch.PartialInitial = reader.ReadBit() != 0;
+            bunch.PartialHasCompExport = reader.ReadBit() != 0;
+            bunch.PartialFinal = reader.ReadBit() != 0;
         }
 
-        b.BunchDataBits = r.ReadSerializeInt(MaxPktBits);
-
-        if (b.BunchDataBits > (uint)(contentEndBits - r.Position + 16))
+        if (bunch.IsReliable || bunch.IsOpen)
         {
-            r.Restore(start);
+            string? name = ParseStaticName(ref reader);
+            if (name == null)
+            {
+                reader.Restore(start);
+                return null;
+            }
+            bunch.ChannelName = name;
+        }
+
+        bunch.BunchDataBits = reader.ReadSerializeInt(MaxPktBits);
+
+        if (bunch.BunchDataBits > (uint) (contentEndBits - reader.Position + 16))
+        {
+            reader.Restore(start);
             return null;
         }
 
-        b.DataStartBit = r.Position;
-        b.HeaderBits = r.Position - start.Pos;
+        bunch.DataStartBit = reader.Position;
+        bunch.HeaderBits = reader.Position - start.Pos;
 
-        return b;
+        return bunch;
     }
 
-    public static string? ParseStaticName(ref Ue5BitReader r)
+    public static string? ParseStaticName(ref Ue5BitReader reader)
     {
-        if (r.RemainingBits < 1) return null;
-        int isHardcoded = r.ReadBit();
+        if (reader.RemainingBits < 1) { return null; }
+        
+        int isHardcoded = reader.ReadBit();
+        
         if (isHardcoded != 0)
         {
-            var idx = r.ReadSip();
-            if (idx == null) return null;
-            return $"EName[{idx.Value}]";
+            ulong? index = reader.ReadSip();
+            return index == null ? null : $"EName[{index.Value}]";
         }
-        var name = r.ReadFString();
-        if (name == null) return null;
-        if (r.RemainingBits < 32) return null;
-        uint num = r.ReadUInt32();
-        if (num != 0) return name + "_" + num;
+        
+        string? name = reader.ReadFString();
+        if (name == null) { return null; }
+        
+        if (reader.RemainingBits < 32) { return null; }
+        
+        uint num = reader.ReadUInt32();
+        if (num != 0)
+        {
+            return name + "_" + num;
+        }
+        
         return name;
     }
 }

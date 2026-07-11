@@ -22,6 +22,14 @@ code was intentionally **not** ported.)
 | Tether — **real UDP transport** (ARQ) | ✅ done | `Aoc.Tether` |
 | XClient emulator (session, worlds, characters, play) | ✅ done | `Aoc.Services` |
 | Runnable host (gRPC + UDP) | ✅ done | `Aoc.Server` |
+| **Game server — live-world transport** | ✅ done | `Aoc.GameServer` |
+| Game-packet framing (38-bit outer, FNetPacketNotify, custom field) | ✅ done | `Aoc.GameServer` |
+| StatelessConnect over UDP 7229 | ✅ done | `Aoc.GameServer` |
+| NMT (Welcome/Challenge/NetGuidAssign + 25 opcodes) | ✅ done | `Aoc.GameServer` |
+| NetGUID allocator / IntrepidNetGuid / PackageMapExporter | ✅ done | `Aoc.GameServer` |
+| Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
+| World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
+| Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
 | AES-GCM / NMT channel encryption | ❌ not in scope | absent from the C++ emulator too |
 
 ## Requirements
@@ -36,7 +44,7 @@ code was intentionally **not** ported.)
 
 ```bash
 dotnet build AOC-ROTP-CS.sln          # Build succeeded, 0 warnings/0 errors
-dotnet test  AOC-ROTP-CS.sln          # 82 tests pass
+dotnet test  AOC-ROTP-CS.sln          # 123 tests pass
 ```
 
 > If you only have the .NET 10 runtime installed (e.g. this dev box), run tests with
@@ -55,6 +63,10 @@ The host:
   `TetherService`, `XClientService`.
 - Serves a liveness probe on `GET /` (HTTP/1.1).
 - Starts the **UDP tether transport** on port **19021**.
+- Starts the **game-world transport** (`Aoc.GameServer`) on UDP port **7229** — it
+  performs the StatelessConnect handshake and, on completion, delivers the Session-G
+  spawn bunches (PlayerController / Pawn / PlayerState / NameUpdate) to the client and
+  runs a 20 Hz world-replication tick.
 
 ### Configuration
 
@@ -64,6 +76,7 @@ Set via environment (`ASPNETCORE_<Name>` or `DOTNET_<Name>`) or `appsettings.jso
 |-----|---------|---------|
 | `HttpPort` | `5000` | gRPC HTTP/2 listen port |
 | `TetherPort` | `19021` | UDP tether listen port |
+| `GamePort` | `7229` | UDP game-world transport listen port |
 
 The launcher connection-infos reply tells the game client where to open its tether:
 `127.0.0.1:7777 -LauncherTetherPort=<live UDP port>`. The game address advertised by
@@ -88,19 +101,25 @@ src/
     Wire/                  Ue5BitReader/Writer, PacketParser, ParsedPacket
     Crypto/                HandshakeCrypto (HMAC-SHA1 stateless-connect)
     Handshake/             HandshakePacket build/parse
-  Aoc.Services/            emulator logic + gRPC service wrappers
-    Auth/  Launcher/  Tether/  XClient/
-  Aoc.Tether/              real UDP ARQ tether transport
-    Wire/                  TetherHeader, Varint, TetherMessage
-  Aoc.Server/              Grpc.AspNetCore host (Program.cs)
-  *Tests/                  xUnit test projects
+   Aoc.Services/            emulator logic + gRPC service wrappers
+     Auth/  Launcher/  Tether/  XClient/
+   Aoc.Tether/              real UDP ARQ tether transport
+     Wire/                  TetherHeader, Varint, TetherMessage
+   Aoc.GameServer/         live-world game transport (framing, handshake, NMT,
+                           NetGUID, actor spawn emitters, world sim, host)
+     Wire/  Net/  World/  Replication/  Protocol/{Schema,Emit}/
+   Aoc.Server/              Grpc.AspNetCore host (Program.cs) + GameServerHost
+   *Tests/                  xUnit test projects
 ```
 
-## Tests (82)
+## Tests (123)
 
 - `Aoc.Protocol.Tests` (30): bit primitives, packet parser round-trips, handshake crypto/packet.
-- `Aoc.Services.Tests` (30): auth, launcher, tether auth-tags, xclient.
+- `Aoc.Services.Tests` (34): auth, launcher, tether auth-tags, xclient.
 - `Aoc.Tether.Tests` (19): header/varint/message codecs, protocol state machine, real-socket UDP.
+- `Aoc.GameServer.Tests` (37): game-packet framing + handshake, NMT, NetGUID/package-map,
+  actor spawn emitters + captured RepLayout-tail splice, world-sim (EventBus/registry/
+  BroadcastManager), and a real-UDP host test asserting the 4 spawn packets are delivered.
 - `Aoc.Server.Tests` (3): end-to-end gRPC via `WebApplicationFactory<Program>`.
 
 ## Implementation notes
@@ -112,4 +131,14 @@ src/
   disconnects.
 - Character data uses hand-rolled protobuf (no `aoc_character.proto` exists); the two
   layouts for *Create* vs *Get* characters differ and are preserved.
+- The game-world transport (`Aoc.GameServer`) mirrors the C++ `game_server.h` path:
+  38-bit outer header + `FNetPacketNotify` + 48-bit AoC custom field, full
+  StatelessConnect (HMAC-SHA1 cookie), NMT negotiation, NetGUID export, and schema-driven
+  actor spawn emitters. The Session-G spawn bunches (PC/Pawn/PlayerState/NameUpdate) are
+  built after the handshake and wrapped as game packets (AoC sentinel bit **then** UE5
+  termination, jitter = 1023). See `AGENTS.md` → "Game-packet wire-format fidelity" for
+  the non-obvious byte-level rules that keep the real client from dropping packets.
+- The PC RepLayout property tail is **spliced verbatim** from captured fixtures
+  (`captured_pc_tail_bytes.bin`) because the client's PC property layout is not yet
+  reverse-engineered — a `// TODO` for live-client iteration.
 - Null cipher: no AES-GCM / NMT encryption is implemented (matches the C++ emulator).

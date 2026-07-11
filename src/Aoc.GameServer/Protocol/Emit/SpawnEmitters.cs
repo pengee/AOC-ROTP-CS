@@ -1,0 +1,200 @@
+// Phase D — per-class spawn emitters (port of net/pc_emitter.cpp Session G wiring).
+// Each emitter builds the full actor-open bunch payload for one actor class,
+// drawing NetGUIDs from a PlayerNetGuidBlock (PC=base+0, Pawn=base+2,
+// PlayerState=base+4) and the static content-addressable archetype/level GUIDs.
+// The RepLayout property tail we have not yet reverse-engineered is spliced in
+// verbatim from the captured fixtures.
+
+using System;
+using System.Collections.Generic;
+using Aoc.Protocol.Wire;
+using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Wire;
+
+namespace Aoc.GameServer.Protocol.Emit;
+
+/// <summary>Per-player spawn profile (character name, channel assignment, ...).</summary>
+public sealed class SpawnProfile
+{
+    public uint PcChannel = 3;
+    public uint PcChSequence = 954;
+    public string CharacterName = "MyHero";
+    public uint ServerId = 60;
+}
+
+public static class SpawnEmitters
+{
+    /// <summary>Deterministic Randomizer hash (mirrors NetGuidAllocator::alloc_rnd_for).</summary>
+    public static uint RndFor(ulong obj)
+    {
+        ulong h = obj * 0x9E3779B97F4A7C15UL;
+        h ^= h >> 33;
+        h *= 0xFF51AFD7ED558CCDUL;
+        h ^= h >> 33;
+        return (uint)h;
+    }
+
+    // ── Shared static export GUIDs (content-addressable, identical on all clients) ──
+
+    private static readonly ulong PcArchetypeObj = 3503756484819958835UL;
+    private static readonly ulong PcLevelObj = 16442478405498561049UL;
+
+    /// <summary>Build the 3 captured PackageMap export entries for the PC ActorOpen.</summary>
+    public static List<ExportEntry> BuildPcExportEntries()
+    {
+        var leaf0 = ExportEntry.Asset(PcArchetypeObj, "Default__AoCPlayerControllerBP_C", 0x6b62891c, noLoad: false);
+        var outer0 = ExportEntry.Asset(4074085207143396457UL, "/Game/ThirdPersonCPP/Blueprints/AoCPlayerControllerBP", 0, noLoad: false);
+        leaf0.Outer = outer0;
+        leaf0.HasChecksum = true;
+        leaf0.Outer.HasChecksum = true;
+
+        var leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
+        var mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
+        var outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        mid1.Outer = outer1;
+        leaf1.Outer = mid1;
+        leaf1.HasChecksum = true;
+        leaf1.Outer.HasChecksum = true;
+        leaf1.Outer.Outer!.HasChecksum = true;
+
+        var leaf2 = ExportEntry.Asset(485698175673737329UL, "GlobalGMCommands", 0xcaaaee3e, noLoad: false);
+        var outer2 = ExportEntry.Asset(158953490572197689UL, "/Script/GameSystemsPlugin", 0, noLoad: false);
+        leaf2.Outer = outer2;
+        leaf2.HasChecksum = true;
+        leaf2.Outer.HasChecksum = true;
+
+        return new List<ExportEntry> { leaf0, leaf1, leaf2 };
+    }
+
+    /// <summary>
+    /// Build the PC ActorOpen bunch payload. When <paramref name="pcObjId"/> is
+    /// the captured value 10341530 and <paramref name="tailBits"/> is the captured
+    /// RepLayout tail, the output byte-matches captured_pc_spawn_reassembled.bin
+    /// (after stripping the 6-byte bunch header the fixture omits).
+    /// </summary>
+    public static byte[] BuildPcSpawn(ulong pcObjId, uint pcServerId, uint pcRandomizer,
+        SpawnProfile profile, byte[]? tailBits, int tailBitCount)
+    {
+        var exports = BuildPcExportEntries();
+        var rt = new ActorRuntime
+        {
+            ActorNetGuid = pcObjId,
+            ActorServerId = pcServerId,
+            ActorRandomizer = pcRandomizer,
+            ArchetypeNetGuid = PcArchetypeObj,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = true,
+            QuantizeLocation = true,
+            LocationScaledX = -5940754,
+            LocationScaledY = -502674,
+            LocationScaledZ = -7750527,
+            LocationMaxBits = 24,
+        };
+
+        var ctx = new EmitContext
+        {
+            Channel = profile.PcChannel,
+            ChSequence = profile.PcChSequence,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            PackageMapExports = exports,
+            ChNameIsHardcoded = true,
+            ChNameEnameIdx = 102,
+        };
+        if (tailBits != null && tailBitCount > 0)
+        {
+            ctx.SplicedTailBits = tailBits;
+            ctx.SplicedTailBitCount = tailBitCount;
+        }
+
+        var w = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawn(PcSchema.Build(), rt, ctx, w);
+        return w.ToArray();
+    }
+
+    /// <summary>Build a Pawn ActorOpen bunch payload using minted per-player GUIDs.</summary>
+    public static byte[] BuildPawnSpawn(PlayerNetGuidBlock block, SpawnProfile profile,
+        byte[]? tailBits, int tailBitCount)
+    {
+        ulong pawnObj = block.Pawn;
+        uint rnd = RndFor(pawnObj);
+
+        var rt = new ActorRuntime
+        {
+            ActorNetGuid = pawnObj,
+            ActorServerId = profile.ServerId,
+            ActorRandomizer = rnd,
+            ArchetypeNetGuid = 0,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = false,
+            SerializeRotation = false,
+            SerializeScale = false,
+            SerializeVelocity = false,
+        };
+
+        var ctx = new EmitContext
+        {
+            Channel = profile.PcChannel + 1,
+            ChSequence = profile.PcChSequence + 1,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            ChNameIsHardcoded = true,
+            ChNameEnameIdx = 102,
+        };
+        if (tailBits != null && tailBitCount > 0)
+        {
+            ctx.SplicedTailBits = tailBits;
+            ctx.SplicedTailBitCount = tailBitCount;
+        }
+
+        var w = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawn(PawnSchema.Build(), rt, ctx, w);
+        return w.ToArray();
+    }
+
+    /// <summary>Build a PlayerState ActorOpen bunch payload using minted per-player GUIDs.</summary>
+    public static byte[] BuildPlayerStateSpawn(PlayerNetGuidBlock block, SpawnProfile profile,
+        byte[]? tailBits, int tailBitCount)
+    {
+        ulong psObj = block.PlayerState;
+        uint rnd = RndFor(psObj);
+
+        var rt = new ActorRuntime
+        {
+            ActorNetGuid = psObj,
+            ActorServerId = profile.ServerId,
+            ActorRandomizer = rnd,
+            ArchetypeNetGuid = 0,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = false,
+            SerializeRotation = false,
+            SerializeScale = false,
+            SerializeVelocity = false,
+        };
+
+        var ctx = new EmitContext
+        {
+            Channel = profile.PcChannel + 2,
+            ChSequence = profile.PcChSequence + 2,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            ChNameIsHardcoded = true,
+            ChNameEnameIdx = 102,
+        };
+        if (tailBits != null && tailBitCount > 0)
+        {
+            ctx.SplicedTailBits = tailBits;
+            ctx.SplicedTailBitCount = tailBitCount;
+        }
+
+        var w = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawn(PlayerStateSchema.Build(), rt, ctx, w);
+        return w.ToArray();
+    }
+}

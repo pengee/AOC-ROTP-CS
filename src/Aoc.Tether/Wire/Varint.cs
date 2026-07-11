@@ -1,5 +1,3 @@
-using System.Collections.Generic;
-
 namespace Aoc.Tether.Wire;
 
 /// <summary>
@@ -9,29 +7,29 @@ namespace Aoc.Tether.Wire;
 /// </summary>
 public static class Varint
 {
-    public static void Encode(List<byte> outBuf, ulong v)
+    public static void Encode(List<byte> buffer, ulong v)
     {
-        do
+        while (v != 0)
         {
             byte b = (byte)(v & 0x7F);
             v >>= 7;
             if (v != 0) b |= 0x80;
-            outBuf.Add(b);
-        } while (v != 0);
+            buffer.Add(b);
+        }
     }
 
-    public static ulong Decode(ReadOnlySpan<byte> buf, ref int off)
+    public static ulong Decode(ReadOnlySpan<byte> buffer, ref int off)
     {
-        ulong r = 0;
+        ulong finalValue = 0;
         int shift = 0;
-        while (off < buf.Length)
+        while (off < buffer.Length)
         {
-            byte b = buf[off++];
-            r |= (ulong)(b & 0x7F) << shift;
-            if ((b & 0x80) == 0) return r;
+            byte b = buffer[off++];
+            finalValue |= (ulong)(b & 0x7F) << shift;
+            if ((b & 0x80) == 0) return finalValue;
             shift += 7;
             if (shift >= 64) break;
         }
-        return r;
+        return finalValue;
     }
 }

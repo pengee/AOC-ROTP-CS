@@ -35,12 +35,12 @@ public sealed class AuthEmulator
     {
         byte[] bytes = new byte[(chars + 1) / 2];
         _numberGenerator.GetBytes(bytes);
-        StringBuilder sb = new StringBuilder(chars);
+        StringBuilder builder = new StringBuilder(chars);
         for (int i = 0; i < chars; i++)
         {
-            sb.Append("0123456789abcdef"[(bytes[i / 2] >> ((i % 2) * 4)) & 0xF]);
+            builder.Append("0123456789abcdef"[(bytes[i / 2] >> ((i % 2) * 4)) & 0xF]);
         }
-        return sb.ToString();
+        return builder.ToString();
     }
 
     /// <summary>
@@ -51,22 +51,22 @@ public sealed class AuthEmulator
     public string GenerateJwt(string tokenType)
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        long exp = now + JwtLifetimeSeconds;
+        long expiration = now + JwtLifetimeSeconds;
         string jti = RandomHex(32);
         string accountId = RandomHex(32);
 
         const string header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
-        string payload = $"{{\"iss\":\"ics_go\",\"sub\":\"auth\",\"exp\":{exp},\"iat\":{now}," +
+        string payload = $"{{\"iss\":\"ics_go\",\"sub\":\"auth\",\"exp\":{expiration},\"iat\":{now}," +
                          $"\"jti\":\"{jti}\",\"User\":{{\"token_type\":\"{tokenType}\"," +
                          $"\"username\":\"emu_player\",\"account_id\":\"{accountId}\"," +
                          $"\"auth0_access_token\":\"\",\"auth0_refresh_token\":\"\"," +
-                         $"\"auth0_expire_time\":{exp},\"is_steam_login\":true}}}}";
+                         $"\"auth0_expire_time\":{expiration},\"is_steam_login\":true}}}}";
 
         // 32-byte fake signature.
-        byte[] sig = new byte[32];
-        _numberGenerator.GetBytes(sig);
+        byte[] signature = new byte[32];
+        _numberGenerator.GetBytes(signature);
 
-        return Base64Url(header) + "." + Base64Url(payload) + "." + Base64Url(sig);
+        return Base64Url(header) + "." + Base64Url(payload) + "." + Base64Url(signature);
     }
 
     /// <summary>
@@ -151,16 +151,17 @@ public sealed class AuthEmulator
     /// <returns></returns>
     public MessageWrapper BuildSessionReply(SessionRequest req)
     {
-        var sr = new SessionReply
+        SessionReply reply = new SessionReply
         {
             ResultCode = IcsStatusCode.Success,
             RequestType = req.RequestType,
         };
+        
         return new MessageWrapper
         {
             StatusCode = IcsStatusCode.Success,
             MessageTypeName = SessionReplyMessage,
-            MessageData = sr.ToByteString(),
+            MessageData = reply.ToByteString(),
             SystemData = new SystemData { Tags = { [EmuString] = "true" } },
         };
     }
@@ -180,7 +181,7 @@ public sealed class AuthEmulator
         };
     }
 
-    private static string Base64Url(string s) => Base64Url(Encoding.UTF8.GetBytes(s));
+    private static string Base64Url(string stringValue) => Base64Url(Encoding.UTF8.GetBytes(stringValue));
 
     /// <summary>
     /// URL-safe base64, no padding.

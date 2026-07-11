@@ -10,14 +10,21 @@ namespace Aoc.Tether;
 public sealed class TetherSession
 {
     public uint SessionId;
-    public long SendSeq;            // next outgoing sequence number (server -> client)
-    public long RecvSeq;            // last sequence number received from the client
+    
+    // next outgoing sequence number (server -> client)
+    public long SendSequence;
+    // last sequence number received from the client
+    public long ReceiveSequence;
     public uint WindowSize = 64;
-    public byte Version = 2;        // echoed from Connect
-    public IPEndPoint? Peer;
+    // echoed from Connect
+    public byte Version = 2;
+    
     public bool Connected;
-    public bool ConnectionInfoPushed; // true after a proactive connection_info push
+    // true after a proactive connection_info push
+    public bool ConnectionInfoPushed;
 
+    public IPEndPoint? Peer;
+    
     // Ring buffer of sent data payloads indexed by seq % SENT_WINDOW (retransmit on AskWindow).
     private const int SentWindow = 16;
     private readonly byte[]?[] _sent = new byte[SentWindow][];

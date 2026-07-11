@@ -16,6 +16,7 @@
   <ItemGroup>
     <ProjectReference Include="../Aoc.Services/Aoc.Services.csproj" />
     <ProjectReference Include="../Aoc.Tether/Aoc.Tether.csproj" />
+    <ProjectReference Include="../Aoc.GameServer/Aoc.GameServer.csproj" />
   </ItemGroup>
 
   <ItemGroup>

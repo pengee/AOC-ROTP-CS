@@ -13,7 +13,7 @@ public static class Ue5Primitives
     /// </summary>
     public static int StripTermination(ReadOnlySpan<byte> data)
     {
-        if (data.Length == 0) return 0;
+        if (data.Length == 0) { return 0; }
         byte last = data[^1];
         int bits = data.Length * 8;
         if (last != 0)
@@ -31,14 +31,14 @@ public static class Ue5Primitives
     /// <summary>
     /// Parse FGuid from 16 LE bytes into a 32-char lowercase hex string.
     /// </summary>
-    /// <param name="b"></param>
+    /// <param name="guid"></param>
     /// <returns></returns>
-    public static string GuidToHex(ReadOnlySpan<byte> b)
+    public static string GuidToHex(ReadOnlySpan<byte> guid)
     {
-        uint a = BitConverter.ToUInt32(b[..4]);
-        uint bv = BitConverter.ToUInt32(b.Slice(4, 4));
-        uint c = BitConverter.ToUInt32(b.Slice(8, 4));
-        uint d = BitConverter.ToUInt32(b.Slice(12, 4));
+        uint a = BitConverter.ToUInt32(guid[..4]);
+        uint bv = BitConverter.ToUInt32(guid.Slice(4, 4));
+        uint c = BitConverter.ToUInt32(guid.Slice(8, 4));
+        uint d = BitConverter.ToUInt32(guid.Slice(12, 4));
         return $"{a:x8}{bv:x8}{c:x8}{d:x8}";
     }
 
