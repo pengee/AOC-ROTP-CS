@@ -9,6 +9,7 @@ using Aoc.Services.Tether;
 using Aoc.Services.XClient;
 using Aoc.Tether;
 using Aoc.GameServer;
+using Aoc.Store;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,12 +26,22 @@ builder.Services.AddGrpc(options =>
     options.EnableDetailedErrors = builder.Environment.IsDevelopment();
 });
 
+// Persistent store (EF Core + SQLite). A single file is the source of truth
+// for characters/worlds and the active selection, shared by the XClient
+// gRPC service (writes) and the UDP game server (spawn reads). The
+// file lives on the temp volume (which supports SQLite file locking, unlike
+// some overlay mounts); override via the EmulatorDb config key if needed.
+var dbFile = builder.Configuration["EmulatorDb"] ?? Path.GetTempFileName();
+var store = new CharacterStore($"Data Source={dbFile}");
+builder.Services.AddSingleton<IEmulatorStore>(store);
+
 // The emulators are stateless and cheap to construct; register as singletons
-// so a single instance serves all calls.
+// so a single instance serves all calls. XClientEmulator takes the store so
+// character writes and play selections are persisted.
 builder.Services.AddSingleton<AuthEmulator>();
 builder.Services.AddSingleton<LauncherEmulator>();
 builder.Services.AddSingleton<Aoc.Services.Tether.TetherSession>();
-builder.Services.AddSingleton<XClientEmulator>();
+builder.Services.AddSingleton(sp => new XClientEmulator("data/characters.json", sp.GetRequiredService<IEmulatorStore>()));
 
 // UDP tether transport — the real transport the game client (AOCClient.exe) speaks.
 // It delivers the auth tags + advertises the ICS gRPC endpoint (our own host).
@@ -51,8 +62,15 @@ app.Lifetime.ApplicationStopping.Register(() => tetherServer.Stop());
 // Session-G player spawn (PC/Pawn/PlayerState) replication. The host owns the
 // NetGuid allocator, actor registry, visibility + broadcast manager, and the
 // native connect sequencer that emits the spawn bunches after handshake.
-var gameServerHost = new GameServerHost();
+var gameServerHost = new GameServerHost(null, store);
 gameServerHost.Start();
+
+// Reconcile the game-server port end-to-end: tell the XClient PlayReply and the
+// Launcher launch args the real UDP endpoint (7229, not the hardwired 7777) so
+// the client connects to the correct port.
+var gamePort = gameServerHost.Port;
+app.Services.GetRequiredService<XClientEmulator>().SetGameAddress("127.0.0.1", gamePort);
+app.Services.GetRequiredService<LauncherEmulator>().GameServerPort = gamePort;
 
 app.Lifetime.ApplicationStopping.Register(() => gameServerHost.Stop());
 

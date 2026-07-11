@@ -11,11 +11,7 @@ public class NmtBuilderTests
 {
     // Returns a reader positioned at the opcode byte (after the header), plus the
     // decoded header. Reuses the dispatcher's authoritative header skip.
-    private static Ue5BitReader ReaderAtPayload(byte[] bytes, out NmtBunchHeader hdr)
-    {
-        var d = new NmtDispatcher();
-        return d.ParseToPayload(bytes, out hdr);
-    }
+    private static Ue5BitReader ReaderAtPayload(byte[] bytes, out NmtBunchHeader header) =>  new NmtDispatcher().ParseToPayload(bytes, out header);
 
     [Fact]
     public void Welcome_Contains_Level_And_GameMode_And_RedirectUrl()
@@ -24,95 +20,98 @@ public class NmtBuilderTests
         const string gameMode = "/Game/Blueprints/GameModes/BP_AoCGameMode";
         const string redirect = "https://ashesofcreation.com";
 
-        var w = NmtBuilder.BuildWelcome(level, gameMode, redirect);
-        var bytes = w.ToArray();
+        Ue5BitWriter bitWriter = NmtBuilder.BuildWelcome(level, gameMode, redirect);
+        byte[] bytes = bitWriter.ToArray();
 
-        var r = ReaderAtPayload(bytes, out _);
-        Assert.Equal((byte)NmtOpcode.Welcome, r.ReadUInt8());
-        Assert.Equal(level, r.ReadFString());
-        Assert.Equal(gameMode, r.ReadFString());
-        Assert.Equal(redirect, r.ReadFString());
+        Ue5BitReader reader = ReaderAtPayload(bytes, out _);
+        Assert.Equal((byte)NmtOpcode.Welcome, reader.ReadUInt8());
+        Assert.Equal(level, reader.ReadFString());
+        Assert.Equal(gameMode, reader.ReadFString());
+        Assert.Equal(redirect, reader.ReadFString());
     }
 
     [Fact]
-    public void Challenge_RoundTrips()
+    public void ChallengeRoundTrips()
     {
         const string challenge = "50995344";
 
-        var w = NmtBuilder.BuildChallenge(challenge);
-        var bytes = w.ToArray();
+        Ue5BitWriter writer = NmtBuilder.BuildChallenge(challenge);
+        byte[] bytes = writer.ToArray();
 
-        var r = ReaderAtPayload(bytes, out _);
-        Assert.Equal((byte)NmtOpcode.Challenge, r.ReadUInt8());
-        Assert.Equal(challenge, r.ReadFString());
+        Ue5BitReader reader = ReaderAtPayload(bytes, out _);
+        Assert.Equal((byte)NmtOpcode.Challenge, reader.ReadUInt8());
+        Assert.Equal(challenge, reader.ReadFString());
     }
 
     [Fact]
-    public void NetGuidAssign_RoundTrips()
+    public void NetGuidAssignRoundTrips()
     {
         const uint netGuid = 0x1234ABCD;
         const string path = "/Game/Characters/Hero/Hero_C";
 
-        var w = NmtBuilder.BuildNetGuidAssign(netGuid, path);
-        var bytes = w.ToArray();
+        Ue5BitWriter writer = NmtBuilder.BuildNetGuidAssign(netGuid, path);
+        byte[] bytes = writer.ToArray();
 
-        var r = ReaderAtPayload(bytes, out _);
-        Assert.Equal((byte)NmtOpcode.NetGUIDAssign, r.ReadUInt8());
-        ulong? readGuid = r.ReadSip();
+        Ue5BitReader reader = ReaderAtPayload(bytes, out _);
+        Assert.Equal((byte)NmtOpcode.NetGUIDAssign, reader.ReadUInt8());
+        ulong? readGuid = reader.ReadSip();
         Assert.True(readGuid.HasValue);
         Assert.Equal(netGuid, (uint)readGuid.Value);
-        Assert.Equal(path, r.ReadFString());
+        Assert.Equal(path, reader.ReadFString());
     }
 
     [Fact]
-    public void BunchHeader_Encodes_ControlOpenReliable()
+    public void BunchHeaderEncodesControlOpenReliable()
     {
         // Build a Welcome that OPENS the channel (control=1, open=1) to verify
         // the header encodes control/open/reliable and a SIP chIndex of 0.
-        var ctx = new NmtBunchContext { OpensChannel = true, ChSequence = 955 };
-        var w = NmtBuilder.BuildWelcome(ctx, "L", "G", "R");
-        var bytes = w.ToArray();
+        NmtBunchContext context = new NmtBunchContext { OpensChannel = true, ChSequence = 955 };
+        Ue5BitWriter writer = NmtBuilder.BuildWelcome(context, "L", "G", "R");
+        byte[] bytes = writer.ToArray();
 
-        var d = new NmtDispatcher();
-        var hdr = d.Parse(bytes);
-        Assert.NotNull(hdr);
-        Assert.True(hdr!.Control);
-        Assert.True(hdr.Open);
-        Assert.True(hdr.Reliable);
-        Assert.Equal(0u, hdr.ChIndex);   // chIndex written via SerializeIntPacked (SIP present)
-        Assert.Equal(955, hdr.ChSequence);
+        NmtDispatcher dispatcher = new NmtDispatcher();
+        NmtBunchHeader? header = dispatcher.Parse(bytes);
+        Assert.NotNull(header);
+        Assert.True(header!.Control);
+        Assert.True(header.Open);
+        Assert.True(header.Reliable);
+        Assert.Equal(0u, header.ChIndex);   // chIndex written via SerializeIntPacked (SIP present)
+        Assert.Equal(955, header.ChSequence);
     }
 
     [Fact]
-    public void BunchDataBits_Patched()
+    public void BunchDataBitsPatched()
     {
         const string level = "LEVEL";
         const string gameMode = "MODE";
         const string redirect = "REDIR";
 
-        var w = NmtBuilder.BuildWelcome(level, gameMode, redirect);
-        var bytes = w.ToArray();
+        Ue5BitWriter writer = NmtBuilder.BuildWelcome(level, gameMode, redirect);
+        byte[] bytes = writer.ToArray();
 
-        var d = new NmtDispatcher();
-        var hdr = d.Parse(bytes);
-        Assert.NotNull(hdr);
+        NmtDispatcher dispatcher = new NmtDispatcher();
+        NmtBunchHeader? header = dispatcher.Parse(bytes);
+        Assert.NotNull(header);
 
         // Expected payload = opcode(8) + 3 ANSI FStrings.
         int expected = 8;
-        foreach (var s in new[] { level, gameMode, redirect })
-            expected += 32 + (s.Length * 8) + 8; // int32 len + chars + NUL
+        foreach (string s in new[] { level, gameMode, redirect })
+        {
+            // int32 len + chars + NUL
+            expected += 32 + (s.Length * 8) + 8;
+        }
 
-        Assert.Equal(expected, hdr!.BunchDataBits);
+        Assert.Equal(expected, header!.BunchDataBits);
     }
 
     [Fact]
-    public void Dispatcher_Identify_Returns_Opcode()
+    public void DispatcherIdentifyReturnsOpcode()
     {
-        var chal = NmtBuilder.BuildChallenge("abc123");
-        var d = new NmtDispatcher();
-        Assert.Equal(NmtOpcode.Challenge, d.Identify(chal.ToArray()));
+        Ue5BitWriter challenge = NmtBuilder.BuildChallenge("abc123");
+        NmtDispatcher dispatcher = new NmtDispatcher();
+        Assert.Equal(NmtOpcode.Challenge, dispatcher.Identify(challenge.ToArray()));
 
-        var assign = NmtBuilder.BuildNetGuidAssign(42, "/Game/X");
-        Assert.Equal(NmtOpcode.NetGUIDAssign, d.Identify(assign.ToArray()));
+        Ue5BitWriter assign = NmtBuilder.BuildNetGuidAssign(42, "/Game/X");
+        Assert.Equal(NmtOpcode.NetGUIDAssign, dispatcher.Identify(assign.ToArray()));
     }
 }

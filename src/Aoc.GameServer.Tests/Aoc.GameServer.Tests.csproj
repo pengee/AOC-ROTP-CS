@@ -15,6 +15,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Aoc.GameServer\Aoc.GameServer.csproj" />
+    <ProjectReference Include="..\Aoc.Store\Aoc.Store.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,84 @@
+// Verifies the native-connect sequencer resolves the spawn character name from
+// the persistent store (by the handshake token, then latest selection).
+
+using System.IO;
+using Aoc.GameServer.Net;
+using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Wire;
+using Aoc.Store;
+using Xunit;
+
+namespace Aoc.GameServer.Tests;
+
+public class SpawnNameResolutionTests : IDisposable
+{
+    private readonly string _dbFile = Path.GetTempFileName();
+
+    public void Dispose()
+    {
+        if (File.Exists(_dbFile)) File.Delete(_dbFile);
+        GC.SuppressFinalize(this);
+    }
+
+    private static IEmulatorStore SeededStore(string dbFile, out string token)
+    {
+        var store = new CharacterStore($"Data Source={dbFile}");
+        store.Initialize();
+        store.UpsertCharacter(new Character
+        {
+            CharacterId = "cid-1",
+            Name = "Dobby",
+            WorldId = "aoc-emu-useast2-local",
+        });
+        token = "tok-xyz";
+        store.AddSelection("cid-1", token);
+        return store;
+    }
+
+    [Fact]
+    public void Spawn_Name_Resolves_From_Store_By_Token()
+    {
+        var store = SeededStore(_dbFile, out var token);
+        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+
+        var cs = new ClientSession { ClientKey = "127.0.0.1:5555", Token = token };
+        sequencer.OnHandshakeComplete(cs);
+
+        Assert.NotEmpty(cs.PendingSpawnBunches);
+        // AllBunches order: PcSpawn, PawnSpawn, PlayerStateSpawn, NameUpdate.
+        var nameUpdate = cs.PendingSpawnBunches[3];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "Dobby", 0x6A);
+        Assert.Equal(expected, nameUpdate);
+    }
+
+    [Fact]
+    public void Spawn_Name_Falls_Back_To_Latest_Selection()
+    {
+        var store = SeededStore(_dbFile, out _);
+        // Handshake carries NO token: should fall back to the latest selection.
+        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+
+        var cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = "" };
+        sequencer.OnHandshakeComplete(cs);
+
+        var nameUpdate = cs.PendingSpawnBunches[3];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "Dobby", 0x6A);
+        Assert.Equal(expected, nameUpdate);
+    }
+
+    [Fact]
+    public void Spawn_Name_Defaults_To_MyHero_When_No_Store()
+    {
+        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server));
+
+        var cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
+        sequencer.OnHandshakeComplete(cs);
+
+        var nameUpdate = cs.PendingSpawnBunches[3];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "MyHero", 0x6A);
+        Assert.Equal(expected, nameUpdate);
+    }
+}

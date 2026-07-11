@@ -69,16 +69,16 @@ public sealed class Ue5BitWriter
     /// <param name="value"></param>
     public void WriteSip(ulong value)
     {
-        while (value > 0)
+        do
         {
-            byte b = (byte)((value & 0x7F) << 1);
+            byte nextByte = (byte) ((value & 0x7F) << 1);
             value >>= 7;
             if (value > 0)
             {
-                b |= 1;
+                nextByte |= 1;
             }
-            WriteBits(b, 8);
-        }
+            WriteBits(nextByte, 8);
+        } while (value > 0);
     }
 
     /// <summary>

@@ -15,6 +15,7 @@ using System.Threading;
 using Google.Protobuf;
 using IcsCommon;
 using IcsXClient;
+using Aoc.Store;
 
 namespace Aoc.Services.XClient;
 
@@ -42,12 +43,34 @@ public sealed class XClientEmulator
     private int _nextSession = 10000;
     private string _currentPlayCharacterId = "";
     private readonly string? _charactersPath;
+    private readonly IEmulatorStore? _store;
 
-    public XClientEmulator(string? charactersPath = "data/characters.json")
+    public XClientEmulator(string? charactersPath = "data/characters.json", IEmulatorStore? store = null)
     {
         _charactersPath = charactersPath;
+        _store = store;
         _worlds = new List<WorldConfig> { DefaultWorld };
-        LoadCharacters();
+
+        if (_store != null)
+        {
+            // DB is the source of truth when a store is present. Import any
+            // existing JSON fixtures on first run, then load the authoritative
+            // roster from the DB into the in-memory list used by read handlers.
+            _store.Initialize();
+            if (!_store.HasAnyCharacter() && _charactersPath != null && File.Exists(_charactersPath))
+                LoadCharacters();
+            foreach (var sc in _characters)
+                _store.UpsertCharacter(ToCharacter(sc));
+            _characters.Clear();
+            foreach (var c in _store.GetAllCharacters())
+                _characters.Add(ToStoredCharacter(c));
+            foreach (var w in _worlds)
+                w.CharacterCount = CountInWorld(w.WorldId);
+        }
+        else
+        {
+            LoadCharacters();
+        }
     }
 
     // ── Configuration / accessors (also used by a future game-world coupling) ──
@@ -275,6 +298,8 @@ public sealed class XClientEmulator
             SaveCharacters();
         }
 
+        _store?.UpsertCharacter(ToCharacter(sc));
+
         lock (_worldsLock)
             foreach (var w in _worlds)
                 if (w.WorldId == req.WorldId)
@@ -316,6 +341,8 @@ public sealed class XClientEmulator
             _characters.RemoveAll(c => c.CharacterId == req.CharacterId);
             SaveCharacters();
         }
+
+        _store?.DeleteCharacter(req.CharacterId);
         lock (_worldsLock)
             foreach (var w in _worlds)
                 if (w.WorldId == req.WorldId)
@@ -348,6 +375,7 @@ public sealed class XClientEmulator
             GameConnectionToken = token,
             GameConnectionString = _gameAddress,
         };
+        _store?.AddSelection(req.CharacterId, token);
         return MakeResponse("ics_xclient.PlayReply", rep.ToByteArray(), request, "ics_play_character");
     }
 
@@ -465,6 +493,41 @@ public sealed class XClientEmulator
             if (c.WorldId == worldId) ++n;
         return n;
     }
+
+    // ── Store mapping (StoredCharacter <-> Aoc.Store.Character) ──
+
+    private static Character ToCharacter(StoredCharacter sc) => new()
+    {
+        CharacterId = sc.CharacterId,
+        Name = sc.CharacterName,
+        WorldId = sc.WorldId,
+        ArchetypeId = sc.ArchetypeId,
+        RaceId = sc.RaceId,
+        GenderId = sc.GenderId,
+        Level = sc.Level,
+        ClassName = sc.ClassName,
+        RaceName = sc.RaceName,
+        GenderName = sc.GenderName,
+        CreatedAtMs = sc.CreatedAtMs,
+        CustomizationJson = RawProtoCodec.ExtractCustomizationJson(sc.CreateInfoRaw),
+        RawProfileBytes = sc.CreateInfoRaw,
+    };
+
+    private static StoredCharacter ToStoredCharacter(Character c) => new()
+    {
+        CharacterId = c.CharacterId,
+        CharacterName = c.Name,
+        WorldId = c.WorldId,
+        CreateInfoRaw = c.RawProfileBytes ?? Array.Empty<byte>(),
+        CreatedAtMs = c.CreatedAtMs,
+        ArchetypeId = c.ArchetypeId,
+        RaceId = c.RaceId,
+        GenderId = c.GenderId,
+        Level = c.Level,
+        ClassName = c.ClassName,
+        RaceName = c.RaceName,
+        GenderName = c.GenderName,
+    };
 
     // ── Persistence (data/characters.json) ──
 

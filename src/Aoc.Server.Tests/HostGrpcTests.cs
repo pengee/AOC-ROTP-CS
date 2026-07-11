@@ -51,7 +51,7 @@ public class HostGrpcTests : IClassFixture<WebApplicationFactory<Program>>
         var reply = await client.GetGameClientConnectionInfosAsync(
             new GetGameClientConnectionInfosRequest());
 
-        Assert.Contains("127.0.0.1:7777", reply.Infos.Arguments);
+        Assert.Contains("127.0.0.1:7229", reply.Infos.Arguments);
     }
 
     [Fact]

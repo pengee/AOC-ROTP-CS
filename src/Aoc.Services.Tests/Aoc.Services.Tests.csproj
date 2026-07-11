@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Aoc.Services\Aoc.Services.csproj" />
+    <ProjectReference Include="..\Aoc.Store\Aoc.Store.csproj" />
   </ItemGroup>
 
 </Project>

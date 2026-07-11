@@ -29,6 +29,15 @@ public sealed class LauncherEmulator
     /// </summary>
     public int TetherPort { get; set; } = 19021;
 
+    /// <summary>Game server IP:port advertised to the client as launch args.
+    /// Defaults to 7777 but must be reconciled to the real UDP game-server port
+    /// (7229) by the host before the client can connect.</summary>
+    public int GameServerPort
+    {
+        get => _config.GameServerPort;
+        set => _config.GameServerPort = value;
+    }
+
     public LauncherEmulator(Config? config = null)
     {
         _config = config ?? new Config();

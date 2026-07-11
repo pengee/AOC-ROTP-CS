@@ -9,13 +9,13 @@ public static class Varint
 {
     public static void Encode(List<byte> buffer, ulong v)
     {
-        while (v != 0)
+        do
         {
             byte b = (byte)(v & 0x7F);
             v >>= 7;
             if (v != 0) b |= 0x80;
             buffer.Add(b);
-        }
+        } while (v != 0);
     }
 
     public static ulong Decode(ReadOnlySpan<byte> buffer, ref int off)

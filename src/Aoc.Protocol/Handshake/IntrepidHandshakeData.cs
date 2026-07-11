@@ -20,14 +20,21 @@ namespace Aoc.Protocol.Handshake
             RandomNumberGenerator.Fill(rnd);
 
             int pos = 0;
+            // 22 random
             rnd[..22].CopyTo(Data.AsSpan(pos));
-            pos += 22;          // 22 random
+            pos += 22;
+            
+            // CharID
             charIdRaw[..16].CopyTo(Data.AsSpan(pos));
-            pos += 16;    // CharID
+            pos += 16;
+            
+            // 16 random
             rnd.Slice(22, 16).CopyTo(Data.AsSpan(pos));
-            pos += 16;         // 16 random
+            pos += 16;
+            
+            // Token
             tokenRaw[..16].CopyTo(Data.AsSpan(pos));
-            pos += 16;     // Token
+            pos += 16;
             
             //does this value have to be double?
             BitConverter.GetBytes((double) spawn.X).CopyTo(Data, pos);

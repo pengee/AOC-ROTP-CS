@@ -10,6 +10,7 @@ using Aoc.GameServer.Net;
 using Aoc.GameServer.Replication;
 using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
+using Aoc.Store;
 
 namespace Aoc.GameServer;
 
@@ -27,11 +28,11 @@ public sealed class GameServerHost : IDisposable
     private Timer? _replicationTick;
     private bool _started;
 
-    public GameServerHost(GameServerConfig? config = null)
+    public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
     {
         _server = new Net.GameServer(config ?? new GameServerConfig());
         _transport = new UdpGameTransport(_server);
-        _sequencer = new NativeConnectSequencer(_server, _alloc, _transport);
+        _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
         _registry = new ActorRegistry(_bus, _clock);
         _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter());
         _broadcast.InstallSubscriptions();
