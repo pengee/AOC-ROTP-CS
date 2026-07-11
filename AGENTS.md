@@ -9,9 +9,9 @@ file is specific to the C# port.
 
 - .NET 9, `net9.0`. Open **`AOC-ROTP-CS.sln`** in VS 2022 (17.12+). Do NOT target net10
   (VS 2022 can't load it).
-- `dotnet build AOC-ROTP-CS.sln` then `dotnet test AOC-ROTP-CS.sln` → 123 tests pass
-  (Aoc.Protocol.Tests 30 + Aoc.Services.Tests 34 + Aoc.Tether.Tests 19 +
-  Aoc.GameServer.Tests 37 + Aoc.Server.Tests 3).
+- `dotnet build AOC-ROTP-CS.sln` then `dotnet test AOC-ROTP-CS.sln` → 134 tests pass
+  (Aoc.Protocol.Tests 30 + Aoc.Services.Tests 35 + Aoc.Tether.Tests 19 +
+  Aoc.GameServer.Tests 40 + Aoc.Server.Tests 3 + Aoc.Store.Tests 7).
 - Emulation-only. No proxy-to-real-server, no AES-GCM/NMT crypto.
 
 ## Project map (C++ source → C#)
@@ -35,6 +35,7 @@ file is specific to the C# port.
 | `src/world/replication/{visibility_manager,broadcast_manager,packet_emitter}.h` | `Aoc.GameServer/Replication/{VisibilityManager,BroadcastManager,PacketEmitter}.cs` |
 | `src/net/bootstrap/native_connect_sequencer.*` | `Aoc.GameServer/Net/NativeConnectSequencer.cs` (+ `Wire/GamePacketBuilder.cs`, `GameServerHost.cs`) |
 | `src/tether_server_main.cpp` / `src/launcher_main.cpp` launch wiring | `Aoc.Server/Program.cs` |
+| *no C++ equivalent* — C#-specific persistent store | `Aoc.Store` (EF Core + SQLite): `IEmulatorStore`, `CharacterStore` |
 | `udp_tether_server.h` (legacy, never compiled) | **NOT ported** (do not copy) |
 
 ## Porting conventions (follow these)
@@ -62,6 +63,11 @@ file is specific to the C# port.
    C++ `random_hex`/`generate_cookie`. No real crypto keys.
 8. **Test naming**: xUnit `[Fact]`s in a `*Tests.cs` next to the code; integration
    tests use `WebApplicationFactory<Program>` in `Aoc.Server.Tests`.
+9. **Persistent store** (`IEmulatorStore` / `CharacterStore`). The XClient gRPC
+   service writes characters/selections; `NativeConnectSequencer` reads them at spawn
+   time. EF Core + SQLite, single-file DB. Register as a singleton; concurrent access
+   is handled via `busy_timeout` per-connection. The store is C#-specific (no C++
+   equivalent).
 
 ## Build / toolchain gotchas (environment-specific)
 
@@ -130,7 +136,7 @@ Phases A–F (the live-world `Aoc.GameServer`):
   framed and delivered to the client after handshake. `GameServerHostTests` drives a real UDP
   StatelessConnect handshake and asserts the 4 spawn game-packets are received + parseable.
 
-All 123 tests green.
+All 134 tests green.
 
 ## What is NOT done / out of scope
 
@@ -148,6 +154,9 @@ All 123 tests green.
   (no Windows client in this environment). This needs operator iteration with `NetTraffic` logs.
 - **Legacy `udp_tether_server.h`** (single-packet `open_session`, no retransmit ring) —
   deliberately not ported; it makes the real client hang.
+- **Persistent store migration / schema evolution.** `EmulatorDbContext` uses
+  `EnsureCreated()` — no EF Core migrations. If the schema changes, delete the DB
+  file (default: temp file). A production emulator would need real migrations.
 - **XClient proxy-mode forwarding** (`proxy_forward`, `set_proxy_channel`,
   `set_relay_callback`) — emulator is emulation-only.
 - **Actual game client launch** — operator responsibility. The emulator only serves the

@@ -30,6 +30,7 @@ code was intentionally **not** ported.)
 | Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
+| Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | AES-GCM / NMT channel encryption | ❌ not in scope | absent from the C++ emulator too |
 
 ## Requirements
@@ -44,7 +45,7 @@ code was intentionally **not** ported.)
 
 ```bash
 dotnet build AOC-ROTP-CS.sln          # Build succeeded, 0 warnings/0 errors
-dotnet test  AOC-ROTP-CS.sln          # 123 tests pass
+dotnet test  AOC-ROTP-CS.sln          # 134 tests pass
 ```
 
 > If you only have the .NET 10 runtime installed (e.g. this dev box), run tests with
@@ -105,22 +106,26 @@ src/
      Auth/  Launcher/  Tether/  XClient/
    Aoc.Tether/              real UDP ARQ tether transport
      Wire/                  TetherHeader, Varint, TetherMessage
-   Aoc.GameServer/         live-world game transport (framing, handshake, NMT,
-                           NetGUID, actor spawn emitters, world sim, host)
-     Wire/  Net/  World/  Replication/  Protocol/{Schema,Emit}/
-   Aoc.Server/              Grpc.AspNetCore host (Program.cs) + GameServerHost
+    Aoc.Store/               persistent character/world/selection store (EF Core + SQLite)
+      CharacterStore.cs, IEmulatorStore.cs, EmulatorDbContext.cs, {Character,World,Selection}.cs
+    Aoc.GameServer/         live-world game transport (framing, handshake, NMT,
+                            NetGUID, actor spawn emitters, world sim, host)
+      Wire/  Net/  World/  Replication/  Protocol/{Schema,Emit}/
+    Aoc.Server/              Grpc.AspNetCore host (Program.cs) + GameServerHost
    *Tests/                  xUnit test projects
 ```
 
-## Tests (123)
+## Tests (134)
 
 - `Aoc.Protocol.Tests` (30): bit primitives, packet parser round-trips, handshake crypto/packet.
-- `Aoc.Services.Tests` (34): auth, launcher, tether auth-tags, xclient.
+- `Aoc.Services.Tests` (35): auth, launcher, tether auth-tags, xclient + store integration.
 - `Aoc.Tether.Tests` (19): header/varint/message codecs, protocol state machine, real-socket UDP.
-- `Aoc.GameServer.Tests` (37): game-packet framing + handshake, NMT, NetGUID/package-map,
+- `Aoc.GameServer.Tests` (40): game-packet framing + handshake, NMT, NetGUID/package-map,
   actor spawn emitters + captured RepLayout-tail splice, world-sim (EventBus/registry/
-  BroadcastManager), and a real-UDP host test asserting the 4 spawn packets are delivered.
+  BroadcastManager), spawn-name resolution from store, and a real-UDP host test asserting
+  the 4 spawn packets are delivered.
 - `Aoc.Server.Tests` (3): end-to-end gRPC via `WebApplicationFactory<Program>`.
+- `Aoc.Store.Tests` (7): CRUD on Character/World/Selection, token lookup, concurrent store access.
 
 ## Implementation notes
 
