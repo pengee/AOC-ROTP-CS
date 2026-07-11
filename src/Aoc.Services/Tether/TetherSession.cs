@@ -9,7 +9,8 @@ namespace Aoc.Services.Tether;
 /// <summary>Emulator auth tag values stamped onto tether replies.</summary>
 public sealed class TetherAuthTags
 {
-    public string AuthEndpoint { get; set; } = "https://release-global.ashesofcreation.com";
+    // https://release-global.ashesofcreation.com
+    public string AuthEndpoint { get; set; } = "http://127.0.0.1:5000";
     public string AuthToken { get; set; } = "emulator-ics-token-deadbeef";
     public string RefreshToken { get; set; } = "emulator-refresh-deadbeef";
     public string Auth0AccessToken { get; set; } = "emulator-auth0-deadbeef";
@@ -39,10 +40,7 @@ public sealed class TetherSession
 {
     private readonly TetherAuthTags _tags;
 
-    public TetherSession(TetherAuthTags? tags = null)
-    {
-        _tags = tags ?? new TetherAuthTags();
-    }
+    public TetherSession(TetherAuthTags? tags = null) => _tags = tags ?? new TetherAuthTags();
 
     /// <summary>seq=0 echo: mirror client tags, then stamp auth tags.</summary>
     public Dictionary<string, string> BuildEchoTags(IReadOnlyDictionary<string, string> clientTags)

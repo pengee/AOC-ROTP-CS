@@ -15,10 +15,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    // gRPC requires HTTP/2. Listen on an explicit http2 endpoint so plaintext
-    // clients (the emulator's own test tooling) can connect without TLS.
+    // gRPC requires HTTP/2; the launcher auth endpoints use HTTP/1.1 POSTs.
+    // Accept both so the launcher (HttpClient) and gRPC clients both work.
     var httpPort = builder.Configuration.GetValue<int>("HttpPort", 5000);
-    options.ListenAnyIP(httpPort, o => o.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http2);
+    options.ListenAnyIP(httpPort, o => o.Protocols = Microsoft.AspNetCore.Server.Kestrel.Core.HttpProtocols.Http1AndHttp2);
 });
 
 builder.Services.AddGrpc(options =>
@@ -82,9 +82,34 @@ app.MapGrpcService<XClientServiceImpl>();
 // Minimal health/liveness endpoint (HTTP/1.1) so the host can be probed.
 app.MapGet("/", () => $"AoC-ROTP-CS emulator host. gRPC endpoints: AuthService, LauncherService, TetherService, XClientService. UDP tether: {tetherServer.Port}. UDP game server: {gameServerHost.Port}.");
 
+// HTTP auth endpoint — matches the JSON schema the C++ launcher (launcher_main.cpp)
+// sends: POST /api/v1/auth/login with {"username":"x","password":"y"} →
+// {"access_token":"..."}.  Used by Aoc.Launcher and the original C++ launcher.exe.
+// The gRPC AuthService handles the real ICS client; this is a convenience bridge
+// for launcher-initiated auth (no gRPC dependency in the launcher).
+var authEmu = app.Services.GetRequiredService<AuthEmulator>();
+
+app.MapPost("/api/v1/auth/login", (AuthLoginRequest req) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
+        return Results.Unauthorized();
+    var token = authEmu.GenerateJwt("auth");
+    return Results.Ok(new { access_token = token });
+});
+
+app.MapPost("/api/v1/auth/register", (AuthLoginRequest req) =>
+{
+    if (string.IsNullOrWhiteSpace(req.Username) || string.IsNullOrWhiteSpace(req.Password))
+        return Results.BadRequest(new { message = "Username and password required." });
+    var token = authEmu.GenerateJwt("auth");
+    return Results.Ok(new { access_token = token });
+});
+
 app.Logger.LogInformation("UDP tether transport bound on port {Port}; UDP game server bound on port {GamePort}; advertises ICS endpoint 127.0.0.1:{HttpPort}", tetherServer.Port, gameServerHost.Port, httpPort);
 
 app.Run();
+
+record AuthLoginRequest(string Username, string Password);
 
 // Make the entry-point type reachable by the integration-test project
 // (WebApplicationFactory<Program>) under .NET 9, which is stricter than .NET 10.

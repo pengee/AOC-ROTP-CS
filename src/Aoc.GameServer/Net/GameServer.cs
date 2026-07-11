@@ -12,7 +12,7 @@ namespace Aoc.GameServer.Net;
 public sealed class GameServerConfig
 {
     public string BindIp { get; set; } = "0.0.0.0";
-    public int Port { get; set; } = 7229;
+    public int Port { get; set; } = 7229; //7777
 }
 
 public sealed class GameServer

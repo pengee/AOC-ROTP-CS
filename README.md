@@ -31,6 +31,8 @@ code was intentionally **not** ported.)
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
+| Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
+| Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |
 | AES-GCM / NMT channel encryption | ❌ not in scope | absent from the C++ emulator too |
 
 ## Requirements
@@ -83,12 +85,24 @@ The launcher connection-infos reply tells the game client where to open its teth
 `127.0.0.1:7777 -LauncherTetherPort=<live UDP port>`. The game address advertised by
 `PlayReply` defaults to `127.0.0.1:7777`.
 
-### Pointing the real client at the emulator
+### Using the game launcher
 
-Launch the game with the launcher tether port wired up (the emulator emits the
-correct `-LauncherTetherPort=` argument via the launcher `GetGameClientConnectionInfos`
-call). The actual `AOCClient.exe` launch is the operator's responsibility — this repo
-only emulates the ICS services it talks to.
+Two launchers are provided:
+
+**Console launcher** (`Aoc.Launcher`):
+```bash
+dotnet run --project src/Aoc.Launcher -- list                    # show configured exes
+dotnet run --project src/Aoc.Launcher -- login test222 test      # test credentials
+dotnet run --project src/Aoc.Launcher -- launch original         # launch game
+dotnet run --project src/Aoc.Launcher -- launch --auto test222:test  # login + launch
+```
+
+**WinForms GUI** (`Aoc.Launcher.Gui` / `AocLauncher.exe`): dark-theme port of the C++ launcher. Run from Windows:
+```bash
+dotnet run --project src/Aoc.Launcher.Gui
+```
+
+Both launchers talk HTTP to `Aoc.Server` at `/api/v1/auth/login` (port 5000), then launch `AOCClient.exe` with `-LauncherTetherPort=19021` and the EAC-null env vars.
 
 ## Solution layout
 
@@ -106,13 +120,15 @@ src/
      Auth/  Launcher/  Tether/  XClient/
    Aoc.Tether/              real UDP ARQ tether transport
      Wire/                  TetherHeader, Varint, TetherMessage
-    Aoc.Store/               persistent character/world/selection store (EF Core + SQLite)
-      CharacterStore.cs, IEmulatorStore.cs, EmulatorDbContext.cs, {Character,World,Selection}.cs
-    Aoc.GameServer/         live-world game transport (framing, handshake, NMT,
-                            NetGUID, actor spawn emitters, world sim, host)
-      Wire/  Net/  World/  Replication/  Protocol/{Schema,Emit}/
-    Aoc.Server/              Grpc.AspNetCore host (Program.cs) + GameServerHost
-   *Tests/                  xUnit test projects
+     Aoc.Launcher/            Game launcher (console): CLI auth + launch (+ GameLauncher lib)
+     Aoc.Launcher.Gui/        Game launcher (WinForms): dark-theme port of launcher_main.cpp
+     Aoc.Store/               persistent character/world/selection store (EF Core + SQLite)
+       CharacterStore.cs, IEmulatorStore.cs, EmulatorDbContext.cs, {Character,World,Selection}.cs
+     Aoc.GameServer/         live-world game transport (framing, handshake, NMT,
+                             NetGUID, actor spawn emitters, world sim, host)
+       Wire/  Net/  World/  Replication/  Protocol/{Schema,Emit}/
+     Aoc.Server/              Grpc.AspNetCore host (Program.cs) + GameServerHost
+    *Tests/                  xUnit test projects
 ```
 
 ## Tests (134)
