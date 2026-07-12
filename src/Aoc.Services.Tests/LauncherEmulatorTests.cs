@@ -29,13 +29,13 @@ public sealed class LauncherEmulatorTests
     [Fact]
     public void BuildConnectionInfosReply_WithExtraArgs_AndTetherPort()
     {
-        LauncherEmulator.Config cfg = new LauncherEmulator.Config
+        LauncherEmulator.Config config = new LauncherEmulator.Config
         {
             GameServerIp = "10.0.0.5",
             GameServerPort = 9000,
             Arguments = "-custom",
         };
-        LauncherEmulator emulator = new LauncherEmulator(cfg);
+        LauncherEmulator emulator = new LauncherEmulator(config);
         GetGameClientConnectionInfosReply reply = emulator.BuildConnectionInfosReply();
         Assert.Equal("10.0.0.5:9000 -custom -LauncherTetherPort=19021", reply.Infos.Arguments);
     }

@@ -3,13 +3,10 @@
 // completion triggers the native connect sequencer (which builds + frames the
 // PC/Pawn/PlayerState/NameUpdate spawn bunches). Runs the replication tick.
 
-using System;
-using System.Net;
-using System.Threading;
-using Aoc.GameServer.Net;
 using Aoc.GameServer.Replication;
 using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
+using Aoc.GameServer.Net;
 using Aoc.Store;
 
 namespace Aoc.GameServer;
@@ -36,13 +33,15 @@ public sealed class GameServerHost : IDisposable
         _registry = new ActorRegistry(_bus, _clock);
         _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter());
         _broadcast.InstallSubscriptions();
-        // NMT control-channel replies / keepalives are pushed via this callback
+        
+        // NMT control-channel replies / keep-alive are pushed via this callback
         // (the server is otherwise a pure request/response handler).
         _server.SendPacket = (cs, bytes) =>
         {
             if (cs.RemoteEndpoint != null) _transport.Send(cs.RemoteEndpoint, bytes);
         };
         _sequencer.WireHandshake();
+        
         // Register clients with the broadcast manager only once the world is
         // ready (after the player spawn is delivered), so property/movement
         // deltas fan out after LoadMap — not before. Spawn bunches are delivered
@@ -55,11 +54,13 @@ public sealed class GameServerHost : IDisposable
     public void Start()
     {
         if (_started) return;
+        
         _started = true;
         _transport.Start();
+        
         // Replication tick at the configured cadence (default 20 Hz).
-        var tick = new TickConfig();
-        int intervalMs = (int)(1_000_000 / tick.ReplicationHz / 1000);
+        TickConfig tick = new TickConfig();
+        int intervalMs = (int) (1_000_000 / tick.ReplicationHz / 1000);
         _replicationTick = new Timer(_ => _broadcast.Tick(), null, 0, intervalMs);
     }
 
@@ -68,11 +69,11 @@ public sealed class GameServerHost : IDisposable
         _replicationTick?.Dispose();
         _replicationTick = null;
         _sequencer.Dispose();
-        if (_started)
-        {
-            _transport.Stop();
-            _started = false;
-        }
+        
+        if (!_started) { return; }
+        
+        _transport.Stop();
+        _started = false;
     }
 
     public void Dispose() => Stop();

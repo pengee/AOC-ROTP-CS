@@ -1,6 +1,3 @@
-// Port of ue5::write_bits / write_sip / write_serialize_int / add_termination
-// from protocol/wire/ue5_primitives.h. LSB-first per-byte bit writer.
-
 namespace Aoc.Protocol.Wire;
 
 /// <summary>
@@ -8,50 +5,76 @@ namespace Aoc.Protocol.Wire;
 /// </summary>
 public sealed class Ue5BitWriter
 {
+    // The underlying byte buffer that stores written bits.
     private byte[] _buffer;
-    public int BitPosition { get; private set; }
     
+    // The current bit position within the buffer (advances on each write).
+    public int BitPosition { get; private set; }
+
+    /// <summary>
+    /// Create a new bit writer with the specified initial capacity.
+    /// </summary>
+    /// <param name="capacityBytes">The initial buffer size in bytes (default 2048).</param>
     public Ue5BitWriter(int capacityBytes = 2048)
     {
         _buffer = new byte[Math.Max(1, capacityBytes)];
         BitPosition = 0;
     }
 
+    // The full underlying byte buffer (may contain unused trailing bytes beyond ByteLength).
     public ReadOnlySpan<byte> RawBytes => _buffer;
-    
+
+    // The number of bytes used by written bits (ceiling of BitPosition / 8).
     public int ByteLength => (BitPosition + 7) / 8;
 
-    public void WriteBits(ulong value, int n)
+    /// <summary>
+    /// Write n LSB-first bits from the given value into the buffer.
+    /// </summary>
+    /// <param name="value">The value whose bits to write (lower n bits are used).</param>
+    /// <param name="length">The number of bits to write.</param>
+    public void WriteBits(ulong value, int length)
     {
-        for (int i = 0; i < n; i++)
+        for (int i = 0; i < length; i++)
         {
             int byteIdx = (BitPosition + i) / 8;
             int bitIdx = (BitPosition + i) % 8;
+            
             if (byteIdx >= _buffer.Length) Grow(byteIdx + 1);
+            
             if ((value >> i & 1) != 0)
+            {
                 _buffer[byteIdx] |= (byte)(1 << bitIdx);
+            }
             else
+            {
                 _buffer[byteIdx] &= (byte)~(1 << bitIdx);
+            }
         }
-        BitPosition += n;
+        BitPosition += length;
     }
 
-    public void WriteBit(int b) => WriteBits((ulong)b, 1);
-    public void WriteUInt8(byte v) => WriteBits(v, 8);
-    public void WriteUInt16(ushort v) => WriteBits(v, 16);
-    public void WriteUInt32(uint v) => WriteBits(v, 32);
-    public void WriteUInt64(ulong v) => WriteBits(v, 64);
+    // Write a single bit (0 or 1).
+    public void WriteBit(int intValue) => WriteBits((ulong) intValue, 1);
+    // Write 8 bits as byte.
+    public void WriteUInt8(byte byteValue) => WriteBits(byteValue, 8);
+    // Write 16 bits as ushort.
+    public void WriteUInt16(ushort shortValue) => WriteBits(shortValue, 16);
+    // Write 32 bits as uint.
+    public void WriteUInt32(uint uintValue) => WriteBits(uintValue, 32);
+    // Write 64 bits as ulong.
+    public void WriteUInt64(ulong ulongValue) => WriteBits(ulongValue, 64);
 
     /// <summary>
     /// UE5 SerializeInt — writes the bits required to encode value in [0, maxVal).
     /// </summary>
-    /// <param name="value"></param>
-    /// <param name="maxVal"></param>
+    /// <param name="value">The value to encode (must be in [0, maxVal)).</param>
+    /// <param name="maxVal">The exclusive upper bound for the value.</param>
     public void WriteSerializeInt(uint value, uint maxVal)
     {
         if (maxVal <= 1) { return; }
         uint newVal = 0;
         uint mask = 1;
+        
         while (newVal + mask < maxVal && mask != 0)
         {
             WriteBits((value & mask) != 0 ? 1u : 0u, 1);
@@ -64,9 +87,9 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
-    /// UE5 SerializeIntPacked — write uint64 as 1..10 bytes.
+    /// UE5 SerializeIntPacked — write uint64 as 1..10 variable-length 7-bit-per-byte encoded values.
     /// </summary>
-    /// <param name="value"></param>
+    /// <param name="value">The ulong value to encode.</param>
     public void WriteSip(ulong value)
     {
         do
@@ -82,21 +105,25 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
-    /// Append the UE5 PacketHandler termination '1' bit and pad with zeros. Returns new byte length.
+    /// Append the UE5 PacketHandler termination '1' bit and pad with zeros to the next byte boundary.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The new byte length (BitPosition / 8).</returns>
     public int AddTermination()
     {
         WriteBits(1, 1);
         int pad = (8 - (BitPosition % 8)) % 8;
-        if (pad > 0) WriteBits(0, pad);
+        if (pad > 0)
+        {
+            WriteBits(0, pad);
+        }
+        
         return BitPosition / 8;
     }
 
     /// <summary>
     /// Copy out the written bytes (length = ByteLength).
     /// </summary>
-    /// <returns></returns>
+    /// <returns>A new byte array containing only the written bytes.</returns>
     public byte[] ToArray()
     {
         int length = ByteLength;
@@ -106,18 +133,23 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
-    /// UE5-compatible in-place bit patch: overwrite 
+    /// UE5-compatible in-place bit patch: overwrite bits at an absolute bit position without moving the write cursor.
     /// </summary>
-    /// <param name="bitPos">bits at an absolute bit position without moving the write cursor.</param>
-    /// <param name="value">without moving the write cursor.</param>
-    /// <param name="length"></param>
+    /// <param name="bitPos">The absolute bit position to start overwriting.</param>
+    /// <param name="value">The value whose lower bits to write.</param>
+    /// <param name="length">The number of bits to overwrite.</param>
     public void WriteBitsAt(int bitPos, ulong value, int length)
     {
         for (int i = 0; i < length; i++)
         {
             int byteIdx = (bitPos + i) / 8;
             int bitIdx = (bitPos + i) % 8;
-            if (byteIdx >= _buffer.Length) Grow(byteIdx + 1);
+            
+            if (byteIdx >= _buffer.Length)
+            {
+                Grow(byteIdx + 1);
+            }
+            
             if ((value >> i & 1) != 0)
             {
                 _buffer[byteIdx] |= (byte)(1 << bitIdx);
@@ -128,11 +160,15 @@ public sealed class Ue5BitWriter
             }
         }
     }
-
-    private void Grow(int needed)
+    
+    /// <summary>
+    /// Grow buffer by amount
+    /// </summary>
+    /// <param name="size"></param>
+    private void Grow(int size)
     {
         int newLen = _buffer.Length;
-        while (newLen < needed)
+        while (newLen < size)
         {
             newLen *= 2;
         }

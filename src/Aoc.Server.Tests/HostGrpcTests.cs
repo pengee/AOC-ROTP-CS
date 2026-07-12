@@ -1,68 +1,82 @@
-// In-process integration test: boots the emulator host via WebApplicationFactory
-// and calls the gRPC services end-to-end (no socket). This is the closest
-// verification that the host wiring is correct without a real network client.
-
-using System.Threading.Tasks;
+using Grpc.Core;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Grpc.Net.Client;
-using IcsAuth;
 using IcsLauncher;
 using IcsTether;
-using Microsoft.AspNetCore.Mvc.Testing;
+using IcsAuth;
+using IcsCommon;
 using Xunit;
 
 namespace Aoc.Server.Tests;
 
+/// <summary>
+/// Integration tests that verify the full emulator host wiring: Auth, Launcher, and Tether
+/// gRPC services are correctly registered and respond through WebApplicationFactory.
+/// </summary>
 public class HostGrpcTests : IClassFixture<WebApplicationFactory<Program>>
 {
+    // The WebApplicationFactory that boots the emulator host for in-process testing.
     private readonly WebApplicationFactory<Program> _factory;
 
-    public HostGrpcTests(WebApplicationFactory<Program> factory)
-    {
-        _factory = factory;
-    }
+    /// <summary>
+    /// Creates a HostGrpcTests with the given WebApplicationFactory host.
+    /// </summary>
+    /// <param name="factory">The WebApplicationFactory Program that provides the test host server.</param>
+    public HostGrpcTests(WebApplicationFactory<Program> factory) => _factory = factory;
 
-    private GrpcChannel CreateChannel()
-    {
-        var handler = _factory.Server.CreateHandler();
-        return GrpcChannel.ForAddress(
-            _factory.Server.BaseAddress,
-            new GrpcChannelOptions { HttpHandler = handler });
-    }
+    /// <summary>
+    /// Creates a GrpcChannel connected to the test host server, using the factory's
+    /// custom HTTP handler to route requests in-process without a real socket.
+    /// </summary>
+    /// <returns>A GrpcChannel configured to connect to the test host's base address.</returns>
+    private GrpcChannel CreateChannel() => GrpcChannel.ForAddress(_factory.Server.BaseAddress, new GrpcChannelOptions { HttpHandler = _factory.Server.CreateHandler()});
 
+    /// <summary>
+    /// Verifies that the Auth service's ProcessUnaryAuthBeginRequest returns success
+    /// with an "emu" tag in SystemData when called through the full host wiring.
+    /// </summary>
     [Fact]
     public async Task Auth_begin_returns_success_with_emu_tag()
     {
-        using var channel = CreateChannel();
-        var client = new AuthService.AuthServiceClient(channel);
+        using GrpcChannel channel = CreateChannel();
+        AuthService.AuthServiceClient client = new AuthService.AuthServiceClient(channel);
 
-        var reply = await client.ProcessUnaryAuthBeginRequestAsync(new UnaryAuthBeginRequest());
+        UnaryAuthBeginReply? reply = await client.ProcessUnaryAuthBeginRequestAsync(new UnaryAuthBeginRequest());
 
         Assert.Equal(AuthResultCode.Success, reply.ResultCode);
-        Assert.True(reply.SystemData.Tags.TryGetValue("emu", out var tag));
+        Assert.True(reply.SystemData.Tags.TryGetValue("emu", out string? tag));
         Assert.Equal("true", tag);
     }
 
+    /// <summary>
+    /// Verifies that the Launcher service's GetGameClientConnectionInfos returns a launch
+    /// args string containing the local emulator address (127.0.0.1:7229) through the full host wiring.
+    /// </summary>
     [Fact]
     public async Task Launcher_connection_infos_points_at_local_emulator()
     {
-        using var channel = CreateChannel();
-        var client = new LauncherService.LauncherServiceClient(channel);
+        using GrpcChannel channel = CreateChannel();
+        LauncherService.LauncherServiceClient client = new LauncherService.LauncherServiceClient(channel);
 
-        var reply = await client.GetGameClientConnectionInfosAsync(
-            new GetGameClientConnectionInfosRequest());
+        GetGameClientConnectionInfosReply? reply = await client.GetGameClientConnectionInfosAsync(new GetGameClientConnectionInfosRequest());
 
         Assert.Contains("127.0.0.1:7229", reply.Infos.Arguments);
     }
 
+    /// <summary>
+    /// Verifies that the Tether service's ProcessTetherMessage bidi RPC returns a reply_open_session
+    /// with auth tags (auth_token, grpc_metadata_magic_val) when sent a request_open_session message.
+    /// </summary>
     [Fact]
     public async Task Tether_open_session_reply_carries_auth_tags()
     {
-        using var channel = CreateChannel();
-        var client = new TetherService.TetherServiceClient(channel);
+        using GrpcChannel channel = CreateChannel();
+        TetherService.TetherServiceClient client = new TetherService.TetherServiceClient(channel);
 
-        using var call = client.ProcessTetherMessage();
+        // Open a bidi stream and send a request_open_session message.
+        using AsyncDuplexStreamingCall<MessageWrapper, MessageWrapper>? call = client.ProcessTetherMessage();
 
-        await call.RequestStream.WriteAsync(new IcsCommon.MessageWrapper
+        await call.RequestStream.WriteAsync(new MessageWrapper
         {
             MessageTypeName = "ics_common.request_open_session",
             SystemData = new IcsCommon.SystemData
@@ -70,13 +84,15 @@ public class HostGrpcTests : IClassFixture<WebApplicationFactory<Program>>
                 Tags = { ["message_type_name"] = "request_open_session" },
             },
         });
+        
         await call.RequestStream.CompleteAsync();
 
-        Assert.True(await call.ResponseStream.MoveNext(System.Threading.CancellationToken.None));
-        var reply = call.ResponseStream.Current;
+        // Read the response and verify it contains the expected auth tags.
+        Assert.True(await call.ResponseStream.MoveNext(CancellationToken.None));
+        MessageWrapper reply = call.ResponseStream.Current;
 
-        Assert.True(reply.SystemData.Tags.TryGetValue("message_type_name", out var mt));
-        Assert.Equal("reply_open_session", mt);
+        Assert.True(reply.SystemData.Tags.TryGetValue("message_type_name", out string? tag));
+        Assert.Equal("reply_open_session", tag);
         Assert.True(reply.SystemData.Tags.TryGetValue("auth_token", out _));
         Assert.True(reply.SystemData.Tags.TryGetValue("grpc_metadata_magic_val", out _));
     }

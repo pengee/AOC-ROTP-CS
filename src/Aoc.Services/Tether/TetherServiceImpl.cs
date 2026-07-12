@@ -1,43 +1,55 @@
-// gRPC wrapper for the Tether emulation service. Delegates to TetherSession.
-// Port of TetherServiceImpl (services/tether/tether_service.h) emulation mode.
-// The real tether is a custom UDP protocol (udp_tether_server.h); this serves
-// the same auth-tag handshake over gRPC for emulator clients.
-
-using System.Threading.Tasks;
 using Grpc.Core;
 using IcsCommon;
 using IcsTether;
 
 namespace Aoc.Services.Tether;
 
+/// <summary>
+/// gRPC service implementation for the Tether service — handles session open/close and echo
+/// messages by delegating to TetherSession for tag-building.
+/// </summary>
 public sealed class TetherServiceImpl : TetherService.TetherServiceBase
 {
+    // The TetherSession that builds auth tags for open/close/echo replies.
     private readonly TetherSession _session;
 
-    public TetherServiceImpl(TetherSession? session = null)
-    {
-        _session = session ?? new TetherSession();
-    }
+    /// <summary>
+    /// Creates a new TetherServiceImpl with the given TetherSession (or a default one if null).
+    /// </summary>
+    /// <param name="session">Optional TetherSession instance; defaults to a new instance if null.</param>
+    public TetherServiceImpl(TetherSession? session = null) => _session = session ?? new TetherSession();
 
-    public override async Task ProcessTetherMessage(
-        IAsyncStreamReader<MessageWrapper> requestStream,
-        IServerStreamWriter<MessageWrapper> responseStream,
-        ServerCallContext context)
+    /// <summary>
+    /// Handles the bidi streaming RPC for tether messages: reads each incoming MessageWrapper,
+    /// dispatches to BuildReply based on message_type_name, and writes the response back.
+    /// </summary>
+    /// <param name="requestStream">The incoming stream of MessageWrapper requests from the gRPC client.</param>
+    /// <param name="responseStream">The outgoing stream for writing response MessageWrappers back to the client.</param>
+    /// <param name="context">The gRPC server call context providing cancellation token.</param>
+    public override async Task ProcessTetherMessage(IAsyncStreamReader<MessageWrapper> requestStream, IServerStreamWriter<MessageWrapper> responseStream, ServerCallContext context)
     {
         while (await requestStream.MoveNext(context.CancellationToken))
         {
-            var incoming = requestStream.Current;
+            MessageWrapper incoming = requestStream.Current;
             await responseStream.WriteAsync(BuildReply(incoming));
         }
     }
 
+    /// <summary>
+    /// Dispatches an incoming tether message to the appropriate TetherSession handler based on
+    /// message_type_name, building a reply MessageWrapper with the correct type and tags.
+    /// </summary>
+    /// <param name="incoming">The incoming MessageWrapper containing the tether request.</param>
+    /// <returns>A MessageWrapper response with the appropriate type name and auth tags.</returns>
     private MessageWrapper BuildReply(MessageWrapper incoming)
     {
-        var clientTags = new Dictionary<string, string>(incoming.SystemData.Tags);
-        var type = incoming.SystemData.Tags.TryGetValue("message_type_name", out var t)
+        // Copy client tags to build the reply, falling back to MessageTypeName if message_type_name is absent.
+        Dictionary<string, string> clientTags = new Dictionary<string, string>(incoming.SystemData.Tags);
+        string? type = incoming.SystemData.Tags.TryGetValue("message_type_name", out string? t)
             ? t
             : incoming.MessageTypeName;
 
+        // Dispatch based on request type: open session, close session, or echo.
         Dictionary<string, string> replyTags = type switch
         {
             "request_open_session" => _session.BuildOpenSessionReplyTags(),

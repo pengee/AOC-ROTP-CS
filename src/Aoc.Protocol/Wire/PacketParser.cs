@@ -1,21 +1,34 @@
-// Port of protocol/wire/packet_parser.cpp/.h — mechanical port of
-// phase1_parser.py's parse_packet() / parse_bunch_header(). Same algorithm,
-// field order, and validation rules as the C++ original.
-
 namespace Aoc.Protocol.Wire;
 
+/// <summary>
+/// Direction of a UE5 packet on the wire.
+/// </summary>
 public enum PacketDirection { ServerToClient, ClientToServer }
 
+/// <summary>
+/// Parses UE5 game packets from raw bytes. Extracts the outer header (sequence, history window),
+/// AoC 48-bit custom field, PacketInfo flags, and iterates through all FNetBunches.
+/// </summary>
 public static class PacketParser
 {
-    // AoC outer packet header bits: Magic(32) + SessionID(2) + ClientID(3) + HandshakeBit(1) = 38
+    // AoC outer packet header bits: Magic(32) + SessionID(2) + ClientID(3) + HandshakeBit(1) = 38.
     public const int OuterHdrBits = 38;
-    // Custom field between ack-history and PacketInfo — 48 bits (6 bytes)
+    // Custom field between ack-history and PacketInfo — 48 bits (6 bytes).
     public const int CustomFieldBits = 48;
+    // Maximum packet bit count: 1024 * 8.
     public const uint MaxPktBits = 1024 * 8;
+    // Maximum channel sequence value for reliable bunch check sequences.
     public const uint MaxChSeq = 1024;
+    // Maximum hardcoded EName index (511).
     public const uint MaxNetworkedHardcodedName = 511;
 
+    /// <summary>
+    /// Parse a complete UE5 game packet from raw bytes. Strips the UE5 termination bit, reads
+    /// the 38-bit outer header, ack/history window, AoC custom field, PacketInfo, and all FNetBunches.
+    /// </summary>
+    /// <param name="data">The raw packet bytes (including termination bit).</param>
+    /// <param name="direction">The packet direction (ServerToClient or ClientToServer).</param>
+    /// <returns>The parsed packet with its bunches, or null if the data is too short.</returns>
     public static ParsedPacket? ParsePacket(ReadOnlySpan<byte> data, PacketDirection direction)
     {
         if (data.Length < 4)
@@ -92,6 +105,13 @@ public static class PacketParser
         return packet;
     }
 
+    /// <summary>
+    /// Parse a single FNetBunch header from the bit reader. Reads control flags, channel info,
+    /// partial-bunch state, channel name, and data bit count. Returns null if parsing fails.
+    /// </summary>
+    /// <param name="reader">The bit reader positioned at the bunch header start (passed by ref to preserve cursor advances).</param>
+    /// <param name="contentEndBits">The total bit count of the packet payload (used for bounds validation).</param>
+    /// <returns>The parsed bunch, or null if the header is invalid.</returns>
     public static ParsedBunch? ParseBunchHeader(ref Ue5BitReader reader, int contentEndBits)
     {
         Ue5BitReader.Snapshot start = reader.Save();
@@ -165,6 +185,11 @@ public static class PacketParser
         return bunch;
     }
 
+    /// <summary>
+    /// Parse a static FName from the wire: either a hardcoded EName index or a FString with optional numeric suffix.
+    /// </summary>
+    /// <param name="reader">The bit reader positioned at the name data (passed by ref to preserve cursor advances).</param>
+    /// <returns>The parsed name string (e.g., "EName[42]" or "UWorld"), or null if parsing fails.</returns>
     public static string? ParseStaticName(ref Ue5BitReader reader)
     {
         if (reader.RemainingBits < 1) { return null; }

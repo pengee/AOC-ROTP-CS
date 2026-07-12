@@ -1,8 +1,3 @@
-// Port of AuthServiceImpl (services/auth/auth_service.h) emulation-mode logic.
-// This is the testable core: JWT minting, reply builders, and stream
-// (session/keepalive) message handling. The gRPC wrapper lives in
-// AuthServiceImpl.cs.
-
 using System.Security.Cryptography;
 using Google.Protobuf;
 using System.Text;
@@ -11,26 +6,34 @@ using IcsAuth;
 
 namespace Aoc.Services.Auth;
 
+/// <summary>
+/// Pure Auth emulator: mints fake HS256 JWTs, builds auth begin/steam/refresh replies,
+/// and handles session/keep-alive/echo stream messages with deterministic stub data.
+/// </summary>
 public sealed class AuthEmulator
 {
     // JWT lifetime: 20 minutes (matches C++ generate_jwt exp = now + 1200s).
     public const int JwtLifetimeSeconds = 1200;
 
+    // Cryptographically secure random number generator for token/hex generation.
     private readonly RandomNumberGenerator _numberGenerator = RandomNumberGenerator.Create();
 
+    // String constants used in JWT payloads and reply tags.
     private const string AuthString = "auth";
     private const string EmuString = "emu";
     private const string RefreshString = "refresh";
 
+    // Message type name constants for stream dispatch in AuthServiceImpl.
     public const string SessionRequestMessage = "ics_common.SessionRequest";
     public const string SessionReplyMessage = "ics_common.SessionReply";
     public const string KeepAliveMessage = "ics_common.KeepAliveMessage";
     
     /// <summary>
-    /// Generate a random hex string of the given length (chars).
+    /// Generates a random hex string of the specified character length using a cryptographically
+    /// secure random number generator. Each hex pair comes from one random byte.
     /// </summary>
-    /// <param name="chars"></param>
-    /// <returns></returns>
+    /// <param name="chars">The number of hex characters to produce (must be positive).</param>
+    /// <returns>A lowercase hex string of exactly `chars` characters.</returns>
     public string RandomHex(int chars)
     {
         byte[] bytes = new byte[(chars + 1) / 2];
@@ -44,10 +47,12 @@ public sealed class AuthEmulator
     }
 
     /// <summary>
-    /// Mint a fake but structurally valid HS256 JWT (header.payload.sig).
+    /// Mints a fake but structurally valid HS256 JWT with header (alg=HS256, typ=JWT),
+    /// payload (iss, sub, exp, iat, jti, User with token_type/username/account_id),
+    /// and a 32-byte random signature. Tokens are URL-safe base64 encoded.
     /// </summary>
-    /// <param name="tokenType"></param>
-    /// <returns></returns>
+    /// <param name="tokenType">The token type to embed in the JWT User payload (e.g., "auth", "refresh").</param>
+    /// <returns>A three-part HS256 JWT string (header.payload.signature).</returns>
     public string GenerateJwt(string tokenType)
     {
         long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -65,73 +70,65 @@ public sealed class AuthEmulator
         // 32-byte fake signature.
         byte[] signature = new byte[32];
         _numberGenerator.GetBytes(signature);
-
-        return Base64Url(header) + "." + Base64Url(payload) + "." + Base64Url(signature);
+        
+        return $"{Base64Url(header)}.{Base64Url(payload)}.{Base64Url(signature)}";
     }
 
     /// <summary>
-    /// Emulation username/password auth reply.
+    /// Builds a UnaryAuthBeginReply for username/password auth: generates fresh JWT tokens
+    /// for both auth and refresh, returns success with an "emu" tag.
     /// </summary>
-    /// <returns></returns>
-    public UnaryAuthBeginReply BuildAuthBeginReply()
+    /// <returns>A UnaryAuthBeginReply with success status and freshly minted JWT tokens.</returns>
+    public UnaryAuthBeginReply BuildAuthBeginReply() => new()
     {
-        UnaryAuthBeginReply reply = new UnaryAuthBeginReply
+        ResultCode = AuthResultCode.Success,
+        AuthToken = GenerateJwt(AuthString),
+        RefreshToken = GenerateJwt(RefreshString),
+        SystemData = new SystemData
         {
-            ResultCode = AuthResultCode.Success,
-            AuthToken = GenerateJwt(AuthString),
-            RefreshToken = GenerateJwt(RefreshString),
-            SystemData = new SystemData
-            {
-                Tags = { [EmuString] = "true" }
-            }
-        };
-        return reply;
-    }
+            Tags = { [EmuString] = "true" }
+        }
+    };
 
     /// <summary>
-    /// Emulation Steam-ticket auth reply (primary flow).
+    /// Builds a UnaryAuthBeginSteamReply for Steam-ticket auth (primary flow): generates fresh JWT
+    /// tokens for auth, refresh, and OAuth variants, returns success with an "emu" tag.
     /// </summary>
-    /// <returns></returns>
-    public UnaryAuthBeginSteamReply BuildSteamReply()
+    /// <returns>A UnaryAuthBeginSteamReply with success status and freshly minted JWT tokens.</returns>
+    public UnaryAuthBeginSteamReply BuildSteamReply() => new()
     {
-        UnaryAuthBeginSteamReply reply = new UnaryAuthBeginSteamReply
+        ResultCode = AuthResultCode.Success,
+        AuthToken = GenerateJwt(AuthString),
+        RefreshToken = GenerateJwt(RefreshString),
+        OauthAuthToken = GenerateJwt(AuthString),
+        OauthRefreshToken = GenerateJwt(RefreshString),
+        SystemData = new SystemData
         {
-            ResultCode = AuthResultCode.Success,
-            AuthToken = GenerateJwt(AuthString),
-            RefreshToken = GenerateJwt(RefreshString),
-            OauthAuthToken = GenerateJwt(AuthString),
-            OauthRefreshToken = GenerateJwt(RefreshString),
-            SystemData = new SystemData
-            {
-                Tags = { [EmuString] = "true" }
-            }
-        };
-        return reply;
-    }
+            Tags = { [EmuString] = "true" }
+        }
+    };
 
     /// <summary>
-    /// Emulation token-refresh reply.
+    /// Builds a UnaryAuthRefreshReply: generates fresh JWT tokens for auth and refresh,
+    /// returns success with an "emu" tag. Mirrors the C++ token refresh flow.
     /// </summary>
-    /// <returns></returns>
-    public UnaryAuthRefreshReply BuildRefreshReply()
+    /// <returns>A UnaryAuthRefreshReply with success status and freshly minted JWT tokens.</returns>
+    public UnaryAuthRefreshReply BuildRefreshReply() => new()
     {
-        UnaryAuthRefreshReply reply = new UnaryAuthRefreshReply
+        ResultCode = AuthResultCode.Success,
+        AuthToken = GenerateJwt(AuthString),
+        RefreshToken = GenerateJwt(RefreshString),
+        SystemData = new SystemData
         {
-            ResultCode = AuthResultCode.Success,
-            AuthToken = GenerateJwt(AuthString),
-            RefreshToken = GenerateJwt(RefreshString),
-            SystemData = new SystemData
-            {
-                Tags = { [EmuString] = "true" }
-            }
-        };
-        return reply;
-    }
+            Tags = { [EmuString] = "true" }
+        }
+    };
 
     /// <summary>
-    /// Build a KeepAlive response wrapper.
+    /// Builds a KeepAlive response MessageWrapper with the current Unix millisecond timestamp,
+    /// success status code, and an "emu" tag in SystemData.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>A MessageWrapper with KeepAliveMessage containing the timestamp.</returns>
     public MessageWrapper BuildKeepAliveReply()
     {
         KeepAliveMessage message = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
@@ -145,10 +142,11 @@ public sealed class AuthEmulator
     }
 
     /// <summary>
-    /// Build a SessionReply wrapper for an incoming SessionRequest.
+    /// Builds a SessionReply MessageWrapper for an incoming SessionRequest: echoes the request
+    /// type, sets success status, and adds an "emu" tag in SystemData.
     /// </summary>
-    /// <param name="request"></param>
-    /// <returns></returns>
+    /// <param name="request">The incoming SessionRequest containing the request type to echo.</param>
+    /// <returns>A MessageWrapper with SessionReply echoing the request type.</returns>
     public MessageWrapper BuildSessionReply(SessionRequest request)
     {
         SessionReply reply = new SessionReply
@@ -167,10 +165,11 @@ public sealed class AuthEmulator
     }
 
     /// <summary>
-    /// Echo an unknown message type back with success.
+    /// Echo an unknown message type back with success: copies the original type name,
+    /// sets success status, and adds an "emu" tag in SystemData.
     /// </summary>
-    /// <param name="message"></param>
-    /// <returns></returns>
+    /// <param name="message">The incoming MessageWrapper whose type name is echoed back.</param>
+    /// <returns>A MessageWrapper echoing the original type name with success status.</returns>
     public MessageWrapper BuildEchoReply(MessageWrapper message) => new()
     {
         StatusCode = IcsStatusCode.Success,
@@ -178,12 +177,18 @@ public sealed class AuthEmulator
         SystemData = new SystemData { Tags = { [EmuString] = "true" } },
     };
 
+    /// <summary>
+    /// Overload that converts a string to UTF-8 bytes before URL-safe base64 encoding.
+    /// </summary>
+    /// <param name="stringValue">The string to encode.</param>
+    /// <returns>A URL-safe base64-encoded string without padding.</returns>
     private static string Base64Url(string stringValue) => Base64Url(Encoding.UTF8.GetBytes(stringValue));
 
     /// <summary>
-    /// URL-safe base64, no padding.
+    /// Encodes a byte array as URL-safe base64 (replaces + with -, / with _), stripping padding (=).
+    /// Used for JWT header/payload/signature encoding.
     /// </summary>
-    /// <param name="data"></param>
-    /// <returns></returns>
+    /// <param name="data">The byte array to encode.</param>
+    /// <returns>A URL-safe base64-encoded string without trailing padding characters.</returns>
     private static string Base64Url(byte[] data) => Convert.ToBase64String(data).TrimEnd('=').Replace('+', '-').Replace('/', '_');
 }

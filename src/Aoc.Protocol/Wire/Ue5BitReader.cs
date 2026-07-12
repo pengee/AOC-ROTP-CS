@@ -1,7 +1,3 @@
-// Port of protocol/wire/ue5_primitives.h + packet_reader.h.
-// LSB-first per-byte bit I/O, matching UE5 FBitReader/FBitWriter convention.
-// This is the ONE source of truth for wire-format primitives in the C# port.
-
 using System.Text;
 
 namespace Aoc.Protocol.Wire;
@@ -12,9 +8,14 @@ namespace Aoc.Protocol.Wire;
 /// </summary>
 public ref struct Ue5BitReader
 {
+    /// <summary>
+    /// Immutable snapshot of the reader's position and overflow state, for rollback after failed parses.
+    /// </summary>
     public readonly struct Snapshot
     {
+        // The bit position at the time of the snapshot.
         public readonly int Pos;
+        // Whether the reader had overflowed at the time of the snapshot.
         public readonly bool Overflowed;
 
         public Snapshot(int pos, bool overflowed)
@@ -24,16 +25,33 @@ public ref struct Ue5BitReader
         }
     }
     
+    // The underlying byte buffer being read.
     private readonly ReadOnlySpan<byte> _data;
+    
+    // The total number of valid bits in the buffer (maybe less than data.Length * 8).
     private readonly int _effectiveBits;
+    
+    // The current bit position within the buffer.
     private int _pos;
+    
+    // True when an out-of-range read occurred.
     private bool _overflowed;
     
+    // Save the current position and overflow state for later rollback.
     public Snapshot Save() => new(_pos, _overflowed);
+    
+    // Restore the reader to a previously saved snapshot position and overflow state.
     public void Restore(Snapshot s) { _pos = s.Pos; _overflowed = s.Overflowed; }
 
+    // Create a reader over the full byte buffer (all bits are effective).
     public Ue5BitReader(ReadOnlySpan<byte> data) : this(data, data.Length * 8) { }
 
+    /// <summary>
+    /// Create a reader over the byte buffer with a specified effective bit count.
+    /// Bits beyond effectiveBits are treated as out-of-range.
+    /// </summary>
+    /// <param name="data">The byte buffer to read from.</param>
+    /// <param name="effectiveBits">The number of valid bits in the buffer.</param>
     public Ue5BitReader(ReadOnlySpan<byte> data, int effectiveBits)
     {
         _data = data;
@@ -41,51 +59,96 @@ public ref struct Ue5BitReader
         _pos = 0;
     }
 
+    // The current bit position within the buffer. Can be set to seek forward or backward.
     public int Position { get => _pos; set => _pos = value; }
+    
+    // The total number of valid bits in the buffer (may be less than data.Length * 8).
     public int EffectiveBits => _effectiveBits;
+    
+    // The number of bits remaining before reaching effectiveBits.
     public int RemainingBits => _pos < _effectiveBits ? _effectiveBits - _pos : 0;
+    
+    // True when an out-of-range read occurred.
     public bool Overflowed => _overflowed;
+    
+    /// <summary>Clear the overflow flag after a failed parse attempt.</summary>
     public void ClearOverflow() => _overflowed = false;
 
-    public ulong ReadBits(int n)
+    /// <summary>
+    /// Read n bits LSB-first from the buffer. Returns 0 and sets Overflowed if out of range.
+    /// </summary>
+    /// <param name="bitCount">The number of bits to read (must be positive).</param>
+    /// <returns>The read value as a ulong, or 0 on overflow.</returns>
+    public ulong ReadBits(int bitCount)
     {
-        if (n <= 0) return 0;
-        if (_pos + n > _effectiveBits) { _overflowed = true; return 0; }
+        if (bitCount <= 0) { return 0; }
+
+        if (_pos + bitCount > _effectiveBits)
+        {
+            _overflowed = true;
+            return 0;
+        }
+        
         ulong val = 0;
-        for (int i = 0; i < n; i++)
+        
+        for (int i = 0; i < bitCount; i++)
         {
             int byteIdx = (_pos + i) / 8;
             int bitIdx = (_pos + i) % 8;
             if (byteIdx < _data.Length)
+            {
                 val |= (ulong)((_data[byteIdx] >> bitIdx) & 1) << i;
+            }
         }
-        _pos += n;
+        _pos += bitCount;
         return val;
     }
 
+    // Read a single bit (0 or 1).
     public int ReadBit() => (int)ReadBits(1);
 
+    // Read 8 bits as a byte.
     public byte ReadUInt8() => (byte)ReadBits(8);
+    // Read 16 bits as a ushort.
     public ushort ReadUInt16() => (ushort)ReadBits(16);
+    // Read 32 bits as a uint.
     public uint ReadUInt32() => (uint)ReadBits(32);
+    // Read 64 bits as a ulong.
     public ulong ReadUInt64() => ReadBits(64);
 
-    /// <summary>UE5 FArchive::SerializeInt — adaptive bit count in [0, maxVal).</summary>
+    /// <summary>
+    /// UE5 FArchive::SerializeInt — adaptive bit count in [0, maxVal).
+    /// Reads the minimum number of bits needed to represent values up to maxVal-1.
+    /// </summary>
+    /// <param name="maxVal">The exclusive upper bound for the returned value.</param>
+    /// <returns>The serialized integer value in [0, maxVal), or 0 on overflow.</returns>
     public uint ReadSerializeInt(uint maxVal)
     {
-        if (_pos >= _effectiveBits) { _overflowed = true; return 0; }
-        if (maxVal <= 1) return 0;
+        if (_pos >= _effectiveBits)
+        {
+            _overflowed = true;
+            return 0;
+        }
+        if (maxVal <= 1) { return 0; }
         uint value = 0;
         uint mask = 1;
+        
         while (value + mask < maxVal && mask != 0)
         {
-            if (ReadBits(1) != 0) value |= mask;
+            if (ReadBits(1) != 0)
+            {
+                value |= mask;
+            }
             mask <<= 1;
         }
         return value;
     }
 
-    /// <summary>UE5 SerializeIntPacked — variable-length 7-bit-per-byte uint64.</summary>
+    /// <summary>
+    /// UE5 SerializeIntPacked — variable-length 7-bit-per-byte uint64.
+    /// Returns null if the value cannot be fully read within effectiveBits.
+    /// </summary>
+    /// <returns>The deserialized ulong, or null on overflow.</returns>
     public ulong? ReadSip()
     {
         int before = _pos;
@@ -93,11 +156,11 @@ public ref struct Ue5BitReader
         int shift = 0;
         for (int i = 0; i < 10; i++)
         {
-            byte bv = (byte)ReadBits(8);
-            value |= (ulong)(bv >> 1) << shift;
-            if ((bv & 1) == 0) break;
+            byte byteValue = (byte) ReadBits(8);
+            value |= (ulong) (byteValue >> 1) << shift;
+            if ((byteValue & 1) == 0) { break; }
             shift += 7;
-            if (shift >= 64) break;
+            if (shift >= 64) { break; }
         }
 
         if (_pos > _effectiveBits)
@@ -108,16 +171,25 @@ public ref struct Ue5BitReader
         return value;
     }
 
-    /// <summary>UE5 FString. Returns null on malformed/overflow.</summary>
+    /// <summary>
+    /// UE5 FString — reads a length-prefixed string (ASCII or UTF-16).
+    /// Returns null on malformed data or overflow.
+    /// </summary>
+    /// <param name="maxChars">The maximum number of characters to read (default 1024).</param>
+    /// <returns>The decoded FString, or null on malformed/overflow.</returns>
     public string? ReadFString(int maxChars = 1024)
     {
         if (_pos + 32 > _effectiveBits)
         {
-            _overflowed = true; return null;
+            _overflowed = true;
+            return null;
         }
         
         int saveNum = (int) ReadUInt32();
-        if (saveNum == 0) { return string.Empty; }
+        if (saveNum == 0)
+        {
+            return string.Empty;
+        }
         bool isUtf16 = saveNum < 0;
         int count = isUtf16 ? -saveNum : saveNum;
         

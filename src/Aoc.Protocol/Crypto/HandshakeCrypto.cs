@@ -1,7 +1,3 @@
-// Port of ue5_hs::generate_cookie (game_server.h ~1678) — UE5 StatelessConnect
-// HMAC-SHA1 cookie. Uses OpenSSL HMAC(EVP_sha1) in the C++ build; .NET provides
-// the same primitive via System.Security.Cryptography.HMACSHA1.
-
 using System.Security.Cryptography;
 using System.Text;
 
@@ -13,19 +9,28 @@ namespace Aoc.Protocol.Crypto;
 /// </summary>
 public sealed class HandshakeCrypto
 {
-    public const int CookieSize = 20; // SHA-1 output
-    public const int SecretSize = 64; // HMAC key
+    // SHA-1 output
+    public const int CookieSize = 20;
+    // HMAC key
+    public const int SecretSize = 64;
 
+    // HMAC-SHA1 key for cookie generation
     private readonly byte[] _secret;
 
-    /// <summary>Generate a fresh random 64-byte secret (matches C++ std::mt19937 path).</summary>
+    /// <summary>
+    /// Generate a fresh random 64-byte secret (matches C++ std::mt19937 path).
+    /// </summary>
     public HandshakeCrypto()
     {
         _secret = new byte[SecretSize];
         RandomNumberGenerator.Fill(_secret);
     }
 
-    /// <summary>Use a caller-supplied secret (e.g. for deterministic tests).</summary>
+    /// <summary>
+    /// Use a caller-supplied secret (e.g. for deterministic tests).
+    /// </summary>
+    /// <param name="secret"></param>
+    /// <exception cref="ArgumentException"></exception>
     public HandshakeCrypto(ReadOnlySpan<byte> secret)
     {
         if (secret.Length != SecretSize)
@@ -35,12 +40,16 @@ public sealed class HandshakeCrypto
         _secret = secret.ToArray();
     }
 
+    /// <summary>The 64-byte HMAC-SHA1 secret used for cookie generation.</summary>
     public ReadOnlySpan<byte> Secret => _secret;
 
     /// <summary>
-    /// Compute the 20-byte cookie. Input = 8-byte little-endian double timestamp
-    /// followed by up to 64 bytes of the client address string (UTF-8).
+    /// Compute the 20-byte HMAC-SHA1 cookie for UE5 StatelessConnect.
+    /// Input = 8-byte little-endian double timestamp followed by up to 64 bytes of the client address string (UTF-8).
     /// </summary>
+    /// <param name="timestamp">The server timestamp as a double, serialized as 8 LE bytes.</param>
+    /// <param name="clientAddress">The client's IP address string, truncated to 64 bytes.</param>
+    /// <returns>The 20-byte HMAC-SHA1 cookie.</returns>
     public byte[] GenerateCookie(double timestamp, string clientAddress)
     {
         int addressBytes = Math.Min(Encoding.UTF8.GetByteCount(clientAddress), 64);
@@ -52,7 +61,13 @@ public sealed class HandshakeCrypto
         return hmac.ComputeHash(input);
     }
 
-    /// <summary>Verify a cookie by recomputing and comparing all 20 bytes.</summary>
+    /// <summary>
+    /// Verify a cookie by recomputing it and performing a constant-time comparison against the expected value.
+    /// </summary>
+    /// <param name="timestamp">The server timestamp as a double, serialized as 8 LE bytes.</param>
+    /// <param name="clientAddress">The client's IP address string, truncated to 64 bytes.</param>
+    /// <param name="expected">The 20-byte expected cookie.</param>
+    /// <returns>True if the cookie matches; false if the length is wrong or values differ.</returns>
     public bool VerifyCookie(double timestamp, string clientAddress, ReadOnlySpan<byte> expected)
     {
         if (expected.Length != CookieSize)
@@ -61,12 +76,15 @@ public sealed class HandshakeCrypto
         }
         
         byte[] actual = GenerateCookie(timestamp, clientAddress);
+        
         // Constant-time compare.
         int diff = 0;
+        
         for (int i = 0; i < CookieSize; i++)
         {
             diff |= actual[i] ^ expected[i];
         }
+        
         return diff == 0;
     }
 }

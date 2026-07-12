@@ -9,6 +9,19 @@ namespace Aoc.Protocol.Handshake
     /// </summary>
     public static class HandshakeBuilder
     {
+        /// <summary>
+        /// Build a complete handshake packet from a client template, appending the standard header fields,
+        /// HMAC cookie, optional Intrepid extension block, and random trailing padding.
+        /// </summary>
+        /// <param name="clientTemplate">The parsed client handshake packet to mirror header values from.</param>
+        /// <param name="type">The packet type (Challenge or Ack).</param>
+        /// <param name="sentCount">The send count for this packet type.</param>
+        /// <param name="secretId">The secret ID (1 bit).</param>
+        /// <param name="timestamp">The server timestamp as a double.</param>
+        /// <param name="cookie">The 20-byte HMAC-SHA1 cookie.</param>
+        /// <param name="ext">Optional Intrepid custom extension block with character ID, token, and spawn coords.</param>
+        /// <param name="trailingPadding">Number of random bytes appended after the extension block (default 28).</param>
+        /// <returns>The complete handshake packet bytes including UE5 termination bit.</returns>
         public static byte[] Build(HandshakePacket clientTemplate, HandshakePacketType type, byte sentCount, byte secretId, double timestamp, ReadOnlySpan<byte> cookie, IntrepidHandshakeData? ext = null, int trailingPadding = 28)
         {
             if (cookie.Length < HandshakePacket.CookieSize)
@@ -24,6 +37,7 @@ namespace Aoc.Protocol.Handshake
             
             // HandshakeBit
             writer.WriteBits(1, 1);
+            
             // RestartBit
             writer.WriteBits(0, 1);
 

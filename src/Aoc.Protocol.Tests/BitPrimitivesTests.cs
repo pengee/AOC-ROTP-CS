@@ -1,13 +1,22 @@
-// Unit tests for the LSB-first bit primitives (read/write parity + known values).
-// Acceptance gate for the wire-format "single source of truth".
+/// <summary>
+/// Unit tests for the LSB-first bit primitives (read/write parity + known values).
+/// Acceptance gate for the wire-format "single source of truth".
+/// </summary>
 
 using Aoc.Protocol.Wire;
 using Xunit;
 
 namespace Aoc.Protocol.Tests;
 
+/// <summary>
+/// Tests for Ue5BitReader/Ue5BitWriter LSB-first bit operations, Sip/SerializeInt encoding,
+/// termination stripping, FString parsing, and GuidToHex formatting.
+/// </summary>
 public class BitPrimitivesTests
 {
+    /// <summary>
+    /// Verifies that ReadBits reads from LSB first: byte 0b0010_0105 returns bits 1,0,1,0,0,1 for positions 0-5.
+    /// </summary>
     [Fact]
     public void ReadBits_Is_LsbFirst()
     {
@@ -22,6 +31,10 @@ public class BitPrimitivesTests
         Assert.Equal(1u, r.ReadBits(1));   // bit5
     }
 
+    /// <summary>
+    /// Verifies that WriteBits + ReadBits round-trips correctly for 4-bit, 16-bit, and 24-bit values.
+    /// Also checks that the reader's Overflowed flag remains false after a successful round-trip.
+    /// </summary>
     [Fact]
     public void WriteThenReadBits_RoundTrips()
     {
@@ -37,6 +50,10 @@ public class BitPrimitivesTests
         Assert.False(r.Overflowed);
     }
 
+    /// <summary>
+    /// Verifies that WriteSip (sequential integer packed) + ReadSip round-trips for a range of values
+    /// including edge cases: 0, 1, 127, 128, 300, 16384, and max int64.
+    /// </summary>
     [Theory]
     [InlineData(0L)]
     [InlineData(1L)]
@@ -54,6 +71,10 @@ public class BitPrimitivesTests
         Assert.Equal(u, r.ReadSip());
     }
 
+    /// <summary>
+    /// Verifies that WriteSerializeInt + ReadSerializeInt round-trips for various value/max combinations,
+    /// including edge cases at max-1 (9/10, 1023/1024).
+    /// </summary>
     [Theory]
     [InlineData(0u, 10u)]
     [InlineData(5u, 10u)]
@@ -69,6 +90,10 @@ public class BitPrimitivesTests
         Assert.Equal(value, r.ReadSerializeInt(max));
     }
 
+    /// <summary>
+    /// Verifies that AddTermination + StripTermination round-trip: writes 24 data bits, adds termination,
+    /// strips it, and confirms the reader still correctly reads the original 16+8 bits.
+    /// </summary>
     [Fact]
     public void Termination_StripAndAdd_RoundTrip()
     {
@@ -84,6 +109,9 @@ public class BitPrimitivesTests
         Assert.Equal(0x55u, r.ReadBits(8));
     }
 
+    /// <summary>
+    /// Verifies that FString encoding (save_num = length including NUL) + ReadFString round-trips "hi\0" → "hi".
+    /// </summary>
     [Fact]
     public void FString_Ascii_RoundTrips()
     {
@@ -95,6 +123,10 @@ public class BitPrimitivesTests
         Assert.Equal("hi", r.ReadFString());
     }
 
+    /// <summary>
+    /// Verifies that GuidToHex formats a 16-byte GUID as a lowercase 32-character hex string
+    /// with zero-padded big-endian byte order.
+    /// </summary>
     [Fact]
     public void GuidToHex_Formats_Lowercase32()
     {
