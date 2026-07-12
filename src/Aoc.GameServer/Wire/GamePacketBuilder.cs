@@ -47,18 +47,23 @@ public sealed class GamePacketBuilder
     }
 
     /// <summary>Append the server-side prefix for a connected client.</summary>
-    public void WriteServerPrefix(ClientSession cs, bool handshakeBit, uint[]? historyWords = null)
+    /// <param name="customFieldBits">Custom-field width on this direction. The real
+    /// client parses a 48-bit (6-byte) S→C field — same width as C→S, matching the
+    /// C++ reference (game_server.h: ClientState::CUSTOM_FIELD_BYTES = 6). A 7-byte
+    /// field misaligns every S→C bunch by 8 bits and breaks NMT. Defaults to S→C.</param>
+    public void WriteServerPrefix(ClientSession cs, bool handshakeBit, uint[]? historyWords = null,
+        int customFieldBits = GamePacketConstants.ScCustomFieldBits)
     {
         WriteOuterHeader(cs.MagicHeader, cs.SessionId, cs.ClientId, handshakeBit);
         WritePacketNotify(cs.OutSeq, cs.InAckSeq, historyWords);
-        // The AoC 48-bit custom field is present on every game-data packet (S>C).
-        // Mirror game_server.h write_sc_packet_prefix: only emit it once captured
-        // from the client's handshake ext; before that, write 6 zero bytes so the
-        // parser still aligns the bunch correctly.
-        byte[] cf = cs.CustomField;
-        if (!cs.CustomFieldCaptured || cf == null || cf.Length != GamePacketConstants.CustomFieldBytes)
-            cf = new byte[GamePacketConstants.CustomFieldBytes];
-        WriteCustomField(cf);
+        // AoC custom field. Mirrors game_server.h: write_sc_packet_prefix — written
+        // only when captured (the C++ omits it entirely otherwise), so we skip it to
+        // stay byte-exact. Bounds the write to customFieldBits to honor the caller.
+        if (cs.CustomFieldCaptured && cs.CustomField != null && cs.CustomField.Length > 0)
+        {
+            int byteCount = Math.Min(customFieldBits / 8, cs.CustomField.Length);
+            WriteCustomField(cs.CustomField.AsSpan(0, byteCount));
+        }
     }
 
     public byte[] Finish()

@@ -29,6 +29,7 @@ public sealed class TetherProtocol
     public bool IsConnected => _session.Connected;
 
     // ── entry point ──────────────────────────────────────────────────────────
+    
     public void HandlePacket(ReadOnlySpan<byte> datagram, IPEndPoint peer)
     {
         if (datagram.Length < TetherHeader.HeaderSize) { return; }
@@ -36,8 +37,8 @@ public sealed class TetherProtocol
         TetherHeader header = TetherHeader.Decode(datagram);
         if (!header.IsValid) { return; }
 
-        Console.Error.WriteLine("[Tether] RX {0} {1} session={2} seq={3} nextRecv={4} window={5} ver={6}",
-            peer, MsgName(header.MsgId), header.SessionId, header.SequenceNumber,
+        Console.Error.WriteLine("[Tether] << {0} {1} session={2} seq={3} next={4} window={5} ver={6}",
+            peer, MessageName(header.MsgId), header.SessionId, header.SequenceNumber,
             header.NextExpectedReceiveSequence, header.WindowSize, header.Version);
 
         ReadOnlySpan<byte> payload = datagram[TetherHeader.HeaderSize..];
@@ -71,6 +72,7 @@ public sealed class TetherProtocol
     }
 
     // ── ARQ handlers ──────────────────────────────────────────────────────────
+    
     private void OnConnect(TetherHeader header, ReadOnlySpan<byte> payload, IPEndPoint peer)
     {
         int off = 0;
@@ -104,8 +106,7 @@ public sealed class TetherProtocol
         _session.Connected = true;
 
         Send(PacketConnectResponse());
-        Console.Error.WriteLine("[Tether] Session {0} established (ver={1} window={2})",
-            _session.SessionId, _session.Version, _session.WindowSize);
+        Console.Error.WriteLine("[Tether] << >> Session {0} established (ver={1} window={2})", _session.SessionId, _session.Version, _session.WindowSize);
     }
 
     private void OnData(TetherHeader header, ReadOnlySpan<byte> payload)
@@ -116,14 +117,16 @@ public sealed class TetherProtocol
         if (payload.Length == 0) { return; }
 
         TetherMessage message = TetherMessage.Decode(payload);
-        Console.Error.WriteLine("[Tether] TetherMessage tags={0} data_string={1}B data_bytes={2}B",
-            message.Tags.Count, message.DataString.Length, message.DataBytes.Length);
+        Console.Error.WriteLine("[Tether] << Message tags={0} data_string={1}B data_bytes={2}B", message.Tags.Count, message.DataString.Length, message.DataBytes.Length);
+        
         foreach ((string k, string v) in message.Tags)
+        {
             Console.Error.WriteLine("[Tether]   [{0}] = '{1}'", k, v);
+        }
 
         if (!message.Tags.TryGetValue("message_type_name", out string? type)) { return; }
 
-        Console.Error.WriteLine("[Tether] Dispatch '{0}'", type);
+        Console.Error.WriteLine("[Tether] >> Dispatch '{0}'", type);
 
         switch (type)
         {
@@ -143,9 +146,10 @@ public sealed class TetherProtocol
     }
 
     // ── application message handlers ───────────────────────────────────────────
+    
     private void HandleOpenSession(TetherMessage message)
     {
-        Console.Error.WriteLine("[Tether] open_session: sending seq=0 (echo) + seq=1 (reply_open_session)");
+        Console.Error.WriteLine("[Tether] >> open_session: sending seq=0 (echo) + seq=1 (reply_open_session)");
 
         // seq=0: echo of the request (message_type_name stays "request_open_session") + auth tags.
         TetherMessage echo = new TetherMessage { DataString = message.DataString, DataBytes = message.DataBytes };
@@ -214,8 +218,7 @@ public sealed class TetherProtocol
             if (!_session.ConnectionInfoPushed)
             {
                 _session.ConnectionInfoPushed = true;
-                Console.Error.WriteLine("[Tether] AskWindow: proactively pushing reply_game_client_connection_info (ICS={0}:{1})",
-                    _icsHost, _icsPort);
+                Console.Error.WriteLine("[Tether] >> AskWindow: pushing reply_game_client_connection_info (ICS={0}:{1})", _icsHost, _icsPort);
                 SendConnectionInfo(null);
             }
             else
@@ -226,11 +229,12 @@ public sealed class TetherProtocol
     }
 
     // ── connection_info reply (advertises the ICS gRPC endpoint) ────────────────
+    
     private void SendConnectionInfo(TetherMessage? req = null)
     {
         string port = _icsPort.ToString();
         string endpoint = $"{_icsHost}:{port}";
-        Console.Error.WriteLine("[Tether] connection_info: advertising ICS {0}:{1}", _icsHost, _icsPort);
+        Console.Error.WriteLine("[Tether] >> connection_info: advertising ICS {0}:{1}", _icsHost, _icsPort);
         TetherMessage reply = new TetherMessage
         {
             DataString = req?.DataString ?? string.Empty,
@@ -356,15 +360,15 @@ public sealed class TetherProtocol
 
     private static long CurrentTimestamp() => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
-    private static uint ReadUInt32(ReadOnlySpan<byte> span, int o) => (uint)span[o] << 24 | (uint)span[o + 1] << 16 | (uint)span[o + 2] << 8 | span[o + 3];
+    private static uint ReadUInt32(ReadOnlySpan<byte> data, int offset) => (uint)data[offset] << 24 | (uint)data[offset + 1] << 16 | (uint)data[offset + 2] << 8 | data[offset + 3];
 
-    private static void WriteUInt32(Span<byte> data, int o, uint v)
+    private static void WriteUInt32(Span<byte> data, int offset, uint signedValue)
     {
-        data[o] = (byte)(v >> 24); data[o + 1] = (byte)(v >> 16);
-        data[o + 2] = (byte)(v >> 8); data[o + 3] = (byte)v;
+        data[offset] = (byte)(signedValue >> 24); data[offset + 1] = (byte)(signedValue >> 16);
+        data[offset + 2] = (byte)(signedValue >> 8); data[offset + 3] = (byte)signedValue;
     }
 
-    private static string MsgName(TetherMsgId id) => id switch
+    private static string MessageName(TetherMsgId id) => id switch
     {
         TetherMsgId.Data => "Data",
         TetherMsgId.Ack => "ACK",

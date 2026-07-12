@@ -37,6 +37,16 @@ public sealed class GamePacketParser
     public ReadOnlySpan<byte> Data => _data;
 
     public static bool TryParse(ReadOnlySpan<byte> data, out GamePacketParser p)
+        => TryParse(data, out p, GamePacketConstants.CustomFieldBits);
+
+    /// <summary>
+    /// Parse a game-data packet. <paramref name="customFieldBits"/> is the width of
+    /// the AoC custom field on this direction: 48 (6 bytes) for both C→S and S→C.
+    /// The real client parses a 6-byte S→C field, matching the C++ reference
+    /// (game_server.h: ClientState::CUSTOM_FIELD_BYTES = 6 / write_sc_packet_prefix).
+    /// A 7-byte S→C field mis-aligns every bunch by 8 bits.
+    /// </summary>
+    public static bool TryParse(ReadOnlySpan<byte> data, out GamePacketParser p, int customFieldBits)
     {
         p = new GamePacketParser();
         p._data = data.ToArray();
@@ -64,11 +74,13 @@ public sealed class GamePacketParser
         for (int i = 0; i < histCount; i++)
             p.HistoryWords[i] = (uint)r.ReadBits(32);
 
-        // AoC custom field (48 bits / 6 bytes).
-        if (r.Position + GamePacketConstants.CustomFieldBits <= eff)
+        // AoC custom field. 48 bits (6 bytes) on both directions; the captured
+        // client ext is echoed verbatim (no zero-padding).
+        int customFieldBytes = customFieldBits / 8;
+        if (r.Position + customFieldBits <= eff)
         {
-            p.CustomField = new byte[GamePacketConstants.CustomFieldBytes];
-            for (int i = 0; i < GamePacketConstants.CustomFieldBytes; i++)
+            p.CustomField = new byte[customFieldBytes];
+            for (int i = 0; i < customFieldBytes; i++)
                 p.CustomField[i] = (byte)r.ReadBits(8);
         }
 

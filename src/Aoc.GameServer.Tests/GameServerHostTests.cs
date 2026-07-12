@@ -34,14 +34,17 @@ public class GameServerHostTests
         if (withExt)
         {
             packet.HasCustomExt = true;
-            for (int i = 0; i < 16; i++) { packet.CharIdRaw[i] = (byte)(i + 1); packet.TokenRaw[i] = (byte)(0x10 + i); }
+            for (int i = 0; i < 16; i++)
+            {
+                packet.CharIdRaw[i] = (byte)(i + 1); packet.TokenRaw[i] = (byte)(0x10 + i);
+            }
         }
         
         return packet;
     }
 
     [Fact]
-    public void Host_Serves_Spawn_Bunches_After_Handshake()
+    public void HostServesSpawnBunchesAfterHandshake()
     {
         using GameServerHost host = new GameServerHost(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
         host.Start();
@@ -93,39 +96,38 @@ public class GameServerHostTests
             SessionId = 1,
             ClientId = 2,
             CustomFieldCaptured = true,
-            CustomField = new byte[] { 0x7f, 0x7f, 0x7f, 0x7f, 0xff, 0x7f },
+            CustomField = [0x7f, 0x7f, 0x7f, 0x7f, 0xff, 0x7f],
             OutSeq = 2,
             InAckSeq = 0,
         };
 
         // Hello -> expect NMT_Challenge (opcode 3)
         client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Hello, true));
-        Assert.Equal(NmtOpcode.Challenge, RecvNmtOpcode(client, buffer));
+        Assert.Equal(NmtOpcode.Challenge, ReceivedNmtOpcode(client, buffer));
 
         // Login -> expect NMT_Welcome (opcode 1)
         client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Login, false));
-        Assert.Equal(NmtOpcode.Welcome, RecvNmtOpcode(client, buffer));
+        Assert.Equal(NmtOpcode.Welcome, ReceivedNmtOpcode(client, buffer));
 
-        // NetSpeed -> server keeps the connection alive (keepalive, no bunch)
+        // NetSpeed -> server keeps the connection alive (keep-alive, no bunch)
         client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Netspeed, false));
-        RecvDrain(client, buffer);
+        ReceivedDrain(client, buffer);
 
-        // Join / world-ready (opcode 18) -> keepalive; spawn sequencer now waits
+        // Join / world-ready (opcode 18) -> keep-alive; spawn sequencer now waits
         // for the LoadMap signal.
         client.Send(BuildClientNmt(nmtClient, 18, false));
-        RecvDrain(client, buffer);
+        ReceivedDrain(client, buffer);
 
         // Signal LoadMap completion: send a non-control (replication) game-data
         // bunch. This unblocks NativeConnectSequencer — it mirrors the C++
         // "first non-NMT bunch" map-loaded signal — so the server emits the
         // spawn bunches only after the world is ready.
-        {
-            var gb = new GamePacketBuilder();
-            gb.WriteServerPrefix(nmtClient, false, [0xFFFFFFFF]);
-            gb.WritePacketInfo(true, 1023, false);
-            gb.Writer.WriteBits(0u, 1); // bControl = 0 -> non-control bunch
-            client.Send(gb.Finish());
-        }
+        GamePacketBuilder packetBuilder = new GamePacketBuilder();
+        packetBuilder.WriteServerPrefix(nmtClient, false, [0xFFFFFFFF], GamePacketConstants.CustomFieldBits);
+        packetBuilder.WritePacketInfo(true, 1023, false);
+        // bControl = 0 -> non-control bunch
+        packetBuilder.Writer.WriteBits(0u, 1);
+        client.Send(packetBuilder.Finish());
 
         // Drain datagrams; collect the framed game packets (the spawn bunches).
         // PC / Pawn / PlayerState open their channels (bControl = 1); the
@@ -141,14 +143,16 @@ public class GameServerHostTests
             }
             catch (SocketException) { break; }
             reads++;
-            if (!GamePacketParser.TryParse(buffer[..receive], out var pkt) || pkt.IsHandshake) { continue; }
             
-            // Fix 2 (handshake capture): the custom field is captured during the
-            // handshake, so every spawn packet echoes a full 6-byte field.
+            if (!GamePacketParser.TryParse(buffer[..receive], out var pkt, GamePacketConstants.ScCustomFieldBits) || pkt.IsHandshake) { continue; }
+            
+            // The S>C custom field is 6 bytes (48 bits) on the real client,
+            // matching the C++ reference (write_sc_packet_prefix).
             if (pkt.CustomField != null)
             {
                 Assert.Equal(6, pkt.CustomField.Length);
             }
+            
             // Fix 3: jitter == 1023 (max) on synthesized game packets.
             Assert.Equal(1023u, pkt.Jitter);
             Assert.True(pkt.HasPktInfo);
@@ -163,56 +167,74 @@ public class GameServerHostTests
 
     /// <summary>Build a minimal C->S NMT control-channel bunch (header + opcode).
     /// The server only needs the opcode, so payloads are omitted.</summary>
-    private static byte[] BuildClientNmt(ClientSession cs, byte opcode, bool open)
+    private static byte[] BuildClientNmt(ClientSession clientSession, byte opcode, bool open)
     {
-        var gb = new GamePacketBuilder();
-        gb.WriteServerPrefix(cs, false, [0xFFFFFFFF]);
-        gb.WritePacketInfo(true, 1023, false);
-        var w = gb.Writer;
-        w.WriteBits(1u, 1);               // bControl = 1
-        w.WriteBits(open ? 1u : 0u, 1);   // bOpen
-        w.WriteBits(0u, 1);               // bClose = 0
-        w.WriteBits(0u, 1);               // bIsReplicationPaused
-        w.WriteBits(1u, 1);               // bReliable = 1
-        w.WriteSip(0);                    // ChIndex = 0
-        w.WriteBits(0u, 1);               // bHasPackageMapExports
-        w.WriteBits(0u, 1);               // bHasMustBeMappedGUIDs
-        w.WriteBits(0u, 1);               // bPartial
-        w.WriteBits(0u, 10);              // ChSequence (10-bit, NMT C>S format)
-        w.WriteBits(1u, 1);               // bHardcoded ChName
-        w.WriteUInt8(0xFF);
-        w.WriteUInt8(0x02);
-        w.WriteBits(8u, 13);              // BunchDataBits = 8 (opcode only)
-        w.WriteUInt8(opcode);             // NMT opcode
-        return gb.Finish();
+        GamePacketBuilder packetBuilder = new GamePacketBuilder();
+        packetBuilder.WriteServerPrefix(clientSession, false, [0xFFFFFFFF], GamePacketConstants.CustomFieldBits);
+        packetBuilder.WritePacketInfo(true, 1023, false);
+        Ue5BitWriter writer = packetBuilder.Writer;
+        // bControl = 1
+        writer.WriteBits(1u, 1);
+        // bOpen
+        writer.WriteBits(open ? 1u : 0u, 1);
+        // bClose = 0
+        writer.WriteBits(0u, 1);
+        // bIsReplicationPaused
+        writer.WriteBits(0u, 1);
+        // bReliable = 1
+        writer.WriteBits(1u, 1);
+        // ChIndex = 0
+        writer.WriteSip(0);
+        // bHasPackageMapExports
+        writer.WriteBits(0u, 1);
+        // bHasMustBeMappedGUIDs
+        writer.WriteBits(0u, 1);
+        // bPartial
+        writer.WriteBits(0u, 1);
+        // ChSequence (10-bit, NMT C>S format)
+        writer.WriteBits(0u, 10);
+        // bHardcoded ChName
+        writer.WriteBits(1u, 1);
+        writer.WriteUInt8(0xFF);
+        writer.WriteUInt8(0x02);
+        // BunchDataBits = 8 (opcode only)
+        writer.WriteBits(8u, 13);
+        // NMT opcode
+        writer.WriteUInt8(opcode);
+        return packetBuilder.Finish();
     }
 
-    private static NmtOpcode? RecvNmtOpcode(Socket client, byte[] buffer)
+    /// <summary>
+    /// Skip any buffered handshake packets (e.g. the StatelessConnect Ack
+    /// sent after the Response) and return the opcode of the first game-data
+    /// packet received.
+    /// </summary>
+    /// <param name="client"></param>
+    /// <param name="buffer"></param>
+    /// <returns></returns>
+    private static NmtOpcode? ReceivedNmtOpcode(Socket client, byte[] buffer)
     {
-        // Skip any buffered handshake packets (e.g. the StatelessConnect Ack
-        // sent after the Response) and return the opcode of the first game-data
-        // packet received.
         for (int i = 0; i < 10; i++)
         {
             int n = client.Receive(buffer);
-            if (!GamePacketParser.TryParse(buffer[..n], out var pkt) || pkt.IsHandshake) continue;
-            var r = pkt.CreateBunchReader();
-            return new NmtDispatcher().Identify(ref r);
+            if (!GamePacketParser.TryParse(buffer[..n], out var pkt, GamePacketConstants.ScCustomFieldBits) || pkt.IsHandshake) { continue; }
+            Ue5BitReader reader = pkt.CreateBunchReader();
+            return new NmtDispatcher().Identify(ref reader);
         }
         return null;
     }
 
-    private static void RecvDrain(Socket client, byte[] buffer)
+    private static void ReceivedDrain(Socket client, byte[] buffer)
     {
         for (int i = 0; i < 10; i++)
         {
             int n = client.Receive(buffer);
-            if (GamePacketParser.TryParse(buffer[..n], out var pkt) && !pkt.IsHandshake) return;
+            if (GamePacketParser.TryParse(buffer[..n], out var pkt, GamePacketConstants.ScCustomFieldBits) && !pkt.IsHandshake) { return; }
         }
     }
 
     [Fact]
-    public void Isolated_PcSpawn_Wraps_And_Parses_With_ChannelOpen()
+    public void IsolatedPcSpawnWrapsAndParsesWithChannelOpen()
     {
         SpawnProfile profile = new SpawnProfile();
         PlayerNetGuidBlock block = new NetGuidAllocator().AllocatePlayerBlock("test-client");
@@ -234,10 +256,11 @@ public class GameServerHostTests
         
         byte[] packet = new GamePacketBuilder().BuildGamePacket(session, pc);
 
-        Assert.True(GamePacketParser.TryParse(packet, out var p));
+        Assert.True(GamePacketParser.TryParse(packet, out var p, GamePacketConstants.ScCustomFieldBits));
         Assert.False(p.IsHandshake);
         
-        // Fix 2: custom field is gated on CustomFieldCaptured and echoed verbatim.
+        // S>C custom field is 6 bytes (48 bits), echoing the captured value
+        // byte-for-byte (no zero-padding — the real client parses 6 bytes).
         Assert.Equal(new byte[6] { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF }, p.CustomField);
         
         // Fix 3: synthesized game packets use jitter == 1023 (max).

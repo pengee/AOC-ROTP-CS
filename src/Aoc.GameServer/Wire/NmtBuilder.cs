@@ -136,7 +136,7 @@ public static class NmtBuilder
     public static Ue5BitWriter BuildWelcome(NmtBunchContext ctx, string level, string gameMode, string redirectUrl)
     {
         var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, ctx.OpensChannel, true, false, true, ctx.ChSequence);
+        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
         int payloadStart = w.BitPosition;
 
         w.WriteUInt8((byte)NmtOpcode.Welcome); // NMT_Welcome = 1
@@ -158,7 +158,7 @@ public static class NmtBuilder
     public static Ue5BitWriter BuildChallenge(NmtBunchContext ctx, string challenge)
     {
         var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, ctx.OpensChannel, true, false, true, ctx.ChSequence);
+        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
         int payloadStart = w.BitPosition;
 
         w.WriteUInt8((byte)NmtOpcode.Challenge); // NMT_Challenge = 3
@@ -178,7 +178,7 @@ public static class NmtBuilder
     public static Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, uint netGuid, string path)
     {
         var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, ctx.OpensChannel, true, false, true, ctx.ChSequence);
+        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
         int payloadStart = w.BitPosition;
 
         w.WriteUInt8((byte)NmtOpcode.NetGUIDAssign); // NMT_NetGUIDAssign = 18

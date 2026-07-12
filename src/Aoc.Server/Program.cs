@@ -3,12 +3,12 @@
 // ASP.NET Core config: env DOTNET_ / ASPNETCORE_ vars or appsettings.json.
 // Defaults: HTTP/2 on port 5000 (http) and 5001 (https).
 
-using Aoc.Services.Auth;
 using Aoc.Services.Launcher;
 using Aoc.Services.Tether;
 using Aoc.Services.XClient;
-using Aoc.Tether;
+using Aoc.Services.Auth;
 using Aoc.GameServer;
+using Aoc.Tether;
 using Aoc.Store;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -37,8 +37,7 @@ builder.Services.AddGrpc(options =>
 // gRPC service (writes) and the UDP game server (spawn reads). It lives in
 // <content-root>/data/emulator.db (gitignored, see .gitignore); override via
 // the EmulatorDb config key (e.g. EmulatorDb=data/emulator.db).
-string dbFile = builder.Configuration["EmulatorDb"]
-    ?? Path.Combine(builder.Environment.ContentRootPath, "data", "emulator.db");
+string dbFile = builder.Configuration["EmulatorDb"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "emulator.db");
 Directory.CreateDirectory(Path.GetDirectoryName(dbFile)!);
 CharacterStore store = new CharacterStore($"Data Source={dbFile}");
 builder.Services.AddSingleton<IEmulatorStore>(store);
@@ -118,10 +117,10 @@ app.MapPost("/api/v1/auth/register", (AuthLoginRequest req) =>
     return Results.Ok(new { access_token = token });
 });
 
-app.Logger.LogInformation("UDP tether transport bound on port {TetherPort}", tetherServer.Port);
-app.Logger.LogInformation("gRPC endpoint 127.0.0.1:{GrpcPort}", grpcPort);
-app.Logger.LogInformation("HTTP auth 127.0.0.1:{HttpPort}", httpPort);
-app.Logger.LogInformation("UDP game server bound on port {GamePort}", gameServerHost.Port);
+Console.Error.WriteLine($"UDP tether transport bound on port {tetherServer.Port}");
+Console.Error.WriteLine($"gRPC endpoint 127.0.0.1:{grpcPort}");
+Console.Error.WriteLine($"HTTP auth 127.0.0.1:{httpPort}");
+Console.Error.WriteLine($"UDP game server bound on port {gameServerHost.Port}");
 
 app.Run();
 

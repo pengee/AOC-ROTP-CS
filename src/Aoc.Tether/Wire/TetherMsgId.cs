@@ -1,6 +1,8 @@
 namespace Aoc.Tether.Wire;
 
-/// <summary>ARQ message identifiers (low byte of the 40-byte header magic).</summary>
+/// <summary>
+/// ARQ message identifiers (low byte of the 40-byte header magic).
+/// </summary>
 public enum TetherMsgId : byte
 {
     Data = 1,

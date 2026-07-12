@@ -1,5 +1,5 @@
-using System.Net.Sockets;
 using Aoc.Services.Tether;
+using System.Net.Sockets;
 using System.Net;
 
 namespace Aoc.Tether;
@@ -9,7 +9,6 @@ namespace Aoc.Tether;
 /// blocking receive loop on a background thread, and feeds datagrams to
 /// <see cref="TetherProtocol"/>. Implements <see cref="ITetherSender"/> so the
 /// protocol can push replies back out over the same socket. Mirrors
-/// <c>TetherServiceImpl::start/recv_loop/send_raw</c> (<c>services/tether/tether_service.h:381</c>).
 /// </summary>
 public sealed class UdpTetherServer : ITetherSender, IDisposable
 {
@@ -28,7 +27,9 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
         _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
     }
 
-    /// <summary>The actually-bound UDP port (may differ from the configured port when 0 was passed).</summary>
+    /// <summary>
+    /// The actually-bound UDP port (may differ from the configured port when 0 was passed).
+    /// </summary>
     public int Port { get; private set; }
 
     public bool Start()

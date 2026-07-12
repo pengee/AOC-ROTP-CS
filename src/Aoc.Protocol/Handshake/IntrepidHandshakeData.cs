@@ -35,13 +35,13 @@ namespace Aoc.Protocol.Handshake
             // Token
             tokenRaw[..16].CopyTo(Data.AsSpan(pos));
             pos += 16;
-            
+
             //does this value have to be double?
-            BitConverter.GetBytes((double) spawn.X).CopyTo(Data, pos);
+            BitConverter.GetBytes(Convert.ToDouble(spawn.X)).CopyTo(Data, pos);
             pos += 8;
-            BitConverter.GetBytes((double) spawn.Y).CopyTo(Data, pos);
+            BitConverter.GetBytes(Convert.ToDouble(spawn.Y)).CopyTo(Data, pos);
             pos += 8;
-            BitConverter.GetBytes((double) spawn.Z).CopyTo(Data, pos);
+            BitConverter.GetBytes(Convert.ToDouble(spawn.Z)).CopyTo(Data, pos);
             pos += 8;
             // total = 94
         }

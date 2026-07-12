@@ -191,7 +191,7 @@ public class GamePacketFramingTests
         
         byte[] bytes = builder.Finish();
 
-        Assert.True(GamePacketParser.TryParse(bytes, out GamePacketParser packetParser));
+        Assert.True(GamePacketParser.TryParse(bytes, out GamePacketParser packetParser, GamePacketConstants.ScCustomFieldBits));
         Assert.False(packetParser.IsHandshake);
         Assert.Equal(3, packetParser.SessionId);
         Assert.Equal(4, packetParser.ClientId);
@@ -200,6 +200,8 @@ public class GamePacketFramingTests
         Assert.Equal(0xAAAAAAu, packetParser.HistoryWords[0]);
         Assert.Equal(1023u, packetParser.Jitter);
         Assert.True(packetParser.HasPktInfo);
-        Assert.Equal(session.CustomField, packetParser.CustomField);
+        // S>C custom field is 6 bytes (48 bits), echoing the captured 6-byte value
+        // byte-for-byte (no zero-padding — the real client parses 6 bytes).
+        Assert.Equal(new byte[] { 1, 2, 3, 4, 5, 6 }, packetParser.CustomField);
     }
 }

@@ -12,8 +12,8 @@ namespace Aoc.GameServer.Net;
 
 public sealed class StatelessConnect
 {
-    // Default Lyneth spawn coordinates from the MITM capture
-    public Vector3 TestSpawnLocation = new(-777664.5f, 616578.7f, 15952.0f);
+    //TODO: Default Lyneth spawn coordinates from the MITM capture -> extract
+    public static readonly Vector3 TestSpawnLocation = new(-777664.5f, 616578.7f, 15952.0f);
     
     private readonly HandshakeCrypto _crypto;
     private readonly byte[] _secret = new byte[HandshakeCrypto.SecretSize];
@@ -27,7 +27,9 @@ public sealed class StatelessConnect
     public StatelessConnect(ReadOnlySpan<byte> secret)
     {
         if (secret.Length != HandshakeCrypto.SecretSize)
+        {
             throw new ArgumentException($"secret must be {HandshakeCrypto.SecretSize} bytes", nameof(secret));
+        }
         secret.CopyTo(_secret.AsSpan());
         _crypto = new HandshakeCrypto(_secret);
     }
@@ -35,22 +37,22 @@ public sealed class StatelessConnect
     private static double NowSeconds() => Environment.TickCount64 / 1000.0;
     
     /// <summary>Build the Challenge packet for a freshly seen Initial (game_server.h:3214).</summary>
-    public byte[] BuildChallenge(ClientSession cs, string clientKey)
+    public byte[] BuildChallenge(ClientSession clientSession, string clientKey)
     {
-        cs.ChallengeTimestamp = NowSeconds();
-        cs.SecretId = 1;
-        cs.ServerSentCount++;
+        clientSession.ChallengeTimestamp = NowSeconds();
+        clientSession.SecretId = 1;
+        clientSession.ServerSentCount++;
 
-        byte[] cookie = _crypto.GenerateCookie(cs.ChallengeTimestamp, clientKey);
-        cookie.CopyTo(cs.ChallengeCookie, 0);
+        byte[] cookie = _crypto.GenerateCookie(clientSession.ChallengeTimestamp, clientKey);
+        cookie.CopyTo(clientSession.ChallengeCookie, 0);
 
-        if (cs.HasCustomExt)
+        if (clientSession.HasCustomExt)
         {
-            cs.HandshakeData.Generate(cs.CharIdRaw, cs.TokenRaw, TestSpawnLocation);
+            clientSession.HandshakeData.Generate(clientSession.CharIdRaw, clientSession.TokenRaw, TestSpawnLocation);
         }
 
-        int trailPad = cs.HandshakeData.Present ? 15 : 28;
-        return HandshakeBuilder.Build(cs.AsTemplate(), HandshakePacketType.Challenge, cs.ServerSentCount, cs.SecretId, cs.ChallengeTimestamp, cs.ChallengeCookie, cs.HandshakeData, trailPad);
+        int trailPad = clientSession.HandshakeData.Present ? 15 : 28;
+        return HandshakeBuilder.Build(clientSession.AsTemplate(), HandshakePacketType.Challenge, clientSession.ServerSentCount, clientSession.SecretId, clientSession.ChallengeTimestamp, clientSession.ChallengeCookie, clientSession.HandshakeData, trailPad);
     }
 
     /// <summary>
@@ -58,22 +60,22 @@ public sealed class StatelessConnect
     /// Returns null if the cookie does not match the challenge (replay/forge).
     /// On success the session's sequences are initialized.
     /// </summary>
-    public byte[]? BuildAckMessage(ClientSession cs, string clientKey)
+    public byte[]? BuildAckMessage(ClientSession clientSession, string clientKey)
     {
         // GameServer already compared pkt.Cookie == cs.ChallengeCookie before calling.
 
-        byte[] ackCookie = (byte[])cs.ChallengeCookie.Clone();
+        byte[] ackCookie = (byte[]) clientSession.ChallengeCookie.Clone();
 
-        ushort rawServerSeq = (ushort)((ackCookie[0]) | (ackCookie[1] << 8));
-        ushort rawClientSeq = (ushort)((ackCookie[2]) | (ackCookie[3] << 8));
+        ushort rawServerSeq = (ushort) ((ackCookie[0]) | (ackCookie[1] << 8));
+        ushort rawClientSeq = (ushort) ((ackCookie[2]) | (ackCookie[3] << 8));
 
-        cs.ServerSentCount++;
+        clientSession.ServerSentCount++;
 
         const double ackTs = -1.0; // signals handshake complete
-        int trailPad = cs.HandshakeData.Present ? 9 : 28;
-        byte[] ack = HandshakeBuilder.Build(cs.AsTemplate(), HandshakePacketType.Ack, cs.ServerSentCount, cs.SecretId, ackTs, ackCookie, cs.HandshakeData, trailPad);
+        int trailPad = clientSession.HandshakeData.Present ? 9 : 28;
+        byte[] ack = HandshakeBuilder.Build(clientSession.AsTemplate(), HandshakePacketType.Ack, clientSession.ServerSentCount, clientSession.SecretId, ackTs, ackCookie, clientSession.HandshakeData, trailPad);
 
-        cs.InitSequences((ushort)(rawServerSeq & GamePacketConstants.SeqMask), (ushort)(rawClientSeq & GamePacketConstants.SeqMask));
+        clientSession.InitSequences((ushort)(rawServerSeq & GamePacketConstants.SeqMask), (ushort)(rawClientSeq & GamePacketConstants.SeqMask));
         return ack;
     }
 }

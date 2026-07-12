@@ -18,14 +18,22 @@ public static class GamePacketConstants
     /// <summary>FNetPacketNotify packed header (32 bits: seq<<18 | acked<<4 | histCount-1).</summary>
     public const int PacketNotifyBits = 32;
 
-    /// <summary>AoC custom field: 48 bits = 6 bytes (matches C++ CUSTOM_FIELD_BITS/48).</summary>
+    /// <summary>C→S custom field: 48 bits = 6 bytes (the client's StatelessConnect
+    /// ext, captured in GameServer.HandleInitial). The server parses C→S packets
+    /// with this width.</summary>
     public const int CustomFieldBits = 48;
 
     public const int CustomFieldBytes = 6;
 
-    // NOTE: C++ comments claim S>C custom field is 56 bits (7 bytes); the shipped
-    // build writes 6 (ClientState::CUSTOM_FIELD_BYTES). Mirroring the code. Flip to
-    // 7 if the live client rejects S>C packets with "FaultDisconnect ... ZeroLastByte".
+    /// <summary>S→C custom field: 48 bits = 6 bytes. The C++ reference
+    /// (game_server.h: ClientState::CUSTOM_FIELD_BYTES = 6 / CUSTOM_FIELD_BITS = 48)
+    /// writes exactly 6 bytes and the real client parses it correctly — the client
+    /// reaches in-game with a 6-byte S→C field. A 7-byte field misaligns every S→C
+    /// bunch by 8 bits (the client reads 6) → "Bunch header overflowed" on the NMT
+    /// Challenge → client never sends Login → stall at Hello. Same width as C→S.</summary>
+    public const int ScCustomFieldBits = 48;
+
+    public const int ScCustomFieldBytes = 6;
 
     /// <summary>Sequence number mask (14-bit, 0-16383) per UE5 FNetPacketNotify.</summary>
     public const ushort SeqMask = 0x3FFF;

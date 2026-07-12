@@ -103,7 +103,12 @@ public sealed class TetherMessage
         buffer.AddRange(bytes);
     }
 
-    // ── tolerant field decoder (skips unknown wire types, mirrors proto::decode) ──
+    /// <summary>
+    /// tolerant field decoder
+    /// (skips unknown wire types, mirrors proto::decode)
+    /// </summary>
+    /// <param name="buffer"></param>
+    /// <returns></returns>
     private static List<Field> DecodeFields(ReadOnlySpan<byte> buffer)
     {
         List<Field> fields = [];

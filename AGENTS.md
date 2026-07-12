@@ -128,19 +128,34 @@ These were reverse-engineered from the C++ and MUST stay byte-faithful. Do not "
 2. **Jitter = 1023** (max) on synthesized S→C packets (`WritePacketInfo(true,1023,false)`).
    Jitter 0 deviates from the client's expectation.
 3. **Custom field is gated AND captured during the handshake.** `WriteServerPrefix` writes
-   the 48-bit custom field only `if (cs.CustomFieldCaptured)`, and the value is the client's
+   the S>C custom field only `if (cs.CustomFieldCaptured)`, and the value is the client's
    `IntrepidExtData[0:6]` — captured in `GameServer.HandleInitial` from
    `HandshakePacket.IntrepidExtRaw[0:6]` (NOT only in `HandleGameData`). Spawn packets are sent
    in `NativeConnectSequencer.OnHandshakeComplete` *before* any C→S game-data, so capturing only
    in `HandleGameData` would leave `CustomFieldCaptured=false` at spawn → client mis-aligns the
    bunch and drops the spawn. (The C++ parser also captures from the C→S data packet — that path
-   stays.) S>C 48-vs-56-bit custom field is a `// TODO` (real client may want 7 bytes).
+    stays.) **S>C custom field is 48 bits / 6 bytes** (`GamePacketConstants.ScCustomFieldBits`) —
+    SAME width as C→S, matching the C++ reference (`game_server.h: ClientState::CUSTOM_FIELD_BYTES = 6`
+    and `write_sc_packet_prefix` which writes exactly `CUSTOM_FIELD_BYTES` S>C bytes). The real
+    client parses a 6-byte S>C field; the captured 6-byte client ext (`IntrepidExtRaw[0:6]`) is sent
+    verbatim. C→S stays 48 bits / 6 bytes (`CustomFieldBits`), parsed by `GamePacketParser.TryParse`
+    with the default width. Getting this wrong (7 bytes S>C) mis-aligns every S>C bunch by 8 bits →
+    the client logs "Bunch header overflowed" on the NMT Challenge/Welcome → never sends Login →
+    **stalls at `Hello`**. (An earlier build used 7 bytes and regressed the client past NMT.)
 4. **`GamePacketParser` reads jitter ONLY `if (HasPktInfo)`** (else 0). Reading it
    unconditionally mis-aligns all `hasPktInfo=0` packets by 10 bits.
 5. **`BuildGamePacket` advances `cs.OutSeq` internally** (`(cs.OutSeq+1)&SEQ_MASK`) — callers
    must NOT also increment it (the old `NativeConnectSequencer` did; that is removed).
 6. **Handshake `Response` timestamp is logged, not enforced** (`pkt.Timestamp` vs
    `cs.ChallengeTimestamp`); a mismatch is a `Console.Error` warning only.
+7. **NMT control-channel bunches MUST have `bControl = 1`.** `NmtBuilder.*` pass
+   `control: true` to `WriteNmtBunchHeader` (the `open` flag is `ctx.OpensChannel`,
+   not the control flag). Sending NMT `Challenge`/`Welcome` with `bControl = 0` makes
+   the real client treat them as replication bunches, so it never opens the
+   server→client control channel, never processes `NMT_Challenge`, and **stalls at
+   `Hello`** (no Login sent). The end-to-end `GameServerHostTests` uses a symmetric
+   `NmtDispatcher.Identify` that reads opcodes for both `bControl` values, so it
+   does NOT catch this — only the real `AOCClient.exe` does.
 
 ## What is done
 
@@ -188,11 +203,14 @@ All 134 tests green.
 - **Reverse-engineered PC RepLayout property stream.** Phases D/F splice the captured
   RepLayout tail verbatim (`captured_pc_tail_bytes.bin`). A generated stream needs the
   client's PC property layout (live-client `NetTraffic` logs). `// TODO`.
-- **Live-client tuning (mostly verified).** The S>C AoC custom field is written as 48 bits
-  (6 bytes) on every game packet (matches the shipped code; the C++ comments hint a
-  56-bit/7-byte S>C variant for the real client — flip `CustomFieldBytes` if the live client
-  rejects packets). The custom field value itself is zero-filled until a captured value is
-  available. The initial Session-G spawn (PC/Pawn/PlayerState/NameUpdate) is **verified**
+- **Live-client tuning (mostly verified).** The S>C AoC custom field is written as **48
+   bits (6 bytes)** on every S>C game packet (`GamePacketConstants.ScCustomFieldBits`), matching
+   the C++ reference (`game_server.h` `ClientState::CUSTOM_FIELD_BYTES = 6` / `write_sc_packet_prefix`)
+   and the real client. A 7-byte S>C field mis-aligns every S>C bunch by 8 bits → "Bunch header
+   overflowed" → no spawn → UI disabled. C→S stays 48 bits (6 bytes). The
+   custom field value is the captured client `IntrepidExt[0:6]` zero-padded to 7 bytes until a
+   captured S>C value is available. The initial Session-G spawn (PC/Pawn/PlayerState/NameUpdate)
+   is **verified**
   against the real `AOCClient.exe` — the client reaches in-game. Ongoing property deltas to
   already-spawned clients and movement replication beyond spawn are implemented but need
   live-client `NetTraffic` iteration to confirm fidelity.

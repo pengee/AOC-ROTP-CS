@@ -28,8 +28,8 @@ public sealed class XClientEmulator
 
     private static readonly WorldConfig DefaultWorld = new()
     {
-        WorldId = "aoc-emu-useast2-local",
-        WorldDisplayName = "[EMU] Local Server",
+        WorldId = "aoc-emu-uswest0-local",
+        WorldDisplayName = "[EMU] Ashes of Mismanagement",
         Available = true,
         CharacterCount = 0,
     };
@@ -606,8 +606,8 @@ public sealed class XClientEmulator
 
 public sealed class WorldConfig
 {
-    public string WorldId { get; set; } = "aoc-emu-useast2-local";
-    public string WorldDisplayName { get; set; } = "[EMU] Local Server";
+    public string WorldId { get; set; } = "aoc-emu-uswest1-local";
+    public string WorldDisplayName { get; set; } = "[EMU] Ashes of Mismanagement";
     public bool Available { get; set; } = true;
     public int Fullness { get; set; }
     public int QueueJobCountHi { get; set; }
