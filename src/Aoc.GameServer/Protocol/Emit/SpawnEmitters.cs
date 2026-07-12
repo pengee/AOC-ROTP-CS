@@ -128,7 +128,17 @@ public static class SpawnEmitters
             ActorRandomizer = rnd,
             ArchetypeNetGuid = 0,
             LevelNetGuid = PcLevelObj,
-            SerializeLocation = false,
+            // The pawn's actor-open transform IS the player's spawn position: the
+            // client renders the locally-controlled pawn from its SerializeNewActor
+            // location. Must be quantized (QuantizeLocation=true) so ActorBuilder
+            // writes SerializePackedVector<10,24>; without it the builder emits raw
+            // doubles of zero and the pawn stays at the origin.
+            SerializeLocation = true,
+            QuantizeLocation = true,
+            LocationScaledX = -7777622,
+            LocationScaledY = 6166111,
+            LocationScaledZ = 159441,
+            LocationMaxBits = 24,
             SerializeRotation = false,
             SerializeScale = false,
             SerializeVelocity = false,

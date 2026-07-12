@@ -9,29 +9,26 @@ namespace Aoc.Services.Auth;
 
 public sealed class AuthServiceImpl : AuthService.AuthServiceBase
 {
-    private readonly AuthEmulator _emu;
+    private readonly AuthEmulator emulator;
 
     public AuthServiceImpl(AuthEmulator? emu = null)
     {
-        _emu = emu ?? new AuthEmulator();
+        emulator = emu ?? new AuthEmulator();
     }
 
-    public override Task<UnaryAuthBeginReply> ProcessUnaryAuthBeginRequest(
-        UnaryAuthBeginRequest request, ServerCallContext context)
+    public override Task<UnaryAuthBeginReply> ProcessUnaryAuthBeginRequest(UnaryAuthBeginRequest request, ServerCallContext context)
     {
-        return Task.FromResult(_emu.BuildAuthBeginReply());
+        return Task.FromResult(emulator.BuildAuthBeginReply());
     }
 
-    public override Task<UnaryAuthBeginSteamReply> ProcessUnaryAuthBeginSteamRequest(
-        UnaryAuthBeginSteamRequest request, ServerCallContext context)
+    public override Task<UnaryAuthBeginSteamReply> ProcessUnaryAuthBeginSteamRequest(UnaryAuthBeginSteamRequest request, ServerCallContext context)
     {
-        return Task.FromResult(_emu.BuildSteamReply());
+        return Task.FromResult(emulator.BuildSteamReply());
     }
 
-    public override Task<UnaryAuthRefreshReply> ProcessUnaryAuthRefreshRequest(
-        UnaryAuthRefreshRequest request, ServerCallContext context)
+    public override Task<UnaryAuthRefreshReply> ProcessUnaryAuthRefreshRequest(UnaryAuthRefreshRequest request, ServerCallContext context)
     {
-        return Task.FromResult(_emu.BuildRefreshReply());
+        return Task.FromResult(emulator.BuildRefreshReply());
     }
 
     public override async Task ProcessAuthMessage(IAsyncStreamReader<MessageWrapper> requestStream, IServerStreamWriter<MessageWrapper> responseStream, ServerCallContext context)
@@ -41,9 +38,9 @@ public sealed class AuthServiceImpl : AuthService.AuthServiceBase
             MessageWrapper incoming = requestStream.Current;
             MessageWrapper? reply = incoming.MessageTypeName switch
             {
-                AuthEmulator.SessionRequestMessage => TrySessionReply(incoming) ?? _emu.BuildEchoReply(incoming),
-                AuthEmulator.KeepAliveMessage => _emu.BuildKeepAliveReply(),
-                _ => _emu.BuildEchoReply(incoming),
+                AuthEmulator.SessionRequestMessage => TrySessionReply(incoming) ?? emulator.BuildEchoReply(incoming),
+                AuthEmulator.KeepAliveMessage => emulator.BuildKeepAliveReply(),
+                _ => emulator.BuildEchoReply(incoming),
             };
             await responseStream.WriteAsync(reply);
         }
@@ -54,8 +51,8 @@ public sealed class AuthServiceImpl : AuthService.AuthServiceBase
         if (incoming.MessageData.IsEmpty) { return null; }
         try
         {
-            SessionRequest? req = SessionRequest.Parser.ParseFrom(incoming.MessageData);
-            return _emu.BuildSessionReply(req);
+            SessionRequest? request = SessionRequest.Parser.ParseFrom(incoming.MessageData);
+            return emulator.BuildSessionReply(request);
         }
         catch
         {

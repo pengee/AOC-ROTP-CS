@@ -9,16 +9,17 @@ namespace Aoc.Store;
 
 public sealed class CharacterStore : IEmulatorStore
 {
+    // EF Core DbContext options — shared across all short-lived context instances.
     private readonly DbContextOptions<EmulatorDbContext> _options;
+
+    // Lock object protecting the Initialize method against double-init on concurrent threads.
     private readonly object _initLock = new();
 
     /// <summary>
-    /// Pooling=false so each operation's connection is truly closed and its
-    /// lock released (the pooled default keeps connections alive and can deadlock
-    /// the sequential EnsureCreated + seed writes at startup). busy_timeout is
-    /// set per-connection in Open().
+    /// Creates a CharacterStore backed by the given SQLite connection string.
+    /// Pooling is disabled automatically to prevent deadlocks during EnsureCreated + seed writes.
     /// </summary>
-    /// <param name="connectionString"></param>
+    /// <param name="connectionString">SQLite connection string (semicolon appended if omitted)</param>
     public CharacterStore(string connectionString)
     {
         string terminatedConnectionString = connectionString.Contains(";") ? connectionString : connectionString + ";Pooling=false";
@@ -26,10 +27,10 @@ public sealed class CharacterStore : IEmulatorStore
     }
 
     /// <summary>
-    /// Make writers wait (10s) instead of immediately failing with
-    /// "database is locked" under concurrent access.
+    /// Opens a new EmulatorDbContext with PRAGMA busy_timeout=10000 set per-connection,
+    /// making writers wait 10 seconds instead of immediately failing with "database is locked".
     /// </summary>
-    /// <returns></returns>
+    /// <returns>A new configured EmulatorDbContext instance</returns>
     private EmulatorDbContext Open()
     {
         EmulatorDbContext context = new EmulatorDbContext(_options);
@@ -38,30 +39,35 @@ public sealed class CharacterStore : IEmulatorStore
     }
 
     /// <summary>
-    /// Guard against double-init if the singleton is resolved on more than one
-    /// thread during host startup.
+    /// Initializes the database schema (EnsureCreated) and seeds the default world.
+    /// Guarded by a lock to prevent double-init when the singleton is resolved on multiple threads.
     /// </summary>
     public void Initialize()
     {
         lock (_initLock)
         {
-            using EmulatorDbContext db = Open();
-            db.Database.EnsureCreated();
-            if (db.Worlds.Any()) { return; }
-            
-            db.Worlds.Add(new World
+            using EmulatorDbContext dbContext = Open();
+            dbContext.Database.EnsureCreated();
+            if (dbContext.Worlds.Any()) { return; }
+
+            dbContext.Worlds.Add(new World
             {
-                WorldId = "aoc-emu-useast2-local",
+                WorldId = "aoc-emu-uswest0-local",
                 DisplayName = "[EMU] Local Server",
                 Available = true,
             });
-            
-            db.SaveChanges();
+
+            dbContext.SaveChanges();
         }
     }
 
     // ── Characters ──
 
+    /// <summary>
+    /// Upserts a character: inserts if not found by CharacterId, or updates existing fields
+    /// (preserving the EF Core primary key and RawProfileBytes) if it already exists.
+    /// </summary>
+    /// <param name="character">The character data to insert or update</param>
     public void UpsertCharacter(Character character)
     {
         using EmulatorDbContext context = Open();
@@ -72,7 +78,7 @@ public sealed class CharacterStore : IEmulatorStore
         }
         else
         {
-            // keep the primary key stable before copying values
+            // Keep the EF Core primary key stable before copying values from the incoming character.
             character.Id = existing.Id;
             context.Entry(existing).CurrentValues.SetValues(character);
             existing.RawProfileBytes = character.RawProfileBytes;
@@ -80,41 +86,68 @@ public sealed class CharacterStore : IEmulatorStore
         context.SaveChanges();
     }
 
+    /// <summary>
+    /// Retrieves a single character by its CharacterId. Returns null if not found.
+    /// </summary>
+    /// <param name="characterId">The unique character ID</param>
+    /// <returns>The Character, or null</returns>
     public Character? GetCharacter(string characterId)
     {
         using EmulatorDbContext context = Open();
         return context.Characters.FirstOrDefault(x => x.CharacterId == characterId);
     }
 
+    /// <summary>
+    /// Retrieves all characters in the store with no-tracking for read-only performance.
+    /// </summary>
+    /// <returns>A read-only list of all characters</returns>
     public IReadOnlyList<Character> GetAllCharacters()
     {
         using EmulatorDbContext context = Open();
         return context.Characters.AsNoTracking().ToList();
     }
 
+    /// <summary>
+    /// Retrieves all characters belonging to a specific world with no-tracking.
+    /// </summary>
+    /// <param name="worldId">The world ID to filter by</param>
+    /// <returns>A read-only list of characters in the specified world</returns>
     public IReadOnlyList<Character> GetCharacters(string worldId)
     {
         using EmulatorDbContext context = Open();
         return context.Characters.AsNoTracking().Where(x => x.WorldId == worldId).ToList();
     }
 
+    /// <summary>
+    /// Returns true if the store contains at least one character.
+    /// </summary>
+    /// <returns>True if any characters exist</returns>
     public bool HasAnyCharacter()
     {
         using EmulatorDbContext context = Open();
         return context.Characters.Any();
     }
 
+    /// <summary>
+    /// Deletes a character by its CharacterId. Silently does nothing if not found.
+    /// </summary>
+    /// <param name="characterId">The unique character ID to delete</param>
     public void DeleteCharacter(string characterId)
     {
         using EmulatorDbContext context = Open();
         Character? character = context.Characters.FirstOrDefault(x => x.CharacterId == characterId);
-        
+
         if (character == null) { return; }
-        
+
         context.Characters.Remove(character);
         context.SaveChanges();
     }
 
+    /// <summary>
+    /// Counts the number of characters in a specific world.
+    /// </summary>
+    /// <param name="worldId">The world ID to count characters for</param>
+    /// <returns>The character count for the specified world</returns>
     public int CountInWorld(string worldId)
     {
         using EmulatorDbContext context = Open();
@@ -123,29 +156,46 @@ public sealed class CharacterStore : IEmulatorStore
 
     // ── Worlds ──
 
+    /// <summary>
+    /// Retrieves all worlds with no-tracking.
+    /// </summary>
+    /// <returns>A read-only list of all worlds</returns>
     public IReadOnlyList<World> GetWorlds()
     {
         using EmulatorDbContext dbContext = Open();
         return dbContext.Worlds.AsNoTracking().ToList();
     }
 
+    /// <summary>
+    /// Updates the character count on a world. Silently does nothing if the world is not found.
+    /// </summary>
+    /// <param name="worldId">The world ID to update</param>
+    /// <param name="count">The new character count</param>
     public void SetWorldCharacterCount(string worldId, int count)
     {
         using EmulatorDbContext context = Open();
         World? world = context.Worlds.FirstOrDefault(x => x.WorldId == worldId);
-        
+
         if (world == null) { return; }
-        
+
         world.CharacterCount = count;
         context.SaveChanges();
     }
 
     // ── Selections ──
 
+    /// <summary>
+    /// Adds a character selection record. Each call creates a new entry with the current
+    /// UTC timestamp — selections are not updated, only appended.
+    /// </summary>
+    /// <param name="characterId">The selected character's ID</param>
+    /// <param name="token">A unique token for this selection</param>
+    /// <param name="clientKey">Optional client key</param>
+    /// <param name="charId">Optional char ID</param>
     public void AddSelection(string characterId, string token, string clientKey = "", string charId = "")
     {
         using EmulatorDbContext context = Open();
-        
+
         context.Selections.Add(new Selection
         {
             CharacterId = characterId,
@@ -154,23 +204,33 @@ public sealed class CharacterStore : IEmulatorStore
             CharId = charId,
             CreatedAtMs = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
         });
-        
+
         context.SaveChanges();
     }
 
+    /// <summary>
+    /// Retrieves the selection with the given token, returning the most recent entry
+    /// ordered by descending Id. Returns null for empty/missing tokens.
+    /// </summary>
+    /// <param name="token">The selection token to look up</param>
+    /// <returns>The Selection, or null</returns>
     public Selection? GetSelectionByToken(string token)
     {
         if (string.IsNullOrEmpty(token)) { return null; }
-        
+
         using EmulatorDbContext context = Open();
-        
+
         return context.Selections.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefault(s => s.Token == token);
     }
 
+    /// <summary>
+    /// Retrieves the most recent selection record ordered by descending Id.
+    /// </summary>
+    /// <returns>The latest Selection, or null if none exist</returns>
     public Selection? GetLatestSelection()
     {
         using EmulatorDbContext context = Open();
-        
+
         return context.Selections.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefault();
     }
 }

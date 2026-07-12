@@ -51,76 +51,92 @@ public sealed class HandshakePacket
 
     // Intrepid custom extension
     public bool HasCustomExt;
-    public string CharId = string.Empty;   // 32-char hex GUID
-    public string Token = string.Empty;    // 32-char hex GUID
+    // 32-char hex GUID
+    public string CharId = string.Empty;
+    // 32-char hex GUID
+    public string Token = string.Empty;
     public readonly byte[] CharIdRaw = new byte[16];
     public readonly byte[] TokenRaw = new byte[16];
 
-    // Full raw extension bytes (as read off the wire). The AoC 48-bit custom
-    // field the game server echoes back is IntrepidExtData[0:6] — i.e. the
-    // leading 6 bytes of this array (which begin with the Intrepid marker).
+    /// <summary>
+    /// Full raw extension bytes (as read off the wire). The AoC 48-bit custom
+    /// field the game server echoes back is IntrepidExtData[0:6] — i.e. the
+    /// leading 6 bytes of this array (which begin with the Intrepid marker).
+    /// </summary>
     public byte[] IntrepidExtRaw { get; private set; } = Array.Empty<byte>();
 
-    public static bool TryParse(ReadOnlySpan<byte> data, out HandshakePacket pkt)
+    public static bool TryParse(ReadOnlySpan<byte> data, out HandshakePacket packet)
     {
-        pkt = new HandshakePacket();
-        if (data.Length < 10) return false;
+        packet = new HandshakePacket();
+        if (data.Length < 10) { return false; }
 
         int effBits = Ue5Primitives.StripTermination(data);
-        var r = new Ue5BitReader(data, effBits);
+        var reader = new Ue5BitReader(data, effBits);
 
-        pkt.MagicHeader = (uint)r.ReadBits(32);
-        pkt.SessionId = (byte)r.ReadBits(2);
-        pkt.ClientId = (byte)r.ReadBits(3);
-        pkt.IsHandshake = r.ReadBits(1) != 0;
-        if (!pkt.IsHandshake) return true; // game data, not handshake
+        packet.MagicHeader = (uint)reader.ReadBits(32);
+        packet.SessionId = (byte)reader.ReadBits(2);
+        packet.ClientId = (byte)reader.ReadBits(3);
+        packet.IsHandshake = reader.ReadBits(1) != 0;
+        
+        // game data, not handshake
+        if (!packet.IsHandshake) { return true; }
 
-        pkt.Restart = r.ReadBits(1) != 0;
-        pkt.MinVersion = (byte)r.ReadBits(8);
-        pkt.CurVersion = (byte)r.ReadBits(8);
-        pkt.PacketType = (byte)r.ReadBits(8);
-        pkt.SentCount = (byte)r.ReadBits(8);
-        pkt.NetworkVersion = (uint)r.ReadBits(32);
-        pkt.NetworkFeatures = (ushort)r.ReadBits(16);
+        packet.Restart = reader.ReadBits(1) != 0;
+        packet.MinVersion = (byte) reader.ReadBits(8);
+        packet.CurVersion = (byte) reader.ReadBits(8);
+        packet.PacketType = (byte) reader.ReadBits(8);
+        packet.SentCount = (byte) reader.ReadBits(8);
+        packet.NetworkVersion = (uint) reader.ReadBits(32);
+        packet.NetworkFeatures = (ushort) reader.ReadBits(16);
 
-        pkt.SecretId = (byte)r.ReadBits(1);
+        packet.SecretId = (byte) reader.ReadBits(1);
 
-        ulong tsRaw = r.ReadBits(64);
-        pkt.Timestamp = BitConverter.UInt64BitsToDouble(tsRaw);
+        ulong packetTimeStamp = reader.ReadBits(64);
+        packet.Timestamp = BitConverter.UInt64BitsToDouble(packetTimeStamp);
 
         for (int i = 0; i < CookieSize; i++)
-            pkt.Cookie[i] = (byte)r.ReadBits(8);
+        {
+            packet.Cookie[i] = (byte)reader.ReadBits(8);
+        }
 
-        int remaining = r.EffectiveBits - r.Position;
+        int remaining = reader.EffectiveBits - reader.Position;
+        
         // marker(6) + 16 + 16 minimum
         if (remaining >= (6 + 16 + 16) * 8)
         {
-            var custom = new List<byte>(128);
-            while (r.Position + 8 <= r.EffectiveBits)
-                custom.Add(r.ReadUInt8());
+            List<byte> custom = new List<byte>(128);
+            while (reader.Position + 8 <= reader.EffectiveBits)
+            {
+                custom.Add(reader.ReadUInt8());
+            }
 
             ReadOnlySpan<byte> marker = stackalloc byte[] { 0x7f, 0x7f, 0x7f, 0x7f, 0xff, 0x7f };
             for (int i = 0; i + marker.Length < custom.Count; i++)
             {
                 if (!custom.GetRange(i, marker.Length).ToArray().AsSpan().SequenceEqual(marker)) { continue; }
                 
-                pkt.HasCustomExt = true;
-                int p = i + marker.Length + 16; // skip marker + 16 zeros
-                if (p + 16 <= custom.Count)
+                packet.HasCustomExt = true;
+                
+                // skip marker + 16 zeros
+                int position = i + marker.Length + 16;
+                if (position + 16 <= custom.Count)
                 {
-                    for (int k = 0; k < 16; k++) pkt.CharIdRaw[k] = custom[p + k];
-                    pkt.CharId = Ue5Primitives.GuidToHex(pkt.CharIdRaw);
-                    p += 16;
+                    for (int k = 0; k < 16; k++) packet.CharIdRaw[k] = custom[position + k];
+                    packet.CharId = Ue5Primitives.GuidToHex(packet.CharIdRaw);
+                    position += 16;
                 }
-                p += 16; // skip zeros
-                if (p + 16 <= custom.Count)
+                
+                // skip zeros
+                position += 16;
+                
+                if (position + 16 <= custom.Count)
                 {
-                    for (int k = 0; k < 16; k++) pkt.TokenRaw[k] = custom[p + k];
-                    pkt.Token = Ue5Primitives.GuidToHex(pkt.TokenRaw);
+                    for (int k = 0; k < 16; k++) packet.TokenRaw[k] = custom[position + k];
+                    packet.Token = Ue5Primitives.GuidToHex(packet.TokenRaw);
                 }
                 break;
             }
-            pkt.IntrepidExtRaw = custom.ToArray();
+            packet.IntrepidExtRaw = custom.ToArray();
         }
 
         return true;

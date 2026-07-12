@@ -28,7 +28,7 @@ public class SpawnNameResolutionTests : IDisposable
         {
             CharacterId = "cid-1",
             Name = "Dobby",
-            WorldId = "aoc-emu-useast2-local",
+            WorldId = "aoc-emu-uswest0-local",
         });
         token = "tok-xyz";
         store.AddSelection("cid-1", token);

@@ -1,19 +1,27 @@
 // xUnit tests for the persistent emulator store (EF Core + SQLite). Each test
 // uses a throwaway temp DB file so the suite is hermetic.
 
-using System;
 using System.IO;
-using System.Linq;
-using Aoc.Store;
+using System;
 using Xunit;
 
 namespace Aoc.Store.Tests;
 
+/// <summary>
+/// xUnit tests for the persistent emulator store (EF Core + SQLite). Each test
+/// uses a throwaway temp DB file so the suite is hermetic.
+/// </summary>
 public class StoreTests : IDisposable
 {
+    // Temp file path for the per-test SQLite database.
     private readonly string _dbFile;
+
+    // CharacterStore instance backed by the temp DB file.
     private readonly IEmulatorStore _store;
 
+    /// <summary>
+    /// Creates a temp SQLite file and initializes a CharacterStore on it.
+    /// </summary>
     public StoreTests()
     {
         _dbFile = Path.GetTempFileName();
@@ -21,13 +29,23 @@ public class StoreTests : IDisposable
         _store.Initialize();
     }
 
+    /// <summary>
+    /// Deletes the temp DB file after each test.
+    /// </summary>
     public void Dispose()
     {
         if (File.Exists(_dbFile)) File.Delete(_dbFile);
         GC.SuppressFinalize(this);
     }
 
-    private static Character Sample(string id, string world = "aoc-emu-useast2-local") => new()
+    /// <summary>
+    /// Factory method that creates a Character fixture with default values:
+    /// Fighter archetype, Kaelar race, Male gender, level 5.
+    /// </summary>
+    /// <param name="id">The character ID</param>
+    /// <param name="world">The world ID (defaults to "aoc-emu-uswest0-local")</param>
+    /// <returns>A Character instance with preset values</returns>
+    private static Character Sample(string id, string world = "aoc-emu-uswest0-local") => new()
     {
         CharacterId = id,
         Name = "Hero_" + id,
@@ -41,9 +59,13 @@ public class StoreTests : IDisposable
         GenderName = "Male",
         CreatedAtMs = 12345,
         CustomizationJson = "{\"class\":\"Fighter\"}",
-        RawProfileBytes = new byte[] { 0x0A, 0x01, 0x2A },
+        RawProfileBytes = [0x0A, 0x01, 0x2A],
     };
 
+    /// <summary>
+    /// Verifies that Initialize() seeds exactly one world with the expected
+    /// world ID, display name, and available flag.
+    /// </summary>
     [Fact]
     public void World_Is_Seeded_On_Initialize()
     {
@@ -54,6 +76,9 @@ public class StoreTests : IDisposable
         Assert.True(worlds[0].Available);
     }
 
+    /// <summary>
+    /// Full character lifecycle: upsert, get, verify fields, delete, confirm gone.
+    /// </summary>
     [Fact]
     public void Character_Create_Get_Delete_RoundTrips()
     {
@@ -73,6 +98,10 @@ public class StoreTests : IDisposable
         Assert.False(_store.HasAnyCharacter());
     }
 
+    /// <summary>
+    /// Verifies that an existing character updates its fields (name, world)
+    /// rather than creating a duplicate entry.
+    /// </summary>
     [Fact]
     public void Character_Upsert_Updates_Existing()
     {
@@ -87,6 +116,9 @@ public class StoreTests : IDisposable
         Assert.Equal("w2", all[0].WorldId);
     }
 
+    /// <summary>
+    /// Verifies that CountInWorld returns the correct count per world for a multi-character roster.
+    /// </summary>
     [Fact]
     public void CountInWorld_Reflects_Roster()
     {
@@ -99,6 +131,9 @@ public class StoreTests : IDisposable
         _store.SetWorldCharacterCount("wX", _store.CountInWorld("wX"));
     }
 
+    /// <summary>
+    /// Verifies that AddSelection persists a selection and it can be retrieved by token.
+    /// </summary>
     [Fact]
     public void Selection_Write_Read_ByToken()
     {
@@ -111,6 +146,9 @@ public class StoreTests : IDisposable
         Assert.Equal("token-abc", sel.Token);
     }
 
+    /// <summary>
+    /// Verifies that GetSelectionByToken returns null for both a missing token and an empty string.
+    /// </summary>
     [Fact]
     public void Selection_ByToken_Returns_Null_When_Absent()
     {
@@ -118,6 +156,10 @@ public class StoreTests : IDisposable
         Assert.Null(_store.GetSelectionByToken(""));
     }
 
+    /// <summary>
+    /// Verifies that GetLatestSelection returns the most recently added selection
+    /// when two characters have selections.
+    /// </summary>
     [Fact]
     public void LatestSelection_Returns_Most_Recent()
     {

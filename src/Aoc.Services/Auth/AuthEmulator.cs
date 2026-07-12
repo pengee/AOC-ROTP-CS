@@ -147,14 +147,14 @@ public sealed class AuthEmulator
     /// <summary>
     /// Build a SessionReply wrapper for an incoming SessionRequest.
     /// </summary>
-    /// <param name="req"></param>
+    /// <param name="request"></param>
     /// <returns></returns>
-    public MessageWrapper BuildSessionReply(SessionRequest req)
+    public MessageWrapper BuildSessionReply(SessionRequest request)
     {
         SessionReply reply = new SessionReply
         {
             ResultCode = IcsStatusCode.Success,
-            RequestType = req.RequestType,
+            RequestType = request.RequestType,
         };
         
         return new MessageWrapper
@@ -169,17 +169,14 @@ public sealed class AuthEmulator
     /// <summary>
     /// Echo an unknown message type back with success.
     /// </summary>
-    /// <param name="incoming"></param>
+    /// <param name="message"></param>
     /// <returns></returns>
-    public MessageWrapper BuildEchoReply(MessageWrapper incoming)
+    public MessageWrapper BuildEchoReply(MessageWrapper message) => new()
     {
-        return new MessageWrapper
-        {
-            StatusCode = IcsStatusCode.Success,
-            MessageTypeName = incoming.MessageTypeName,
-            SystemData = new SystemData { Tags = { [EmuString] = "true" } },
-        };
-    }
+        StatusCode = IcsStatusCode.Success,
+        MessageTypeName = message.MessageTypeName,
+        SystemData = new SystemData { Tags = { [EmuString] = "true" } },
+    };
 
     private static string Base64Url(string stringValue) => Base64Url(Encoding.UTF8.GetBytes(stringValue));
 

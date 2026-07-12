@@ -38,9 +38,18 @@ public static class PlayerPawnSplicer
 
         // PC spawns first on its own channel (opens the channel).
         ulong pcObj = block.PlayerController;
+        // The captured PC tail references the CAPTURED session's dynamic NetGUIDs
+        // (PC/Pawn/PlayerState, 103415xx range). Remap them to our per-player minted
+        // block so PC.Pawn / PC.PlayerState point at the actors we actually open —
+        // otherwise the client never possesses our pawn (no HUD) and falls back to a
+        // level spawn that ignores our actor-open locations. Port of the C++
+        // substitute_pc_tail_guids.py step that the verbatim splice omitted.
+        byte[]? substPcTail = pcTailBits;
+        if (pcTailBits != null && pcTailBitsCount > 0)
+            substPcTail = SubstitutePcTailGuids(pcTailBits, pcTailBitsCount, block);
         seq.PcSpawn = SpawnEmitters.BuildPcSpawn(
             pcObj, profile.ServerId, SpawnEmitters.RndFor(pcObj), profile,
-            pcTailBits, pcTailBitsCount);
+            substPcTail, pcTailBitsCount);
 
         // Pawn opens on the next channel, references the same ServerId.
         seq.PawnSpawn = SpawnEmitters.BuildPawnSpawn(block, profile, pawnTailBits, pawnTailBitsCount);
@@ -53,5 +62,55 @@ public static class PlayerPawnSplicer
         seq.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 1, profile.CharacterName, 0x6A);
 
         return seq;
+    }
+
+    /// <summary>
+    /// Remap the captured session's dynamic NetGUIDs inside the PC RepLayout tail
+    /// to our per-player minted block. FIntrepidNetworkGUID is a fixed 128-bit
+    /// field (ObjLo, ObjHi, ServerId, Randomizer — 4× u32 LSB-first), so a
+    /// bit-level overwrite is byte/bit-safe. Only ServerId==60 fields in the
+    /// captured 103415xx range are touched; static archetype GUIDs are left alone.
+    /// </summary>
+    private static byte[] SubstitutePcTailGuids(byte[] tail, int bitCount, PlayerNetGuidBlock block)
+    {
+        var result = (byte[])tail.Clone();
+        for (int off = 0; off + 128 <= bitCount; off++)
+        {
+            ulong obj = ReadU32Le(result, off) | ((ulong)ReadU32Le(result, off + 32) << 32);
+            uint srv = ReadU32Le(result, off + 64);
+            if (srv != 60) continue;
+            if (obj < 10341500 || obj > 10341600) continue;
+
+            ulong target = obj == 10341532 ? block.Pawn           // captured Pawn
+                : obj == 10341528 ? block.PlayerState             // captured PlayerState
+                : block.PlayerController;                         // captured PC (outer/subobject)
+            uint targetRnd = SpawnEmitters.RndFor(target);
+            WriteU32Le(result, off, (uint)(target & 0xFFFFFFFFUL));
+            WriteU32Le(result, off + 32, (uint)(target >> 32));
+            WriteU32Le(result, off + 64, 60);
+            WriteU32Le(result, off + 96, targetRnd);
+        }
+        return result;
+    }
+
+    private static uint ReadU32Le(byte[] b, int bitOff)
+    {
+        uint v = 0;
+        for (int i = 0; i < 32; i++)
+        {
+            int bp = bitOff + i;
+            if (((b[bp >> 3] >> (bp & 7)) & 1) != 0) v |= (uint)1 << i;
+        }
+        return v;
+    }
+
+    private static void WriteU32Le(byte[] b, int bitOff, uint val)
+    {
+        for (int i = 0; i < 32; i++)
+        {
+            int bp = bitOff + i;
+            if (((val >> i) & 1) != 0) b[bp >> 3] |= (byte)(1 << (bp & 7));
+            else b[bp >> 3] &= (byte)~(1 << (bp & 7));
+        }
     }
 }

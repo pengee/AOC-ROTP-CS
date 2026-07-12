@@ -1,58 +1,75 @@
-// Verifies the XClient emulator persists characters and the active play
-// selection to the store (IEmulatorStore) end-to-end.
-
-using System;
-using System.IO;
 using Aoc.Services.XClient;
-using Aoc.Store;
 using Google.Protobuf;
-using IcsCommon;
 using IcsXClient;
+using System.IO;
+using Aoc.Store;
+using IcsCommon;
 using Xunit;
 
 namespace Aoc.Services.Tests;
 
+/// <summary>
+/// Verifies the XClient emulator persists characters and the active play
+/// selection to the store (IEmulatorStore) end-to-end.
+/// </summary>
 public class XClientStoreTests
 {
-    private static MessageWrapper Request(string typeName, IMessage inner)
-        => new MessageWrapper
-        {
-            SystemData = new SystemData { Tags = { ["client"] = "test" } },
-            MessageTypeName = typeName,
-            MessageData = inner.ToByteString(),
-        };
+    /// <summary>
+    /// Constructs a MessageWrapper with the given type name and protobuf payload,
+    /// tagging it with client="test" in SystemData.
+    /// </summary>
+    /// <param name="typeName">The protobuf message type name (e.g., "ics_xclient.PlayRequest").</param>
+    /// <param name="inner">The serialized protobuf message payload.</param>
+    /// <returns>A ready-to-send MessageWrapper for the XClient emulator.</returns>
+    private static MessageWrapper Request(string typeName, IMessage inner) => new()
+    {
+        SystemData = new SystemData { Tags = { ["client"] = "test" } },
+        MessageTypeName = typeName,
+        MessageData = inner.ToByteString(),
+    };
 
+    /// <summary>
+    /// Creates a character named "Gandalf", then plays it — verifies the character
+    /// is persisted to the store and the PlayReply token records an active selection.
+    /// </summary>
     [Fact]
     public void Play_Writes_Selection_And_Character_To_Store()
     {
-        var db = Path.GetTempFileName();
+        string fileName = Path.GetTempFileName();
         try
         {
-            var store = new CharacterStore($"Data Source={db}");
-            var emu = new XClientEmulator(charactersPath: null, store);
-            const string world = "aoc-emu-useast2-local";
+            CharacterStore store = new CharacterStore($"Data Source={fileName}");
+            XClientEmulator emu = new XClientEmulator(charactersPath: null, store);
+            const string world = "aoc-emu-uswest0-local";
 
-            var id = CreateCharacterReply.Parser.ParseFrom(
-                emu.BuildCreateCharacter(Request("ics_xclient.CreateCharacterRequest",
-                    new CreateCharacterRequest { CharacterName = "Gandalf", WorldId = world })).MessageData).CharacterId;
+            // Build a CreateCharacterRequest wrapped in a MessageWrapper with test tags.
+            MessageWrapper request = Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Gandalf", WorldId = world });
+
+            // Parse the CreateCharacterReply to extract the newly assigned character ID.
+            string? id = CreateCharacterReply.Parser.ParseFrom(emu.BuildCreateCharacter(request).MessageData).CharacterId;
 
             // Character persists to the store and is readable back.
-            var stored = store.GetCharacter(id);
+            Character? stored = store.GetCharacter(id);
             Assert.NotNull(stored);
             Assert.Equal("Gandalf", stored!.Name);
 
-            var final = PlayReply.Parser.ParseFrom(emu.BuildPlayReplyFinal(Request("ics_xclient.PlayRequest",
-                new PlayRequest { CharacterId = id, WorldId = world })).MessageData);
+            // Execute PlayRequest and parse the final PlayReply to get the session token.
+            MessageWrapper playRequest = Request("ics_xclient.PlayRequest", new PlayRequest { CharacterId = id, WorldId = world });
+            PlayReply? final = PlayReply.Parser.ParseFrom(emu.BuildPlayReplyFinal(playRequest).MessageData);
 
             // The PlayReply token is recorded as the active selection, keyed for
             // the game server to look up via cs.Token.
-            var sel = store.GetSelectionByToken(final.GameConnectionToken);
-            Assert.NotNull(sel);
-            Assert.Equal(id, sel!.CharacterId);
+            Selection? selection = store.GetSelectionByToken(final.GameConnectionToken);
+            Assert.NotNull(selection);
+            Assert.Equal(id, selection!.CharacterId);
         }
         finally
         {
-            if (File.Exists(db)) File.Delete(db);
+            // Clean up the temp database file to avoid leaking disk space.
+            if (File.Exists(fileName))
+            {
+                File.Delete(fileName);
+            }
         }
     }
 }

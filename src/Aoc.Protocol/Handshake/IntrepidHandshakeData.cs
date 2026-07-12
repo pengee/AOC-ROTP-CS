@@ -13,6 +13,12 @@ namespace Aoc.Protocol.Handshake
         public byte[] Data { get; } = new byte[Size];
         public bool Present { get; private set; }
 
+        /// <summary>
+        /// total = 94
+        /// </summary>
+        /// <param name="charIdRaw"></param>
+        /// <param name="tokenRaw"></param>
+        /// <param name="spawn"></param>
         public void Generate(ReadOnlySpan<byte> charIdRaw, ReadOnlySpan<byte> tokenRaw, Vector3 spawn)
         {
             Present = true;
@@ -43,7 +49,6 @@ namespace Aoc.Protocol.Handshake
             pos += 8;
             BitConverter.GetBytes(Convert.ToDouble(spawn.Z)).CopyTo(Data, pos);
             pos += 8;
-            // total = 94
         }
     }
 }

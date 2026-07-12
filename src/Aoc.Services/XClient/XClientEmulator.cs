@@ -4,27 +4,38 @@
 //
 // Every reply is deterministic canned data, mirroring the C++ handlers.
 
-using System;
-using System.Collections.Generic;
-using System.IO;
 using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
+using Google.Protobuf.Collections;
 using System.Text.Json.Nodes;
-using System.Threading;
+using System.Text.Json;
 using Google.Protobuf;
+using System.Text;
 using IcsCommon;
 using IcsXClient;
 using Aoc.Store;
 
 namespace Aoc.Services.XClient;
 
+public enum Archetypes : ulong
+{
+    Bard = 0,
+    Cleric = 1,
+    Fighter = 2,
+    Mage = 3,
+    Ranger = 4,
+    Rogue = 5,
+    Summoner = 6,
+    Tank = 7
+}
+
 public sealed class XClientEmulator
 {
     private const ulong ArchetypeBase = 17747;
 
+    public static ulong GetArchetypeId(Archetypes archetype) => ArchetypeBase + (ulong) archetype;
+
     private const string PingConfigJson =
-        "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-useast2.ashesofcreation.com\",\"name\":\"useast2\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
+        "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
 
     private static readonly WorldConfig DefaultWorld = new()
     {
@@ -36,7 +47,7 @@ public sealed class XClientEmulator
 
     private readonly List<WorldConfig> _worlds;
     private readonly object _worldsLock = new();
-    private readonly List<StoredCharacter> _characters = new();
+    private readonly List<StoredCharacter> _characters = [];
     private readonly object _charactersLock = new();
     private string _gameAddress = "127.0.0.1:7777";
     private uint _sessionId;
@@ -45,6 +56,13 @@ public sealed class XClientEmulator
     private readonly string? _charactersPath;
     private readonly IEmulatorStore? _store;
 
+    /// <summary>
+    /// DB is the source of truth when a store is present. Import any
+    /// existing JSON fixtures on first run, then load the authoritative
+    /// roster from the DB into the in-memory list used by read handlers.
+    /// </summary>
+    /// <param name="charactersPath"></param>
+    /// <param name="store"></param>
     public XClientEmulator(string? charactersPath = "data/characters.json", IEmulatorStore? store = null)
     {
         _charactersPath = charactersPath;
@@ -53,19 +71,28 @@ public sealed class XClientEmulator
 
         if (_store != null)
         {
-            // DB is the source of truth when a store is present. Import any
-            // existing JSON fixtures on first run, then load the authoritative
-            // roster from the DB into the in-memory list used by read handlers.
             _store.Initialize();
             if (!_store.HasAnyCharacter() && _charactersPath != null && File.Exists(_charactersPath))
+            {
                 LoadCharacters();
-            foreach (var sc in _characters)
+            }
+
+            foreach (StoredCharacter sc in _characters)
+            {
                 _store.UpsertCharacter(ToCharacter(sc));
+            }
+            
             _characters.Clear();
-            foreach (var c in _store.GetAllCharacters())
+            
+            foreach (Character c in _store.GetAllCharacters())
+            {
                 _characters.Add(ToStoredCharacter(c));
-            foreach (var w in _worlds)
+            }
+
+            foreach (WorldConfig w in _worlds)
+            {
                 w.CharacterCount = CountInWorld(w.WorldId);
+            }
         }
         else
         {
@@ -76,6 +103,7 @@ public sealed class XClientEmulator
     // ── Configuration / accessors (also used by a future game-world coupling) ──
 
     public void SetGameAddress(string ip, int port) => _gameAddress = $"{ip}:{port}";
+    
     public string GameAddress => _gameAddress;
 
     public string LastCharacterName
@@ -84,8 +112,8 @@ public sealed class XClientEmulator
         {
             lock (_charactersLock)
             {
-                var c = FindActive();
-                return c?.CharacterName ?? (_characters.Count == 0 ? "" : _characters[^1].CharacterName);
+                StoredCharacter? c = FindActive();
+                return c?.CharacterName ?? (_characters.Count == 0 ? string.Empty : _characters[^1].CharacterName);
             }
         }
     }
@@ -96,8 +124,8 @@ public sealed class XClientEmulator
         {
             lock (_charactersLock)
             {
-                var c = FindActive();
-                return c?.ArchetypeId ?? (_characters.Count == 0 ? 0 : _characters[^1].ArchetypeId);
+                StoredCharacter? character = FindActive();
+                return character?.ArchetypeId ?? (_characters.Count == 0 ? 0 : _characters[^1].ArchetypeId);
             }
         }
     }
@@ -108,8 +136,8 @@ public sealed class XClientEmulator
         {
             lock (_charactersLock)
             {
-                var c = FindActive() ?? (_characters.Count == 0 ? null : _characters[^1]);
-                return c == null ? "" : RawProtoCodec.ExtractCustomizationJson(c.CreateInfoRaw);
+                StoredCharacter? character = FindActive() ?? (_characters.Count == 0 ? null : _characters[^1]);
+                return character == null ? string.Empty : RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
             }
         }
     }
@@ -122,83 +150,87 @@ public sealed class XClientEmulator
         }
     }
 
-    private StoredCharacter? FindActive()
-    {
-        if (_currentPlayCharacterId.Length == 0) return null;
-        foreach (var c in _characters)
-            if (c.CharacterId == _currentPlayCharacterId) return c;
-        return null;
-    }
+    private StoredCharacter? FindActive() => _currentPlayCharacterId.Length == 0 ? null : _characters.FirstOrDefault(character => character.CharacterId == _currentPlayCharacterId);
 
     // ── Wrapper builders (echo system_data, stamp server tags) ──
 
-    public MessageWrapper MakeResponse(string typeName, byte[] payload, MessageWrapper request,
-        string? ftag = null, IcsStatusCode status = IcsStatusCode.Success)
+    public MessageWrapper MakeResponse(string typeName, byte[] payload, MessageWrapper request, string? stringTags = null, IcsStatusCode status = IcsStatusCode.Success)
     {
-        var w = new MessageWrapper();
-        if (request?.SystemData != null) w.SystemData = new SystemData(request.SystemData);
-        w.StatusCode = status;
-        w.MessageTypeName = typeName;
-        w.MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>());
-        StampTags(w, ftag);
-        return w;
+        MessageWrapper wrapper = new MessageWrapper();
+        if (request?.SystemData != null)
+        {
+            wrapper.SystemData = new SystemData(request.SystemData);
+        }
+        wrapper.StatusCode = status;
+        wrapper.MessageTypeName = typeName;
+        wrapper.MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>());
+        StampTags(wrapper, stringTags);
+        return wrapper;
     }
 
-    public MessageWrapper MakePush(string typeName, byte[] payload, string? ftag = null)
+    public MessageWrapper MakePush(string typeName, byte[] payload, string? stringTags = null)
     {
-        var w = new MessageWrapper
+        MessageWrapper wrapper = new MessageWrapper
         {
             StatusCode = IcsStatusCode.Success,
             MessageTypeName = typeName,
             MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>()),
         };
-        StampTags(w, ftag);
-        return w;
+        StampTags(wrapper, stringTags);
+        return wrapper;
     }
 
-    private void StampTags(MessageWrapper w, string? ftag)
+    private void StampTags(MessageWrapper wrapper, string? stringTags)
     {
-        if (w.SystemData == null) w.SystemData = new SystemData();
-        var tags = w.SystemData.Tags;
-        if (ftag != null) tags["ftag"] = ftag;
+        wrapper.SystemData ??= new SystemData();
+        MapField<string, string>? tags = wrapper.SystemData.Tags;
+        if (stringTags != null)
+        {
+            tags["ftag"] = stringTags;
+        }
         tags["server_id"] = "aoc-emu-local";
         tags["msg_uuid"] = RandomHex(32);
         tags["server_session_id"] = _sessionId.ToString();
-        tags["server_epoch_nanosec"] =
-            ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
+        tags["server_epoch_nanosec"] = ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
     }
 
     public static string RandomHex(int count)
     {
-        var bytes = new byte[(count + 1) / 2];
+        byte[] bytes = new byte[(count + 1) / 2];
         RandomNumberGenerator.Fill(bytes);
-        var sb = new StringBuilder(count);
-        foreach (var b in bytes) sb.Append(b.ToString("x2"));
-        return sb.ToString();
+        StringBuilder builder = new StringBuilder(count);
+        foreach (byte stringByte in bytes)
+        {
+            builder.Append(stringByte.ToString("x2"));
+        }
+        return builder.ToString();
     }
 
     // ── Handlers (each returns the reply MessageWrapper) ──
 
     public MessageWrapper BuildSessionReply(MessageWrapper request)
     {
-        var req = SessionRequest.Parser.ParseFrom(request.MessageData);
-        if (req.RequestType == SessionRequestType.Open)
-            _sessionId = (uint)Interlocked.Increment(ref _nextSession);
+        SessionRequest? sessionRequest = SessionRequest.Parser.ParseFrom(request.MessageData);
+        
+        if (sessionRequest.RequestType == SessionRequestType.Open)
+        {
+            _sessionId = (uint) Interlocked.Increment(ref _nextSession);
+        }
 
-        var rep = new SessionReply
+        SessionReply reply = new SessionReply
         {
             ResultCode = IcsStatusCode.Success,
-            RequestType = req.RequestType,
+            RequestType = sessionRequest.RequestType,
         };
 
-        if (req.RequestType == SessionRequestType.Open)
+        if (sessionRequest.RequestType == SessionRequestType.Open)
         {
-            rep.DataMap["ics_ping_client_config.json"] = PingConfigJson;
+            reply.DataMap["ics_ping_client_config.json"] = PingConfigJson;
 
-            var state = new PlayerSessionState();
+            PlayerSessionState state = new PlayerSessionState();
             lock (_charactersLock)
             {
-                foreach (var c in _characters)
+                foreach (StoredCharacter c in _characters)
                     state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
                     {
                         CharacterId = c.CharacterId,
@@ -206,359 +238,404 @@ public sealed class XClientEmulator
                         WorldId = c.WorldId,
                     });
             }
-            rep.DataMap["player_session_state"] = Encoding.UTF8.GetString(state.ToByteArray());
+            reply.DataMap["player_session_state"] = Encoding.UTF8.GetString(state.ToByteArray());
         }
 
-        return MakeResponse("ics_common.SessionReply", rep.ToByteArray(), request, "ics_session");
+        return MakeResponse("ics_common.SessionReply", reply.ToByteArray(), request, "ics_session");
     }
 
     public MessageWrapper BuildKeepAlive(MessageWrapper request)
     {
-        var ka = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-        return MakeResponse("ics_common.KeepAliveMessage", ka.ToByteArray(), request, "ics_keep_alive");
+        KeepAliveMessage keepAliveMessage = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+        return MakeResponse("ics_common.KeepAliveMessage", keepAliveMessage.ToByteArray(), request, "ics_keep_alive");
     }
 
     public MessageWrapper BuildCheckGameVersion(MessageWrapper request)
     {
-        var req = CheckGameVersionRequest.Parser.ParseFrom(request.MessageData);
-        var rep = new CheckGameVersionReply { Supported = true, Message = "" };
-        return MakeResponse("ics_xclient.CheckGameVersionReply", rep.ToByteArray(), request, "ics_lobby");
+        CheckGameVersionRequest? versionRequest = CheckGameVersionRequest.Parser.ParseFrom(request.MessageData);
+        CheckGameVersionReply reply = new CheckGameVersionReply { Supported = true, Message = "" };
+        return MakeResponse("ics_xclient.CheckGameVersionReply", reply.ToByteArray(), request, "ics_lobby");
     }
 
     public MessageWrapper BuildAuthRefresh(MessageWrapper request)
     {
-        var rep = new AuthRefreshReply
+        AuthRefreshReply reply = new AuthRefreshReply
         {
             AuthToken = "emu-auth-refreshed",
             RefreshToken = "emu-refresh-refreshed",
         };
-        return MakeResponse("ics_xclient.AuthRefreshReply", rep.ToByteArray(), request);
+        return MakeResponse("ics_xclient.AuthRefreshReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildGetWorlds(MessageWrapper request)
     {
-        var rep = new GetWorldsReply();
+        GetWorldsReply reply = new GetWorldsReply();
         lock (_worldsLock)
-            foreach (var w in _worlds) rep.Worlds.Add(FillWorld(w));
-        return MakeResponse("ics_xclient.GetWorldsReply", rep.ToByteArray(), request, "ics_lobby");
+        {
+            foreach (WorldConfig config in _worlds)
+            {
+                reply.Worlds.Add(FillWorld(config));
+            }
+        }
+        return MakeResponse("ics_xclient.GetWorldsReply", reply.ToByteArray(), request, "ics_lobby");
     }
 
     public MessageWrapper BuildWorldStatusEvent()
     {
-        var evt = new WorldStatusEvent();
+        WorldStatusEvent statusEvent = new WorldStatusEvent();
         lock (_worldsLock)
-            foreach (var w in _worlds) evt.Worlds.Add(FillWorld(w));
-        return MakePush("ics_xclient.WorldStatusEvent", evt.ToByteArray(), "ics_lobby");
+        {
+            foreach (WorldConfig config in _worlds)
+            {
+                statusEvent.Worlds.Add(FillWorld(config));
+            }
+        }
+        return MakePush("ics_xclient.WorldStatusEvent", statusEvent.ToByteArray(), "ics_lobby");
     }
 
     public MessageWrapper BuildGetCharacters(MessageWrapper request)
     {
-        var req = GetCharactersRequest.Parser.ParseFrom(request.MessageData);
-        var rep = new GetCharactersReply();
+        GetCharactersRequest? charactersRequest = GetCharactersRequest.Parser.ParseFrom(request.MessageData);
+        GetCharactersReply reply = new GetCharactersReply();
         lock (_charactersLock)
         {
-            foreach (var c in _characters)
-                if (c.WorldId == req.WorldId)
-                    rep.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(c)));
+            foreach (StoredCharacter character in _characters.Where(c => c.WorldId == charactersRequest.WorldId))
+            {
+                reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character)));
+            }
         }
-        return MakeResponse("ics_xclient.GetCharactersReply", rep.ToByteArray(), request);
+        return MakeResponse("ics_xclient.GetCharactersReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildCheckCharacterName(MessageWrapper request)
     {
-        var req = CheckCharacterNameRequest.Parser.ParseFrom(request.MessageData);
-        var rep = new CheckCharacterNameReply
+        CheckCharacterNameRequest? characterRequest = CheckCharacterNameRequest.Parser.ParseFrom(request.MessageData);
+        CheckCharacterNameReply reply = new CheckCharacterNameReply
         {
-            CharacterName = req.CharacterName,
+            CharacterName = characterRequest.CharacterName,
             Available = true,
         };
-        return MakeResponse("ics_xclient.CheckCharacterNameReply", rep.ToByteArray(), request);
+        return MakeResponse("ics_xclient.CheckCharacterNameReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildCreateCharacter(MessageWrapper request)
     {
-        var req = CreateCharacterRequest.Parser.ParseFrom(request.MessageData);
-        var charId = RandomHex(32);
+        CreateCharacterRequest? characterRequest = CreateCharacterRequest.Parser.ParseFrom(request.MessageData);
+        string charId = RandomHex(32);
 
-        var sc = new StoredCharacter
+        StoredCharacter character = new StoredCharacter
         {
             CharacterId = charId,
-            CharacterName = req.CharacterName,
-            WorldId = req.WorldId,
-            CreateInfoRaw = req.CreateCharacterInfoRaw.ToByteArray(),
-            CreatedAtMs = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            CharacterName = characterRequest.CharacterName,
+            WorldId = characterRequest.WorldId,
+            CreateInfoRaw = characterRequest.CreateCharacterInfoRaw.ToByteArray(),
+            CreatedAtMs = (ulong) DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             Level = 1,
         };
 
-        ExtractCreateInfo(sc);
+        ExtractCreateInfo(character);
 
         lock (_charactersLock)
         {
-            _characters.Add(sc);
+            _characters.Add(character);
             SaveCharacters();
         }
 
-        _store?.UpsertCharacter(ToCharacter(sc));
+        _store?.UpsertCharacter(ToCharacter(character));
 
         lock (_worldsLock)
-            foreach (var w in _worlds)
-                if (w.WorldId == req.WorldId)
-                    w.CharacterCount = CountInWorld(req.WorldId);
+        {
+            foreach (WorldConfig config in _worlds.Where(config => config.WorldId == characterRequest.WorldId))
+            {
+                config.CharacterCount = CountInWorld(characterRequest.WorldId);
+            }
+        }
 
-        var rep = new CreateCharacterReply
+        CreateCharacterReply reply = new CreateCharacterReply
         {
             CharacterId = charId,
-            CharacterName = req.CharacterName,
-            WorldId = req.WorldId,
-            CharacterInfoRaw = ByteString.CopyFrom(BuildCreateReplyInfo(sc)),
+            CharacterName = characterRequest.CharacterName,
+            WorldId = characterRequest.WorldId,
+            CharacterInfoRaw = ByteString.CopyFrom(BuildCreateReplyInfo(character)),
         };
-        return MakeResponse("ics_xclient.CreateCharacterReply", rep.ToByteArray(), request);
+        return MakeResponse("ics_xclient.CreateCharacterReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildSelectCharacter(MessageWrapper request)
     {
-        var req = SelectCharacterRequest.Parser.ParseFrom(request.MessageData);
-        var rep = new SelectCharacterReply { CharacterId = req.CharacterId };
-        return MakeResponse("ics_xclient.SelectCharacterReply", rep.ToByteArray(), request);
+        SelectCharacterRequest? characterRequest = SelectCharacterRequest.Parser.ParseFrom(request.MessageData);
+        SelectCharacterReply reply = new SelectCharacterReply { CharacterId = characterRequest.CharacterId };
+        return MakeResponse("ics_xclient.SelectCharacterReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildCanDeleteCharacter(MessageWrapper request)
     {
-        var req = CanDeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
-        var rep = new CanDeleteCharacterReply
+        CanDeleteCharacterRequest? characterRequest = CanDeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
+        CanDeleteCharacterReply reply = new CanDeleteCharacterReply
         {
-            CharacterId = req.CharacterId,
+            CharacterId = characterRequest.CharacterId,
             CanDelete = true,
         };
-        return MakeResponse("ics_xclient.CanDeleteCharacterReply", rep.ToByteArray(), request);
+        return MakeResponse("ics_xclient.CanDeleteCharacterReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildDeleteCharacter(MessageWrapper request)
     {
-        var req = DeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
+        DeleteCharacterRequest? characterRequest = DeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
         lock (_charactersLock)
         {
-            _characters.RemoveAll(c => c.CharacterId == req.CharacterId);
+            _characters.RemoveAll(c => c.CharacterId == characterRequest.CharacterId);
             SaveCharacters();
         }
 
-        _store?.DeleteCharacter(req.CharacterId);
+        _store?.DeleteCharacter(characterRequest.CharacterId);
         lock (_worldsLock)
-            foreach (var w in _worlds)
-                if (w.WorldId == req.WorldId)
-                    w.CharacterCount = CountInWorld(req.WorldId);
+        {
+            foreach (WorldConfig config in _worlds.Where(w => w.WorldId == characterRequest.WorldId))
+            {
+                config.CharacterCount = CountInWorld(characterRequest.WorldId);
+            }
+        }
 
-        var rep = new DeleteCharacterReply { CharacterId = req.CharacterId };
-        return MakeResponse("ics_xclient.DeleteCharacterReply", rep.ToByteArray(), request);
+        DeleteCharacterReply reply = new DeleteCharacterReply { CharacterId = characterRequest.CharacterId };
+        return MakeResponse("ics_xclient.DeleteCharacterReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildPlayReplyAcknowledged(MessageWrapper request)
     {
-        var req = PlayRequest.Parser.ParseFrom(request.MessageData);
-        lock (_charactersLock) { _currentPlayCharacterId = req.CharacterId; }
-        return MakeResponse("ics_xclient.PlayReply", Array.Empty<byte>(), request,
-            "ics_play_character", IcsStatusCode.Acknowledged);
+        PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
+        lock (_charactersLock) { _currentPlayCharacterId = playRequest.CharacterId; }
+        return MakeResponse("ics_xclient.PlayReply", Array.Empty<byte>(), request, "ics_play_character", IcsStatusCode.Acknowledged);
     }
 
     public MessageWrapper BuildPlayStatusReport()
     {
-        var rep = new PlayRequestStatusReport { QueuePosition = 0 };
-        return MakePush("ics_xclient.PlayRequestStatusReport", rep.ToByteArray(), "ics_play_character");
+        PlayRequestStatusReport requestStatusReport = new PlayRequestStatusReport { QueuePosition = 0 };
+        return MakePush("ics_xclient.PlayRequestStatusReport", requestStatusReport.ToByteArray(), "ics_play_character");
     }
 
     public MessageWrapper BuildPlayReplyFinal(MessageWrapper request)
     {
-        var req = PlayRequest.Parser.ParseFrom(request.MessageData);
+        PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
         string token = RandomHex(32);
-        var rep = new PlayReply
+        
+        PlayReply reply = new PlayReply
         {
             GameConnectionToken = token,
             GameConnectionString = _gameAddress,
         };
-        _store?.AddSelection(req.CharacterId, token);
-        return MakeResponse("ics_xclient.PlayReply", rep.ToByteArray(), request, "ics_play_character");
+        
+        _store?.AddSelection(playRequest.CharacterId, token);
+        return MakeResponse("ics_xclient.PlayReply", reply.ToByteArray(), request, "ics_play_character");
     }
 
     public MessageWrapper BuildPlayEnd(MessageWrapper request)
     {
-        var rep = new PlayEndReply();
-        return MakeResponse("ics_xclient.PlayEndReply", rep.ToByteArray(), request);
+        PlayEndReply reply = new PlayEndReply();
+        return MakeResponse("ics_xclient.PlayEndReply", reply.ToByteArray(), request);
     }
 
     public MessageWrapper BuildShopHandoff(MessageWrapper request)
     {
-        var rep = new GetShopHandoffCodeReply { ShopHandoffCode = "emu-shop-code-000" };
-        return MakeResponse("ics_xclient.GetShopHandoffCodeReply", rep.ToByteArray(), request);
+        GetShopHandoffCodeReply reply = new GetShopHandoffCodeReply { ShopHandoffCode = "emu-shop-code-000" };
+        return MakeResponse("ics_xclient.GetShopHandoffCodeReply", reply.ToByteArray(), request);
     }
 
-    public MessageWrapper BuildEcho(MessageWrapper request)
-        => MakeResponse(request.MessageTypeName, Array.Empty<byte>(), request);
+    public MessageWrapper BuildEcho(MessageWrapper request) => MakeResponse(request.MessageTypeName, Array.Empty<byte>(), request);
 
     // ── Character proto builders ──
 
-    private byte[] BuildCreateReplyInfo(StoredCharacter c)
+    private static byte[] BuildCreateReplyInfo(StoredCharacter character)
     {
-        var result = new List<byte>();
-        if (c.CreateInfoRaw.Length != 0)
+        List<byte> result = [];
+        
+        if (character.CreateInfoRaw.Length != 0)
         {
-            var cust = RawProtoCodec.ExtractFieldRaw(c.CreateInfoRaw, 1);
-            if (cust != null) RawProtoCodec.EncodeBytes(result, 1, cust);
+            byte[]? bytes = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
+            if (bytes != null)
+            {
+                RawProtoCodec.EncodeBytes(result, 1, bytes);
+            }
         }
-        RawProtoCodec.EncodeUint64(result, 2, c.GenderName == "Female" ? 2u : 1u);
-        RawProtoCodec.EncodeUint64(result, 6, ExtractRaceId(c));
+        
+        RawProtoCodec.EncodeUint64(result, 2, character.GenderName == "Female" ? 2u : 1u);
+        RawProtoCodec.EncodeUint64(result, 6, ExtractRaceId(character));
         RawProtoCodec.EncodeUint64(result, 9, 1);
         RawProtoCodec.EncodeUint64(result, 14, 2);
+        
         return result.ToArray();
     }
 
-    private byte[] BuildCharacterProto(StoredCharacter c)
+    private static byte[] BuildCharacterProto(StoredCharacter character)
     {
-        var result = new List<byte>();
-        RawProtoCodec.EncodeUint64(result, 2, c.Level);
-        RawProtoCodec.EncodeString(result, 5, c.CharacterId);
-        RawProtoCodec.EncodeString(result, 6, c.CharacterName);
-        RawProtoCodec.EncodeString(result, 7, c.WorldId);
-        RawProtoCodec.EncodeUint64(result, 10, c.CreatedAtMs);
-        RawProtoCodec.EncodeUint64(result, 11, c.CreatedAtMs);
+        List<byte> result = [];
+        
+        RawProtoCodec.EncodeUint64(result, 2, character.Level);
+        RawProtoCodec.EncodeString(result, 5, character.CharacterId);
+        RawProtoCodec.EncodeString(result, 6, character.CharacterName);
+        RawProtoCodec.EncodeString(result, 7, character.WorldId);
+        RawProtoCodec.EncodeUint64(result, 10, character.CreatedAtMs);
+        RawProtoCodec.EncodeUint64(result, 11, character.CreatedAtMs);
 
-        var f100 = new List<byte>();
-        if (c.CreateInfoRaw.Length != 0)
+        List<byte> bytes = [];
+        
+        if (character.CreateInfoRaw.Length != 0)
         {
-            var cust = RawProtoCodec.ExtractFieldRaw(c.CreateInfoRaw, 1);
-            if (cust != null) RawProtoCodec.EncodeBytes(f100, 1, cust);
+            byte[]? raw = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
+            if (raw != null)
+            {
+                RawProtoCodec.EncodeBytes(bytes, 1, raw);
+            }
         }
-        RawProtoCodec.EncodeUint64(f100, 2, c.Level);
-        if (c.ArchetypeId > 0) RawProtoCodec.EncodeUint64(f100, 5, c.ArchetypeId);
-        RawProtoCodec.EncodeUint64(f100, 6, ExtractRaceId(c));
-        RawProtoCodec.EncodeUint64(f100, 9, 1);
-        RawProtoCodec.EncodeUint64(f100, 12, 30);
-        RawProtoCodec.EncodeUint64(f100, 14, 2);
-        RawProtoCodec.EncodeBytes(result, 100, f100.ToArray());
+        
+        RawProtoCodec.EncodeUint64(bytes, 2, character.Level);
 
-        var f101 = new List<byte>();
-        RawProtoCodec.EncodeString(f101, 1, c.CharacterId);
-        RawProtoCodec.EncodeBytes(result, 101, f101.ToArray());
+        if (character.ArchetypeId > 0)
+        {
+            RawProtoCodec.EncodeUint64(bytes, 5, character.ArchetypeId);
+        }
+        
+        RawProtoCodec.EncodeUint64(bytes, 6, ExtractRaceId(character));
+        RawProtoCodec.EncodeUint64(bytes, 9, 1);
+        RawProtoCodec.EncodeUint64(bytes, 12, 30);
+        RawProtoCodec.EncodeUint64(bytes, 14, 2);
+        RawProtoCodec.EncodeBytes(result, 100, bytes.ToArray());
+
+        List<byte> list = [];
+        
+        RawProtoCodec.EncodeString(list, 1, character.CharacterId);
+        RawProtoCodec.EncodeBytes(result, 101, list.ToArray());
 
         return result.ToArray();
     }
 
-    private static ulong ExtractRaceId(StoredCharacter c)
+    private static ulong ExtractRaceId(StoredCharacter character)
     {
-        if (c.CreateInfoRaw.Length == 0) return 2;
-        foreach (var f in RawProtoCodec.Decode(c.CreateInfoRaw))
-            if (f.FieldNum == 4 && f.WireType == 0) return f.Varint;
+        if (character.CreateInfoRaw.Length == 0)
+        {
+            return 2;
+        }
+
+        foreach (RawProtoCodec.Field field in RawProtoCodec.Decode(character.CreateInfoRaw))
+        {
+            if (field is { FieldNum: 4, WireType: 0 })
+            {
+                return field.Varint;
+            }
+        }
+        
         return 2;
     }
 
-    private static void ExtractCreateInfo(StoredCharacter sc)
+    private static void ExtractCreateInfo(StoredCharacter character)
     {
-        var json = RawProtoCodec.ExtractCustomizationJson(sc.CreateInfoRaw);
-        if (json.Length == 0) return;
-        sc.ClassName = RawProtoCodec.ExtractJsonString(json, "class");
-        sc.RaceName = RawProtoCodec.ExtractJsonString(json, "race");
-        sc.GenderName = RawProtoCodec.ExtractJsonString(json, "gender");
-        if (sc.ClassName.Length != 0) sc.ArchetypeId = ArchetypeNameToId(sc.ClassName);
-    }
-
-    private static ulong ArchetypeNameToId(string name) => name switch
-    {
-        "Bard" => ArchetypeBase + 0,
-        "Cleric" => ArchetypeBase + 1,
-        "Fighter" => ArchetypeBase + 2,
-        "Mage" => ArchetypeBase + 3,
-        "Ranger" => ArchetypeBase + 4,
-        "Rogue" => ArchetypeBase + 5,
-        "Summoner" => ArchetypeBase + 6,
-        "Tank" => ArchetypeBase + 7,
-        _ => ArchetypeBase + 2,
-    };
-
-    private static WorldInfo FillWorld(WorldConfig c)
-    {
-        return new WorldInfo
+        string json = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
+        
+        if (json.Length == 0) { return; }
+        
+        character.ClassName = RawProtoCodec.ExtractJsonString(json, "class");
+        character.RaceName = RawProtoCodec.ExtractJsonString(json, "race");
+        character.GenderName = RawProtoCodec.ExtractJsonString(json, "gender");
+        
+        if (character.ClassName.Length != 0)
         {
-            WorldId = c.WorldId,
-            WorldDisplayName = c.WorldDisplayName,
-            Available = c.Available,
-            Fullness = c.Fullness,
-            QueueJobCountHi = c.QueueJobCountHi,
-            CharacterCount = c.CharacterCount,
-        };
+            character.ArchetypeId = ArchetypeNameToId(character.ClassName);
+        }
     }
+
+    private static ulong ArchetypeNameToId(string name) => Enum.TryParse(typeof(Archetypes), name, out var archetype) ? GetArchetypeId((Archetypes) archetype) : GetArchetypeId(Archetypes.Fighter);
+
+    private static WorldInfo FillWorld(WorldConfig config) => new WorldInfo
+    {
+        WorldId = config.WorldId,
+        WorldDisplayName = config.WorldDisplayName,
+        Available = config.Available,
+        Fullness = config.Fullness,
+        QueueJobCountHi = config.QueueJobCountHi,
+        CharacterCount = config.CharacterCount,
+    };
 
     private int CountInWorld(string worldId)
     {
-        int n = 0;
-        foreach (var c in _characters)
-            if (c.WorldId == worldId) ++n;
-        return n;
+        int index = 0;
+        foreach (StoredCharacter character in _characters)
+        {
+            if (character.WorldId == worldId)
+            {
+                ++index;
+            }
+        }
+        return index;
     }
 
     // ── Store mapping (StoredCharacter <-> Aoc.Store.Character) ──
 
-    private static Character ToCharacter(StoredCharacter sc) => new()
+    private static Character ToCharacter(StoredCharacter character) => new()
     {
-        CharacterId = sc.CharacterId,
-        Name = sc.CharacterName,
-        WorldId = sc.WorldId,
-        ArchetypeId = sc.ArchetypeId,
-        RaceId = sc.RaceId,
-        GenderId = sc.GenderId,
-        Level = sc.Level,
-        ClassName = sc.ClassName,
-        RaceName = sc.RaceName,
-        GenderName = sc.GenderName,
-        CreatedAtMs = sc.CreatedAtMs,
-        CustomizationJson = RawProtoCodec.ExtractCustomizationJson(sc.CreateInfoRaw),
-        RawProfileBytes = sc.CreateInfoRaw,
+        CharacterId = character.CharacterId,
+        Name = character.CharacterName,
+        WorldId = character.WorldId,
+        ArchetypeId = character.ArchetypeId,
+        RaceId = character.RaceId,
+        GenderId = character.GenderId,
+        Level = character.Level,
+        ClassName = character.ClassName,
+        RaceName = character.RaceName,
+        GenderName = character.GenderName,
+        CreatedAtMs = character.CreatedAtMs,
+        CustomizationJson = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw),
+        RawProfileBytes = character.CreateInfoRaw,
     };
 
-    private static StoredCharacter ToStoredCharacter(Character c) => new()
+    private static StoredCharacter ToStoredCharacter(Character character) => new()
     {
-        CharacterId = c.CharacterId,
-        CharacterName = c.Name,
-        WorldId = c.WorldId,
-        CreateInfoRaw = c.RawProfileBytes ?? Array.Empty<byte>(),
-        CreatedAtMs = c.CreatedAtMs,
-        ArchetypeId = c.ArchetypeId,
-        RaceId = c.RaceId,
-        GenderId = c.GenderId,
-        Level = c.Level,
-        ClassName = c.ClassName,
-        RaceName = c.RaceName,
-        GenderName = c.GenderName,
+        CharacterId = character.CharacterId,
+        CharacterName = character.Name,
+        WorldId = character.WorldId,
+        CreateInfoRaw = character.RawProfileBytes ?? Array.Empty<byte>(),
+        CreatedAtMs = character.CreatedAtMs,
+        ArchetypeId = character.ArchetypeId,
+        RaceId = character.RaceId,
+        GenderId = character.GenderId,
+        Level = character.Level,
+        ClassName = character.ClassName,
+        RaceName = character.RaceName,
+        GenderName = character.GenderName,
     };
 
     // ── Persistence (data/characters.json) ──
 
     private void SaveCharacters()
     {
-        if (_charactersPath == null) return;
+        if (_charactersPath == null) { return; }
         try
         {
-            var dir = Path.GetDirectoryName(_charactersPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-            var arr = new JsonArray();
-            foreach (var c in _characters)
+            string? dir = Path.GetDirectoryName(_charactersPath);
+            if (!string.IsNullOrEmpty(dir))
             {
-                var e = new JsonObject
-                {
-                    ["character_id"] = c.CharacterId,
-                    ["character_name"] = c.CharacterName,
-                    ["world_id"] = c.WorldId,
-                    ["create_info_hex"] = Convert.ToHexString(c.CreateInfoRaw),
-                    ["created_at_ms"] = c.CreatedAtMs,
-                    ["archetype_id"] = c.ArchetypeId,
-                    ["race_id"] = c.RaceId,
-                    ["gender_id"] = c.GenderId,
-                    ["level"] = c.Level,
-                    ["class_name"] = c.ClassName,
-                    ["race_name"] = c.RaceName,
-                    ["gender_name"] = c.GenderName,
-                };
-                arr.Add(e);
+                Directory.CreateDirectory(dir);
             }
-            File.WriteAllText(_charactersPath, arr.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            JsonArray array = new JsonArray();
+            foreach (StoredCharacter character in _characters)
+            {
+                JsonObject jsonObject = new JsonObject
+                {
+                    ["character_id"] = character.CharacterId,
+                    ["character_name"] = character.CharacterName,
+                    ["world_id"] = character.WorldId,
+                    ["create_info_hex"] = Convert.ToHexString(character.CreateInfoRaw),
+                    ["created_at_ms"] = character.CreatedAtMs,
+                    ["archetype_id"] = character.ArchetypeId,
+                    ["race_id"] = character.RaceId,
+                    ["gender_id"] = character.GenderId,
+                    ["level"] = character.Level,
+                    ["class_name"] = character.ClassName,
+                    ["race_name"] = character.RaceName,
+                    ["gender_name"] = character.GenderName,
+                };
+                array.Add(jsonObject);
+            }
+            File.WriteAllText(_charactersPath, array.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
         }
         catch
         {
@@ -568,32 +645,32 @@ public sealed class XClientEmulator
 
     private void LoadCharacters()
     {
-        if (_charactersPath == null || !File.Exists(_charactersPath)) return;
+        if (_charactersPath == null || !File.Exists(_charactersPath)) { return; }
         try
         {
-            using var doc = JsonDocument.Parse(File.ReadAllText(_charactersPath));
-            if (doc.RootElement.ValueKind != JsonValueKind.Array) return;
+            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(_charactersPath));
+            if (document.RootElement.ValueKind != JsonValueKind.Array) { return; }
             lock (_charactersLock)
             {
                 _characters.Clear();
-                foreach (var e in doc.RootElement.EnumerateArray())
+                foreach (JsonElement element in document.RootElement.EnumerateArray())
                 {
-                    var c = new StoredCharacter
+                    StoredCharacter character = new StoredCharacter
                     {
-                        CharacterId = e.GetProperty("character_id").GetString() ?? "",
-                        CharacterName = e.GetProperty("character_name").GetString() ?? "",
-                        WorldId = e.GetProperty("world_id").GetString() ?? "",
-                        CreateInfoRaw = e.TryGetProperty("create_info_hex", out var h) ? Convert.FromHexString(h.GetString() ?? "") : Array.Empty<byte>(),
-                        CreatedAtMs = e.TryGetProperty("created_at_ms", out var m) ? m.GetUInt64() : 0,
-                        ArchetypeId = e.TryGetProperty("archetype_id", out var a) ? a.GetUInt64() : 0,
-                        RaceId = e.TryGetProperty("race_id", out var r) ? r.GetUInt64() : 0,
-                        GenderId = e.TryGetProperty("gender_id", out var g) ? g.GetUInt64() : 0,
-                        Level = e.TryGetProperty("level", out var l) ? l.GetUInt32() : 1,
-                        ClassName = e.TryGetProperty("class_name", out var cn) ? cn.GetString() ?? "" : "",
-                        RaceName = e.TryGetProperty("race_name", out var rn) ? rn.GetString() ?? "" : "",
-                        GenderName = e.TryGetProperty("gender_name", out var gn) ? gn.GetString() ?? "" : "",
+                        CharacterId = element.GetProperty("character_id").GetString() ?? "",
+                        CharacterName = element.GetProperty("character_name").GetString() ?? "",
+                        WorldId = element.GetProperty("world_id").GetString() ?? "",
+                        CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? "") : Array.Empty<byte>(),
+                        CreatedAtMs = element.TryGetProperty("created_at_ms", out JsonElement m) ? m.GetUInt64() : 0,
+                        ArchetypeId = element.TryGetProperty("archetype_id", out JsonElement a) ? a.GetUInt64() : 0,
+                        RaceId = element.TryGetProperty("race_id", out JsonElement r) ? r.GetUInt64() : 0,
+                        GenderId = element.TryGetProperty("gender_id", out JsonElement g) ? g.GetUInt64() : 0,
+                        Level = element.TryGetProperty("level", out JsonElement l) ? l.GetUInt32() : 1,
+                        ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? "" : "",
+                        RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? "" : "",
+                        GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? "" : "",
                     };
-                    _characters.Add(c);
+                    _characters.Add(character);
                 }
             }
         }

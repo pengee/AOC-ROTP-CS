@@ -9,17 +9,42 @@ namespace Aoc.Tether;
 /// blocking receive loop on a background thread, and feeds datagrams to
 /// <see cref="TetherProtocol"/>. Implements <see cref="ITetherSender"/> so the
 /// protocol can push replies back out over the same socket. Mirrors
+/// <c>UdpTetherServer</c> (<c>services/tether/tether_service.h</c>).
 /// </summary>
 public sealed class UdpTetherServer : ITetherSender, IDisposable
 {
+    // Maximum UDP datagram size (65535 bytes).
     private const int BufferSize = 65535;
     
+    /// <summary>
+    /// The actually-bound UDP port (may differ from the configured port when 0 was passed).
+    /// </summary>
+    public int Port { get; private set; }
+
+    // Raw UDP socket for sending and receiving datagrams.
     private readonly Socket _socket;
+
+    // ARQ protocol handler that processes received datagrams and generates replies.
     private readonly TetherProtocol _protocol;
+
+    // The port requested during construction (actual bound port may differ when 0 is passed).
     private readonly int _configuredPort;
+
+    // Background thread running receive loop.
     private Thread? _thread;
+
+    // Volatile flag indicating whether the server is actively running.
     private volatile bool _running;
 
+    /// <summary>
+    /// Creates a UdpTetherServer that binds to the specified port and forwards datagrams
+    /// to a new TetherProtocol instance with the given auth tags and ICS endpoint.
+    /// Default port is 19021.
+    /// </summary>
+    /// <param name="authTags">Auth tags injected into reply messages</param>
+    /// <param name="port">UDP port to bind to (0 = OS assigns any available port)</param>
+    /// <param name="icsHost">ICS gRPC endpoint host advertised in connection_info replies</param>
+    /// <param name="icsPort">ICS gRPC endpoint port advertised in connection_info replies</param>
     public UdpTetherServer(TetherAuthTags authTags, int port = 19021, string icsHost = "127.0.0.1", int icsPort = 443)
     {
         _configuredPort = port;
@@ -28,10 +53,10 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
     }
 
     /// <summary>
-    /// The actually-bound UDP port (may differ from the configured port when 0 was passed).
+    /// Binds the UDP socket to the configured port with SO_REUSEADDR, starts a background
+    /// thread running receive loop, and returns true on success.
     /// </summary>
-    public int Port { get; private set; }
-
+    /// <returns>True if the server started successfully</returns>
     public bool Start()
     {
         _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
@@ -44,6 +69,10 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Stops the server: sets _running to false, sends a loopback self-poke to unblock
+    /// the ReceiveFrom call, then closes the socket.
+    /// </summary>
     public void Stop()
     {
         if (!_running) return;
@@ -59,6 +88,11 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
         try { _socket.Close(); } catch (SocketException) { }
     }
 
+    /// <summary>
+    /// Background receive loop: blocks on ReceiveFrom, skips zero-length self-pokes
+    /// used to unblock the socket, and feeds each datagram to TetherProtocol.HandlePacket.
+    /// Exits cleanly on SocketException/ObjectDisposedException/Exception when _running is false.
+    /// </summary>
     private void ReceiveLoop()
     {
         byte[] buffer = new byte[BufferSize];
@@ -80,10 +114,11 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
     }
 
     /// <summary>
-    /// ITetherSender
+    /// ITetherSender implementation: sends a datagram to the specified peer over the UDP socket.
+    /// Silently drops on SocketException.
     /// </summary>
-    /// <param name="peer"></param>
-    /// <param name="datagram"></param>
+    /// <param name="peer">The destination IPEndPoint</param>
+    /// <param name="datagram">The datagram bytes to send</param>
     public void Send(IPEndPoint peer, ReadOnlyMemory<byte> datagram)
     {
         try
@@ -93,6 +128,9 @@ public sealed class UdpTetherServer : ITetherSender, IDisposable
         catch (SocketException) { }
     }
 
+    /// <summary>
+    /// Disposes the server: stops receive loop and disposes the socket.
+    /// </summary>
     public void Dispose()
     {
         Stop();

@@ -12,8 +12,15 @@ namespace Aoc.GameServer.Net;
 
 public sealed class StatelessConnect
 {
-    //TODO: Default Lyneth spawn coordinates from the MITM capture -> extract
-    public static readonly Vector3 TestSpawnLocation = new(-777664.5f, 616578.7f, 15952.0f);
+    // Spawn location delivered to the client in the StatelessConnect handshake
+    // (IntrepidHandshakeData writes it as 3 raw doubles). The client uses THIS as
+    // the player's world position — the replicated pawn/PC actor transforms are
+    // ignored for positioning (verified: editing them changed nothing). Encoded in
+    // the same cm x 10 space as the pawn bunch's SerializePackedVector<10,24>
+    // (i.e. world_cm * 10), NOT plain cm. Placeholder "Riverlands" values; tune Z
+    // via client testing so the player rests on the ground.
+    // TODO: extract real Lyneth/Joeva coords from the MITM capture.
+    public static readonly Vector3 TestSpawnLocation = new(-7777622f, 6166111f, 2000000f);
     
     private readonly HandshakeCrypto _crypto;
     private readonly byte[] _secret = new byte[HandshakeCrypto.SecretSize];
