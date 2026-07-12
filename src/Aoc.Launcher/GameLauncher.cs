@@ -8,16 +8,13 @@ public sealed class GameLauncher
 {
     private readonly LauncherConfig _config;
 
-    public GameLauncher(LauncherConfig config)
-    {
-        _config = config;
-    }
+    public GameLauncher(LauncherConfig config) => _config = config;
 
     public string? SelectedExe { get; set; }
 
     public bool Launch(string version = "original")
     {
-        var exe = SelectedExe ?? _config.GameExecutables.GetValueOrDefault(version);
+        string? exe = SelectedExe ?? _config.GameExecutables.GetValueOrDefault(version);
         if (string.IsNullOrWhiteSpace(exe))
         {
             Console.Error.WriteLine("No game executable configured for version '{0}'.", version);
@@ -30,19 +27,23 @@ public sealed class GameLauncher
             return false;
         }
 
-        var args = $"-LauncherTetherPort={_config.TetherPort}";
+        string args = $"-LauncherTetherPort={_config.TetherPort}";
         if (!string.IsNullOrWhiteSpace(_config.ClientExtraArgs))
+        {
             args += " " + _config.ClientExtraArgs;
+        }
 
-        var psi = new ProcessStartInfo(exe, args)
+        ProcessStartInfo psi = new ProcessStartInfo(exe, args)
         {
             WorkingDirectory = Path.GetDirectoryName(exe) ?? ".",
             UseShellExecute = false,
+            EnvironmentVariables =
+            {
+                // EAC bypass: tell the EOS SDK to use the null anti-cheat stub.
+                ["EOS_USE_ANTICHEATCLIENTNULL"] = "1",
+                ["EOS_ANTICHEAT_BOOTSTRAPPER_IMMEDIATE_EXIT_ON_ERROR"] = "0"
+            }
         };
-
-        // EAC bypass: tell the EOS SDK to use the null anti-cheat stub.
-        psi.EnvironmentVariables["EOS_USE_ANTICHEATCLIENTNULL"] = "1";
-        psi.EnvironmentVariables["EOS_ANTICHEAT_BOOTSTRAPPER_IMMEDIATE_EXIT_ON_ERROR"] = "0";
 
         Console.WriteLine("Launching: {0} {1}", exe, args);
         using var proc = Process.Start(psi);

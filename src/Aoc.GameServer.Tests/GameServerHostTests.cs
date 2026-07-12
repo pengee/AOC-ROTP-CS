@@ -83,6 +83,50 @@ public class GameServerHostTests
         byte[] responseMessage = HandshakeBuilder.Build(responsePacket, HandshakePacketType.Response, 2, 1, challenge.Timestamp, respCookie, null, 28);
         client.Send(responseMessage);
 
+        // Drive the NMT control-channel handshake (mirrors the client C->S). The
+        // server must reply with NMT_Challenge then NMT_Welcome before it will
+        // start the spawn sequencer (nmt_state>=4). Without this, the client's
+        // world never loads and the connection stalls — the bug being fixed.
+        ClientSession nmtClient = new ClientSession
+        {
+            MagicHeader = GamePacketConstants.MagicHeader,
+            SessionId = 1,
+            ClientId = 2,
+            CustomFieldCaptured = true,
+            CustomField = new byte[] { 0x7f, 0x7f, 0x7f, 0x7f, 0xff, 0x7f },
+            OutSeq = 2,
+            InAckSeq = 0,
+        };
+
+        // Hello -> expect NMT_Challenge (opcode 3)
+        client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Hello, true));
+        Assert.Equal(NmtOpcode.Challenge, RecvNmtOpcode(client, buffer));
+
+        // Login -> expect NMT_Welcome (opcode 1)
+        client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Login, false));
+        Assert.Equal(NmtOpcode.Welcome, RecvNmtOpcode(client, buffer));
+
+        // NetSpeed -> server keeps the connection alive (keepalive, no bunch)
+        client.Send(BuildClientNmt(nmtClient, (byte)NmtOpcode.Netspeed, false));
+        RecvDrain(client, buffer);
+
+        // Join / world-ready (opcode 18) -> keepalive; spawn sequencer now waits
+        // for the LoadMap signal.
+        client.Send(BuildClientNmt(nmtClient, 18, false));
+        RecvDrain(client, buffer);
+
+        // Signal LoadMap completion: send a non-control (replication) game-data
+        // bunch. This unblocks NativeConnectSequencer — it mirrors the C++
+        // "first non-NMT bunch" map-loaded signal — so the server emits the
+        // spawn bunches only after the world is ready.
+        {
+            var gb = new GamePacketBuilder();
+            gb.WriteServerPrefix(nmtClient, false, [0xFFFFFFFF]);
+            gb.WritePacketInfo(true, 1023, false);
+            gb.Writer.WriteBits(0u, 1); // bControl = 0 -> non-control bunch
+            client.Send(gb.Finish());
+        }
+
         // Drain datagrams; collect the framed game packets (the spawn bunches).
         // PC / Pawn / PlayerState open their channels (bControl = 1); the
         // NameUpdate bunch is a control message (bControl = 0), so we only
@@ -115,6 +159,56 @@ public class GameServerHostTests
 
         Assert.True(bunchControls.Count >= 4, "expected at least the 4 Session-G spawn bunches");
         Assert.True(bunchControls.Count(x => x == 1) >= 1, $"at least one spawn bunch opens its channel (opens={bunchControls.Count(x => x == 1)}, total={bunchControls.Count})");
+    }
+
+    /// <summary>Build a minimal C->S NMT control-channel bunch (header + opcode).
+    /// The server only needs the opcode, so payloads are omitted.</summary>
+    private static byte[] BuildClientNmt(ClientSession cs, byte opcode, bool open)
+    {
+        var gb = new GamePacketBuilder();
+        gb.WriteServerPrefix(cs, false, [0xFFFFFFFF]);
+        gb.WritePacketInfo(true, 1023, false);
+        var w = gb.Writer;
+        w.WriteBits(1u, 1);               // bControl = 1
+        w.WriteBits(open ? 1u : 0u, 1);   // bOpen
+        w.WriteBits(0u, 1);               // bClose = 0
+        w.WriteBits(0u, 1);               // bIsReplicationPaused
+        w.WriteBits(1u, 1);               // bReliable = 1
+        w.WriteSip(0);                    // ChIndex = 0
+        w.WriteBits(0u, 1);               // bHasPackageMapExports
+        w.WriteBits(0u, 1);               // bHasMustBeMappedGUIDs
+        w.WriteBits(0u, 1);               // bPartial
+        w.WriteBits(0u, 10);              // ChSequence (10-bit, NMT C>S format)
+        w.WriteBits(1u, 1);               // bHardcoded ChName
+        w.WriteUInt8(0xFF);
+        w.WriteUInt8(0x02);
+        w.WriteBits(8u, 13);              // BunchDataBits = 8 (opcode only)
+        w.WriteUInt8(opcode);             // NMT opcode
+        return gb.Finish();
+    }
+
+    private static NmtOpcode? RecvNmtOpcode(Socket client, byte[] buffer)
+    {
+        // Skip any buffered handshake packets (e.g. the StatelessConnect Ack
+        // sent after the Response) and return the opcode of the first game-data
+        // packet received.
+        for (int i = 0; i < 10; i++)
+        {
+            int n = client.Receive(buffer);
+            if (!GamePacketParser.TryParse(buffer[..n], out var pkt) || pkt.IsHandshake) continue;
+            var r = pkt.CreateBunchReader();
+            return new NmtDispatcher().Identify(ref r);
+        }
+        return null;
+    }
+
+    private static void RecvDrain(Socket client, byte[] buffer)
+    {
+        for (int i = 0; i < 10; i++)
+        {
+            int n = client.Receive(buffer);
+            if (GamePacketParser.TryParse(buffer[..n], out var pkt) && !pkt.IsHandshake) return;
+        }
     }
 
     [Fact]

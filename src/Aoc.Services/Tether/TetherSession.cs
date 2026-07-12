@@ -10,7 +10,7 @@ namespace Aoc.Services.Tether;
 public sealed class TetherAuthTags
 {
     // https://release-global.ashesofcreation.com
-    public string AuthEndpoint { get; set; } = "http://127.0.0.1:5000";
+    public string AuthEndpoint { get; set; } = "https://127.0.0.1:5001";
     public string AuthToken { get; set; } = "emulator-ics-token-deadbeef";
     public string RefreshToken { get; set; } = "emulator-refresh-deadbeef";
     public string Auth0AccessToken { get; set; } = "emulator-auth0-deadbeef";

@@ -62,6 +62,17 @@ public sealed class ClientSession
     public IPEndPoint? RemoteEndpoint;
     public readonly List<byte[]> PendingSpawnBunches = [];
 
+    // Fix #36 / M1.4.d equivalent: set once the client sends its first
+    // non-control (replication) game-data bunch after the handshake — the
+    // "LoadMap complete" signal. The NativeConnectSequencer waits for this
+    // before emitting the player spawn (mirrors C++ native_map_loaded_).
+    public bool MapLoaded;
+
+    // NMT control-channel handshake state (mirrors C++ ClientState.nmt_state).
+    // 0=AwaitingHello 1=Challenged 2=Welcomed 3=NetSpeed 4=Joined. The spawn
+    // sequencer only starts once this reaches 4 (game_server.h:3620).
+    public int NmtState;
+
     public const int CustomFieldBytes = 6;
 
     public void Init(HandshakePacket packet)

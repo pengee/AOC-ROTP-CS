@@ -27,14 +27,13 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
         IServerStreamWriter<MessageWrapper> responseStream,
         ServerCallContext context)
     {
-        _logger.LogInformation("[XClient] Stream opened from {Peer}", context.Peer);
+        Console.Error.WriteLine($"[XClient] Stream opened from {context.Peer}");
 
         while (await requestStream.MoveNext(context.CancellationToken))
         {
             var input = requestStream.Current;
             var type = input.MessageTypeName;
-            _logger.LogInformation("[XClient] << {Type} (status={Status} data={Bytes}B)",
-                type, (int)input.StatusCode, input.MessageData.Length);
+            Console.Error.WriteLine($"[XClient] << {type} (status={(int)input.StatusCode} data={input.MessageData.Length}B)");
 
             switch (type)
             {
@@ -88,13 +87,13 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
                     await Write(responseStream, _emulator.BuildShopHandoff(input));
                     break;
                 default:
-                    _logger.LogWarning("[XClient] !! UNHANDLED '{Type}'", type);
+                    Console.Error.WriteLine($"[XClient] !! UNHANDLED '{type}'");
                     await Write(responseStream, _emulator.BuildEcho(input));
                     break;
             }
         }
 
-        _logger.LogInformation("[XClient] Stream closed");
+        Console.Error.WriteLine("[XClient] Stream closed");
     }
 
     // Play is a 3-phase exchange (mirrors the C++ on_play timing).

@@ -62,9 +62,13 @@ dotnet run --project src/Aoc.Server
 ```
 
 The host:
-- Serves **gRPC** (HTTP/2) on port **5000** — `AuthService`, `LauncherService`,
-  `TetherService`, `XClientService`.
-- Serves a liveness probe on `GET /` (HTTP/1.1).
+- Serves **HTTP/1.1 REST** on port **5000** — the launcher's `/api/v1/auth/login`
+  and a liveness probe on `GET /`.
+- Serves an **HTTPS endpoint on port 5001 that speaks both HTTP/1.1 and HTTP/2** — the
+  game client REST-auth-logs in here *and* opens its gRPC ICS channel
+  (`AuthService`, `LauncherService`, `TetherService`, `XClientService`) here. The
+  client takes its gRPC target from the tether `auth_endpoint` tag, which points at
+  5001, so REST and gRPC MUST share this one endpoint.
 - Starts the **UDP tether transport** on port **19021**.
 - Starts the **game-world transport** (`Aoc.GameServer`) on UDP port **7229** — it
   performs the StatelessConnect handshake and, on completion, delivers the Session-G
@@ -77,13 +81,15 @@ Set via environment (`ASPNETCORE_<Name>` or `DOTNET_<Name>`) or `appsettings.jso
 
 | Key | Default | Purpose |
 |-----|---------|---------|
-| `HttpPort` | `5000` | gRPC HTTP/2 listen port |
+| `HttpPort` | `5000` | HTTP/1.1 REST listen port (launcher login + liveness `GET /`) |
+| `GrpcPort` | `5001` | HTTPS endpoint (HTTP/1.1 + HTTP/2). Game-client REST auth login **and** gRPC ICS share this port |
 | `TetherPort` | `19021` | UDP tether listen port |
-| `GamePort` | `7229` | UDP game-world transport listen port |
+| `GamePort` | `7229` | UDP game-world transport listen port. Advertised to the client via `PlayReply.GameConnectionString` (emulator default is `7777`; the host reconciles it to this value) |
+| `EmulatorDb` | `data/emulator.db` | SQLite DB for characters/worlds/selections, created under the server's content root (`src/Aoc.Server/data`, gitignored). Persists across server restarts; override with a fixed path if desired |
 
 The launcher connection-infos reply tells the game client where to open its tether:
-`127.0.0.1:7777 -LauncherTetherPort=<live UDP port>`. The game address advertised by
-`PlayReply` defaults to `127.0.0.1:7777`.
+`127.0.0.1:7229 -LauncherTetherPort=19021`. The game address advertised by
+`PlayReply` is reconciled by the host to `127.0.0.1:7229` (`GamePort`).
 
 ### Using the game launcher
 
@@ -103,6 +109,23 @@ dotnet run --project src/Aoc.Launcher.Gui
 ```
 
 Both launchers talk HTTP to `Aoc.Server` at `/api/v1/auth/login` (port 5000), then launch `AOCClient.exe` with `-LauncherTetherPort=19021` and the EAC-null env vars.
+
+### Persistence & end-to-end verification
+
+- **Character save/load is verified working.** `CreateCharacter`/`SelectCharacter`
+  persist to the SQLite store (`Aoc.Store` / `EmulatorDbContext`) and `GetCharacters`
+  reads them back on client reconnect/reload. A real `AOCClient.exe` session created a
+  character and saw it again after a client reload — the row, full `CustomizationJson`,
+  `RawProfileBytes` and the `Selections` token are all durable on disk.
+- **Default DB is `data/emulator.db`** under the server's content root (`src/Aoc.Server/data`,
+  gitignored). Characters therefore **persist across server restarts** by default. Override
+  the location via the `EmulatorDb` config key (e.g. `EmulatorDb=data/emulator.db`, or the
+  `ASPNETCORE_EmulatorDb` env var). `EmulatorDbContext` uses `EnsureCreated()` (no EF
+  migrations) — delete the DB file if you change the schema.
+- **Full login → in-game flow is verified** against the real `AOCClient.exe`: launcher
+  REST login (5000) → tether UDP (19021) → client REST+gRPC on 5001 → `GetWorlds` /
+  `GetCharacters` / `SelectCharacter` / `Play` → UDP game handshake (7229) → Session-G
+  spawn bunches → in-game. The client requires a trusted TLS cert (see cert notes below).
 
 ## Solution layout
 
@@ -163,3 +186,11 @@ src/
   (`captured_pc_tail_bytes.bin`) because the client's PC property layout is not yet
   reverse-engineered — a `// TODO` for live-client iteration.
 - Null cipher: no AES-GCM / NMT encryption is implemented (matches the C++ emulator).
+- **TLS / cert requirement.** The game client verifies the server cert (`bVerifyPeer=true`)
+  and connects its gRPC ICS channel to the tether `auth_endpoint` (5001). The server cert
+  must (a) chain to a CA the client trusts, (b) carry `SAN: IP:127.0.0.1` (the client
+  connects by IP), and (c) be loaded with a persisted private key so Schannel can use it
+  (`IcsCertificateLoader.PersistForSchannel` re-exports to PFX + `PersistKeySet`). The
+  AOC-Emu Root CA is installed into the client machine's `Root` store (CurrentUser and/or
+  LocalMachine) and the CA-signed bundle is `src/Aoc.Server/certs/server.pem` (gitignored;
+  regenerate via `regenerate.ps1`; path configurable via `IcsCertPemPath`/`IcsCertPath`/`IcsCertKeyPath`).

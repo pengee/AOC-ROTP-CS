@@ -23,4 +23,10 @@
     <InternalsVisibleTo Include="Aoc.Server.Tests" />
   </ItemGroup>
 
+  <!-- Copy the dev TLS certs next to the output so IcsCertificateLoader can find
+       them at runtime. The certs themselves are gitignored (see .gitignore). -->
+  <ItemGroup>
+    <None Include="certs\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

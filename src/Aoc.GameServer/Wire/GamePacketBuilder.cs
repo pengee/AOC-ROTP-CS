@@ -85,6 +85,19 @@ public sealed class GamePacketBuilder
         return Finish();
     }
 
+    /// <summary>
+    /// Build a keepalive (heartbeat) S&gt;C packet with no bunch payload. Advances
+    /// the outgoing sequence number so the client's NetConnection doesn't time out
+    /// while we wait for LoadMap to finish (mirrors C++ send_keepalive_for).
+    /// </summary>
+    public byte[] BuildKeepalive(ClientSession cs, uint[]? historyWords = null)
+    {
+        WriteServerPrefix(cs, false, historyWords);
+        cs.OutSeq = (ushort)((cs.OutSeq + 1) & GamePacketConstants.SeqMask);
+        WritePacketInfo(true, 1023, false);
+        return Finish();
+    }
+
     /// <summary>Copy <paramref name="bitCount"/> bits from <paramref name="src"/> into <paramref name="w"/>.</summary>
     private static void WriteBitRange(Ue5BitWriter w, ReadOnlySpan<byte> src, int srcBitOffset, int bitCount)
     {

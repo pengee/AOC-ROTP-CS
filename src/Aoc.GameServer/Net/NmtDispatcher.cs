@@ -48,11 +48,35 @@ public sealed class NmtDispatcher
     public NmtBunchHeader? Parse(ReadOnlySpan<byte> bunchBits)
     {
         var r = new Ue5BitReader(bunchBits);
+        return Parse(ref r);
+    }
+
+    /// <summary>
+    /// Parse the full NMT bunch header (including opcode) from a bit-positioned
+    /// reader (e.g. <see cref="GamePacketParser.CreateBunchReader"/>). The reader
+    /// must already be positioned at the start of the bunch. Returns null if the
+    /// buffer is too short / malformed.
+    /// </summary>
+    public NmtBunchHeader? Parse(ref Ue5BitReader r)
+    {
         var h = SkipHeader(ref r);
         if (h == null) return null;
         h.Opcode = r.ReadUInt8();
         if (r.Overflowed) return null;
         return h;
+    }
+
+    /// <summary>
+    /// Decode the NMT opcode from a bit-positioned reader already positioned at
+    /// the start of a bunch. Returns null if the header/opcode can't be read.
+    /// </summary>
+    public NmtOpcode? Identify(ref Ue5BitReader r)
+    {
+        var h = SkipHeader(ref r);
+        if (h == null) return null;
+        byte op = r.ReadUInt8();
+        if (r.Overflowed) return null;
+        return (NmtOpcode)op;
     }
 
     /// <summary>

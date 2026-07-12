@@ -318,20 +318,22 @@ public sealed class TetherProtocolTests
         Connect(sender, proto);
         sender.Sent.Clear();
 
-        TetherMessage req = new TetherMessage
+    TetherMessage req = new TetherMessage
+    {
+        Tags =
         {
-            Tags =
-            {
-                ["message_type_name"] = "request_game_client_connection_info"
-            }
-        };
-        
-        proto.HandlePacket(TetherTestHelpers.Datagram(TetherTestHelpers.BuildHeader(TetherMsgId.Data, Session, 2, 8, 0, (ushort)req.Encode().Length), req.Encode()), Peer);
+            ["message_type_name"] = "request_game_client_connection_info",
+            ["correlation"] = "test123"
+        }
+    };
+    
+    proto.HandlePacket(TetherTestHelpers.Datagram(TetherTestHelpers.BuildHeader(TetherMsgId.Data, Session, 2, 8, 0, (ushort)req.Encode().Length), req.Encode()), Peer);
 
-        TetherMessage message = TetherTestHelpers.ParseMessage(sender.Sent[^1].Bytes);
-        Assert.Equal("reply_game_client_connection_info", message.Tags["message_type_name"]);
-        Assert.Equal("10.0.0.9:7777", message.Tags["ics_endpoint"]);
-        Assert.Equal("7777", message.Tags["connection_port"]);
+    TetherMessage message = TetherTestHelpers.ParseMessage(sender.Sent[^1].Bytes);
+    Assert.Equal("reply_game_client_connection_info", message.Tags["message_type_name"]);
+    Assert.Equal("test123", message.Tags["correlation"]);
+    Assert.Equal("10.0.0.9:7777", message.Tags["ics_endpoint"]);
+    Assert.Equal("7777", message.Tags["connection_port"]);
     }
 
     [Fact]

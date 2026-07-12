@@ -13,6 +13,8 @@ file is specific to the C# port.
   (Aoc.Protocol.Tests 30 + Aoc.Services.Tests 35 + Aoc.Tether.Tests 19 +
   Aoc.GameServer.Tests 40 + Aoc.Server.Tests 3 + Aoc.Store.Tests 7).
 - Emulation-only. No proxy-to-real-server, no AES-GCM/NMT crypto.
+- **Verified end-to-end against the real `AOCClient.exe`** (Windows): full login →
+  in-game flow works, and characters persist across client reloads via the SQLite store.
 
 ## Project map (C++ source → C#)
 
@@ -38,6 +40,36 @@ file is specific to the C# port.
 | `src/launcher_main.cpp` (Win32 GUI) | `Aoc.Launcher` (console) + `Aoc.Launcher.Gui` (WinForms port) |
 | *no C++ equivalent* — C#-specific persistent store | `Aoc.Store` (EF Core + SQLite): `IEmulatorStore`, `CharacterStore` |
 | `udp_tether_server.h` (legacy, never compiled) | **NOT ported** (do not copy) |
+
+## Runtime / endpoint architecture (VERIFIED against real AOCClient.exe)
+
+Ports and protocol split that actually get the real client in-game (discovered by
+debugging `AOC.log` on the client machine):
+
+- **5000** — HTTP/1.1 only. Launcher REST login (`/api/v1/auth/login`) + liveness `GET /`.
+- **5001** — HTTPS, configured `Http1AndHttp2`. The game client does BOTH here:
+  - REST auth login (`https://127.0.0.1:5001/api/v1/auth/login`)
+  - its gRPC ICS channel (`AuthService`/`LauncherService`/`TetherService`/`XClientService`)
+- **19021** — UDP tether transport (ARQ).
+- **7229** — UDP game-world transport (`Aoc.GameServer` StatelessConnect + spawn).
+
+Key non-obvious facts (cost real debugging time — do not "simplify"):
+1. **The client reads `auth_endpoint` from the tether `reply_open_session` and uses it as
+   its gRPC ICS target** (confirmed in `AOC.log`: `XClient_Initialize config_json:{address:127.0.0.1:5000}`).
+   So `TetherAuthTags.AuthEndpoint` MUST point at the gRPC/HTTPS endpoint (5001), NOT the
+   REST-only port. The C++ works because its `auth_endpoint` host serves both REST and gRPC.
+2. Because REST and gRPC share one endpoint, Kestrel on 5001 must speak **HTTP/1.1 + HTTP/2**
+   (`HttpProtocols.Http1AndHttp2`); plain `Http2` breaks the client's REST login there.
+3. The launcher's own login uses `LauncherConfig.AuthEndpoint` = `http://127.0.0.1:5000`
+   (separate from the tether tag) and stays on 5000.
+4. The client verifies the server cert (`bVerifyPeer=true`) and connects by IP, so the
+  cert needs `SAN: IP:127.0.0.1` + a CA it trusts + a Schannel-usable (persisted) key.
+  See `IcsCertificateLoader.PersistForSchannel`; certs live in `src/Aoc.Server/certs/`
+  (gitignored; regenerate via `regenerate.ps1`; configurable via `IcsCertPemPath`/`IcsCertPath`/`IcsCertKeyPath`).
+
+Config keys: `HttpPort` (5000), `GrpcPort` (5001), `TetherPort` (19021), `GamePort`
+(7229, advertised via `PlayReply.GameConnectionString`; emulator default is `7777` but
+the host reconciles it), `EmulatorDb` (SQLite path; default = per-run temp file).
 
 ## Porting conventions (follow these)
 
@@ -139,6 +171,16 @@ Phases A–F (the live-world `Aoc.GameServer`):
 
 All 134 tests green.
 
+### Verified against the real client
+
+- Full flow reaches in-game: launcher REST login (5000) → tether UDP (19021) → client
+  REST+gRPC on 5001 → `GetWorlds`/`GetCharacters`/`SelectCharacter`/`Play` → UDP game
+  handshake (7229) → Session-G spawn bunches → in-game.
+- **Character create/get/select persists** across client reloads (and across server
+  restarts by default) via the SQLite store (`Aoc.Store`). The default `EmulatorDb` is
+  `data/emulator.db` under the server content root (gitignored); override with the
+  `EmulatorDb` config key if needed.
+
 ## What is NOT done / out of scope
 
 - **AES-GCM / NMT channel encryption.** The original C++ emulator does not implement it
@@ -146,13 +188,14 @@ All 134 tests green.
 - **Reverse-engineered PC RepLayout property stream.** Phases D/F splice the captured
   RepLayout tail verbatim (`captured_pc_tail_bytes.bin`). A generated stream needs the
   client's PC property layout (live-client `NetTraffic` logs). `// TODO`.
-- **Live-client tuning.** The S>C AoC custom field is written as 48 bits (6 bytes) on every
-  game packet (matches the shipped code; the C++ comments hint a 56-bit/7-byte S>C variant for
-  the real client — flip `CustomFieldBytes` if the live client rejects packets). The custom
-  field value itself is zero-filled until a captured value is available. Spawn-bunch channel
-  sequence numbers and the broadcast of ongoing property deltas to in-world clients beyond the
-  initial Session-G spawn are implemented but unverified against the real `AOCClient.exe`
-  (no Windows client in this environment). This needs operator iteration with `NetTraffic` logs.
+- **Live-client tuning (mostly verified).** The S>C AoC custom field is written as 48 bits
+  (6 bytes) on every game packet (matches the shipped code; the C++ comments hint a
+  56-bit/7-byte S>C variant for the real client — flip `CustomFieldBytes` if the live client
+  rejects packets). The custom field value itself is zero-filled until a captured value is
+  available. The initial Session-G spawn (PC/Pawn/PlayerState/NameUpdate) is **verified**
+  against the real `AOCClient.exe` — the client reaches in-game. Ongoing property deltas to
+  already-spawned clients and movement replication beyond spawn are implemented but need
+  live-client `NetTraffic` iteration to confirm fidelity.
 - **Legacy `udp_tether_server.h`** (single-packet `open_session`, no retransmit ring) —
   deliberately not ported; it makes the real client hang.
 - **Persistent store migration / schema evolution.** `EmulatorDbContext` uses

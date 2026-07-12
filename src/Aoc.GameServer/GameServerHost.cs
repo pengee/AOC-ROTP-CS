@@ -36,11 +36,18 @@ public sealed class GameServerHost : IDisposable
         _registry = new ActorRegistry(_bus, _clock);
         _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter());
         _broadcast.InstallSubscriptions();
+        // NMT control-channel replies / keepalives are pushed via this callback
+        // (the server is otherwise a pure request/response handler).
+        _server.SendPacket = (cs, bytes) =>
+        {
+            if (cs.RemoteEndpoint != null) _transport.Send(cs.RemoteEndpoint, bytes);
+        };
         _sequencer.WireHandshake();
-        // Register clients with the broadcast manager so property/movement
-        // deltas fan out once replication begins (spawn bunches are delivered
-        // directly by the sequencer).
-        _server.HandshakeComplete += cs => _broadcast.AddClient(cs.ClientKey);
+        // Register clients with the broadcast manager only once the world is
+        // ready (after the player spawn is delivered), so property/movement
+        // deltas fan out after LoadMap — not before. Spawn bunches are delivered
+        // directly by the sequencer; OnClientWorldReady fires at that point.
+        _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
     }
 
     public int Port => _transport.Port;
@@ -60,6 +67,7 @@ public sealed class GameServerHost : IDisposable
     {
         _replicationTick?.Dispose();
         _replicationTick = null;
+        _sequencer.Dispose();
         if (_started)
         {
             _transport.Stop();

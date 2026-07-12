@@ -51,7 +51,7 @@ public sealed class AuthServiceImpl : AuthService.AuthServiceBase
 
     private MessageWrapper? TrySessionReply(MessageWrapper incoming)
     {
-        if (incoming.MessageData.IsEmpty) return null;
+        if (incoming.MessageData.IsEmpty) { return null; }
         try
         {
             SessionRequest? req = SessionRequest.Parser.ParseFrom(incoming.MessageData);

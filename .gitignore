@@ -338,3 +338,20 @@ ASALocalRun/
 
 # Visual Studio profiling session file
 *.diagsession
+
+# ── AOC-ROTP-CS emulator artifacts (generated, do NOT commit) ──
+# TLS certs + private keys live in src/Aoc.Server/certs. Regenerate via
+# certs/regenerate.ps1. Keep the script/config/readme tracked; ignore the
+# generated certs + keys.
+src/Aoc.Server/certs/server.pem
+src/Aoc.Server/certs/server.crt
+src/Aoc.Server/certs/server.csr
+src/Aoc.Server/certs/server.key
+src/Aoc.Server/certs/ca.crt
+src/Aoc.Server/certs/ca.key
+src/Aoc.Server/certs/ca.srl
+
+# Runtime datastore (SQLite emulator.db + XClient characters.json). Created
+# under the server's content root (src/Aoc.Server/data) or in the build
+# output; ignore any of them.
+**/data/
