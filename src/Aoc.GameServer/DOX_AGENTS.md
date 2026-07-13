@@ -30,11 +30,34 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
 
 7. **Handshake timestamp mismatch is logged, not enforced.** Log warning only.
 
+8. **Spawn bunches (Session-G) carry `bControl = 1` — this is CORRECT, not a bug.**
+   Actor-open bunches for PC / Pawn / PlayerState / Possession / NameUpdate open a channel, and UE5
+   always sets `bControl = 1` on the opening bunch (C++ `actor_builder.cpp`: "channel-open bunches carry
+   bControl=1"; confirmed `pc_emitter.cpp:247`, `player_pawn_emitter.cpp:690`, `player_state_emitter.cpp:221`).
+   Do NOT "fix" these to `bControl = 0`.
+9. **`NativeConnectSequencer` reads `captured_pc_tail_bytes.bin` from `Resources\` under
+   `AppContext.BaseDirectory`** (i.e. `src\Aoc.Server\Resources\`, copied out by `CopyToOutputDirectory`).
+   If the fixture is missing at runtime it throws **`DirectoryNotFoundException`** (the directory, not just the
+   file, is absent in `Aoc.Server`'s output because the fixture lives in the *test* project). That exception was
+   silently swallowed by the `Task.Run` in `OnHandshakeComplete`, so the spawn NEVER fired and the client hung
+   at `Channels:3`. **Deploy `captured_*.bin` into `src\Aoc.Server\Resources\`.**
+10. **Channel-3 reliable ordering is load-bearing.** `PlayerPawnSplicer.AllBunches` emits Possession
+    (seq 955) BEFORE NameUpdate (seq 956) ⇒ monotonic `954 → 955 → 956`. Out-of-order Possession makes the
+    client drop the channel.
+11. **5-second delay after `MapLoaded`.** `NativeConnectSequencer` waits ~5s after the client reports map
+    load before sending spawn bunches (avoids racing level-streaming; timing was not the original root cause).
+12. **`IsControl` stays `true` on spawn bunches** — see point 8. The only `bControl = 0` bunches in the spawn
+    sequence are the NMT control-channel bunches (point 6).
+
+
 ## Work Guidance
 
 - Tests use captured `.bin` fixtures in `Aoc.GameServer.Tests/Resources/` for RepLayout tails that aren't reverse-engineered yet.
-- `GameServerHostTests` drives a real UDP handshake and asserts 4 spawn game-packets received.
+- `GameServerHostTests` drives a real UDP handshake and asserts 5 spawn game-packets received.
 - PC RepLayout property stream is still spliced verbatim from captured fixtures (`// TODO` for live-client iteration).
+- The spawn bunches are now confirmed SENT to the real client (after the `Resources\` fixture deployment fix),
+  but the client silently drops the actor-open bunch at parse time (`Channels:3`, no `PlayerPawn_C`). See
+  `AGENTS.md` (repo root of AOC-ROTP-CS) → "Spawn debugging status" for the current live-client investigation.
 
 ## Verification
 

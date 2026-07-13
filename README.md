@@ -30,6 +30,7 @@ code was intentionally **not** ported.)
 | Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
+| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — bunches delivered but client drops actor-open at parse; see `AGENTS.md` → "Spawn debugging status" |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
 | Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |
@@ -122,10 +123,13 @@ Both launchers talk HTTP to `Aoc.Server` at `/api/v1/auth/login` (port 5000), th
   the location via the `EmulatorDb` config key (e.g. `EmulatorDb=data/emulator.db`, or the
   `ASPNETCORE_EmulatorDb` env var). `EmulatorDbContext` uses `EnsureCreated()` (no EF
   migrations) — delete the DB file if you change the schema.
-- **Full login → in-game flow is verified** against the real `AOCClient.exe`: launcher
-  REST login (5000) → tether UDP (19021) → client REST+gRPC on 5001 → `GetWorlds` /
-  `GetCharacters` / `SelectCharacter` / `Play` → UDP game handshake (7229) → Session-G
-  spawn bunches → in-game. The client requires a trusted TLS cert (see cert notes below).
+- **Full login → in-game flow is verified up to the spawn handshake** against the real
+  `AOCClient.exe`: launcher REST login (5000) → tether UDP (19021) → client REST+gRPC on 5001 →
+  `GetWorlds` / `GetCharacters` / `SelectCharacter` / `Play` → UDP game handshake (7229) →
+  Session-G spawn bunches **delivered**. The spawn bunches are now confirmed sent to the client, but
+  the client currently **silently drops the actor-open bunch at parse time** (`Channels:3`, no
+  `PlayerPawn_C` / `ServerAcknowledgePossession`) — see `AGENTS.md` → "Spawn debugging status"
+  for the live-client investigation. The client requires a trusted TLS cert (see cert notes below).
 
 ## Solution layout
 
@@ -162,7 +166,7 @@ src/
 - `Aoc.GameServer.Tests` (40): game-packet framing + handshake, NMT, NetGUID/package-map,
   actor spawn emitters + captured RepLayout-tail splice, world-sim (EventBus/registry/
   BroadcastManager), spawn-name resolution from store, and a real-UDP host test asserting
-  the 4 spawn packets are delivered.
+  the 5 spawn packets are delivered.
 - `Aoc.Server.Tests` (3): end-to-end gRPC via `WebApplicationFactory<Program>`.
 - `Aoc.Store.Tests` (7): CRUD on Character/World/Selection, token lookup, concurrent store access.
 

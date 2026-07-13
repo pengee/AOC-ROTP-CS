@@ -81,25 +81,41 @@ public sealed class NativeConnectSequencer : IDisposable
             return;
         }
 
-        // poll MapLoaded, sending keep-alive in between
-        // a 120s safety timeout advances anyway rather than hanging.
+        // poll MapLoaded, sending keep-alive in between. MapLoaded fires on the
+        // client's FIRST non-control bunch, which can arrive BEFORE Verra finishes
+        // streaming. AOC drops ActorOpens whose level/outer isn't ready yet, so we
+        // must also wait a fixed window after MapLoaded for the level to come up.
+        // Keep sending keep-alives throughout so the connection doesn't time out.
         _ = Task.Run(async () =>
         {
             const int loadWaitTimeoutMs = 120_000;
+            const int spawnReadyDelayMs = 5000;
             Stopwatch stopWatch = Stopwatch.StartNew();
             try
             {
-                while (!session.MapLoaded && stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs && !_cancellationToken.IsCancellationRequested)
+                while (stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs
+                       && !_cancellationToken.IsCancellationRequested
+                       && (!session.MapLoaded || stopWatch.ElapsedMilliseconds < spawnReadyDelayMs))
                 {
                     await Task.Delay(500, _cancellationToken.Token);
-                    
-                    if (session.MapLoaded) { break; }
-                    
-                    SendKeepAlive(session);
+                    try { SendKeepAlive(session); }
+                    catch (Exception kaEx) { Console.Error.WriteLine($"[Sequencer] !! keepalive failed: {kaEx}"); }
                 }
             }
             catch (OperationCanceledException) { /* shutting down */ }
-            OnHandshakeComplete(session);
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[Sequencer] !! poll task faulted for {session.ClientKey}: {ex}");
+                return;
+            }
+            try
+            {
+                OnHandshakeComplete(session);
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[Sequencer] !! OnHandshakeComplete faulted for {session.ClientKey}: {ex}");
+            }
         }, _cancellationToken.Token);
     }
 
@@ -112,28 +128,43 @@ public sealed class NativeConnectSequencer : IDisposable
     {
         if (session.Phase == ClientPhase.Connected)
         {
+            Console.Error.WriteLine($"[Sequencer] >> OnHandshakeComplete skipped (already Connected) {session.ClientKey}");
             return new PlayerPawnSequence();
         }
 
-        PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
-        SpawnProfile profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
+        Console.Error.WriteLine($"[Sequencer] >> OnHandshakeComplete start {session.ClientKey} Phase={session.Phase} RemoteEndpoint={session.RemoteEndpoint}");
 
-        // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
-        byte[] pcTail;
-        int pcTailBits;
+        PlayerNetGuidBlock block;
+        SpawnProfile profile;
+        PlayerPawnSequence sequence;
         try
         {
-            string path = Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin");
-            pcTail = File.ReadAllBytes(path);
-            pcTailBits = pcTail.Length * 8;
-        }
-        catch (FileNotFoundException)
-        {
-            pcTail = Array.Empty<byte>();
-            pcTailBits = 0;
-        }
+            block = _alloc.AllocatePlayerBlock(session.ClientKey);
+            profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
 
-        PlayerPawnSequence sequence = PlayerPawnSplicer.Assemble(block, profile, pcTail, pcTailBits);
+            // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
+            byte[] pcTail;
+            int pcTailBits;
+            try
+            {
+                string path = Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin");
+                pcTail = File.ReadAllBytes(path);
+                pcTailBits = pcTail.Length * 8;
+            }
+            catch (FileNotFoundException)
+            {
+                pcTail = Array.Empty<byte>();
+                pcTailBits = 0;
+            }
+
+            sequence = PlayerPawnSplicer.Assemble(block, profile, pcTail, pcTailBits);
+            Console.Error.WriteLine($"[Sequencer] >> assembled {sequence.AllBunches().Count} bunches; PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[Sequencer] !! Assemble failed for {session.ClientKey}: {ex}");
+            throw;
+        }
 
         // Store on the session for Phase F transport framing.
         session.PendingSpawnBunches.Clear();
@@ -142,12 +173,28 @@ public sealed class NativeConnectSequencer : IDisposable
         // Frame each Session-G bunch into a proper S>C game packet and send it.
         // The outer (packet-level) sequence number is advanced inside
         // GamePacketBuilder.BuildGamePacket (mirrors C++ wrap_and_send_with_state).
-        if (session.RemoteEndpoint != null)
+        if (session.RemoteEndpoint == null)
         {
-            foreach (byte[] bunch in sequence.AllBunches())
+            Console.Error.WriteLine($"[Sequencer] >> no RemoteEndpoint; skipping send for {session.ClientKey}");
+        }
+        else
+        {
+            int i = 0;
+            try
             {
-                byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
-                _transport.Send(session.RemoteEndpoint, packet);
+                foreach (byte[] bunch in sequence.AllBunches())
+                {
+                    byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
+                    _transport.Send(session.RemoteEndpoint, packet);
+                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B) -> {session.RemoteEndpoint}");
+                    i++;
+                }
+                Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[Sequencer] !! send failed after {i} bunches for {session.ClientKey}: {ex}");
+                throw;
             }
         }
 

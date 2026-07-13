@@ -1,5 +1,5 @@
-using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.World;
+using System.Numerics;
 
 namespace Aoc.GameServer.Replication;
 
@@ -19,7 +19,7 @@ public interface IPacketEmitter
     void EmitDestroy(string clientKey, ulong netGuid);
     
     // Emit a movement packet with new location and velocity to the specified client.
-    void EmitMovement(string clientKey, ulong netGuid, FVector3 newLocation, FVector3 velocity);
+    void EmitMovement(string clientKey, ulong netGuid, Vector3 newLocation, Vector3 velocity);
 }
 
 /// <summary>
@@ -58,7 +58,10 @@ public sealed class RecordingEmitter : IPacketEmitter
     {
         lock (_mutex)
         {
-            if (_counts.TryGetValue(clientKey, out var count)) { return count; }
+            if (_counts.TryGetValue(clientKey, out var count))
+            {
+                return count;
+            }
             
             count = new ClientCounts();
             _counts[clientKey] = count;
@@ -88,7 +91,10 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// <param name="actor"></param>
     public void EmitSpawn(string clientKey, SimulationActor actor)
     {
-        lock (_mutex) { CountsFor(clientKey).Spawn++; }
+        lock (_mutex)
+        {
+            CountsFor(clientKey).Spawn++;
+        }
     }
     
     /// <summary>
@@ -99,7 +105,10 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// <param name="changes"></param>
     public void EmitPropertyDelta(string clientKey, SimulationActor actor, List<ChangedProperty> changes)
     {
-        lock (_mutex) { CountsFor(clientKey).PropertyDelta++; }
+        lock (_mutex)
+        {
+            CountsFor(clientKey).PropertyDelta++;
+        }
     }
     
     /// <summary>
@@ -109,7 +118,10 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// <param name="netGuid"></param>
     public void EmitDestroy(string clientKey, ulong netGuid)
     {
-        lock (_mutex) { CountsFor(clientKey).Destroy++; }
+        lock (_mutex)
+        {
+            CountsFor(clientKey).Destroy++;
+        }
     }
     
     /// <summary>
@@ -119,8 +131,11 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// <param name="netGuid"></param>
     /// <param name="newLocation"></param>
     /// <param name="velocity"></param>
-    public void EmitMovement(string clientKey, ulong netGuid, FVector3 newLocation, FVector3 velocity)
+    public void EmitMovement(string clientKey, ulong netGuid, Vector3 newLocation, Vector3 velocity)
     {
-        lock (_mutex) { CountsFor(clientKey).Movement++; }
+        lock (_mutex)
+        {
+            CountsFor(clientKey).Movement++;
+        }
     }
 }

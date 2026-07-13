@@ -41,6 +41,10 @@ public static class SpawnEmitters
     private const ulong PcArchetypeObj = 3503756484819958835UL;
     private const ulong PcLevelObj = 16442478405498561049UL;
 
+    // Pawn export GUIDs (mirror C++ player_pawn_emitter.cpp PM107 baseline).
+    private const ulong PawnArchetypeObj = 9327572450991073355UL;   // Default__PlayerPawn_C (captured CDO)
+    private const ulong PawnArchetypeOuterObj = 4074085207143396458UL; // /Game/ThirdPersonCPP/Blueprints/PlayerPawn (PC outer + 1)
+
     /// <summary>
     /// Build the 3 captured PackageMap export entries for the PC ActorOpen.
     /// </summary>
@@ -68,6 +72,28 @@ public static class SpawnEmitters
         leaf2.Outer.HasChecksum = true;
 
         return [leaf0, leaf1, leaf2];
+    }
+
+    /// <summary>
+    /// Build the 2 captured PackageMap export entries for the Pawn ActorOpen
+    /// (mirror C++ player_pawn_emitter.cpp PM107 baseline — gated class-export
+    /// probes are OFF so this stays under the 8192-bit bunch cap):
+    ///   [0] Default__PlayerPawn_C → /Game/ThirdPersonCPP/Blueprints/PlayerPawn
+    ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
+    /// </summary>
+    public static List<ExportEntry> BuildPawnExportEntries()
+    {
+        ExportEntry leaf0 = ExportEntry.Asset(PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false);
+        ExportEntry outer0 = ExportEntry.Asset(PawnArchetypeOuterObj, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, noLoad: false);
+        leaf0.Outer = outer0;
+
+        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
+        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
+        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        mid1.Outer = outer1;
+        leaf1.Outer = mid1;
+
+        return [leaf0, leaf1];
     }
 
     /// <summary>
@@ -140,7 +166,7 @@ public static class SpawnEmitters
             ActorNetGuid = pawnObj,
             ActorServerId = profile.ServerId,
             ActorRandomizer = random,
-            ArchetypeNetGuid = 0,
+            ArchetypeNetGuid = PawnArchetypeObj,
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
@@ -161,6 +187,7 @@ public static class SpawnEmitters
             IsPartial = false,
             IsControl = true,
             BOpen = true,
+            PackageMapExports = BuildPawnExportEntries(),
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };

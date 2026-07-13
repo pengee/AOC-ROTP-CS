@@ -70,9 +70,9 @@ public class WorldSimTests
         var actor = new SimulationActor { NetGuid = 200, Type = ActorType.PlayerState };
         reg.Spawn(actor);
 
-        var v1 = SchemaValue.U32(42);
-        var v2 = SchemaValue.U32(42);  // equal → no-op
-        var v3 = SchemaValue.U32(43);  // different → fires
+        var v1 = SchemaValue.GetU32(42);
+        var v2 = SchemaValue.GetU32(42);  // equal → no-op
+        var v3 = SchemaValue.GetU32(43);  // different → fires
 
         Assert.True(reg.SetRootProperty(200, 7, v1));
         Assert.Equal(1, propCount);
@@ -163,11 +163,12 @@ public class WorldSimTests
         Assert.NotEmpty(result.PawnSpawn);
         Assert.NotEmpty(result.PlayerStateSpawn);
         Assert.NotEmpty(result.NameUpdate);
+        Assert.NotEmpty(result.Possession);
 
         // PC bunch is a control bunch with BOpen=true → first bit (LSB of byte 0) == 1.
         Assert.Equal(1, result.PcSpawn[0] & 1);
 
-        // Stored on the session too.
-        Assert.Equal(4, cs.PendingSpawnBunches.Count);
+        // Stored on the session too (PC, Pawn, PlayerState, NameUpdate, Possession).
+        Assert.Equal(5, cs.PendingSpawnBunches.Count);
     }
 }

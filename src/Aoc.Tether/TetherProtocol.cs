@@ -195,7 +195,7 @@ public sealed class TetherProtocol
 
         foreach ((string k, string v) in message.Tags)
         {
-            Console.Error.WriteLine("[Tether]   [{0}] = '{1}'", k, v);
+            Console.Error.WriteLine("[Tether] << {0}={1}", k, v);
         }
 
         // All application messages must carry a message_type_name tag.

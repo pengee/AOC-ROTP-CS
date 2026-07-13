@@ -46,9 +46,9 @@ public class SpawnNameResolutionTests : IDisposable
         sequencer.OnHandshakeComplete(cs);
 
         Assert.NotEmpty(cs.PendingSpawnBunches);
-        // AllBunches order: PcSpawn, PawnSpawn, PlayerStateSpawn, NameUpdate.
-        var nameUpdate = cs.PendingSpawnBunches[3];
-        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "Dobby", 0x6A);
+        // AllBunches order: PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate.
+        var nameUpdate = cs.PendingSpawnBunches[4];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 
@@ -63,8 +63,8 @@ public class SpawnNameResolutionTests : IDisposable
         var cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = "" };
         sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = cs.PendingSpawnBunches[3];
-        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "Dobby", 0x6A);
+        var nameUpdate = cs.PendingSpawnBunches[4];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 
@@ -77,8 +77,8 @@ public class SpawnNameResolutionTests : IDisposable
         var cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
         sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = cs.PendingSpawnBunches[3];
-        var expected = NameUpdateBunch.BuildBunchV2(3, 955, "MyHero", 0x6A);
+        var nameUpdate = cs.PendingSpawnBunches[4];
+        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "MyHero", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 }

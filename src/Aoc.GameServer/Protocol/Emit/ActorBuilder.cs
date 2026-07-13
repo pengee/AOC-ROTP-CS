@@ -33,25 +33,25 @@ public sealed class SchemaValue
     public PropType Type = PropType.UInt32;
     
     // Bool value (used when Type == PropType.Bool).
-    public bool B;
+    public bool Bool;
     
     // Unsigned integer value (used when Type is UInt8..UInt64).
-    public ulong U;
+    public ulong ULong;
     
     // Signed integer value (used when Type is Int8..Int64).
-    public long I;
+    public long Int;
     
     // Floating-point value (used when Type is Float or Double).
-    public double F;
+    public double Float;
     
     // String value (used when Type == PropType.FString).
-    public string Str = Empty;
+    public string StringValue = Empty;
     
     // Vector value (used when Type == PropType.FVector).
-    public Vector3 Vec;
+    public Vector3 Vector;
     
     // Rotator value (used when Type == PropType.FRotator).
-    public Short3 Rot;
+    public Short3 Rotation;
     
     // NetGUID value (used when Type == PropType.NetGUID).
     public ulong NetGuid;
@@ -60,31 +60,31 @@ public sealed class SchemaValue
     public byte[] Bytes = Array.Empty<byte>();
 
     #region SchemaCreators
-    public static SchemaValue Bool(bool schemaValue) => new() { Type = PropType.Bool, B = schemaValue };
+    public static SchemaValue GetBool(bool schemaValue) => new() { Type = PropType.Bool, Bool = schemaValue };
     
-    public static SchemaValue U8(byte schemaValue) => new() { Type = PropType.UInt8, U = schemaValue };
+    public static SchemaValue GetU8(byte schemaValue) => new() { Type = PropType.UInt8, ULong = schemaValue };
     
-    public static SchemaValue U16(ushort schemaValue) => new() { Type = PropType.UInt16, U = schemaValue };
+    public static SchemaValue GetU16(ushort schemaValue) => new() { Type = PropType.UInt16, ULong = schemaValue };
     
-    public static SchemaValue U32(uint schemaValue) => new() { Type = PropType.UInt32, U = schemaValue };
+    public static SchemaValue GetU32(uint schemaValue) => new() { Type = PropType.UInt32, ULong = schemaValue };
     
-    public static SchemaValue U64(ulong schemaValue) => new() { Type = PropType.UInt64, U = schemaValue };
+    public static SchemaValue GetU64(ulong schemaValue) => new() { Type = PropType.UInt64, ULong = schemaValue };
     
-    public static SchemaValue I32(int schemaValue) => new() { Type = PropType.Int32, I = schemaValue };
+    public static SchemaValue GetI32(int schemaValue) => new() { Type = PropType.Int32, Int = schemaValue };
     
-    public static SchemaValue Float(float schemaValue) => new() { Type = PropType.Float, F = schemaValue };
+    public static SchemaValue GetFloat(float schemaValue) => new() { Type = PropType.Float, Float = schemaValue };
     
-    public static SchemaValue FString(string schemaValue) => new() { Type = PropType.FString, Str = schemaValue };
+    public static SchemaValue GetString(string schemaValue) => new() { Type = PropType.FString, StringValue = schemaValue };
     
     public static SchemaValue OfNetGuid(ulong schemaValue) => new() { Type = PropType.NetGUID, NetGuid = schemaValue };
     
-    public static SchemaValue FVector(float x, float y, float z) => new() { Type = PropType.FVector, Vec = new Vector3(x, y, z) };
+    public static SchemaValue GetVector(float x, float y, float z) => new() { Type = PropType.FVector, Vector = new Vector3(x, y, z) };
     
-    public static SchemaValue FRotator(short p, short y, short r) => new() { Type = PropType.FRotator, Rot = new Short3(p, y, r) };
+    public static SchemaValue GetRotation(short p, short y, short r) => new() { Type = PropType.FRotator, Rotation = new Short3(p, y, r) };
     
-    public static SchemaValue OfBytes(byte[] v) => new() { Type = PropType.ByteArray, Bytes = v };
+    public static SchemaValue GetByteArray(byte[] v) => new() { Type = PropType.ByteArray, Bytes = v };
     
-    public static SchemaValue CustomDelta(byte[] v) => new() { Type = PropType.CustomDelta, Bytes = v };
+    public static SchemaValue GetCustomDelta(byte[] v) => new() { Type = PropType.CustomDelta, Bytes = v };
     #endregion
 }
 
@@ -553,72 +553,72 @@ public sealed class ActorBuilder
         switch (property.Type)
         {
             case PropType.Bool:
-                writer.WriteBit(value.B ? 1 : 0);
+                writer.WriteBit(value.Bool ? 1 : 0);
                 break;
             case PropType.UInt8:
-                writer.WriteUInt8((byte) value.U);
+                writer.WriteUInt8((byte) value.ULong);
                 break;
             case PropType.UInt16:
-                writer.WriteUInt16((ushort) value.U);
+                writer.WriteUInt16((ushort) value.ULong);
                 break;
             case PropType.UInt32:
-                writer.WriteUInt32((uint) value.U);
+                writer.WriteUInt32((uint) value.ULong);
                 break;
             case PropType.UInt64:
-                writer.WriteUInt64(value.U);
+                writer.WriteUInt64(value.ULong);
                 break;
             case PropType.Int8:
             case PropType.Int16:
             case PropType.Int32:
-                writer.WriteUInt32((uint) value.I);
+                writer.WriteUInt32((uint) value.Int);
                 break;
             case PropType.Int64:
-                writer.WriteUInt64((ulong) value.I);
+                writer.WriteUInt64((ulong) value.Int);
                 break;
             case PropType.Float:
                 {
-                    uint u = BitConverter.SingleToUInt32Bits((float) value.F);
+                    uint u = BitConverter.SingleToUInt32Bits((float) value.Float);
                     writer.WriteUInt32(u);
                 }
                 break;
             case PropType.Double:
-                WriteDouble(writer, value.F);
+                WriteDouble(writer, value.Float);
                 break;
             case PropType.FString:
-                NmtBuilder.WriteFStringAnsi(writer, value.Str);
+                NmtBuilder.WriteFStringAnsi(writer, value.StringValue);
                 break;
             case PropType.FName:
-                writer.WriteSip(value.U);
+                writer.WriteSip(value.ULong);
                 break;
             case PropType.FVector:
                 {
-                    uint u = BitConverter.SingleToUInt32Bits(value.Vec.X); writer.WriteUInt32(u);
-                    u = BitConverter.SingleToUInt32Bits(value.Vec.Y); writer.WriteUInt32(u);
-                    u = BitConverter.SingleToUInt32Bits(value.Vec.Z); writer.WriteUInt32(u);
+                    uint u = BitConverter.SingleToUInt32Bits(value.Vector.X); writer.WriteUInt32(u);
+                    u = BitConverter.SingleToUInt32Bits(value.Vector.Y); writer.WriteUInt32(u);
+                    u = BitConverter.SingleToUInt32Bits(value.Vector.Z); writer.WriteUInt32(u);
                 }
                 break;
             case PropType.FRotator:
                 writer.WriteBit(1);
                 
-                writer.WriteBit(value.Rot.Pitch != 0 ? 1 : 0);
+                writer.WriteBit(value.Rotation.Pitch != 0 ? 1 : 0);
                 
-                if (value.Rot.Pitch != 0)
+                if (value.Rotation.Pitch != 0)
                 {
-                    writer.WriteUInt16((ushort)value.Rot.Pitch);
+                    writer.WriteUInt16((ushort)value.Rotation.Pitch);
                 }
                 
-                writer.WriteBit(value.Rot.Yaw != 0 ? 1 : 0);
+                writer.WriteBit(value.Rotation.Yaw != 0 ? 1 : 0);
                 
-                if (value.Rot.Yaw != 0)
+                if (value.Rotation.Yaw != 0)
                 {
-                    writer.WriteUInt16((ushort)value.Rot.Yaw);
+                    writer.WriteUInt16((ushort)value.Rotation.Yaw);
                 }
                 
-                writer.WriteBit(value.Rot.Roll != 0 ? 1 : 0);
+                writer.WriteBit(value.Rotation.Roll != 0 ? 1 : 0);
                 
-                if (value.Rot.Roll != 0)
+                if (value.Rotation.Roll != 0)
                 {
-                    writer.WriteUInt16((ushort)value.Rot.Roll);
+                    writer.WriteUInt16((ushort)value.Rotation.Roll);
                 }
                 break;
             case PropType.FQuat:

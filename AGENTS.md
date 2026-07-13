@@ -156,6 +156,29 @@ These were reverse-engineered from the C++ and MUST stay byte-faithful. Do not "
    `Hello`** (no Login sent). The end-to-end `GameServerHostTests` uses a symmetric
    `NmtDispatcher.Identify` that reads opcodes for both `bControl` values, so it
    does NOT catch this — only the real `AOCClient.exe` does.
+8. **Spawn bunches (Session-G) carry `bControl = 1` — this is CORRECT, not a bug.**
+   The actor-open bunches for PC / Pawn / PlayerState / Possession / NameUpdate are channel-open
+   bunches, and UE5 always sets `bControl = 1` on the first bunch that opens a channel (C++ reference
+   `actor_builder.cpp`: "channel-open bunches carry bControl=1"; confirmed at `pc_emitter.cpp:247`,
+   `player_pawn_emitter.cpp:690`, `player_state_emitter.cpp:221`). Do NOT "fix" these to `bControl = 0` —
+   doing so makes the client treat them as data bunches and it never opens the actor channel.
+9. **`NativeConnectSequencer` reads captured fixtures from `Resources\` under
+   `AppContext.BaseDirectory`** (i.e. `src\Aoc.Server\Resources\`, copied to the output dir by
+   `CopyToOutputDirectory`). The spawn path reads `captured_pc_tail_bytes.bin`. If that file is missing at
+   runtime it throws **`DirectoryNotFoundException`** (NOT `FileNotFoundException` — the directory, not just
+   the file, is absent in `Aoc.Server`'s output because the fixture lives in the *test* project). That
+   exception was silently swallowed by the `Task.Run` in `OnHandshakeComplete`, so the spawn NEVER fired and
+   the client hung at `Channels:3` with no error — a multi-session debugging sink. **Deploy the `captured_*.bin`
+   fixtures into `src\Aoc.Server\Resources\`** (copy from `Aoc.GameServer.Tests/Resources/`).
+10. **Channel-3 reliable ordering is load-bearing.** `PlayerPawnSplicer.AllBunches` emits Possession
+    (seq 955) BEFORE NameUpdate (seq 956) so the PC channel sequence is monotonic `954 → 955 → 956`. An
+    out-of-order Possession (955 after 956) makes the client drop the channel.
+11. **5-second delay after `MapLoaded`.** `NativeConnectSequencer` waits ~5s after the client reports map
+    load before sending spawn bunches, to avoid racing the client's level-streaming. Timing was NOT the root
+    cause of the earlier "no spawn" (that was the missing fixture, point 9), but the delay is kept.
+12. **`IsControl` on spawn bunches is verified against the C++ source and must stay `true`** — see point 8.
+    The only `bControl = 0` bunches in the spawn sequence are the NMT control-channel bunches (point 7);
+    everything that opens an actor channel is `bControl = 1`.
 
 ## What is done
 
@@ -182,7 +205,7 @@ Phases A–F (the live-world `Aoc.GameServer`):
   runs the 20 Hz replication tick. `GamePacketBuilder.BuildGamePacket` wraps each spawn bunch
   in a proper game packet (SC prefix + PacketInfo + bunch bits + termination). Spawn bunches are
   framed and delivered to the client after handshake. `GameServerHostTests` drives a real UDP
-  StatelessConnect handshake and asserts the 4 spawn game-packets are received + parseable.
+  StatelessConnect handshake and asserts the 5 spawn game-packets are received + parseable.
 
 All 134 tests green.
 
@@ -195,6 +218,35 @@ All 134 tests green.
   restarts by default) via the SQLite store (`Aoc.Store`). The default `EmulatorDb` is
   `data/emulator.db` under the server content root (gitignored); override with the
   `EmulatorDb` config key if needed.
+
+### Spawn debugging status (current — needs live-client iteration)
+
+As of the latest debugging sessions the spawn path is **partially** working; the remaining gap
+is in the client's *parse* of the actor-open bunch, not in transport:
+
+- **Spawn bunches are now CONFIRMED SENT.** After fixing the swallowed `DirectoryNotFoundException`
+  (wire-fidelity point 9 — the `captured_*.bin` fixtures were missing from `Aoc.Server`'s output dir),
+  the server logs `[Sequencer] >> spawn bunch #0..#4` (PC / Pawn / PlayerState / Possession /
+  NameUpdate) and the client's UDP receives them. Previously they were NEVER sent, which is why every
+  prior "no change" re-run looked identical.
+- **The client does NOT open the spawn channels.** `AOC.log` ends at `Channels:3` with NO
+  `InternalLoadObject` / `PlayerPawn_C`, NO `ServerAcknowledgePossession`, and
+  `SpawnLocationOverride is not set` (×4). The client silently drops the actor-open bunch `#0` at
+  parse time — a *received-but-dropped* failure (Branch A), not a level-streaming race (the channel
+  count never goes 3 → 4 → back to 3; it stays 3).
+- **Possession / HUD (`ClientRestart` RPC) is spliced** from `captured_pc_tail_bytes.bin` (PM97 RepLayout
+  tail: ClientRestart handle 45 + ClientInitContext 173 + PlayerState link 13). It is **version-sensitive** —
+  a tail that does not match the client's exact build makes the client reject the whole PC channel. Byte-compare
+  the generated bunch `#0` against `captured_pc_spawn_reassembled.bin` to find divergence.
+- **Spawn location is NOT driven by `SerializeLocation`.** The client logs the actor at `V(0)` because the
+  spawn is resolved server-side via `GetSpawnLocationOverride` / `FindPlayerStart` on the PlayerController
+  (IntrepidNet). `SpawnLocationOverride` is currently **not replicated** → the pawn spawns at the origin.
+  Replicating `bOverrideSpawnLocation` + `SpawnLocationOverride` FVector is the Phase-2 spawn-location task
+  (needs the PC RepLayout property handles, which are not yet reverse-engineered).
+- **Investigation next steps:** byte-compare generated bunch `#0` vs `captured_pc_spawn_reassembled.bin`;
+  verify PackageMap export-section (hasPme / outer-chain / path encoding); add arrival telemetry by logging
+  `session.InAckSeq` ~1s after send (advances past spawn `OutSeq` ⇒ arrived + client parse-drop; stuck ⇒
+  transport); raise client verbosity (`-LogCmds="LogNet Verbose"`) if the shipping build honors it.
 
 ## What is NOT done / out of scope
 

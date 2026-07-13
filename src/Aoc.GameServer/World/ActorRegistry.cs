@@ -1,3 +1,4 @@
+using System.Numerics;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Protocol.Emit;
 
@@ -41,30 +42,30 @@ public sealed class ActorRegistry
         switch (schemaValueA.Type)
         {
             case PropType.Bool:
-                return schemaValueA.B == schemaValueB.B;
+                return schemaValueA.Bool == schemaValueB.Bool;
             case PropType.UInt8:
             case PropType.UInt16:
             case PropType.UInt32:
             case PropType.UInt64:
             case PropType.FName:
-                return schemaValueA.U == schemaValueB.U;
+                return schemaValueA.ULong == schemaValueB.ULong;
             case PropType.Int8:
             case PropType.Int16:
             case PropType.Int32:
             case PropType.Int64:
-                return schemaValueA.I == schemaValueB.I;
+                return schemaValueA.Int == schemaValueB.Int;
             case PropType.Float:
             case PropType.Double:
-                return schemaValueA.F == schemaValueB.F;
+                return schemaValueA.Float == schemaValueB.Float;
             case PropType.FString:
-                return schemaValueA.Str == schemaValueB.Str;
+                return schemaValueA.StringValue == schemaValueB.StringValue;
             case PropType.NetGUID:
                 return schemaValueA.NetGuid == schemaValueB.NetGuid;
             case PropType.FVector:
-                return schemaValueA.Vec.X == schemaValueB.Vec.X && schemaValueA.Vec.Y == schemaValueB.Vec.Y && schemaValueA.Vec.Z == schemaValueB.Vec.Z;
+                return schemaValueA.Vector.X == schemaValueB.Vector.X && schemaValueA.Vector.Y == schemaValueB.Vector.Y && schemaValueA.Vector.Z == schemaValueB.Vector.Z;
             case PropType.FRotator:
-                return schemaValueA.Rot.Pitch == schemaValueB.Rot.Pitch && schemaValueA.Rot.Yaw == schemaValueB.Rot.Yaw
-                    && schemaValueA.Rot.Roll == schemaValueB.Rot.Roll;
+                return schemaValueA.Rotation.Pitch == schemaValueB.Rotation.Pitch && schemaValueA.Rotation.Yaw == schemaValueB.Rotation.Yaw
+                    && schemaValueA.Rotation.Roll == schemaValueB.Rotation.Roll;
             case PropType.FQuat:
             case PropType.ByteArray:
             case PropType.CustomDelta:
@@ -225,7 +226,7 @@ public sealed class ActorRegistry
     /// <param name="newLocation">The new spawn location.</param>
     /// <param name="velocity">The current velocity.</param>
     /// <returns>True if the actor was found and updated; false if not found.</returns>
-    public bool SetLocation(ulong netGuid, FVector3 newLocation, FVector3 velocity)
+    public bool SetLocation(ulong netGuid, Vector3 newLocation, Vector3 velocity)
     {
         ActorMoved movedActor;
         lock (_mutex)

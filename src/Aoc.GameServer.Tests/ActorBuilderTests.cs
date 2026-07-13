@@ -173,14 +173,20 @@ public class ActorBuilderTests
         Assert.True(seq.PawnSpawn.Length > 6);
         Assert.True(seq.PlayerStateSpawn.Length > 6);
         Assert.True(seq.NameUpdate.Length > 6);
+        Assert.True(seq.Possession.Length > 6);
 
         // Every spawn bunch opens its channel (bControl=1, bOpen=1).
         Assert.Equal(1, seq.PcSpawn[0] & 1);
         Assert.Equal(1, seq.PawnSpawn[0] & 1);
         Assert.Equal(1, seq.PlayerStateSpawn[0] & 1);
 
-        // All four bunches are distinct payloads.
-        Assert.Equal(4, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
+        // PC/Pawn/PlayerState opens are control bunches; NameUpdate + Possession are
+        // replication deltas (bControl=0).
+        Assert.Equal(0, seq.NameUpdate[0] & 1);
+        Assert.Equal(0, seq.Possession[0] & 1);
+
+        // All five bunches are distinct payloads.
+        Assert.Equal(5, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
     }
 
     private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>

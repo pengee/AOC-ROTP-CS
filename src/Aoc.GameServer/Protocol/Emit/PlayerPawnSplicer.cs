@@ -23,13 +23,20 @@ public sealed class PlayerPawnSequence
     public byte[] PlayerStateSpawn = System.Array.Empty<byte>();
     // The Name-update bunch bytes.
     public byte[] NameUpdate = System.Array.Empty<byte>();
+    // The Possession bunch bytes (ClientRestart RPC + CIC + PC.PlayerState link).
+    public byte[] Possession = System.Array.Empty<byte>();
 
     /// <summary>
-    /// Return all bunches in the correct spawn order: PC, Pawn, PlayerState, NameUpdate.
+    /// Return all bunches in the correct spawn order. The Possession bunch (chSeq
+    /// PcChSequence+1 = 955 on the PC channel) must be emitted BEFORE the Name-update
+    /// bunch (chSeq PcChSequence+2 = 956 on the same channel) so the PC channel's
+    /// reliable sequence stays strictly increasing (954 → 955 → 956). Sending them in
+    /// the wrong order makes the client drop the out-of-order Possession bunch — which
+    /// is what raises the HUD — so the player falls back to a level spawn at V(0).
     /// </summary>
     /// <returns>A list of byte arrays in spawn order.</returns>
     public List<byte[]> AllBunches()
-        => new() { PcSpawn, PawnSpawn, PlayerStateSpawn, NameUpdate };
+        => new() { PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate };
 }
 
 /// <summary>
@@ -76,7 +83,15 @@ public static class PlayerPawnSplicer
 
         // Name-update bunch on the PC channel (single-fragment delta).
         // TODO: V2 cmd_index is the observed 0x6A; live client acceptance TBD.
-        seq.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 1, profile.CharacterName, 0x6A);
+        // Name-update bunch on the PC channel (single-fragment delta). Sent AFTER
+        // the possession bunch (chSeq 955) so a possible ContentBlockFail on this
+        // V2 bunch cannot stall the reliable window and block possession (chSeq 956
+        // vs the proven 955). The C++ proven config skips this entirely.
+        seq.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A);
+
+        // Possession bunch (ClientRestart RPC) — AOC requires this explicit RPC to
+        // possess our pawn (raise HUD + use the pawn's actor-open location as spawn).
+        seq.Possession = PossessionBunch.Build(profile, block);
 
         return seq;
     }
