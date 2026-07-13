@@ -131,7 +131,10 @@ public static class SpawnEmitters
         // client renders the locally-controlled pawn from its SerializeNewActor
         // location. Must be quantized (QuantizeLocation=true) so ActorBuilder
         // writes SerializePackedVector<10,24>; without it the builder emits raw
-        // doubles of zero and the pawn stays at the origin.
+            // doubles of zero and the pawn stays at the origin. This only takes
+            // effect once the captured PC tail's PC.Pawn reference is remapped to
+            // this minted pawn GUID (PlayerPawnSplicer.SubstitutePcTailGuids) —
+            // otherwise the client never possesses our pawn.
         ActorRuntime runtime = new ActorRuntime
         {
             ActorNetGuid = pawnObj,

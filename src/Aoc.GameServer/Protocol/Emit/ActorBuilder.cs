@@ -2,34 +2,25 @@ using Aoc.GameServer.Protocol.Schema;
 using static System.String;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
+using System.Numerics;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
 /// <summary>
 /// UE5-compressed-short rotation (quantized representation).
 /// Pitch, Yaw, Roll as signed shorts in the compressed format used by UE5 serialization.
+/// TODO: convert to vector and swap between half / full precision?
 /// </summary>
-public struct FRotator
+public struct Short3(short pitch, short yaw, short roll)
 {
-    // The pitch angle (signed short, compressed 8-bit or full 16-bit).
-    public short Pitch;
-    // The yaw angle (signed short, compressed 8-bit or full 16-bit).
-    public short Yaw;
-    // The roll angle (signed short, compressed 8-bit or full 16-bit).
-    public short Roll;
-}
+    public Short3() : this(0, 0, 0) { }
 
-/// <summary>
-/// Float vector (3 components).
-/// </summary>
-public struct FVector3
-{
-    // X coordinate.
-    public float X;
-    // Y coordinate.
-    public float Y;
-    // Z coordinate.
-    public float Z;
+    // The pitch angle (signed short, compressed 8-bit or full 16-bit).
+    public short Pitch = pitch;
+    // The yaw angle (signed short, compressed 8-bit or full 16-bit).
+    public short Yaw = yaw;
+    // The roll angle (signed short, compressed 8-bit or full 16-bit).
+    public short Roll = roll;
 }
 
 /// <summary>
@@ -57,10 +48,10 @@ public sealed class SchemaValue
     public string Str = Empty;
     
     // Vector value (used when Type == PropType.FVector).
-    public FVector3 Vec;
+    public Vector3 Vec;
     
     // Rotator value (used when Type == PropType.FRotator).
-    public FRotator Rot;
+    public Short3 Rot;
     
     // NetGUID value (used when Type == PropType.NetGUID).
     public ulong NetGuid;
@@ -87,9 +78,9 @@ public sealed class SchemaValue
     
     public static SchemaValue OfNetGuid(ulong schemaValue) => new() { Type = PropType.NetGUID, NetGuid = schemaValue };
     
-    public static SchemaValue FVector(float x, float y, float z) => new() { Type = PropType.FVector, Vec = new FVector3 { X = x, Y = y, Z = z } };
+    public static SchemaValue FVector(float x, float y, float z) => new() { Type = PropType.FVector, Vec = new Vector3(x, y, z) };
     
-    public static SchemaValue FRotator(short p, short y, short r) => new() { Type = PropType.FRotator, Rot = new FRotator { Pitch = p, Yaw = y, Roll = r } };
+    public static SchemaValue FRotator(short p, short y, short r) => new() { Type = PropType.FRotator, Rot = new Short3(p, y, r) };
     
     public static SchemaValue OfBytes(byte[] v) => new() { Type = PropType.ByteArray, Bytes = v };
     
@@ -175,8 +166,8 @@ public sealed class ActorRuntime
     public uint LevelRandomizer;
 
     // Spawn position and rotation.
-    public FVector3 SpawnLocation;
-    public FRotator SpawnRotation;
+    public Vector3 SpawnLocation;
+    public Short3 SpawnRotation;
 
     // Serialization flags for which fields to include on the wire.
     public bool SerializeLocation;

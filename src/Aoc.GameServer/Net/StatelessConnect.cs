@@ -13,15 +13,15 @@ namespace Aoc.GameServer.Net;
 /// </summary>
 public sealed class StatelessConnect
 {
-    // Spawn location delivered to the client in the StatelessConnect handshake
-    // (IntrepidHandshakeData writes it as 3 raw doubles). The client uses THIS as
-    // the player's world position — the replicated pawn/PC actor transforms are
-    // ignored for positioning (verified: editing them changed nothing). Encoded in
-    // the same cm x 10 space as the pawn bunch's SerializePackedVector<10,24>
-    // (i.e. world_cm * 10), NOT plain cm. Placeholder "Riverlands" values; tune Z
-    // via client testing so the player rests on the ground.
+    // Spawn location embedded in the StatelessConnect handshake (IntrepidHandshakeData
+    // writes it as 3 raw doubles). VERIFIED NOT A POSITIONING LEVER: client testing with
+    // many Z values produced an identical spawn. The actual spawn is the pawn's actor-open
+    // SerializePackedVector<10,24> location (SpawnEmitters.BuildPawnSpawn), which the client
+    // uses once the captured PC tail's PC.Pawn is remapped to the minted pawn
+    // (PlayerPawnSplicer.SubstitutePcTailGuids). These handshake doubles are kept only to
+    // preserve the 94-byte extension block the client expects; treat as inert placeholder.
     // TODO: extract real Lyneth/Joeva coords from the MITM capture.
-    public static readonly Vector3 TestSpawnLocation = new(-7777622f, 6166111f, 2000000f);
+    public static readonly Vector3 TestSpawnLocation = new(-6777622f, 7166111f, 3000000f);
     
     // HandshakeCrypto instance for HMAC-SHA1 cookie generation.
     private readonly HandshakeCrypto _crypto;
