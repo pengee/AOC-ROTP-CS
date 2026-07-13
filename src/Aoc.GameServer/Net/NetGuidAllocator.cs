@@ -1,49 +1,78 @@
-// Port of protocol/net_guid_allocator.h — server-side dynamic NetGUID allocator.
-// Stride-by-2 so ObjectId bit 0 stays 0 (bare-dynamic reference flag).
-
 using System.Collections.Concurrent;
 
 namespace Aoc.GameServer.Wire;
 
-/// <summary>Per-player NetGUID block. Stride-by-2 keeps ObjectId bit 0 = 0.</summary>
+/// <summary>
+/// Per-player NetGUID block. Stride-by-2 keeps ObjectId bit 0 = 0 (bare-dynamic reference flag).
+/// Each player gets a unique 256-GUID block starting at kDynamicBase + slot * kBlockSize.
+/// </summary>
 public struct PlayerNetGuidBlock
 {
+    // The base GUID for this player's block.
     public ulong Base;
+    
+    // PlayerController actor NetGUID.
     public ulong PlayerController;
+    
+    // Pawn actor NetGUID.
     public ulong Pawn;
+    
+    // PlayerState actor NetGUID.
     public ulong PlayerState;
+    
+    // AbilityComponent actor NetGUID.
     public ulong AbilityComponent;
+    
+    // StatsComponent actor NetGUID.
     public ulong StatsComponent;
+    
+    // AlignmentComponent actor NetGUID.
     public ulong AlignmentComponent;
+    
+    // CombatComponent actor NetGUID.
     public ulong CombatComponent;
+    
+    // BaseCharacterInfo actor NetGUID.
     public ulong BaseCharacterInfo;
+    
+    // InteractInfo actor NetGUID.
     public ulong InteractInfo;
 
+    // Check if this block has been allocated
     public bool IsValid => Base != 0;
 }
 
 /// <summary>
-/// Allocates per-player dynamic NetGUID blocks. STATIC GUIDs are shared (hardcoded
-/// in actor builders); DYNAMIC GUIDs are allocated per-player so actors don't collide.
+/// Allocates per-player dynamic NetGUID blocks. STATIC GUIDs are shared (hardcoded in actor
+/// builders); DYNAMIC GUIDs are allocated per-player so actors don't collide. Stride-by-2
+/// keeps ObjectId bit 0 = 0 (bare-dynamic reference flag).
 /// </summary>
 public sealed class NetGuidAllocator
 {
-    /// <summary>Dynamic block base, clearly above any captured (low-thousands) NetGUID.</summary>
-    public const ulong kDynamicBase = 0x01000000UL;
+    // Dynamic block base, clearly above any captured (low-thousands) NetGUID.
+    public const ulong KDynamicBase = 0x01000000UL;
 
-    /// <summary>GUIDs reserved per player.</summary>
-    public const ulong kBlockSize = 256;
+    // GUIDs reserved per player block.
+    public const ulong KBlockSize = 256;
 
+    // The next slot index (atomically incremented).
     private long _nextSlot;
+    
+    // Mapping from player key to their NetGUID block.
     private readonly ConcurrentDictionary<string, PlayerNetGuidBlock> _playerToBlock = new();
 
-    /// <summary>Allocate a fresh block for a newly-connected player.</summary>
+    /// <summary>
+    /// Allocate a fresh NetGUID block for a newly-connected player. Uses atomic increment
+    /// to assign a unique slot, then builds the per-actor GUIDs with stride-by-2 offsets.
+    /// </summary>
+    /// <param name="playerKey">The unique player session key.</param>
+    /// <returns>A PlayerNetGuidBlock with all actor GUIDs populated.</returns>
     public PlayerNetGuidBlock AllocatePlayerBlock(string playerKey)
     {
         long slot = Interlocked.Increment(ref _nextSlot) - 1;
-        ulong baseGuid = kDynamicBase + (ulong)slot * kBlockSize;
+        ulong baseGuid = KDynamicBase + (ulong)slot * KBlockSize;
 
-        var block = new PlayerNetGuidBlock
+        PlayerNetGuidBlock block = new PlayerNetGuidBlock
         {
             Base = baseGuid,
             PlayerController = baseGuid + 0,
@@ -61,11 +90,15 @@ public sealed class NetGuidAllocator
         return block;
     }
 
-    public PlayerNetGuidBlock GetBlock(string playerKey) =>
-        _playerToBlock.TryGetValue(playerKey, out var b) ? b : default;
+    // Get the NetGUID block for a player. Returns default (uninitialized) if not found.
+    public PlayerNetGuidBlock GetBlock(string playerKey) => _playerToBlock.TryGetValue(playerKey, out PlayerNetGuidBlock guidBlock) ? guidBlock : default;
 
+    // Release a player's NetGUID block from the dictionary.
     public void ReleasePlayerBlock(string playerKey) => _playerToBlock.TryRemove(playerKey, out _);
 
+    // Get the number of currently allocated player blocks.
     public int LiveBlockCount => _playerToBlock.Count;
+
+    // Get the total number of slots issued since this allocator was created.
     public ulong TotalSlotsIssued => (ulong)Interlocked.Read(ref _nextSlot);
 }

@@ -152,7 +152,7 @@ public class GameServerHandshakeTests
         session.CustomField = [9, 9, 9, 9, 9, 9];
 
         GamePacketBuilder builder = new GamePacketBuilder();
-        builder.WriteServerPrefix(session, handshakeBit: false, [0x12345678]);
+        builder.WriteServerPrefix(session, handshake: false, [0x12345678]);
         builder.WritePacketInfo(true, 1023, false);
         builder.Writer.WriteBits(0x5A, 8);
         byte[] bytes = builder.Finish();
@@ -185,7 +185,7 @@ public class GamePacketFramingTests
         }
 
         GamePacketBuilder builder = new GamePacketBuilder();
-        builder.WriteServerPrefix(session, handshakeBit: false, [0xAAAAAA]);
+        builder.WriteServerPrefix(session, handshake: false, [0xAAAAAA]);
         builder.WritePacketInfo(true, 1023, false);
         builder.Writer.WriteBits(0xAB, 8);
         

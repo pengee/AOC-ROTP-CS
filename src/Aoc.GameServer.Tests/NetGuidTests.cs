@@ -11,7 +11,7 @@ public class NetGuidAllocatorTests
     {
         var alloc = new NetGuidAllocator();
         var block = alloc.AllocatePlayerBlock("p1");
-        Assert.Equal(NetGuidAllocator.kDynamicBase, block.Base);
+        Assert.Equal(NetGuidAllocator.KDynamicBase, block.Base);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class NetGuidAllocatorTests
         var a = alloc.AllocatePlayerBlock("p1");
         var b = alloc.AllocatePlayerBlock("p2");
         Assert.NotEqual(a.Base, b.Base);
-        Assert.Equal(NetGuidAllocator.kBlockSize, b.Base - a.Base);
+        Assert.Equal(NetGuidAllocator.KBlockSize, b.Base - a.Base);
     }
 
     [Fact]

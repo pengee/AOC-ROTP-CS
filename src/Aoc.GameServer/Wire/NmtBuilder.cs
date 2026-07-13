@@ -1,47 +1,41 @@
-// Phase B — NMT bunch-bit builders. Port of src/protocol/emit/nmt_builder.{h,cpp}.
-// Produces the BUNCH portion of a packet (bunch header + NMT opcode byte + payload);
-// the outer game-packet framing is handled elsewhere (GamePacketBuilder).
-
-using Aoc.Protocol.Wire;
 using Aoc.GameServer.Net;
+using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Wire;
 
 /// <summary>
 /// Per-bunch context for building NMT messages. Mirrors the C++ NmtBunchContext.
+/// Holds the control-channel sequence number and whether this is the first (opening) bunch.
 /// </summary>
 public struct NmtBunchContext
 {
-    /// <summary>Channel sequence number (10-bit for NMT-format bunches).
-    /// Per-control-channel reliable-bunch counter. Typical first value after
-    /// the channel opens: 955.</summary>
+    // Channel sequence number (10-bit for NMT-format bunches).
+    // Per-control-channel reliable-bunch counter. Typical first value after the channel opens: 955.
     public ushort ChSequence;
 
-    /// <summary>When true this is the FIRST bunch on the control channel and
-    /// carries bControl=1 + bOpen=1. NMT_Challenge is the typical case; later
-    /// NMTs (Welcome, NetGUIDAssign) pass false.</summary>
+    // When true this is the FIRST bunch on the control channel and carries bControl=1 + bOpen=1.
+    // NMT_Challenge is the typical case; later NMTs (Welcome, NetGUIDAssign) pass false.
     public bool OpensChannel;
 }
 
 /// <summary>
 /// Pure bunch-bit builders for UE5 NMT control-channel messages. Each builder
 /// returns a <see cref="Ue5BitWriter"/> positioned at the end of the bunch bits
-/// (no termination bit). Call <c>.ToArray()</c> to get the bytes.
+/// (no termination bit). Call .ToArray() to get the bytes.
 /// </summary>
 public static class NmtBuilder
 {
-    // C++ write_nmt_bunch_header reserves 13 bits for BunchDataBits.
+    // The bit width of the BunchDataBits field in NMT bunch headers (13 bits).
     private const int BdbBits = 13;
+    
+    // The bit width of the control-channel sequence number in NMT bunch headers (10 bits).
     private const int ChSeqBits = 10;
 
     /// <summary>
-    /// Write an NMT-format bunch header. Mirrors C++ write_nmt_bunch_header:
-    /// ctrl/open/close + bIsReplicationPaused + reliable + chIndex (SIP) +
-    /// bHasPackageMapExports + bHasMustBeMappedGUIDs + bPartial + chSeq(10) +
-    /// ChName=EName[255] (bHardcoded=1, packed 0xFF 0x02) + 13-bit BDB (zero,
-    /// caller patches after computing payload size). Returns the bit position
-    /// where the 13-bit BunchDataBits field begins.
+    /// Write an NMT-format bunch header.
+    /// Returns the bit position where the 13-bit BunchDataBits field begins.
     /// </summary>
+    /// <param name="writer"></param>
     /// <param name="control">bControl. When true, open/close bits are emitted.</param>
     /// <param name="open">bOpen (only meaningful when control is true).</param>
     /// <param name="close">bClose (only meaningful when control is true).</param>
@@ -50,53 +44,53 @@ public static class NmtBuilder
     /// <param name="chIndex">Channel index (NMT always 0, SerializeIntPacked).</param>
     /// <param name="hasSip">Reserved — channel index is always SIP-encoded.</param>
     /// <param name="chName">Reserved — NMT always uses the hardcoded EName[255] name.</param>
-    public static int WriteNmtBunchHeader(
-        Ue5BitWriter w,
-        bool control,
-        bool open,
-        bool close,
-        bool reliable,
-        int chSequence,
-        int chIndex = 0,
-        bool hasSip = true,
-        string? chName = null)
+    public static int WriteNmtBunchHeader(Ue5BitWriter writer, bool control, bool open, bool close, bool reliable, int chSequence, int chIndex = 0, bool hasSip = true, string? chName = null)
     {
         // TODO: hasSip / chName are accepted for API parity with the requested
         // signature but NMT always encodes chIndex via SerializeIntPacked and
         // ChName as the hardcoded EName[255] (0xFF 0x02); the C++ does not vary these.
         if (control)
         {
-            w.WriteBit(1);              // bControl = 1
-            w.WriteBit(open ? 1 : 0);   // bOpen
-            w.WriteBit(close ? 1 : 0);  // bClose
+            // bControl = 1
+            writer.WriteBit(1);
+            // bOpen
+            writer.WriteBit(open ? 1 : 0);
+            // bClose
+            writer.WriteBit(close ? 1 : 0);
         }
         else
         {
-            w.WriteBit(0);              // bControl = 0 (open/close not re-emitted)
+            // bControl = 0 (open/close not re-emitted)
+            writer.WriteBit(0);
         }
 
-        w.WriteBit(0);                  // bIsReplicationPaused
-        w.WriteBit(reliable ? 1 : 0);   // bReliable
+        // bIsReplicationPaused
+        writer.WriteBit(0);
+        // bReliable
+        writer.WriteBit(reliable ? 1 : 0);
 
         // ChIndex = 0 via SerializeIntPacked — a single byte 0x00 (more-follows
         // bit unset). WriteSip(0) produces exactly those 8 zero bits.
-        w.WriteSip((ulong)chIndex);
+        writer.WriteSip((ulong)chIndex);
 
-        w.WriteBit(0);                  // bHasPackageMapExports
-        w.WriteBit(0);                  // bHasMustBeMappedGUIDs
-        w.WriteBit(0);                  // bPartial
+        // bHasPackageMapExports
+        writer.WriteBit(0);
+        // bHasMustBeMappedGUIDs
+        writer.WriteBit(0);
+        // bPartial
+        writer.WriteBit(0);
 
         // ChSequence (10-bit for NMT C>S-format reliable bunches).
-        w.WriteBits((uint)(chSequence & 0x3FF), ChSeqBits);
+        writer.WriteBits((uint) (chSequence & 0x3FF), ChSeqBits);
 
         // ChName — bHardcoded=1 + packed 0xFF 0x02 → hardcoded index 255.
-        w.WriteBit(1);
-        w.WriteUInt8(0xFF);
-        w.WriteUInt8(0x02);
+        writer.WriteBit(1);
+        writer.WriteUInt8(0xFF);
+        writer.WriteUInt8(0x02);
 
         // Reserve 13 bits for BunchDataBits; caller patches after payload.
-        int bdbBitPos = w.BitPosition;
-        w.WriteBits(0, BdbBits);
+        int bdbBitPos = writer.BitPosition;
+        writer.WriteBits(0, BdbBits);
         return bdbBitPos;
     }
 
@@ -105,89 +99,117 @@ public static class NmtBuilder
     /// advancing the writer's position. Used to back-fill BDB after computing
     /// the payload size. Mirrors C++ patch_bunch_data_bits.
     /// </summary>
-    public static void PatchBunchDataBits(Ue5BitWriter w, int bitPos, int bdb)
-    {
-        w.WriteBitsAt(bitPos, (uint)(bdb & 0x1FFF), BdbBits);
-    }
+    public static void PatchBunchDataBits(Ue5BitWriter writer, int bitPos, int bdb) => writer.WriteBitsAt(bitPos, (uint) (bdb & 0x1FFF), BdbBits);
 
     /// <summary>
     /// Write a UE5 ANSI FString: int32 save_num (incl. NUL) + ASCII bytes + NUL.
-    /// Empty string → int32(0), no bytes. Mirrors C++ write_fstring_ansi.
+    /// Empty string → int32(0), no bytes.
     /// </summary>
-    public static void WriteFStringAnsi(Ue5BitWriter w, string s)
+    public static void WriteFStringAnsi(Ue5BitWriter writer, string inputString)
     {
-        if (string.IsNullOrEmpty(s))
+        if (string.IsNullOrEmpty(inputString))
         {
-            w.WriteUInt32(0);
+            writer.WriteUInt32(0);
             return;
         }
-        int saveNum = s.Length + 1; // +1 for NUL
-        w.WriteUInt32((uint)saveNum);
-        foreach (char c in s)
-            w.WriteUInt8((byte)c);
-        w.WriteUInt8(0);            // NUL terminator
+        
+        // +1 for NUL
+        int saveNum = inputString.Length + 1;
+        writer.WriteUInt32((uint)saveNum);
+
+        foreach (char character in inputString)
+        {
+            writer.WriteUInt8((byte) character);
+        }
+        
+        // NUL terminator
+        writer.WriteUInt8(0);
     }
 
-    /// <summary>Build an NMT_Welcome bunch. FString level + gameMode + redirectUrl.</summary>
-    public static Ue5BitWriter BuildWelcome(string level, string gameMode, string redirectUrl)
-        => BuildWelcome(default, level, gameMode, redirectUrl);
+    /// <summary>
+    /// Build an NMT_Welcome bunch. FString level + gameMode + redirectUrl.
+    /// </summary>
+    public static Ue5BitWriter BuildWelcome(string level, string gameMode, string redirectUrl) => BuildWelcome(default, level, gameMode, redirectUrl);
 
     /// <inheritdoc cref="BuildWelcome(string,string,string)"/>
-    public static Ue5BitWriter BuildWelcome(NmtBunchContext ctx, string level, string gameMode, string redirectUrl)
+    public static Ue5BitWriter BuildWelcome(NmtBunchContext context, string level, string gameMode, string redirectUrl)
     {
-        var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
-        int payloadStart = w.BitPosition;
+        Ue5BitWriter writer = new Ue5BitWriter();
+        int bdbBitPos = WriteNmtBunchHeader(writer, true, context.OpensChannel, false, true, context.ChSequence);
+        int payloadStart = writer.BitPosition;
 
-        w.WriteUInt8((byte)NmtOpcode.Welcome); // NMT_Welcome = 1
-        WriteFStringAnsi(w, level);
-        WriteFStringAnsi(w, gameMode);
-        WriteFStringAnsi(w, redirectUrl);
+        // NMT_Welcome = 1
+        writer.WriteUInt8((byte) NmtOpcode.Welcome);
+        WriteFStringAnsi(writer, level);
+        WriteFStringAnsi(writer, gameMode);
+        WriteFStringAnsi(writer, redirectUrl);
 
-        int payloadBits = w.BitPosition - payloadStart;
-        if (payloadBits > 0x1FFF) return new Ue5BitWriter(); // overflow 13-bit BDB
-        PatchBunchDataBits(w, bdbBitPos, payloadBits);
-        return w;
+        int payloadBits = writer.BitPosition - payloadStart;
+        
+        // overflow 13-bit BDB
+        if (payloadBits > 0x1FFF) { return new Ue5BitWriter(); }
+        
+        PatchBunchDataBits(writer, bdbBitPos, payloadBits);
+        
+        return writer;
     }
 
-    /// <summary>Build an NMT_Challenge bunch. Single FString challenge.</summary>
-    public static Ue5BitWriter BuildChallenge(string challenge)
-        => BuildChallenge(default, challenge);
+    /// <summary>
+    /// Build an NMT_Challenge bunch. Single FString challenge.
+    /// </summary>
+    public static Ue5BitWriter BuildChallenge(string challenge) => BuildChallenge(default, challenge);
 
-    /// <inheritdoc cref="BuildChallenge(string)"/>
-    public static Ue5BitWriter BuildChallenge(NmtBunchContext ctx, string challenge)
+    /// <summary>
+    /// Build an NMT_Challenge bunch. Single FString challenge.
+    /// </summary>
+    public static Ue5BitWriter BuildChallenge(NmtBunchContext context, string challenge)
     {
-        var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
-        int payloadStart = w.BitPosition;
+        Ue5BitWriter writer = new Ue5BitWriter();
+        int bdbBitPos = WriteNmtBunchHeader(writer, true, context.OpensChannel, false, true, context.ChSequence);
+        int payloadStart = writer.BitPosition;
 
-        w.WriteUInt8((byte)NmtOpcode.Challenge); // NMT_Challenge = 3
-        WriteFStringAnsi(w, challenge);
+        // NMT_Challenge = 3
+        writer.WriteUInt8((byte) NmtOpcode.Challenge); 
+        WriteFStringAnsi(writer, challenge);
 
-        int payloadBits = w.BitPosition - payloadStart;
-        if (payloadBits > 0x1FFF) return new Ue5BitWriter();
-        PatchBunchDataBits(w, bdbBitPos, payloadBits);
-        return w;
+        int payloadBits = writer.BitPosition - payloadStart;
+        
+        if (payloadBits > 0x1FFF) { return new Ue5BitWriter(); }
+        
+        PatchBunchDataBits(writer, bdbBitPos, payloadBits);
+        
+        return writer;
     }
 
-    /// <summary>Build an NMT_NetGUIDAssign bunch. FNetworkGUID (SIP) + FString path.</summary>
-    public static Ue5BitWriter BuildNetGuidAssign(uint netGuid, string path)
-        => BuildNetGuidAssign(default, netGuid, path);
+    /// <summary>
+    /// Build an NMT_NetGUIDAssign bunch. FNetworkGUID (SIP) + FString path.
+    /// </summary>
+    public static Ue5BitWriter BuildNetGuidAssign(uint netGuid, string path) => BuildNetGuidAssign(default, netGuid, path);
 
-    /// <inheritdoc cref="BuildNetGuidAssign(uint,string)"/>
-    public static Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, uint netGuid, string path)
+    /// <summary>
+    /// Build an NMT_NetGUIDAssign bunch. FNetworkGUID (SIP) + FString path.
+    /// </summary>
+    /// <param name="context"></param>
+    /// <param name="netGuid"></param>
+    /// <param name="path"></param>
+    /// <returns></returns>
+    public static Ue5BitWriter BuildNetGuidAssign(NmtBunchContext context, uint netGuid, string path)
     {
-        var w = new Ue5BitWriter();
-        int bdbBitPos = WriteNmtBunchHeader(w, true, ctx.OpensChannel, false, true, ctx.ChSequence);
-        int payloadStart = w.BitPosition;
+        Ue5BitWriter writer = new Ue5BitWriter();
+        int bdbBitPos = WriteNmtBunchHeader(writer, true, context.OpensChannel, false, true, context.ChSequence);
+        int payloadStart = writer.BitPosition;
 
-        w.WriteUInt8((byte)NmtOpcode.NetGUIDAssign); // NMT_NetGUIDAssign = 18
-        w.WriteSip(netGuid);                          // FNetworkGUID via SerializeIntPacked
-        WriteFStringAnsi(w, path);
+        // NMT_NetGUIDAssign = 18
+        writer.WriteUInt8((byte) NmtOpcode.NetGUIDAssign);
+        // FNetworkGUID via SerializeIntPacked
+        writer.WriteSip(netGuid);
+        WriteFStringAnsi(writer, path);
 
-        int payloadBits = w.BitPosition - payloadStart;
-        if (payloadBits > 0x1FFF) return new Ue5BitWriter();
-        PatchBunchDataBits(w, bdbBitPos, payloadBits);
-        return w;
+        int payloadBits = writer.BitPosition - payloadStart;
+        if (payloadBits > 0x1FFF) { return new Ue5BitWriter(); }
+        
+        PatchBunchDataBits(writer, bdbBitPos, payloadBits);
+        
+        return writer;
     }
 }

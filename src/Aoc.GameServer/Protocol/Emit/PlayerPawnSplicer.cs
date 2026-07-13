@@ -1,24 +1,41 @@
-// Phase D — assembles the full PC + Pawn + PlayerState spawn sequence, the
-// inline PackageMap export, and the Name-update bunch into one ordered list of
-// bunch payloads. RepLayout tails not yet reverse-engineered are spliced in
-// verbatim from the captured fixtures.
+/// <summary>
+/// Phase D — assembles the full PC + Pawn + PlayerState spawn sequence, the inline PackageMap export,
+/// and the Name-update bunch into one ordered list of bunch payloads. RepLayout tails not yet reverse-engineered
+/// are spliced in verbatim from the captured fixtures.
+/// </summary>
 
 using System.Collections.Generic;
 using Aoc.GameServer.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
+/// <summary>
+/// Ordered sequence of spawn bunch payloads for one player: PC spawn, Pawn spawn, PlayerState spawn, Name update.
+/// Produced by PlayerPawnSplicer.Assemble() and consumed by NativeConnectSequencer.
+/// </summary>
 public sealed class PlayerPawnSequence
 {
+    // The PC spawn bunch bytes.
     public byte[] PcSpawn = System.Array.Empty<byte>();
+    // The Pawn spawn bunch bytes.
     public byte[] PawnSpawn = System.Array.Empty<byte>();
+    // The PlayerState spawn bunch bytes.
     public byte[] PlayerStateSpawn = System.Array.Empty<byte>();
+    // The Name-update bunch bytes.
     public byte[] NameUpdate = System.Array.Empty<byte>();
 
+    /// <summary>
+    /// Return all bunches in the correct spawn order: PC, Pawn, PlayerState, NameUpdate.
+    /// </summary>
+    /// <returns>A list of byte arrays in spawn order.</returns>
     public List<byte[]> AllBunches()
         => new() { PcSpawn, PawnSpawn, PlayerStateSpawn, NameUpdate };
 }
 
+/// <summary>
+/// Assembles the full Session G bootstrap sequence for one player: PC spawn (with substituted GUIDs),
+/// Pawn spawn, PlayerState spawn, and Name-update bunch. Remaps captured NetGUIDs to per-player minted block.
+/// </summary>
 public static class PlayerPawnSplicer
 {
     /// <summary>
@@ -93,6 +110,12 @@ public static class PlayerPawnSplicer
         return result;
     }
 
+    /// <summary>
+    /// Read a 32-bit little-endian unsigned integer from the byte array at the given bit offset.
+    /// </summary>
+    /// <param name="b">The byte array.</param>
+    /// <param name="bitOff">The starting bit offset (LSB-first).</param>
+    /// <returns>The 32-bit value read from the array.</returns>
     private static uint ReadU32Le(byte[] b, int bitOff)
     {
         uint v = 0;
@@ -104,6 +127,12 @@ public static class PlayerPawnSplicer
         return v;
     }
 
+    /// <summary>
+    /// Write a 32-bit little-endian unsigned integer to the byte array at the given bit offset.
+    /// </summary>
+    /// <param name="b">The byte array to write to.</param>
+    /// <param name="bitOff">The starting bit offset (LSB-first).</param>
+    /// <param name="val">The 32-bit value to write.</param>
     private static void WriteU32Le(byte[] b, int bitOff, uint val)
     {
         for (int i = 0; i < 32; i++)

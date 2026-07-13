@@ -1,137 +1,217 @@
-// Phase D — schema-driven actor bunch builder (port of protocol/emit/actor_builder.{h,cpp}).
-// Turns (ActorSchema + ActorRuntime) into UE5 bunch bytes. Three production
-// methods: BuildSpawn (full actor open), BuildDelta (property delta, deferred),
-// BuildDestroy (close). Session G uses byte-splicing for the RepLayout tails we
-// have not yet reverse-engineered.
-
-using System.Text;
-using Aoc.Protocol.Wire;
 using Aoc.GameServer.Protocol.Schema;
+using static System.String;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
-/// <summary>UE5-compressed-short rotation (quantized representation).</summary>
+/// <summary>
+/// UE5-compressed-short rotation (quantized representation).
+/// Pitch, Yaw, Roll as signed shorts in the compressed format used by UE5 serialization.
+/// </summary>
 public struct FRotator
 {
+    // The pitch angle (signed short, compressed 8-bit or full 16-bit).
     public short Pitch;
+    // The yaw angle (signed short, compressed 8-bit or full 16-bit).
     public short Yaw;
+    // The roll angle (signed short, compressed 8-bit or full 16-bit).
     public short Roll;
 }
 
-/// <summary>Float vector (3 components).</summary>
+/// <summary>
+/// Float vector (3 components).
+/// </summary>
 public struct FVector3
 {
+    // X coordinate.
     public float X;
+    // Y coordinate.
     public float Y;
+    // Z coordinate.
     public float Z;
 }
 
-/// <summary>Runtime value for a schema property (mirrors protocol/emit/schema_value.h).</summary>
+/// <summary>
+/// Runtime value for a schema property (mirrors protocol/emit/schema_value.h).
+/// Holds a single typed value: bool, uint, int, double, string, vector, rotator, net-guid, byte array, or custom delta.
+/// </summary>
 public sealed class SchemaValue
 {
+    // The property type.
     public PropType Type = PropType.UInt32;
+    
+    // Bool value (used when Type == PropType.Bool).
     public bool B;
+    
+    // Unsigned integer value (used when Type is UInt8..UInt64).
     public ulong U;
+    
+    // Signed integer value (used when Type is Int8..Int64).
     public long I;
+    
+    // Floating-point value (used when Type is Float or Double).
     public double F;
-    public string Str = "";
+    
+    // String value (used when Type == PropType.FString).
+    public string Str = Empty;
+    
+    // Vector value (used when Type == PropType.FVector).
     public FVector3 Vec;
+    
+    // Rotator value (used when Type == PropType.FRotator).
     public FRotator Rot;
+    
+    // NetGUID value (used when Type == PropType.NetGUID).
     public ulong NetGuid;
-    public byte[] Bytes = System.Array.Empty<byte>();
+    
+    // Byte array value (used when Type == PropType.ByteArray or CustomDelta).
+    public byte[] Bytes = Array.Empty<byte>();
 
-    public static SchemaValue Bool(bool v) => new() { Type = PropType.Bool, B = v };
-    public static SchemaValue U8(byte v) => new() { Type = PropType.UInt8, U = v };
-    public static SchemaValue U16(ushort v) => new() { Type = PropType.UInt16, U = v };
-    public static SchemaValue U32(uint v) => new() { Type = PropType.UInt32, U = v };
-    public static SchemaValue U64(ulong v) => new() { Type = PropType.UInt64, U = v };
-    public static SchemaValue I32(int v) => new() { Type = PropType.Int32, I = v };
-    public static SchemaValue Float(float v) => new() { Type = PropType.Float, F = v };
-    public static SchemaValue FString(string v) => new() { Type = PropType.FString, Str = v };
-    public static SchemaValue OfNetGuid(ulong v) => new() { Type = PropType.NetGUID, NetGuid = v };
-    public static SchemaValue FVector(float x, float y, float z)
-        => new() { Type = PropType.FVector, Vec = new FVector3 { X = x, Y = y, Z = z } };
-    public static SchemaValue FRotator(short p, short y, short r)
-        => new() { Type = PropType.FRotator, Rot = new FRotator { Pitch = p, Yaw = y, Roll = r } };
+    #region SchemaCreators
+    public static SchemaValue Bool(bool schemaValue) => new() { Type = PropType.Bool, B = schemaValue };
+    
+    public static SchemaValue U8(byte schemaValue) => new() { Type = PropType.UInt8, U = schemaValue };
+    
+    public static SchemaValue U16(ushort schemaValue) => new() { Type = PropType.UInt16, U = schemaValue };
+    
+    public static SchemaValue U32(uint schemaValue) => new() { Type = PropType.UInt32, U = schemaValue };
+    
+    public static SchemaValue U64(ulong schemaValue) => new() { Type = PropType.UInt64, U = schemaValue };
+    
+    public static SchemaValue I32(int schemaValue) => new() { Type = PropType.Int32, I = schemaValue };
+    
+    public static SchemaValue Float(float schemaValue) => new() { Type = PropType.Float, F = schemaValue };
+    
+    public static SchemaValue FString(string schemaValue) => new() { Type = PropType.FString, Str = schemaValue };
+    
+    public static SchemaValue OfNetGuid(ulong schemaValue) => new() { Type = PropType.NetGUID, NetGuid = schemaValue };
+    
+    public static SchemaValue FVector(float x, float y, float z) => new() { Type = PropType.FVector, Vec = new FVector3 { X = x, Y = y, Z = z } };
+    
+    public static SchemaValue FRotator(short p, short y, short r) => new() { Type = PropType.FRotator, Rot = new FRotator { Pitch = p, Yaw = y, Roll = r } };
+    
     public static SchemaValue OfBytes(byte[] v) => new() { Type = PropType.ByteArray, Bytes = v };
+    
     public static SchemaValue CustomDelta(byte[] v) => new() { Type = PropType.CustomDelta, Bytes = v };
+    #endregion
 }
 
-/// <summary>Per-emit context — client-specific details the builder needs (mirrors EmitContext).</summary>
+/// <summary>
+/// Per-emit context — client-specific details the builder needs (mirrors EmitContext).
+/// Holds channel info, reliability flags, partial-bunch state, package map exports, spliced tail bits,
+/// and appearance sub-object payload data.
+/// </summary>
 public sealed class EmitContext
 {
+    // The channel index for this emit.
     public uint Channel;
+    // The current channel sequence number.
     public uint ChSequence;
+    // True if this bunch is reliable.
     public bool IsReliable = true;
+    // True if this is a partial bunch.
     public bool IsPartial;
+    // True if this is the initial part of a partial bunch.
     public bool PartialInitial = true;
+    // True if this is the final part of a partial bunch.
     public bool PartialFinal = true;
+    // True if partial custom exports are final.
     public bool PartialCustomExportsFinal;
+    // True if this is a control bunch (NMT opcode, not replication data).
     public bool IsControl;
+    // True if this bunch opens a channel.
     public bool BOpen;
+    // True if this bunch closes a channel.
     public bool BClose;
 
+    // True if the full payload should be spliced from pre-built bits.
     public bool SpliceFullPayload;
 
+    // Explicit package map exports flags.
     public bool ExplicitHasPme;
     public bool HasPmeValue;
     public bool HasMbgValue;
 
-    public List<ExportEntry> PackageMapExports = new();
+    // The list of export entries for this bunch.
+    public List<ExportEntry> PackageMapExports = [];
 
+    // Pre-built spliced tail bits (for RepLayout tails not yet reverse-engineered).
     public byte[]? SplicedTailBits;
     public int SplicedTailBitCount;
 
+    // Appearance sub-object payload bits.
     public byte[]? AppearancePayloadBits;
     public uint AppearancePayloadBitCount;
-    public uint AppearanceSubobjectIndex = 7;
+    public uint AppearanceSubObjectIndex = 7;
 
+    // Channel name configuration.
     public bool ChNameIsHardcoded = true;
-    public uint ChNameEnameIdx = 102;
-    public string ChNameString = "";
+    public uint ChNameENameIdx = 102;
+    public string ChNameString = Empty;
     public int ChNameNumber;
 }
 
-/// <summary>Runtime spawn state for one actor instance (mirrors ActorRuntime).</summary>
+/// <summary>
+/// Runtime spawn state for one actor instance (mirrors ActorRuntime).
+/// Contains NetGUIDs, spawn location/rotation, serialization flags, quantization data,
+/// and dictionaries of root/component property values.
+/// </summary>
 public sealed class ActorRuntime
 {
+    // Actor identity NetGUID fields (128-bit split into 3 uint32s).
     public ulong ActorNetGuid;
     public uint ActorServerId;
     public uint ActorRandomizer;
+    
+    // Archetype (class default object) NetGUID fields.
     public ulong ArchetypeNetGuid;
     public uint ArchetypeServerId;
     public uint ArchetypeRandomizer;
+    
+    // Level NetGUID fields.
     public ulong LevelNetGuid;
     public uint LevelServerId;
     public uint LevelRandomizer;
 
+    // Spawn position and rotation.
     public FVector3 SpawnLocation;
     public FRotator SpawnRotation;
 
+    // Serialization flags for which fields to include on the wire.
     public bool SerializeLocation;
     public bool SerializeRotation;
     public bool SerializeScale;
     public bool SerializeVelocity;
 
+    // Quantization settings for location.
     public bool QuantizeLocation;
     public int LocationScaledX;
     public int LocationScaledY;
     public int LocationScaledZ;
     public int LocationMaxBits = 24;
 
+    // Root-level property values keyed by handle.
     public Dictionary<uint, SchemaValue> RootValues = new();
+    
+    // Component-level property values keyed by (componentIndex << 32 | handle).
     public Dictionary<ulong, SchemaValue> ComponentValues = new();
 
-    public void SetRoot(uint handle, SchemaValue v) => RootValues[handle] = v;
-    public void SetComponent(int ci, uint handle, SchemaValue v)
-        => ComponentValues[(ulong)ci << 32 | handle] = v;
+    // Set a root-level property value by handle
+    public void SetRoot(uint handle, SchemaValue schemaValue) => RootValues[handle] = schemaValue;
+    
+    // Set a component-level property value by component index and handle.
+    public void SetComponent(int index, uint handle, SchemaValue schemaValue) => ComponentValues[(ulong) index << 32 | handle] = schemaValue;
 }
 
+/// <summary>
+/// Schema-driven actor bunch builder. Converts ActorSchema + ActorRuntime into UE5 bunch bytes.
+/// Contains wire helpers (CeilLogTwo, WriteSerializeIntBits, WritePackedVector, WriteIntrepidGuid),
+/// property-type emitters, and production methods (BuildSpawn/BuildDelta/BuildDestroy).
+/// </summary>
 public sealed class ActorBuilder
 {
-    // ── Wire helpers (mirror actor_builder.cpp anonymous namespace) ──
-
+    // Calculate the ceiling of log2(n). Returns 0 for n <= 1.
     private static uint CeilLogTwo(uint n)
     {
         if (n <= 1) return 0;
@@ -140,331 +220,489 @@ public sealed class ActorBuilder
         return k;
     }
 
-    private static void WriteSerializeIntBits(Ue5BitWriter w, uint value, uint maxValue)
+    /// <summary>
+    /// Write an integer using SerializeInt encoding with a computed bit count from maxValue.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="value">The value to write.</param>
+    /// <param name="maxValue">The exclusive upper bound for the value.</param>
+    private static void WriteSerializeIntBits(Ue5BitWriter writer, uint value, uint maxValue)
     {
         uint numBits = CeilLogTwo(maxValue);
-        if (numBits == 0) return;
-        w.WriteSerializeInt(value, maxValue);
+        
+        if (numBits == 0) { return; }
+        
+        writer.WriteSerializeInt(value, maxValue);
     }
 
-    private static void WritePackedVector(Ue5BitWriter w, int ix, int iy, int iz, int maxBitsPerComponent)
+    /// <summary>
+    /// Write a UE5-packed vector: dynamic bit count + biased per-component encoding.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="ix">The X coordinate integer.</param>
+    /// <param name="iy">The Y coordinate integer.</param>
+    /// <param name="iz">The Z coordinate integer.</param>
+    /// <param name="maxBitsPerComponent">The maximum bits per component.</param>
+    private static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
     {
-        ulong Abs(long v) => v < 0 ? (ulong)(-v) : (ulong)v;
         ulong ax = Abs(ix), ay = Abs(iy), az = Abs(iz);
         ulong maxAbs = Math.Max(ax, Math.Max(ay, az));
         uint bits = CeilLogTwo((uint)(maxAbs + 1)) + 1;
-        if (bits > (uint)maxBitsPerComponent) bits = (uint)maxBitsPerComponent;
-
-        WriteSerializeIntBits(w, bits, (uint)maxBitsPerComponent + 1);
-
-        ulong bias = 1UL << (int)(bits - 1);
-        ulong mask = bits == 64 ? ~0UL : ((1UL << (int)bits) - 1);
-        void WriteComponent(int v)
+        
+        if (bits > (uint)maxBitsPerComponent)
         {
-            long biased = (long)v + (long)bias;
-            ulong encoded = (ulong)biased & mask;
-            w.WriteBits(encoded, (int)bits);
+            bits = (uint) maxBitsPerComponent;
         }
+
+        WriteSerializeIntBits(writer, bits, (uint) maxBitsPerComponent + 1);
+
+        ulong bias = 1UL << (int) (bits - 1);
+        ulong mask = bits == 64 ? ~0UL : ((1UL << (int)bits) - 1);
+        
         WriteComponent(ix);
         WriteComponent(iy);
         WriteComponent(iz);
+        
+        return;
+
+        void WriteComponent(int componentValue)
+        {
+            long biased = componentValue + (long) bias;
+            ulong encoded = (ulong)biased & mask;
+            writer.WriteBits(encoded, (int)bits);
+        }
+
+        ulong Abs(long vector) => vector < 0 ? (ulong) (-vector) : (ulong) vector;
     }
 
-    private static void WriteIntrepidGuid(Ue5BitWriter w, FIntrepidNetworkGUID g)
-        => IntrepidNetGuid.Write(w, g);
+    /// <summary>Write an FIntrepidNetworkGUID using IntrepidNetGuid.Write.</summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="networkGuid">The GUID to write.</param>
+    private static void WriteIntrepidGuid(Ue5BitWriter writer, FIntrepidNetworkGUID networkGuid) => IntrepidNetGuid.Write(writer, networkGuid);
 
-    private static void WriteBitRange(Ue5BitWriter w, ReadOnlySpan<byte> src, int srcBitOffset, int bitCount)
+    /// <summary>
+    /// Copy bitCount bits from src starting at srcBitOffset into the writer LSB-first.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="array">The source byte span.</param>
+    /// <param name="srcBitOffset">The starting bit offset in the source.</param>
+    /// <param name="bitCount">The number of bits to copy.</param>
+    private static void WriteBitRange(Ue5BitWriter writer, ReadOnlySpan<byte> array, int srcBitOffset, int bitCount)
     {
         for (int i = 0; i < bitCount; i++)
         {
             int bp = srcBitOffset + i;
-            int bit = (src[bp >> 3] >> (bp & 7)) & 1;
-            w.WriteBit(bit);
+            int bit = (array[bp >> 3] >> (bp & 7)) & 1;
+            writer.WriteBit(bit);
         }
     }
 
-    public static void WriteBunchHeader(Ue5BitWriter w, EmitContext ctx, uint bunchDataBits)
+    /// <summary>
+    /// Write a replication bunch header: control/open/close flags, reliability, channel index,
+    /// package map exports, must-be-mapped GUIDs, partial flags, channel name, and bunch data bits.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="context">The emit context with channel flags and configuration.</param>
+    /// <param name="bunchDataBits">The number of bits in the bunch payload (to be written as the final field).</param>
+    public static void WriteBunchHeader(Ue5BitWriter writer, EmitContext context, uint bunchDataBits)
     {
-        w.WriteBit(ctx.IsControl ? 1 : 0);
-        if (ctx.IsControl)
+        writer.WriteBit(context.IsControl ? 1 : 0);
+        if (context.IsControl)
         {
-            w.WriteBit(ctx.BOpen ? 1 : 0);
-            w.WriteBit(ctx.BClose ? 1 : 0);
-            if (ctx.BClose) w.WriteSerializeInt(0u, 7);
-        }
-
-        w.WriteBit(0); // bIsReplicationPaused
-        w.WriteBit(ctx.IsReliable ? 1 : 0);
-
-        w.WriteSip(ctx.Channel);
-
-        bool hasPme = ctx.ExplicitHasPme ? ctx.HasPmeValue : ctx.PackageMapExports.Count > 0;
-        w.WriteBit(hasPme ? 1 : 0);
-        w.WriteBit(ctx.HasMbgValue ? 1 : 0);
-        w.WriteBit(ctx.IsPartial ? 1 : 0);
-
-        if (ctx.IsReliable) w.WriteSerializeInt(ctx.ChSequence, 1024);
-
-        if (ctx.IsPartial)
-        {
-            w.WriteBit(ctx.PartialInitial ? 1 : 0);
-            w.WriteBit(ctx.PartialCustomExportsFinal ? 1 : 0);
-            w.WriteBit(ctx.PartialFinal ? 1 : 0);
-        }
-
-        bool chNamePresent = ctx.IsReliable && (!ctx.IsPartial || ctx.PartialInitial);
-        if (chNamePresent)
-        {
-            w.WriteBit(ctx.ChNameIsHardcoded ? 1 : 0);
-            if (ctx.ChNameIsHardcoded)
-                w.WriteSip(ctx.ChNameEnameIdx);
-            else
+            writer.WriteBit(context.BOpen ? 1 : 0);
+            writer.WriteBit(context.BClose ? 1 : 0);
+            if (context.BClose)
             {
-                NmtBuilder.WriteFStringAnsi(w, ctx.ChNameString);
-                w.WriteUInt32((uint)ctx.ChNameNumber);
+                writer.WriteSerializeInt(0u, 7);
             }
         }
 
-        w.WriteSerializeInt(bunchDataBits, 1024 * 8);
+        // bIsReplicationPaused
+        writer.WriteBit(0);
+        writer.WriteBit(context.IsReliable ? 1 : 0);
+
+        writer.WriteSip(context.Channel);
+
+        bool hasPme = context.ExplicitHasPme ? context.HasPmeValue : context.PackageMapExports.Count > 0;
+        writer.WriteBit(hasPme ? 1 : 0);
+        writer.WriteBit(context.HasMbgValue ? 1 : 0);
+        writer.WriteBit(context.IsPartial ? 1 : 0);
+
+        if (context.IsReliable)
+        {
+            writer.WriteSerializeInt(context.ChSequence, 1024);
+        }
+
+        if (context.IsPartial)
+        {
+            writer.WriteBit(context.PartialInitial ? 1 : 0);
+            writer.WriteBit(context.PartialCustomExportsFinal ? 1 : 0);
+            writer.WriteBit(context.PartialFinal ? 1 : 0);
+        }
+
+        bool chNamePresent = context.IsReliable && (!context.IsPartial || context.PartialInitial);
+        if (chNamePresent)
+        {
+            writer.WriteBit(context.ChNameIsHardcoded ? 1 : 0);
+            if (context.ChNameIsHardcoded)
+            {
+                writer.WriteSip(context.ChNameENameIdx);
+            }
+            else
+            {
+                NmtBuilder.WriteFStringAnsi(writer, context.ChNameString);
+                writer.WriteUInt32((uint)context.ChNameNumber);
+            }
+        }
+
+        writer.WriteSerializeInt(bunchDataBits, 1024 * 8);
     }
 
-    private static void WriteSerializeNewActor(Ue5BitWriter w, ActorRuntime rt)
+    /// <summary>
+    /// Serialize a new actor: actor NetGUID + archetype NetGUID + level NetGUID + location (quantized or double)
+    /// + rotation (compressed short) + scale + velocity.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="runtime">The actor runtime state.</param>
+    private static void WriteSerializeNewActor(Ue5BitWriter writer, ActorRuntime runtime)
     {
         FIntrepidNetworkGUID actor = new()
         {
-            ObjectId = rt.ActorNetGuid,
-            ServerId = rt.ActorServerId,
-            Randomizer = rt.ActorRandomizer,
+            ObjectId = runtime.ActorNetGuid,
+            ServerId = runtime.ActorServerId,
+            Randomizer = runtime.ActorRandomizer,
         };
-        WriteIntrepidGuid(w, actor);
+        
+        WriteIntrepidGuid(writer, actor);
 
         FIntrepidNetworkGUID archetype = new()
         {
-            ObjectId = rt.ArchetypeNetGuid != 0 ? rt.ArchetypeNetGuid : 0,
-            ServerId = rt.ArchetypeServerId,
-            Randomizer = rt.ArchetypeRandomizer,
+            ObjectId = runtime.ArchetypeNetGuid != 0 ? runtime.ArchetypeNetGuid : 0,
+            ServerId = runtime.ArchetypeServerId,
+            Randomizer = runtime.ArchetypeRandomizer,
         };
-        WriteIntrepidGuid(w, archetype);
+        
+        WriteIntrepidGuid(writer, archetype);
 
         FIntrepidNetworkGUID level = new()
         {
-            ObjectId = rt.LevelNetGuid != 0 ? rt.LevelNetGuid : 0,
-            ServerId = rt.LevelServerId,
-            Randomizer = rt.LevelRandomizer,
+            ObjectId = runtime.LevelNetGuid != 0 ? runtime.LevelNetGuid : 0,
+            ServerId = runtime.LevelServerId,
+            Randomizer = runtime.LevelRandomizer,
         };
-        WriteIntrepidGuid(w, level);
+        
+        WriteIntrepidGuid(writer, level);
 
-        bool hasLoc = rt.SerializeLocation
-            || rt.SpawnLocation.X != 0 || rt.SpawnLocation.Y != 0 || rt.SpawnLocation.Z != 0
-            || rt.QuantizeLocation;
-        w.WriteBit(hasLoc ? 1 : 0);
+        bool hasLoc = runtime.SerializeLocation
+            || runtime.SpawnLocation.X != 0 || runtime.SpawnLocation.Y != 0 || runtime.SpawnLocation.Z != 0
+            || runtime.QuantizeLocation;
+        
+        writer.WriteBit(hasLoc ? 1 : 0);
+        
         if (hasLoc)
         {
-            w.WriteBit(rt.QuantizeLocation ? 1 : 0);
-            if (rt.QuantizeLocation)
-                WritePackedVector(w, rt.LocationScaledX, rt.LocationScaledY, rt.LocationScaledZ, rt.LocationMaxBits);
+            writer.WriteBit(runtime.QuantizeLocation ? 1 : 0);
+            if (runtime.QuantizeLocation)
+            {
+                WritePackedVector(writer, runtime.LocationScaledX, runtime.LocationScaledY, runtime.LocationScaledZ, runtime.LocationMaxBits);
+            }
             else
             {
-                WriteDouble(w, rt.SpawnLocation.X);
-                WriteDouble(w, rt.SpawnLocation.Y);
-                WriteDouble(w, rt.SpawnLocation.Z);
+                WriteDouble(writer, runtime.SpawnLocation.X);
+                WriteDouble(writer, runtime.SpawnLocation.Y);
+                WriteDouble(writer, runtime.SpawnLocation.Z);
             }
         }
 
-        bool hasRot = rt.SerializeRotation
-            || rt.SpawnRotation.Pitch != 0 || rt.SpawnRotation.Yaw != 0 || rt.SpawnRotation.Roll != 0;
-        w.WriteBit(hasRot ? 1 : 0);
+        bool hasRot = runtime.SerializeRotation
+            || runtime.SpawnRotation.Pitch != 0 || runtime.SpawnRotation.Yaw != 0 || runtime.SpawnRotation.Roll != 0;
+        
+        writer.WriteBit(hasRot ? 1 : 0);
+        
         if (hasRot)
         {
-            WriteCompressedShort(w, rt.SpawnRotation.Pitch);
-            WriteCompressedShort(w, rt.SpawnRotation.Yaw);
-            WriteCompressedShort(w, rt.SpawnRotation.Roll);
+            WriteCompressedShort(writer, runtime.SpawnRotation.Pitch);
+            WriteCompressedShort(writer, runtime.SpawnRotation.Yaw);
+            WriteCompressedShort(writer, runtime.SpawnRotation.Roll);
         }
 
-        w.WriteBit(rt.SerializeScale ? 1 : 0);
-        if (rt.SerializeScale) WritePackedVector(w, 0, 0, 0, 24);
+        writer.WriteBit(runtime.SerializeScale ? 1 : 0);
 
-        w.WriteBit(rt.SerializeVelocity ? 1 : 0);
-        if (rt.SerializeVelocity) WritePackedVector(w, 0, 0, 0, 20);
+        if (runtime.SerializeScale)
+        {
+            WritePackedVector(writer, 0, 0, 0, 24);
+        }
+
+        writer.WriteBit(runtime.SerializeVelocity ? 1 : 0);
+
+        if (runtime.SerializeVelocity)
+        {
+            WritePackedVector(writer, 0, 0, 0, 20);
+        }
     }
 
-    private static void WriteDouble(Ue5BitWriter w, double d)
+    /// <summary>Write a double as 64 bits (BitConverter.DoubleToInt64Bits).</summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="doubleValue">The double value.</param>
+    private static void WriteDouble(Ue5BitWriter writer, double doubleValue)
     {
-        long raw = BitConverter.DoubleToInt64Bits(d);
-        w.WriteBits((ulong)raw, 64);
+        long raw = BitConverter.DoubleToInt64Bits(doubleValue);
+        writer.WriteBits((ulong) raw, 64);
     }
 
-    private static void WriteCompressedShort(Ue5BitWriter w, short v)
+    /// <summary>
+    /// Write a UE5 compressed short: 1-bit flag (8-bit vs 16-bit) followed by the value.
+    /// Values in [-128, 127] are encoded as 8 LSB bits; others as full 16-bit ushort.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="shortValue">The short value.</param>
+    private static void WriteCompressedShort(Ue5BitWriter writer, short shortValue)
     {
-        bool bShort = v < -128 || v > 127;
-        w.WriteBit(bShort ? 1 : 0);
+        bool bShort = shortValue is < -128 or > 127;
+        
+        writer.WriteBit(bShort ? 1 : 0);
+        
         if (bShort)
         {
-            w.WriteUInt16((ushort)v);
+            writer.WriteUInt16((ushort)shortValue);
         }
         else
         {
-            byte v8 = (byte)(sbyte)v;
-            for (int i = 0; i < 8; i++) w.WriteBit((v8 >> i) & 1);
+            byte v8 = (byte)(sbyte)shortValue;
+            for (int i = 0; i < 8; i++) writer.WriteBit((v8 >> i) & 1);
         }
     }
 
-    private static void WriteContentBlock(Ue5BitWriter w, bool isActor, ulong subobjectNetGuid,
-        List<PropertySchema> props, Dictionary<uint, SchemaValue> values)
+    /// <summary>
+    /// Write a content block: property handles + serialized values for root or component properties.
+    /// Skips properties with zero-length encoding.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="isActor">True if this is the actor root (not a sub-object).</param>
+    /// <param name="subObjectNetGuid">The sub-object NetGUID (ignored for root-level blocks).</param>
+    /// <param name="props">The list of property schemas to write.</param>
+    /// <param name="values">The dictionary of property values keyed by handle.</param>
+    private static void WriteContentBlock(Ue5BitWriter writer, bool isActor, ulong subObjectNetGuid, List<PropertySchema> props, Dictionary<uint, SchemaValue> values)
     {
-        foreach (var prop in props)
+        foreach (PropertySchema prop in props)
         {
-            if (!values.TryGetValue(prop.Handle, out var value)) continue;
+            if (!values.TryGetValue(prop.Handle, out SchemaValue? value)) { continue; }
 
-            var tmp = new Ue5BitWriter(64);
-            EmitProperty(prop, value, tmp);
-            if (tmp.BitPosition == 0) continue;
+            Ue5BitWriter bitWriter = new Ue5BitWriter(64);
+            EmitProperty(prop, value, bitWriter);
+            
+            if (bitWriter.BitPosition == 0) { continue; }
 
-            w.WriteUInt32(prop.Handle);
-            WriteBitRange(w, tmp.RawBytes, 0, tmp.BitPosition);
+            writer.WriteUInt32(prop.Handle);
+            WriteBitRange(writer, bitWriter.RawBytes, 0, bitWriter.BitPosition);
         }
     }
 
-    private static void WriteV3SubobjectStablyNamed(Ue5BitWriter w, ulong subGuid,
-        ReadOnlySpan<byte> payloadBits, uint numPayloadBits)
+    /// <summary>
+    /// Write a V3-style stably-named sub-object: bHasRepLayout=1 + bIsChannelActor=0 + subGuid(SIP)
+    /// + bStablyNamed=1 + numPayloadBits(SIP) + payload bits.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="subGuid">The sub-object NetGUID.</param>
+    /// <param name="payloadBits">The sub-object payload bits.</param>
+    /// <param name="numPayloadBits">The number of payload bits.</param>
+    private static void WriteV3SubObjectStablyNamed(Ue5BitWriter writer, ulong subGuid, ReadOnlySpan<byte> payloadBits, uint numPayloadBits)
     {
-        w.WriteBit(1); // bHasRepLayout = 1 (explicit size)
-        w.WriteBit(0); // bIsChannelActor = 0 (subobject)
-        w.WriteSip(subGuid);
-        w.WriteBit(1); // bStablyNamed = 1
-        w.WriteSip(numPayloadBits);
+        // bHasRepLayout = 1 (explicit size)
+        writer.WriteBit(1);
+        // bIsChannelActor = 0 (sub-object)
+        writer.WriteBit(0);
+        writer.WriteSip(subGuid);
+        // bStablyNamed = 1
+        writer.WriteBit(1);
+        writer.WriteSip(numPayloadBits);
         if (numPayloadBits > 0 && payloadBits.Length > 0)
-            WriteBitRange(w, payloadBits, 0, (int)numPayloadBits);
+        {
+            WriteBitRange(writer, payloadBits, 0, (int) numPayloadBits);
+        }
     }
 
-    private static void WriteV3SubobjectCreationDynamic(Ue5BitWriter w, ulong subGuid, ulong classObjId,
-        ReadOnlySpan<byte> payloadBits, uint numPayloadBits)
+    /// <summary>
+    /// Write a V3-style dynamically-created sub-object: bHasRepLayout=0 + bIsChannelActor=0 + subGuid(SIP)
+    /// + bStablyNamed=0 + bIsDynamic=0 + classObjId(SIP) + bHasPayload=1 + numPayloadBits(SIP) + payload bits.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="subGuid">The sub-object NetGUID.</param>
+    /// <param name="classObjId">The class object ID (SIP-encoded).</param>
+    /// <param name="payloadBits">The sub-object payload bits.</param>
+    /// <param name="numPayloadBits">The number of payload bits.</param>
+    private static void WriteV3SubObjectCreationDynamic(Ue5BitWriter writer, ulong subGuid, ulong classObjId, ReadOnlySpan<byte> payloadBits, uint numPayloadBits)
     {
-        w.WriteBit(0);
-        w.WriteBit(0);
-        w.WriteSip(subGuid);
-        w.WriteBit(0);
-        w.WriteBit(0);
-        w.WriteSip(classObjId);
-        w.WriteBit(1);
-        w.WriteSip(numPayloadBits);
+        writer.WriteBit(0);
+        writer.WriteBit(0);
+        writer.WriteSip(subGuid);
+        writer.WriteBit(0);
+        writer.WriteBit(0);
+        writer.WriteSip(classObjId);
+        writer.WriteBit(1);
+        writer.WriteSip(numPayloadBits);
         if (numPayloadBits > 0 && payloadBits.Length > 0)
-            WriteBitRange(w, payloadBits, 0, (int)numPayloadBits);
+        {
+            WriteBitRange(writer, payloadBits, 0, (int) numPayloadBits);
+        }
     }
 
     // ── Property-type emitters (public for testing) ──
 
-    public static void EmitProperty(PropertySchema prop, SchemaValue value, Ue5BitWriter w)
+    /// <summary>
+    /// Emit a single property value to the bit writer based on its PropType.
+    /// Handles all 19 property types: Bool, UInt8..UInt64, Int8..Int64, Float, Double, FString,
+    /// FName, FVector, FRotator, FQuat, NetGUID, ByteArray, CustomDelta.
+    /// </summary>
+    /// <param name="property">The property schema defining the type and encoding hints.</param>
+    /// <param name="value">The SchemaValue containing the actual value.</param>
+    /// <param name="writer">The bit writer to emit to.</param>
+    public static void EmitProperty(PropertySchema property, SchemaValue value, Ue5BitWriter writer)
     {
-        switch (prop.Type)
+        switch (property.Type)
         {
             case PropType.Bool:
-                w.WriteBit(value.B ? 1 : 0);
+                writer.WriteBit(value.B ? 1 : 0);
                 break;
             case PropType.UInt8:
-                w.WriteUInt8((byte)value.U);
+                writer.WriteUInt8((byte) value.U);
                 break;
             case PropType.UInt16:
-                w.WriteUInt16((ushort)value.U);
+                writer.WriteUInt16((ushort) value.U);
                 break;
             case PropType.UInt32:
-                w.WriteUInt32((uint)value.U);
+                writer.WriteUInt32((uint) value.U);
                 break;
             case PropType.UInt64:
-                w.WriteUInt64(value.U);
+                writer.WriteUInt64(value.U);
                 break;
             case PropType.Int8:
             case PropType.Int16:
             case PropType.Int32:
-                w.WriteUInt32((uint)value.I);
+                writer.WriteUInt32((uint) value.I);
                 break;
             case PropType.Int64:
-                w.WriteUInt64((ulong)value.I);
+                writer.WriteUInt64((ulong) value.I);
                 break;
             case PropType.Float:
                 {
-                    uint u = BitConverter.SingleToUInt32Bits((float)value.F);
-                    w.WriteUInt32(u);
+                    uint u = BitConverter.SingleToUInt32Bits((float) value.F);
+                    writer.WriteUInt32(u);
                 }
                 break;
             case PropType.Double:
-                WriteDouble(w, value.F);
+                WriteDouble(writer, value.F);
                 break;
             case PropType.FString:
-                NmtBuilder.WriteFStringAnsi(w, value.Str);
+                NmtBuilder.WriteFStringAnsi(writer, value.Str);
                 break;
             case PropType.FName:
-                w.WriteSip(value.U);
+                writer.WriteSip(value.U);
                 break;
             case PropType.FVector:
                 {
-                    uint u;
-                    u = BitConverter.SingleToUInt32Bits(value.Vec.X); w.WriteUInt32(u);
-                    u = BitConverter.SingleToUInt32Bits(value.Vec.Y); w.WriteUInt32(u);
-                    u = BitConverter.SingleToUInt32Bits(value.Vec.Z); w.WriteUInt32(u);
+                    uint u = BitConverter.SingleToUInt32Bits(value.Vec.X); writer.WriteUInt32(u);
+                    u = BitConverter.SingleToUInt32Bits(value.Vec.Y); writer.WriteUInt32(u);
+                    u = BitConverter.SingleToUInt32Bits(value.Vec.Z); writer.WriteUInt32(u);
                 }
                 break;
             case PropType.FRotator:
-                w.WriteBit(1);
-                w.WriteBit(value.Rot.Pitch != 0 ? 1 : 0);
-                if (value.Rot.Pitch != 0) w.WriteUInt16((ushort)value.Rot.Pitch);
-                w.WriteBit(value.Rot.Yaw != 0 ? 1 : 0);
-                if (value.Rot.Yaw != 0) w.WriteUInt16((ushort)value.Rot.Yaw);
-                w.WriteBit(value.Rot.Roll != 0 ? 1 : 0);
-                if (value.Rot.Roll != 0) w.WriteUInt16((ushort)value.Rot.Roll);
+                writer.WriteBit(1);
+                
+                writer.WriteBit(value.Rot.Pitch != 0 ? 1 : 0);
+                
+                if (value.Rot.Pitch != 0)
+                {
+                    writer.WriteUInt16((ushort)value.Rot.Pitch);
+                }
+                
+                writer.WriteBit(value.Rot.Yaw != 0 ? 1 : 0);
+                
+                if (value.Rot.Yaw != 0)
+                {
+                    writer.WriteUInt16((ushort)value.Rot.Yaw);
+                }
+                
+                writer.WriteBit(value.Rot.Roll != 0 ? 1 : 0);
+                
+                if (value.Rot.Roll != 0)
+                {
+                    writer.WriteUInt16((ushort)value.Rot.Roll);
+                }
                 break;
             case PropType.FQuat:
                 {
-                    float[] q = { 0f, 0f, 0f, 1f };
-                    foreach (var f in q)
+                    float[] q = [0f, 0f, 0f, 1f];
+                    foreach (float f in q)
                     {
                         uint u = BitConverter.SingleToUInt32Bits(f);
-                        w.WriteUInt32(u);
+                        writer.WriteUInt32(u);
                     }
                 }
                 break;
             case PropType.NetGUID:
-                w.WriteSip(value.NetGuid);
+                writer.WriteSip(value.NetGuid);
                 break;
             case PropType.ByteArray:
                 {
                     if (value.Bytes.Length >= 0xFFFF)
+                    {
                         throw new InvalidOperationException("ByteArray too large for uint16 prefix");
-                    w.WriteUInt16((ushort)value.Bytes.Length);
-                    foreach (var b in value.Bytes) w.WriteUInt8(b);
+                    }
+                    
+                    writer.WriteUInt16((ushort)value.Bytes.Length);
+                    foreach (byte b in value.Bytes)
+                    {
+                        writer.WriteUInt8(b);
+                    }
                 }
                 break;
             case PropType.CustomDelta:
-                w.WriteUInt32((uint)value.Bytes.Length);
-                foreach (var b in value.Bytes) w.WriteUInt8(b);
+                writer.WriteUInt32((uint)value.Bytes.Length);
+                foreach (byte b in value.Bytes)
+                {
+                    writer.WriteUInt8(b);
+                }
                 break;
         }
     }
 
     // ── Public builder methods ──
 
-    public int BuildSpawn(ActorSchema schema, ActorRuntime runtime, EmitContext ctx, Ue5BitWriter outW)
+    /// <summary>
+    /// Build a full spawn bunch: package map exports + SerializeNewActor (actor/archetype/level GUIDs, location, rotation, scale, velocity)
+    /// + spliced tail or content blocks (root properties + component properties) + appearance sub-object handling.
+    /// Returns the total bits written.
+    /// </summary>
+    /// <param name="schema">The ActorSchema defining the property layout.</param>
+    /// <param name="runtime">The ActorRuntime with spawn state and property values.</param>
+    /// <param name="context">The emit context with channel flags and configuration.</param>
+    /// <param name="outW">The output bit writer.</param>
+    /// <returns>The total number of bits written to outW.</returns>
+    public int BuildSpawn(ActorSchema schema, ActorRuntime runtime, EmitContext context, Ue5BitWriter outW)
     {
         int start = outW.BitPosition;
-        var payload = new Ue5BitWriter(2048);
+        Ue5BitWriter payload = new Ue5BitWriter(2048);
 
-        if (ctx.SpliceFullPayload && ctx.SplicedTailBits != null && ctx.SplicedTailBitCount > 0)
+        if (context.SpliceFullPayload && context is { SplicedTailBits: not null, SplicedTailBitCount: > 0 })
         {
-            WriteBitRange(payload, ctx.SplicedTailBits, 0, ctx.SplicedTailBitCount);
+            WriteBitRange(payload, context.SplicedTailBits, 0, context.SplicedTailBitCount);
             uint bunchDataBits = (uint)payload.BitPosition;
-            WriteBunchHeader(outW, ctx, bunchDataBits);
+            WriteBunchHeader(outW, context, bunchDataBits);
             WriteBitRange(outW, payload.RawBytes, 0, (int)bunchDataBits);
             return outW.BitPosition - start;
         }
 
-        if (ctx.PackageMapExports.Count > 0)
-            PackageMapExporter.WriteExportSection(payload, ctx.PackageMapExports.ToArray());
+        if (context.PackageMapExports.Count > 0)
+        {
+            PackageMapExporter.WriteExportSection(payload, context.PackageMapExports.ToArray());
+        }
 
         WriteSerializeNewActor(payload, runtime);
 
-        if (ctx.SplicedTailBits != null && ctx.SplicedTailBitCount > 0)
+        if (context is { SplicedTailBits: not null, SplicedTailBitCount: > 0 })
         {
-            WriteBitRange(payload, ctx.SplicedTailBits, 0, ctx.SplicedTailBitCount);
+            WriteBitRange(payload, context.SplicedTailBits, 0, context.SplicedTailBitCount);
         }
         else
         {
@@ -472,55 +710,58 @@ public sealed class ActorBuilder
 
             for (int ci = 0; ci < schema.Components.Count; ci++)
             {
-                var comp = schema.Components[ci];
-                var compVals = new Dictionary<uint, SchemaValue>();
-                foreach (var prop in comp.Properties)
+                ComponentSchema comp = schema.Components[ci];
+                Dictionary<uint, SchemaValue> compVals = new Dictionary<uint, SchemaValue>();
+                foreach (PropertySchema prop in comp.Properties)
                 {
                     ulong key = (ulong)ci << 32 | prop.Handle;
-                    if (runtime.ComponentValues.TryGetValue(key, out var cv))
+                    if (runtime.ComponentValues.TryGetValue(key, out SchemaValue? cv))
+                    {
                         compVals[prop.Handle] = cv;
+                    }
                 }
+                
                 ulong subObjId = runtime.ActorNetGuid + (ulong)(ci + 1);
 
-                var propPayload = new Ue5BitWriter(128);
+                Ue5BitWriter propPayload = new Ue5BitWriter(128);
                 WriteContentBlock(propPayload, false, subObjId, comp.Properties, compVals);
                 uint payloadBits = (uint)propPayload.BitPosition;
 
-                if (ci == (int)ctx.AppearanceSubobjectIndex
-                    && ctx.AppearancePayloadBitCount > 0 && ctx.AppearancePayloadBits != null)
+                if (ci == (int)context.AppearanceSubObjectIndex && context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null })
                 {
                     propPayload = new Ue5BitWriter(128);
-                    WriteBitRange(propPayload, ctx.AppearancePayloadBits, 0, (int)ctx.AppearancePayloadBitCount);
-                    payloadBits = ctx.AppearancePayloadBitCount;
+                    WriteBitRange(propPayload, context.AppearancePayloadBits, 0, (int)context.AppearancePayloadBitCount);
+                    payloadBits = context.AppearancePayloadBitCount;
                 }
 
-                bool isAppearanceWithPayload = ci == (int)ctx.AppearanceSubobjectIndex &&
-                    ((ctx.AppearancePayloadBitCount > 0 && ctx.AppearancePayloadBits != null)
-                     || ctx.AppearanceSubobjectIndex < (uint)schema.Components.Count && false);
+                bool isAppearanceWithPayload = ci == (int) context.AppearanceSubObjectIndex && (context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null } || context.AppearanceSubObjectIndex < (uint)schema.Components.Count && false);
 
                 if (isAppearanceWithPayload)
                 {
-                    WriteV3SubobjectStablyNamed(payload, subObjId, propPayload.RawBytes, payloadBits);
+                    WriteV3SubObjectStablyNamed(payload, subObjId, propPayload.RawBytes, payloadBits);
                 }
                 else if (compVals.Count > 0 || payloadBits > 0)
                 {
-                    WriteBitRange(payload, propPayload.RawBytes, 0, (int)payloadBits);
+                    WriteBitRange(payload, propPayload.RawBytes, 0, (int) payloadBits);
                 }
             }
 
-            bool needTrailing = (ctx.AppearancePayloadBitCount > 0 && ctx.AppearancePayloadBits != null
-                && ctx.AppearanceSubobjectIndex < (uint)schema.Components.Count);
+            bool needTrailing = (context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null } && context.AppearanceSubObjectIndex < (uint)schema.Components.Count);
+            
             if (needTrailing && schema.Components.Count > 0)
             {
-                payload.WriteBit(0); // bHasRepLayout = 0
-                payload.WriteBit(1); // bIsActor = 1
-                payload.WriteSip(0); // NumPayloadBits = 0
+                // bHasRepLayout = 0
+                payload.WriteBit(0);
+                // bIsActor = 1
+                payload.WriteBit(1);
+                // NumPayloadBits = 0
+                payload.WriteSip(0);
             }
         }
 
-        uint bunchDataBitsFinal = (uint)payload.BitPosition;
-        WriteBunchHeader(outW, ctx, bunchDataBitsFinal);
-        WriteBitRange(outW, payload.RawBytes, 0, (int)bunchDataBitsFinal);
+        uint bunchDataBitsFinal = (uint) payload.BitPosition;
+        WriteBunchHeader(outW, context, bunchDataBitsFinal);
+        WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
         return outW.BitPosition - start;
     }
 
@@ -531,41 +772,70 @@ public sealed class ActorBuilder
     /// isolate the verifiable generation from the not-yet-understood
     /// RepLayout tail.
     /// </summary>
-    public byte[] BuildSpawnPrefix(ActorSchema schema, ActorRuntime runtime, EmitContext ctx)
+    public byte[] BuildSpawnPrefix(ActorSchema schema, ActorRuntime runtime, EmitContext context)
     {
-        var w = new Ue5BitWriter(2048);
-        var payload = new Ue5BitWriter(2048);
-        if (ctx.PackageMapExports.Count > 0)
-            PackageMapExporter.WriteExportSection(payload, ctx.PackageMapExports.ToArray());
+        Ue5BitWriter writer = new Ue5BitWriter(2048);
+        Ue5BitWriter payload = new Ue5BitWriter(2048);
+        
+        if (context.PackageMapExports.Count > 0)
+        {
+            PackageMapExporter.WriteExportSection(payload, context.PackageMapExports.ToArray());
+        }
+        
         WriteSerializeNewActor(payload, runtime);
-        uint bunchDataBits = (uint)payload.BitPosition;
-        WriteBunchHeader(w, ctx, bunchDataBits);
-        WriteBitRange(w, payload.RawBytes, 0, (int)bunchDataBits);
-        return w.ToArray();
+        uint bunchDataBits = (uint) payload.BitPosition;
+        WriteBunchHeader(writer, context, bunchDataBits);
+        WriteBitRange(writer, payload.RawBytes, 0, (int) bunchDataBits);
+        return writer.ToArray();
     }
 
-    public int BuildDelta(ActorSchema schema, ActorRuntime runtime,
-        List<uint> changedRootHandles, EmitContext ctx, Ue5BitWriter outW)
+    /// <summary>
+    /// Build a property delta bunch (deferred — not yet implemented).
+    /// Returns 0 bits. Deferred to a later session (replication tick).
+    /// </summary>
+    /// <param name="schema">The ActorSchema defining the property layout.</param>
+    /// <param name="runtime">The ActorRuntime with current property values.</param>
+    /// <param name="changedRootHandles">The list of root property handles that changed.</param>
+    /// <param name="context">The emit context.</param>
+    /// <param name="writer">The output bit writer.</param>
+    /// <returns>0 (deferred — not yet implemented).</returns>
+    public int BuildDelta(ActorSchema schema, ActorRuntime runtime, List<uint> changedRootHandles, EmitContext context, Ue5BitWriter writer)
     {
         // Deferred to a later session (replication tick).
         return 0;
     }
 
-    public int BuildDestroy(EmitContext ctx, Ue5BitWriter outW)
+    /// <summary>
+    /// Build a destroy bunch: control + close flags + channel + sequence + zero data bits.
+    /// Returns the total bits written.
+    /// </summary>
+    /// <param name="context">The emit context with channel and sequence info.</param>
+    /// <param name="writer">The output bit writer.</param>
+    /// <returns>The total number of bits written to outW.</returns>
+    public int BuildDestroy(EmitContext context, Ue5BitWriter writer)
     {
-        int start = outW.BitPosition;
-        outW.WriteBit(1);  // bControl
-        outW.WriteBit(0);  // bOpen
-        outW.WriteBit(1);  // bClose
-        outW.WriteSerializeInt(0u, 15);
-        outW.WriteBit(0);  // bIsReplicationPaused
-        outW.WriteBit(1);  // bReliable
-        outW.WriteSip(ctx.Channel);
-        outW.WriteBit(0);  // bHasPackageMapExports
-        outW.WriteBit(0);  // bHasMustBeMappedGUIDs
-        outW.WriteBit(0);  // bPartial
-        outW.WriteSerializeInt(ctx.ChSequence, 1024);
-        outW.WriteSerializeInt(0u, 1024 * 8); // BunchDataBits = 0
-        return outW.BitPosition - start;
+        int start = writer.BitPosition;
+        // bControl
+        writer.WriteBit(1);
+        // bOpen
+        writer.WriteBit(0);
+        // bClose
+        writer.WriteBit(1);
+        writer.WriteSerializeInt(0u, 15);
+        // bIsReplicationPaused
+        writer.WriteBit(0);
+        // bReliable
+        writer.WriteBit(1);
+        writer.WriteSip(context.Channel);
+        // bHasPackageMapExports
+        writer.WriteBit(0);
+        // bHasMustBeMappedGUIDs
+        writer.WriteBit(0);
+        // bPartial
+        writer.WriteBit(0);
+        writer.WriteSerializeInt(context.ChSequence, 1024);
+        // BunchDataBits = 0
+        writer.WriteSerializeInt(0u, 1024 * 8);
+        return writer.BitPosition - start;
     }
 }

@@ -1,8 +1,3 @@
-// Phase F — composition root for the live game server. Binds the UDP game
-// transport (7229), drives the StatelessConnect handshake, and on handshake
-// completion triggers the native connect sequencer (which builds + frames the
-// PC/Pawn/PlayerState/NameUpdate spawn bunches). Runs the replication tick.
-
 using Aoc.GameServer.Replication;
 using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
@@ -11,20 +6,44 @@ using Aoc.Store;
 
 namespace Aoc.GameServer;
 
+/// <summary>
+/// Composition root for the live game server. Owns the NetGuidAllocator, Net.GameServer,
+/// UdpGameTransport, NativeConnectSequencer, WorldClock, EventBus, ActorRegistry,
+/// VisibilityManager, and BroadcastManager. Starts/stops the 20 Hz replication tick.
+/// </summary>
 public sealed class GameServerHost : IDisposable
 {
+    // The UDP port the game server is listening on (7229 by default).
+    public int Port => _transport.Port;
+    
+    // Shared NetGUID allocator for player blocks.
     private readonly NetGuidAllocator _alloc = new();
+    // Core NMT game server handler (handshake + packet dispatch).
     private readonly Net.GameServer _server;
+    // UDP transport on port 7229 for StatelessConnect and game packets.
     private readonly UdpGameTransport _transport;
+    // Sequencer that allocates player NetGUIDs and builds spawn bunches.
     private readonly NativeConnectSequencer _sequencer;
+    // World clock for simulated time (GameTimeScalar from config).
     private readonly WorldClock _clock = new();
+    // Event bus for world events (tick, map change, etc.).
     private readonly EventBus _bus = new();
+    // Registry of all actors in the current world.
     private readonly ActorRegistry _registry;
+    // Visibility manager — currently flat all-see-all.
     private readonly VisibilityManager _visibility = new();
+    // Broadcast manager fans spawn/delta/destroy/movement to clients at 20 Hz.
     private readonly BroadcastManager _broadcast;
+    // Timer for the 20 Hz replication tick.
     private Timer? _replicationTick;
+    // True once Start() has been called.
     private bool _started;
 
+    /// <summary>
+    /// Create a GameServerHost with optional config and store.
+    /// </summary>
+    /// <param name="config">Game server configuration (default ports, time scale, etc.).</param>
+    /// <param name="store">Persistent character store for spawn data.</param>
     public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
     {
         _server = new Net.GameServer(config ?? new GameServerConfig());
@@ -48,9 +67,11 @@ public sealed class GameServerHost : IDisposable
         // directly by the sequencer; OnClientWorldReady fires at that point.
         _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
     }
-
-    public int Port => _transport.Port;
-
+    
+    /// <summary>
+    /// Start the game server: begin listening on UDP and start the 20 Hz replication tick.
+    /// Idempotent — calling multiple times has no effect.
+    /// </summary>
     public void Start()
     {
         if (_started) return;
@@ -64,6 +85,9 @@ public sealed class GameServerHost : IDisposable
         _replicationTick = new Timer(_ => _broadcast.Tick(), null, 0, intervalMs);
     }
 
+    /// <summary>
+    /// Stop the game server: dispose the replication tick timer, dispose the sequencer, and stop UDP transport.
+    /// </summary>
     public void Stop()
     {
         _replicationTick?.Dispose();
@@ -76,5 +100,6 @@ public sealed class GameServerHost : IDisposable
         _started = false;
     }
 
+    /// <summary>Disposes resources by calling Stop(). Implements IDisposable.</summary>
     public void Dispose() => Stop();
 }

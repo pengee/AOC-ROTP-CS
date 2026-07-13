@@ -1,66 +1,126 @@
-// Phase E — PacketEmitter (port of world/replication/packet_emitter.h).
-// Abstract interface + RecordingEmitter (test mock) that counts per-client emits.
-
-using System.Collections.Generic;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.World;
 
 namespace Aoc.GameServer.Replication;
 
+/// <summary>
+/// Interface for emitting replication packets to individual clients.
+/// Covered by spawn, property delta, destroy, and movement categories.
+/// </summary>
 public interface IPacketEmitter
 {
+    // Emit a spawn packet for a new actor to the specified client.
     void EmitSpawn(string clientKey, SimulationActor actor);
+    
+    // Emit a property delta packet with changed properties to the specified client.
     void EmitPropertyDelta(string clientKey, SimulationActor actor, List<ChangedProperty> changes);
+    
+    // Emit a destroy packet for an actor to the specified client.
     void EmitDestroy(string clientKey, ulong netGuid);
+    
+    // Emit a movement packet with new location and velocity to the specified client.
     void EmitMovement(string clientKey, ulong netGuid, FVector3 newLocation, FVector3 velocity);
 }
 
-/// <summary>Test emitter that records call counts per client.</summary>
+/// <summary>
+/// Test emitter that records call counts per client. Used by BroadcastManager tests
+/// to verify that spawn/delta/destroy/movement packets are emitted to the right clients.
+/// </summary>
 public sealed class RecordingEmitter : IPacketEmitter
 {
+    /// <summary>
+    /// Per-client call counts for each emission category.
+    /// </summary>
     public class ClientCounts
     {
+        // Number of spawn packets emitted for this client.
         public int Spawn;
+        // Number of property delta packets emitted for this client.
         public int PropertyDelta;
+        // Number of destroy packets emitted for this client.
         public int Destroy;
+        // Number of movement packets emitted for this client.
         public int Movement;
     }
 
-    private readonly object _mu = new();
+    // Mutex for thread-safe access to the count dictionary.
+    private readonly object _mutex = new();
+    
+    // Per-client call counts keyed by client key.
     private readonly Dictionary<string, ClientCounts> _counts = new();
 
+    /// <summary>
+    /// Get or create the ClientCounts for a given client key (thread-safe).
+    /// </summary>
+    /// <param name="clientKey">The client key to look up.</param>
+    /// <returns>The ClientCounts instance for this client.</returns>
     public ClientCounts CountsFor(string clientKey)
     {
-        lock (_mu)
+        lock (_mutex)
         {
-            if (!_counts.TryGetValue(clientKey, out var c))
-            {
-                c = new ClientCounts();
-                _counts[clientKey] = c;
-            }
-            return c;
+            if (_counts.TryGetValue(clientKey, out var count)) { return count; }
+            
+            count = new ClientCounts();
+            _counts[clientKey] = count;
+            
+            return count;
         }
     }
 
+    /// <summary>
+    /// Total spawn count across all clients
+    /// </summary>
     public int TotalSpawns
     {
-        get { lock (_mu) { int t = 0; foreach (var c in _counts.Values) t += c.Spawn; return t; } }
+        get
+        {
+            lock (_mutex)
+            {
+                return _counts.Values.Sum(c => c.Spawn);
+            }
+        }
     }
 
+    /// <summary>
+    /// Emit a spawn packet for a new actor to the specified client (increments count)
+    /// </summary>
+    /// <param name="clientKey"></param>
+    /// <param name="actor"></param>
     public void EmitSpawn(string clientKey, SimulationActor actor)
     {
-        lock (_mu) { CountsFor(clientKey).Spawn++; }
+        lock (_mutex) { CountsFor(clientKey).Spawn++; }
     }
+    
+    /// <summary>
+    /// Emit a property delta packet with changed properties to the specified client (increments count
+    /// </summary>
+    /// <param name="clientKey"></param>
+    /// <param name="actor"></param>
+    /// <param name="changes"></param>
     public void EmitPropertyDelta(string clientKey, SimulationActor actor, List<ChangedProperty> changes)
     {
-        lock (_mu) { CountsFor(clientKey).PropertyDelta++; }
+        lock (_mutex) { CountsFor(clientKey).PropertyDelta++; }
     }
+    
+    /// <summary>
+    /// mit a destroy packet for an actor to the specified client (increments count)
+    /// </summary>
+    /// <param name="clientKey"></param>
+    /// <param name="netGuid"></param>
     public void EmitDestroy(string clientKey, ulong netGuid)
     {
-        lock (_mu) { CountsFor(clientKey).Destroy++; }
+        lock (_mutex) { CountsFor(clientKey).Destroy++; }
     }
+    
+    /// <summary>
+    /// Emit a movement packet with new location and velocity to the specified client (increments count)
+    /// </summary>
+    /// <param name="clientKey"></param>
+    /// <param name="netGuid"></param>
+    /// <param name="newLocation"></param>
+    /// <param name="velocity"></param>
     public void EmitMovement(string clientKey, ulong netGuid, FVector3 newLocation, FVector3 velocity)
     {
-        lock (_mu) { CountsFor(clientKey).Movement++; }
+        lock (_mutex) { CountsFor(clientKey).Movement++; }
     }
 }

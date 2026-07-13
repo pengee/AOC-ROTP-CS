@@ -1,22 +1,25 @@
-// Phase D — PlayerState schema (port of protocol/schema/player_state_schema.cpp).
-
 namespace Aoc.GameServer.Protocol.Schema;
 
+/// <summary>
+/// PlayerState schema: defines the replicated property layout for AAoCPlayerState
+/// including Score/Ping/PlayerName/PlayerId/UniqueId, character archetype/guild/node,
+/// siege participant display data, cooldown expiration, death info, alignments, and currency.
+/// </summary>
 public static class PlayerStateSchema
 {
-    public static ActorSchema Build()
+    /// <summary>
+    /// Build the PlayerState (AAoCPlayerState) ActorSchema with all root-level properties.
+    /// </summary>
+    /// <returns>The complete ActorSchema for PlayerState.</returns>
+    public static ActorSchema Build() =>  new()
     {
-        var s = new ActorSchema
-        {
-            Type = ActorType.PlayerState,
-            ClassName = "AAoCPlayerState",
-            DefaultBlueprintPath = "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP",
-            ArchetypeNetGuid = 0,
-            LevelNetGuid = 10,
-        };
-
-        s.RootProperties = new List<PropertySchema>
-        {
+        Type = ActorType.PlayerState,
+        ClassName = "AAoCPlayerState",
+        DefaultBlueprintPath = "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP",
+        ArchetypeNetGuid = 0,
+        LevelNetGuid = 10,
+        RootProperties =
+        [
             Prop(1, "Score", PropType.Float, true),
             Prop(2, "Ping", PropType.UInt8, true),
             Prop(3, "PlayerName", PropType.FString, true),
@@ -36,13 +39,18 @@ public static class PlayerStateSchema
             Prop(17, "NextAllowedRespawnTime", PropType.Float, true),
             Prop(18, "Alignments", PropType.CustomDelta, true),
             Prop(19, "CurrencyAmount", PropType.CustomDelta, true),
-            Prop(20, "CharacterInGameSettings", PropType.ByteArray, true),
-        };
+            Prop(20, "CharacterInGameSettings", PropType.ByteArray, true)
+        ],
+        Components = []
+    };
 
-        s.Components = new List<ComponentSchema>();
-        return s;
-    }
-
-    private static PropertySchema Prop(uint handle, string name, PropType type, bool repNotify)
-        => new() { Handle = handle, Name = name, Type = type, IsRepNotify = repNotify };
+    /// <summary>
+    /// Create a PropertySchema with the given handle, name, type, and rep notify flag.
+    /// </summary>
+    /// <param name="handle">The unique property handle (non-zero).</param>
+    /// <param name="name">The human-readable property name.</param>
+    /// <param name="type">The wire serialization type.</param>
+    /// <param name="repNotify">True if changes to this property trigger a rep notify callback.</param>
+    /// <returns>A new PropertySchema instance.</returns>
+    private static PropertySchema Prop(uint handle, string name, PropType type, bool repNotify) => new() { Handle = handle, Name = name, Type = type, IsRepNotify = repNotify };
 }

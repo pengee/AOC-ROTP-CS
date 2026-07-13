@@ -1,32 +1,46 @@
-// Phase B — minimal NMT dispatcher. Port of the NMT opcode routing skeleton in
-// src/net/game_server.h / src/net/opcode_dispatcher.cpp. Full actor replication is
-// Phase D/E; for Phase B the dispatcher only needs to RECOGNIZE opcodes and expose
-// a way to build the three server→client reply bunches (welcome/challenge/netguid_assign).
-
-using System;
-using Aoc.Protocol.Wire;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Net;
 
-/// <summary>Decoded NMT bunch header (fields before the opcode byte).</summary>
+/// <summary>
+/// Decoded NMT bunch header. Contains the control-channel flags, channel index,
+/// sequence number, bunch data bits, and opcode byte. Port of the NMT header parser.
+/// </summary>
 public sealed class NmtBunchHeader
 {
+    // Whether this is a control-channel bunch (NMT) vs replication bunch.
     public bool Control;
+    
+    // Whether this bunch opens a new channel.
     public bool Open;
+    
+    // Whether this bunch closes a channel.
     public bool Close;
+    
+    // Whether this bunch is reliable.
     public bool Reliable;
+    
+    // The channel index.
     public uint ChIndex;
+    
+    // The channel sequence number.
     public int ChSequence;
+    
+    // The number of bits in the bunch data payload.
     public int BunchDataBits;
+    
+    // The NMT opcode byte.
     public byte Opcode;
-    public NmtOpcode OpcodeEnum => (NmtOpcode)Opcode;
+    
+    // Get the opcode as an NmtOpcode enum value.
+    public NmtOpcode OpcodeEnum => (NmtOpcode) Opcode;
 }
 
 /// <summary>
 /// Reads an NMT bunch header + opcode from bunch bits and routes to handlers.
-/// Phase B recognizes all canonical NMT opcodes (enumerated) and can build the
-/// three S→C reply bunches via the static <see cref="NmtBuilder"/> helpers.
+/// Recognizes all canonical NMT opcodes (enumerated) and can build the
+/// three S→C reply bunches via the static NmtBuilder helpers.
 /// </summary>
 public sealed class NmtDispatcher
 {
@@ -35,10 +49,12 @@ public sealed class NmtDispatcher
     /// opcode, or null if the buffer is too short / malformed. The parser skips the
     /// full header layout written by <see cref="NmtBuilder.WriteNmtBunchHeader"/>.
     /// </summary>
+    /// <param name="bunchBits">The raw bunch bits (after the outer header).</param>
+    /// <returns>The NMT opcode, or null if parsing fails.</returns>
     public NmtOpcode? Identify(ReadOnlySpan<byte> bunchBits)
     {
-        var h = Parse(bunchBits);
-        return h?.OpcodeEnum;
+        NmtBunchHeader? header = Parse(bunchBits);
+        return header?.OpcodeEnum;
     }
 
     /// <summary>
@@ -47,8 +63,8 @@ public sealed class NmtDispatcher
     /// </summary>
     public NmtBunchHeader? Parse(ReadOnlySpan<byte> bunchBits)
     {
-        var r = new Ue5BitReader(bunchBits);
-        return Parse(ref r);
+        Ue5BitReader reader = new Ue5BitReader(bunchBits);
+        return Parse(ref reader);
     }
 
     /// <summary>
@@ -57,98 +73,141 @@ public sealed class NmtDispatcher
     /// must already be positioned at the start of the bunch. Returns null if the
     /// buffer is too short / malformed.
     /// </summary>
-    public NmtBunchHeader? Parse(ref Ue5BitReader r)
+    public NmtBunchHeader? Parse(ref Ue5BitReader reader)
     {
-        var h = SkipHeader(ref r);
-        if (h == null) return null;
-        h.Opcode = r.ReadUInt8();
-        if (r.Overflowed) return null;
-        return h;
+        NmtBunchHeader? header = SkipHeader(ref reader);
+        
+        if (header == null) { return null; }
+        
+        header.Opcode = reader.ReadUInt8();
+        
+        if (reader.Overflowed) { return null; }
+        
+        return header;
     }
 
     /// <summary>
     /// Decode the NMT opcode from a bit-positioned reader already positioned at
     /// the start of a bunch. Returns null if the header/opcode can't be read.
     /// </summary>
-    public NmtOpcode? Identify(ref Ue5BitReader r)
+    public NmtOpcode? Identify(ref Ue5BitReader reader)
     {
-        var h = SkipHeader(ref r);
-        if (h == null) return null;
-        byte op = r.ReadUInt8();
-        if (r.Overflowed) return null;
+        NmtBunchHeader? header = SkipHeader(ref reader);
+        
+        if (header == null) { return null; }
+        
+        byte op = reader.ReadUInt8();
+        
+        if (reader.Overflowed) { return null; }
+        
         return (NmtOpcode)op;
     }
 
     /// <summary>
     /// Parse the NMT bunch header and return a reader positioned at the opcode byte
-    /// (immediately after the BunchDataBits field), leaving <paramref name="hdr"/> filled
+    /// (immediately after the BunchDataBits field), leaving <paramref name="header"/> filled
     /// with the decoded header fields (opcode left as 0). Throws on malformed input.
     /// </summary>
-    public Ue5BitReader ParseToPayload(ReadOnlySpan<byte> bunchBits, out NmtBunchHeader hdr)
+    /// <param name="bunchBits">The raw bunch bits.</param>
+    /// <param name="header">The decoded NMT bunch header.</param>
+    /// <returns>A Ue5BitReader positioned at the opcode byte.</returns>
+    public Ue5BitReader ParseToPayload(ReadOnlySpan<byte> bunchBits, out NmtBunchHeader header)
     {
-        var r = new Ue5BitReader(bunchBits);
-        var h = SkipHeader(ref r);
-        if (h == null) throw new InvalidOperationException("Malformed NMT bunch header.");
-        hdr = h;
-        return r;
+        Ue5BitReader reader = new Ue5BitReader(bunchBits);
+        
+        NmtBunchHeader? bunchHeader = SkipHeader(ref reader);
+        
+        header = bunchHeader ?? throw new InvalidOperationException("Malformed NMT bunch header.");
+        
+        return reader;
     }
 
     /// <summary>
     /// Read the NMT bunch header layout (control/open/close/paused/reliable/chIndex/
-    /// pkgmap/mustbemapped/partial/chSeq/ChName/BDB) and leave <paramref name="r"/>
+    /// pkgmap/mustbemapped/partial/chSeq/ChName/BDB) and leave <paramref name="reader"/>
     /// positioned at the opcode byte. Returns null if the buffer is too short.
     /// </summary>
-    private static NmtBunchHeader? SkipHeader(ref Ue5BitReader r)
+    /// <param name="reader">The bit reader positioned at the start of the bunch.</param>
+    /// <returns>The decoded NmtBunchHeader, or null if parsing fails.</returns>
+    private static NmtBunchHeader? SkipHeader(ref Ue5BitReader reader)
     {
-        var h = new NmtBunchHeader();
-
-        h.Control = r.ReadBit() != 0;
-        if (h.Control)
+        NmtBunchHeader bunchHeader = new NmtBunchHeader
         {
-            h.Open = r.ReadBit() != 0;
-            h.Close = r.ReadBit() != 0;
+            Control = reader.ReadBit() != 0
+        };
+
+        if (bunchHeader.Control)
+        {
+            bunchHeader.Open = reader.ReadBit() != 0;
+            bunchHeader.Close = reader.ReadBit() != 0;
         }
-        r.ReadBit(); // bIsReplicationPaused (unused)
-        h.Reliable = r.ReadBit() != 0;
+        
+        // bIsReplicationPaused (unused)
+        reader.ReadBit();
+        bunchHeader.Reliable = reader.ReadBit() != 0;
 
         // ChIndex via SerializeIntPacked.
-        ulong? chIdx = r.ReadSip();
-        if (chIdx == null) return null;
-        h.ChIndex = (uint)chIdx.Value;
+        ulong? index = reader.ReadSip();
+        if (index == null) { return null; }
+        
+        bunchHeader.ChIndex = (uint)index.Value;
 
-        r.ReadBit(); // bHasPackageMapExports
-        r.ReadBit(); // bHasMustBeMappedGUIDs
-        r.ReadBit(); // bPartial
+        // bHasPackageMapExports
+        reader.ReadBit();
+        // bHasMustBeMappedGUIDs
+        reader.ReadBit();
+        // bPartial
+        reader.ReadBit();
 
-        h.ChSequence = (int)r.ReadBits(10);
+        bunchHeader.ChSequence = (int) reader.ReadBits(10);
 
         // ChName — bHardcoded=1 + 0xFF 0x02, or a full FString otherwise.
-        bool hardcoded = r.ReadBit() != 0;
+        bool hardcoded = reader.ReadBit() != 0;
         if (hardcoded)
         {
-            r.ReadUInt8(); // 0xFF
-            r.ReadUInt8(); // 0x02
+            // 0xFF
+            reader.ReadUInt8();
+            // 0x02
+            reader.ReadUInt8();
         }
         else
         {
             // TODO: a non-hardcoded ChName would be a full FString here; NMT never
             // uses it, so we only consume it defensively to keep the cursor aligned.
-            if (r.ReadFString() == null && r.Overflowed) return null;
+            if (reader.ReadFString() == null && reader.Overflowed) { return null; }
         }
 
-        h.BunchDataBits = (int)r.ReadBits(13);
-        if (r.Overflowed) return null;
-        return h;
+        bunchHeader.BunchDataBits = (int) reader.ReadBits(13);
+        
+        return reader.Overflowed ? null : bunchHeader;
     }
 
-    // ── Reply-bunch builders (S→C). Delegate to NmtBuilder. ──
+    #region ReplyBuilders
+    /// <summary>
+    /// Build an NMT Welcome bunch (sends the level path and game mode to the client).
+    /// </summary>
+    /// <param name="ctx">The NMT bunch context (channel sequence, open flag).</param>
+    /// <param name="level">The level path (e.g., /Game/Levels/Verra_World_Master/Verra_World_Master).</param>
+    /// <param name="gameMode">The game mode path (e.g., AoCGameModeBaseBP_C).</param>
+    /// <param name="redirectUrl">Redirect URL (typically empty for AoC).</param>
+    /// <returns>A Ue5BitWriter containing the Welcome bunch bytes.</returns>
+    public Ue5BitWriter BuildWelcome(NmtBunchContext ctx, string level, string gameMode, string redirectUrl) => NmtBuilder.BuildWelcome(ctx, level, gameMode, redirectUrl);
 
-    public Ue5BitWriter BuildWelcome(NmtBunchContext ctx, string level, string gameMode, string redirectUrl)
-        => NmtBuilder.BuildWelcome(ctx, level, gameMode, redirectUrl);
+    /// <summary>
+    /// Build an NMT Challenge bunch (sends a random challenge string to the client).
+    /// </summary>
+    /// <param name="ctx">The NMT bunch context (channel sequence, open flag).</param>
+    /// <param name="challenge">The random challenge string.</param>
+    /// <returns>A Ue5BitWriter containing the Challenge bunch bytes.</returns>
+    public Ue5BitWriter BuildChallenge(NmtBunchContext ctx, string challenge) => NmtBuilder.BuildChallenge(ctx, challenge);
 
-    public Ue5BitWriter BuildChallenge(NmtBunchContext ctx, string challenge)
-        => NmtBuilder.BuildChallenge(ctx, challenge);
-
-    public Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, uint netGuid, string path)
-        => NmtBuilder.BuildNetGuidAssign(ctx, netGuid, path);
+    /// <summary>
+    ///  Build an NMT NetGuidAssign bunch (assigns a NetGUID to a package path).
+    /// </summary>
+    /// <param name="ctx">The NMT bunch context (channel sequence, open flag).</param>
+    /// <param name="netGuid">The NetGUID value to assign.</param>
+    /// <param name="path">The package path to assign the GUID to.</param>
+    /// <returns>A Ue5BitWriter containing the NetGuidAssign bunch bytes.</returns>
+    public Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, uint netGuid, string path) => NmtBuilder.BuildNetGuidAssign(ctx, netGuid, path);
 }
+    #endregion

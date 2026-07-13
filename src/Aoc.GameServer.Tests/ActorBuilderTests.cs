@@ -2,10 +2,6 @@
 // NameUpdateBunch, and PlayerPawnSplicer. The captured RepLayout tails are
 // spliced verbatim (not yet reverse-engineered); see // TODO notes.
 
-using System;
-using System.IO;
-using System.Linq;
-using Aoc.Protocol.Wire;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
@@ -15,15 +11,14 @@ namespace Aoc.GameServer.Tests;
 
 public class ActorBuilderTests
 {
-    private static byte[] LoadFixture(string name)
-        => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
+    private static byte[] LoadFixture(string name) => File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
 
     // ── Schema registry ──────────────────────────────────────────────────
 
     [Fact]
     public void SchemaRegistry_Contains_Pc_Pawn_PlayerState()
     {
-        var reg = SchemaRegistry.Instance;
+        SchemaRegistry reg = SchemaRegistry.Instance;
         reg.LoadAll();
         Assert.NotNull(reg.GetSchema(ActorType.PlayerController));
         Assert.NotNull(reg.GetSchema(ActorType.Pawn));
@@ -44,7 +39,7 @@ public class ActorBuilderTests
     [Fact]
     public void PcSpawn_BuildsHeaderAndSplicesCapturedTail()
     {
-        var profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
         byte[] tail = LoadFixture("captured_pc_tail_bytes.bin");
         // Captured actor NetGUID (replay capture) + its captured Randomizer
         // (0xddd0fdc8 — not the deterministic hash; this is what the captured
@@ -94,9 +89,9 @@ public class ActorBuilderTests
     public void PawnSpawn_PrefixRoundTrips_CapturedActorOpen()
     {
         byte[] fixture = LoadFixture("captured_pawn_actor_open.bin");
-        var decoded = PawnFixtureDecoder.Decode(fixture, out int snaEndBits);
+        PawnFixtureDecode decoded = PawnFixtureDecoder.Decode(fixture, out int snaEndBits);
 
-        var runtime = new ActorRuntime
+        ActorRuntime runtime = new ActorRuntime
         {
             ActorNetGuid = decoded.Actor.ObjectId,
             ActorServerId = decoded.Actor.ServerId,
@@ -111,7 +106,7 @@ public class ActorBuilderTests
             LocationMaxBits = 24,
         };
 
-        var ctx = new EmitContext
+        EmitContext ctx = new EmitContext
         {
             Channel = 4,
             ChSequence = 955,
@@ -121,10 +116,10 @@ public class ActorBuilderTests
             BOpen = true,
             PackageMapExports = decoded.Exports,
             ChNameIsHardcoded = true,
-            ChNameEnameIdx = 102,
+            ChNameENameIdx = 102,
         };
 
-        var generated = new ActorBuilder().BuildSpawnPrefix(PawnSchema.Build(), runtime, ctx);
+        byte[] generated = new ActorBuilder().BuildSpawnPrefix(PawnSchema.Build(), runtime, ctx);
         // Strip the 6-byte bunch header; compare the generable export+SNA prefix.
         int prefixLen = generated.Length - 6;
         int expectedPrefixLen = snaEndBits / 8 + (snaEndBits % 8 != 0 ? 1 : 0);
@@ -167,12 +162,12 @@ public class ActorBuilderTests
     [Fact]
     public void PlayerPawnSplicer_AssemblesNonEmptySequence()
     {
-        var allocator = new NetGuidAllocator();
-        var block = allocator.AllocatePlayerBlock("player-1");
-        var profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+        NetGuidAllocator allocator = new NetGuidAllocator();
+        PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("player-1");
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
 
         byte[] pcTail = LoadFixture("captured_pc_tail_bytes.bin");
-        var seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
+        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
 
         Assert.True(seq.PcSpawn.Length > 6);
         Assert.True(seq.PawnSpawn.Length > 6);
@@ -190,8 +185,7 @@ public class ActorBuilderTests
 
     private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>
     {
-        public bool Equals(byte[]? x, byte[]? y)
-            => x is not null && y is not null && x.AsSpan().SequenceEqual(y);
+        public bool Equals(byte[]? x, byte[]? y) => x is not null && y is not null && x.AsSpan().SequenceEqual(y);
         public int GetHashCode(byte[] obj) => obj.Length;
     }
 

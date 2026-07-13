@@ -1,9 +1,6 @@
 // Phase E — EventBus + typed world events (port of world/events/world_events.h).
 // Typed event bus connecting the Simulation Layer to the Replication Layer.
 
-using System;
-using System.Collections.Generic;
-using System.Threading;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 

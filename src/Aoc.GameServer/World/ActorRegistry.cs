@@ -1,20 +1,32 @@
-// Phase E — ActorRegistry (port of world/simulation/actor_registry.{h,cpp}).
-// Thread-safe authoritative actor store. Emits events via the attached EventBus.
-
-using System.Collections.Generic;
-using System.Threading;
-using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Protocol.Emit;
 
 namespace Aoc.GameServer.World;
 
+/// <summary>
+/// Thread-safe authoritative actor registry. Tracks all spawned actors by NetGUID,
+/// supports spawn/destroy/property updates/location changes, and emits events via EventBus.
+/// </summary>
 public sealed class ActorRegistry
 {
+    // The event bus used to emit spawn/destroy/property change/movement events.
     private readonly EventBus _bus;
+    
+    // The world clock for timestamps on actor events.
+    
     private readonly WorldClock _clock;
-    private readonly object _mu = new();
+    
+    // Mutex for thread-safe access to the actor dictionary.
+    private readonly object _mutex = new();
+    
+    // The authoritative dictionary of all actors keyed by NetGUID.
     private readonly Dictionary<ulong, SimulationActor> _actors = new();
 
+    /// <summary>
+    /// Create an ActorRegistry with the given event bus and world clock.
+    /// </summary>
+    /// <param name="bus">The event bus for emitting actor lifecycle events.</param>
+    /// <param name="clock">The world clock for timestamps.</param>
     public ActorRegistry(EventBus bus, WorldClock clock)
     {
         _bus = bus;
@@ -22,53 +34,62 @@ public sealed class ActorRegistry
     }
 
     /// <summary>Heuristic equality for SchemaValue to skip no-op mutations.</summary>
-    private static bool ValuesEqual(SchemaValue a, SchemaValue b)
+    private static bool ValuesEqual(SchemaValue schemaValueA, SchemaValue schemaValueB)
     {
-        if (a.Type != b.Type) return false;
-        switch (a.Type)
+        if (schemaValueA.Type != schemaValueB.Type) { return false; }
+        
+        switch (schemaValueA.Type)
         {
             case PropType.Bool:
-                return a.B == b.B;
+                return schemaValueA.B == schemaValueB.B;
             case PropType.UInt8:
             case PropType.UInt16:
             case PropType.UInt32:
             case PropType.UInt64:
             case PropType.FName:
-                return a.U == b.U;
+                return schemaValueA.U == schemaValueB.U;
             case PropType.Int8:
             case PropType.Int16:
             case PropType.Int32:
             case PropType.Int64:
-                return a.I == b.I;
+                return schemaValueA.I == schemaValueB.I;
             case PropType.Float:
             case PropType.Double:
-                return a.F == b.F;
+                return schemaValueA.F == schemaValueB.F;
             case PropType.FString:
-                return a.Str == b.Str;
+                return schemaValueA.Str == schemaValueB.Str;
             case PropType.NetGUID:
-                return a.NetGuid == b.NetGuid;
+                return schemaValueA.NetGuid == schemaValueB.NetGuid;
             case PropType.FVector:
-                return a.Vec.X == b.Vec.X && a.Vec.Y == b.Vec.Y && a.Vec.Z == b.Vec.Z;
+                return schemaValueA.Vec.X == schemaValueB.Vec.X && schemaValueA.Vec.Y == schemaValueB.Vec.Y && schemaValueA.Vec.Z == schemaValueB.Vec.Z;
             case PropType.FRotator:
-                return a.Rot.Pitch == b.Rot.Pitch && a.Rot.Yaw == b.Rot.Yaw
-                    && a.Rot.Roll == b.Rot.Roll;
+                return schemaValueA.Rot.Pitch == schemaValueB.Rot.Pitch && schemaValueA.Rot.Yaw == schemaValueB.Rot.Yaw
+                    && schemaValueA.Rot.Roll == schemaValueB.Rot.Roll;
             case PropType.FQuat:
             case PropType.ByteArray:
             case PropType.CustomDelta:
-                return a.Bytes == b.Bytes;
+                return schemaValueA.Bytes == schemaValueB.Bytes;
         }
         return false;
     }
 
+    /// <summary>
+    /// Spawn a new actor in the registry. Returns false if an actor with the same NetGUID already exists.
+    /// Emits an ActorSpawned event via the event bus.
+    /// </summary>
+    /// <param name="actor">The SimulationActor to spawn.</param>
+    /// <returns>True if the actor was newly spawned; false if a duplicate NetGUID.</returns>
     public bool Spawn(SimulationActor actor)
     {
         ulong guid = actor.NetGuid;
         ActorSpawned evt;
-        lock (_mu)
+        lock (_mutex)
         {
-            if (_actors.ContainsKey(guid)) return false;
+            if (_actors.ContainsKey(guid)) { return false; }
+            
             actor.SpawnedAtMs = _clock.NowMs();
             actor.LastModifiedMs = actor.SpawnedAtMs;
+            
             evt = new ActorSpawned
             {
                 NetGuid = guid,
@@ -76,37 +97,66 @@ public sealed class ActorRegistry
                 OwnerClientKey = actor.OwnerClientKey,
                 TimestampMs = actor.SpawnedAtMs,
             };
+            
             _actors[guid] = actor;
         }
         _bus.Emit(evt);
         return true;
     }
 
+    /// <summary>
+    /// Destroy an actor by NetGUID. Emits an ActorDestroyed event via the event bus.
+    /// </summary>
+    /// <param name="netGuid">The NetGUID of the actor to destroy.</param>
     public void Destroy(ulong netGuid)
     {
         bool present;
-        lock (_mu) { present = _actors.Remove(netGuid); }
-        if (!present) return;
-        _bus.Emit(new ActorDestroyed { NetGuid = netGuid, TimestampMs = _clock.NowMs() });
+        lock (_mutex) { present = _actors.Remove(netGuid); }
+        if (!present) { return; }
+        
+        _bus.Emit(new ActorDestroyed
+        {
+            NetGuid = netGuid,
+            TimestampMs = _clock.NowMs()
+        });
     }
 
+    /// <summary>
+    /// Look up an actor by NetGUID. Returns null if not found.
+    /// </summary>
+    /// <param name="netGuid">The NetGUID to look up.</param>
+    /// <returns>The SimulationActor, or null if not found.</returns>
     public SimulationActor? Get(ulong netGuid)
     {
-        lock (_mu) { return _actors.TryGetValue(netGuid, out var a) ? a : null; }
+        lock (_mutex)
+        {
+            return _actors.TryGetValue(netGuid, out SimulationActor? a) ? a : null;
+        }
     }
 
+    /// <summary>
+    /// Set a root-level property on an actor. Skips no-op updates (same value).
+    /// Emits a PropertyChanged event if the value changed.
+    /// </summary>
+    /// <param name="netGuid">The NetGUID of the actor.</param>
+    /// <param name="handle">The property handle.</param>
+    /// <param name="newValue">The new SchemaValue to set.</param>
+    /// <returns>True if the property was changed; false if the actor doesn't exist or the value is unchanged.</returns>
     public bool SetRootProperty(ulong netGuid, uint handle, SchemaValue newValue)
     {
-        PropertyChanged evt;
+        PropertyChanged changedProperty;
         bool changed = false;
-        lock (_mu)
+        lock (_mutex)
         {
-            if (!_actors.TryGetValue(netGuid, out var a)) return false;
-            var old = a.GetRoot(handle);
-            if (old != null && ValuesEqual(old, newValue)) return false; // no-op
+            if (!_actors.TryGetValue(netGuid, out SimulationActor? a)) { return false; }
+            SchemaValue? old = a.GetRoot(handle);
+            
+            if (old != null && ValuesEqual(old, newValue)) { return false; }
+            
             a.SetRoot(handle, newValue);
             a.LastModifiedMs = _clock.NowMs();
-            evt = new PropertyChanged
+            
+            changedProperty = new PropertyChanged
             {
                 NetGuid = netGuid,
                 ComponentIndex = -1,
@@ -114,24 +164,42 @@ public sealed class ActorRegistry
                 NewValue = newValue,
                 TimestampMs = a.LastModifiedMs,
             };
+            
             changed = true;
         }
-        if (changed) _bus.Emit(evt);
+
+        if (changed)
+        {
+            _bus.Emit(changedProperty);
+        }
         return changed;
     }
 
+    /// <summary>
+    /// Set a component-level property on an actor. Skips no-op updates (same value).
+    /// Emits a PropertyChanged event if the value changed.
+    /// </summary>
+    /// <param name="netGuid">The NetGUID of the actor.</param>
+    /// <param name="componentIndex">The component index.</param>
+    /// <param name="handle">The property handle.</param>
+    /// <param name="newValue">The new SchemaValue to set.</param>
+    /// <returns>True if the property was changed; false if the actor doesn't exist or the value is unchanged.</returns>
     public bool SetComponentProperty(ulong netGuid, int componentIndex, uint handle, SchemaValue newValue)
     {
-        PropertyChanged evt;
+        PropertyChanged changedProperty;
         bool changed = false;
-        lock (_mu)
+        lock (_mutex)
         {
-            if (!_actors.TryGetValue(netGuid, out var a)) return false;
-            var old = a.GetComponent(componentIndex, handle);
-            if (old != null && ValuesEqual(old, newValue)) return false;
+            if (!_actors.TryGetValue(netGuid, out SimulationActor? a)) { return false; }
+            
+            SchemaValue? old = a.GetComponent(componentIndex, handle);
+            
+            if (old != null && ValuesEqual(old, newValue)) { return false; }
+            
             a.SetComponent(componentIndex, handle, newValue);
             a.LastModifiedMs = _clock.NowMs();
-            evt = new PropertyChanged
+            
+            changedProperty = new PropertyChanged
             {
                 NetGuid = netGuid,
                 ComponentIndex = componentIndex,
@@ -139,19 +207,32 @@ public sealed class ActorRegistry
                 NewValue = newValue,
                 TimestampMs = a.LastModifiedMs,
             };
+            
             changed = true;
         }
-        if (changed) _bus.Emit(evt);
+
+        if (changed)
+        {
+            _bus.Emit(changedProperty);
+        }
         return changed;
     }
 
+    /// <summary>
+    /// Update an actor's location and velocity. Emits an ActorMoved event via the event bus.
+    /// </summary>
+    /// <param name="netGuid">The NetGUID of the actor.</param>
+    /// <param name="newLocation">The new spawn location.</param>
+    /// <param name="velocity">The current velocity.</param>
+    /// <returns>True if the actor was found and updated; false if not found.</returns>
     public bool SetLocation(ulong netGuid, FVector3 newLocation, FVector3 velocity)
     {
-        ActorMoved evt;
-        lock (_mu)
+        ActorMoved movedActor;
+        lock (_mutex)
         {
-            if (!_actors.TryGetValue(netGuid, out var a)) return false;
-            evt = new ActorMoved
+            if (!_actors.TryGetValue(netGuid, out SimulationActor? a)) { return false; }
+            
+            movedActor = new ActorMoved
             {
                 NetGuid = netGuid,
                 OldLocation = a.Runtime.SpawnLocation,
@@ -159,33 +240,57 @@ public sealed class ActorRegistry
                 Velocity = velocity,
                 TimestampMs = _clock.NowMs(),
             };
+            
             a.Runtime.SpawnLocation = newLocation;
-            a.LastModifiedMs = evt.TimestampMs;
+            a.LastModifiedMs = movedActor.TimestampMs;
         }
-        _bus.Emit(evt);
+        _bus.Emit(movedActor);
         return true;
     }
 
+    /// <summary>
+    /// Iterate over all actors in the registry (under lock).
+    /// </summary>
+    /// <param name="fn">The action to invoke for each actor.</param>
     public void ForEach(Action<SimulationActor> fn)
     {
-        lock (_mu)
+        lock (_mutex)
         {
-            foreach (var a in _actors.Values) fn(a);
+            foreach (SimulationActor a in _actors.Values)
+            {
+                fn(a);
+            }
         }
     }
 
+    /// <summary>
+    /// Take a snapshot of all actors (cloned copies, under lock).
+    /// </summary>
+    /// <returns>A list of cloned SimulationActor instances.</returns>
     public List<SimulationActor> Snapshot()
     {
-        lock (_mu)
+        lock (_mutex)
         {
-            var snapshot = new List<SimulationActor>(_actors.Count);
-            foreach (var a in _actors.Values) snapshot.Add(a.Clone());
+            List<SimulationActor> snapshot = new List<SimulationActor>(_actors.Count);
+            
+            foreach (SimulationActor a in _actors.Values)
+            {
+                snapshot.Add(a.Clone());
+            }
+            
             return snapshot;
         }
     }
 
+    /// <summary>
+    /// Returns the number of actors currently registered
+    /// </summary>
+    /// <returns></returns>
     public int Size()
     {
-        lock (_mu) { return _actors.Count; }
+        lock (_mutex)
+        {
+            return _actors.Count;
+        }
     }
 }

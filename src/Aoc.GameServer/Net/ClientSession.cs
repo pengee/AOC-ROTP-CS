@@ -1,26 +1,36 @@
-// Phase A — per-client connection state. Port of game_server.h ClientState
-// (the subset needed for the handshake + game-packet framing in Phase A).
-
 using Aoc.Protocol.Handshake;
 using Aoc.GameServer.Wire;
 using System.Net;
 
 namespace Aoc.GameServer.Net;
 
+/// <summary>
+/// Connection phase for a client session, progressing from initial contact through to fully connected.
+/// </summary>
 public enum ClientPhase
 {
+    // Waiting for the client's Initial packet
     AwaitingInitial,
+    // Challenge has been sent; awaiting the client's Response
     ChallengeSent,
+    // Handshake HMAC verification succeeded
     HandshakeComplete,
+    // Client is fully connected and receiving game-data packets
     Connected,
 }
 
+/// <summary>
+/// Per-client connection state. Tracks handshake identity, sequence numbers, NMT control-channel state,
+/// and pending spawn bunches for Session-G bootstrap. Port of game_server.h ClientState.
+/// </summary>
 public sealed class ClientSession
 {
+    // Current connection phase.
     public ClientPhase Phase = ClientPhase.AwaitingInitial;
+    // Unique key for this client session.
     public string ClientKey = string.Empty;
 
-    // Parsed handshake identity
+    // Parsed handshake identity.
     public uint MagicHeader;
     public uint NetworkVersion;
     public ushort NetworkFeatures;
@@ -29,13 +39,13 @@ public sealed class ClientSession
     public byte SessionId;
     public byte ClientId;
 
-    // Handshake auth
-    public byte SecretId = 1; // Real AoC server uses 1
+    // Handshake auth - Real AoC server uses 1
+    public byte SecretId = 1;
     public byte ServerSentCount;
     public double ChallengeTimestamp;
     public readonly byte[] ChallengeCookie = new byte[HandshakePacket.CookieSize];
 
-    // Intrepid custom extension (echoed from Initial)
+    // Intrepid custom extension (echoed from Initial).
     public bool HasCustomExt;
     public string CharId = string.Empty;
     public string Token = string.Empty;
@@ -43,7 +53,7 @@ public sealed class ClientSession
     public readonly byte[] TokenRaw = new byte[16];
     public readonly IntrepidHandshakeData HandshakeData = new();
 
-    // Sequence tracking (14-bit seq/ack, 12-bit reliable chSeq)
+    // Sequence tracking (14-bit seq/ack, 12-bit reliable chSeq).
     public ushort OutSeq;
     public ushort InAckSeq;
     public ushort OutAckSeq;
@@ -51,30 +61,41 @@ public sealed class ClientSession
     public ushort InReliableBase;
     public uint PacketReceiveCount;
 
-    // AoC custom field (captured from first game-data packet)
+    // AoC custom field (captured from first game-data packet).
     public bool CustomFieldCaptured;
     public byte[] CustomField = new byte[CustomFieldBytes];
 
-    // Per-channel outgoing reliable chSeq (Phase B needs this)
+    // Per-channel outgoing reliable chSeq (Phase B needs this).
     public readonly Dictionary<uint, ushort> LastOutgoingReliableChSeq = new();
 
-    // Phase E — remote endpoint + Session-G spawn bunches produced by NativeConnectSequencer.
+    // Remote endpoint + Session-G spawn bunches produced by NativeConnectSequencer.
     public IPEndPoint? RemoteEndpoint;
     public readonly List<byte[]> PendingSpawnBunches = [];
 
-    // Fix #36 / M1.4.d equivalent: set once the client sends its first
-    // non-control (replication) game-data bunch after the handshake — the
-    // "LoadMap complete" signal. The NativeConnectSequencer waits for this
-    // before emitting the player spawn (mirrors C++ native_map_loaded_).
+    // Set once the client sends its first non-control (replication)
+    // game-data bunch after the handshake — the "LoadMap complete" signal. The NativeConnectSequencer
+    // waits for this before emitting the player spawn
     public bool MapLoaded;
 
-    // NMT control-channel handshake state (mirrors C++ ClientState.nmt_state).
-    // 0=AwaitingHello 1=Challenged 2=Welcomed 3=NetSpeed 4=Joined. The spawn
-    // sequencer only starts once this reaches 4 (game_server.h:3620).
+    // NMT control-channel handshake state 
+    // 0=AwaitingHello
+    // 1=Challenged
+    // 2=Welcomed
+    // 3=NetSpeed
+    // 4=Joined.
+    // The spawn sequencer only starts once this reaches 4
     public int NmtState;
 
+    /// <summary>
+    /// Size of the AoC custom field in bytes (6 bytes / 48 bits).
+    /// </summary>
     public const int CustomFieldBytes = 6;
 
+    /// <summary>
+    /// Initialize this session from a parsed HandshakePacket. Copies identity fields and
+    /// extracts Intrepid custom extension data (CharId, Token, raw bytes) if present.
+    /// </summary>
+    /// <param name="packet">The parsed HandshakePacket from the client.</param>
     public void Init(HandshakePacket packet)
     {
         MagicHeader = packet.MagicHeader;
@@ -94,6 +115,11 @@ public sealed class ClientSession
         HasCustomExt = true;
     }
 
+    /// <summary>
+    /// Build a HandshakePacket template from this session's identity fields. Used as the
+    /// server's challenge/response handshake packet structure.
+    /// </summary>
+    /// <returns>A new HandshakePacket populated with this session's identity.</returns>
     public HandshakePacket AsTemplate() => new()
     {
         MagicHeader = MagicHeader,
@@ -105,6 +131,12 @@ public sealed class ClientSession
         NetworkFeatures = NetworkFeatures,
     };
 
+    /// <summary>
+    /// Initialize sequence tracking for this session. Sets outgoing sequence, inbound ACK,
+    /// outbound ACK, and reliable channel base from the handshake values.
+    /// </summary>
+    /// <param name="serverSeq">The server's initial sequence number (14-bit).</param>
+    /// <param name="clientSeq">The client's initial sequence number (14-bit).</param>
     public void InitSequences(ushort serverSeq, ushort clientSeq)
     {
         OutSeq = (ushort) (serverSeq & GamePacketConstants.SeqMask);

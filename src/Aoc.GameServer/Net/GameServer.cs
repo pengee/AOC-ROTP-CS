@@ -1,7 +1,3 @@
-// Phase A — GameServer orchestrator: recv datagram -> dispatch handshake or
-// game-data. Pure logic; sockets live in UdpGameTransport. Port of
-// game_server.h handle_packet / handle_initial / handle_response.
-
 using System.Collections.Concurrent;
 using Aoc.Protocol.Handshake;
 using Aoc.Protocol.Wire;
@@ -10,48 +6,70 @@ using System.Net;
 
 namespace Aoc.GameServer.Net;
 
+/// <summary>
+/// Configuration for the UDP game server. Defaults to binding on 0.0.0.0 port 7229.
+/// </summary>
 public sealed class GameServerConfig
 {
+    // The IP address to bind to (default: 0.0.0.0)
     public string BindIp { get; set; } = "0.0.0.0";
+    
+    // The UDP port to listen on (default: 7229)
     public int Port { get; set; } = 7229; //7777
 }
 
+/// <summary>
+/// GameServer orchestrator: receives datagrams, dispatches handshake vs game-data,
+/// drives the NMT control-channel handshake (Hello→Challenge→Login→Welcome→Join).
+/// Pure logic; sockets live in UdpGameTransport.
+/// </summary>
 public sealed class GameServer
 {
+    // StatelessConnect: HMAC-SHA1 cookie challenge/ack for handshake.
     private readonly StatelessConnect _connect;
+    
+    // Per-client session dictionary keyed by remote endpoint string.
     private readonly ConcurrentDictionary<string, ClientSession> _sessions = new();
+    
+    // NmtDispatcher: identifies NMT opcodes from bunch data.
     private readonly NmtDispatcher _nmt = new();
 
+    // Game server configuration.
     public GameServerConfig Config { get; }
 
-    /// <summary>Fired when a client finishes the StatelessConnect handshake.</summary>
+    // Fired when a client finishes the StatelessConnect handshake.
     public Action<ClientSession>? HandshakeComplete;
 
-    /// <summary>Fired for every post-handshake data packet (Phase B+ consumes this).</summary>
+    // Fired for every post-handshake data packet (Phase B+ consumes this).
     public Action<ClientSession, GamePacketParser>? GameData;
 
-    /// <summary>Outbound send callback (set by the host/transport). Used for NMT
-    /// control-channel replies and keep-alive, which the server must push
-    /// proactively rather than return from <see cref="ProcessDatagram"/>.</summary>
+    /// <summary>
+    /// Outbound send callback (set by the host/transport).
+    /// Used for NMT control-channel replies and keep-alive, which the server must push
+    /// proactively rather than return from <see cref="ProcessDatagram"/>.
+    /// </summary>
     public Action<ClientSession, byte[]>? SendPacket;
 
-    /// <summary>Fired when a client completes the NMT handshake (nmt_state==4).
-    /// Mirrors C++ native_sequencer_->start() at game_server.h:3620.</summary>
+    // Fired when a client completes the NMT handshake (nmt_state==4).
     public Action<ClientSession>? NmtComplete;
 
-    /// <summary>AoC repurposes NMT opcode 18 as the client's post-load "world
-    /// ready" / join signal (C++ names it NMT_GameSpecific(18)). In the C# enum
-    /// 18 is <see cref="NmtOpcode.NetGUIDAssign"/>, so alias it for clarity.</summary>
-    private const NmtOpcode NmtWorldReady = (NmtOpcode)18;
+    // AoC repurposes NMT opcode 18 as the client's post-load "world ready" / join signal
+    private const NmtOpcode NmtWorldReady = (NmtOpcode) 18;
 
     private static readonly Random RandomNumberGenerator = new();
 
+    /// <summary>
+    /// Create a new GameServer with the given configuration and optional StatelessConnect.
+    /// </summary>
+    /// <param name="config">The server configuration (uses defaults if null).</param>
+    /// <param name="connect">The StatelessConnect instance (uses default if null).</param>
     public GameServer(GameServerConfig? config = null, StatelessConnect? connect = null)
     {
         Config = config ?? new GameServerConfig();
         _connect = connect ?? new StatelessConnect();
     }
 
+    // Get all active client sessions.
     public ICollection<ClientSession> Sessions => _sessions.Values;
 
     /// <summary>
@@ -62,7 +80,7 @@ public sealed class GameServer
     {
         string key = remote.ToString();
 
-        if (!HandshakePacket.TryParse(data.Span, out var pkt))
+        if (!HandshakePacket.TryParse(data.Span, out HandshakePacket pkt))
         {
             return null;
         }
@@ -84,13 +102,14 @@ public sealed class GameServer
     }
 
     /// <summary>
-    /// The client's AoC custom field is derived from the leading 6 bytes of the
-    /// Intrepid extension sent during the handshake
+    /// Handle the client's Initial handshake packet. Creates a new ClientSession,
+    /// extracts identity and Intrepid extension data, captures the custom field,
+    /// and returns the HMAC-SHA1 Challenge.
     /// </summary>
-    /// <param name="packet"></param>
-    /// <param name="key"></param>
-    /// <param name="remote"></param>
-    /// <returns></returns>
+    /// <param name="packet">The parsed Initial handshake packet.</param>
+    /// <param name="key">The remote endpoint key string.</param>
+    /// <param name="remote">The client's IPEndPoint.</param>
+    /// <returns>The Challenge bytes to send back to the client.</returns>
     private byte[] HandleInitial(HandshakePacket packet, string key, IPEndPoint remote)
     {
         ClientSession session = new ClientSession { ClientKey = key, Phase = ClientPhase.AwaitingInitial, RemoteEndpoint = remote };
@@ -109,12 +128,13 @@ public sealed class GameServer
     }
 
     /// <summary>
-    /// 
+    /// Handle the client's Response handshake packet. Validates the HMAC cookie, checks
+    /// timestamp mismatch (non-fatal), builds the Ack, and fires HandshakeComplete.
     /// </summary>
-    /// <param name="packet"></param>
-    /// <param name="key"></param>
-    /// <param name="remote"></param>
-    /// <returns></returns>
+    /// <param name="packet">The parsed Response handshake packet.</param>
+    /// <param name="key">The remote endpoint key string.</param>
+    /// <param name="remote">The client's IPEndPoint.</param>
+    /// <returns>The Ack bytes to send back, or null if validation fails.</returns>
     private byte[]? HandleResponse(HandshakePacket packet, string key, IPEndPoint remote)
     {
         if (!_sessions.TryGetValue(key, out ClientSession? session))
@@ -152,6 +172,15 @@ public sealed class GameServer
         return message;
     }
 
+    /// <summary>
+    /// Handle a post-handshake game-data packet. Validates session state, parses the packet,
+    /// captures custom field if not yet captured, updates sequence tracking, invokes GameData,
+    /// drives NMT control-channel handshake, and detects the LoadMap-complete signal.
+    /// </summary>
+    /// <param name="key">The remote endpoint key string.</param>
+    /// <param name="data">The raw datagram bytes.</param>
+    /// <param name="remote">The client's IPEndPoint.</param>
+    /// <returns>null (game-data packets are dispatched via the GameData event).</returns>
     private byte[]? HandleGameData(string key, ReadOnlySpan<byte> data, IPEndPoint remote)
     {
         if (!_sessions.TryGetValue(key, out ClientSession? session))
@@ -177,31 +206,33 @@ public sealed class GameServer
             session.CustomFieldCaptured = true;
         }
         
-        session.InAckSeq = parsed.Seq; // client's latest seq becomes our ack target
+        // client's latest seq becomes our ack target
+        session.InAckSeq = parsed.Seq;
         GameData?.Invoke(session, parsed);
 
         // NMT control-channel handshake. Drive nmt_state 0->4, replying Challenge/Welcome
         // and keeping the connection alive until the client Join/Ready arrives.
         if (session.NmtState < 4)
         {
-            var r = parsed.CreateBunchReader();
-            NmtOpcode? op = _nmt.Identify(ref r);
-            if (op != null) ProcessNmt(session, op.Value);
+            Ue5BitReader bunchReader = parsed.CreateBunchReader();
+            NmtOpcode? opcode = _nmt.Identify(ref bunchReader);
+            if (opcode != null)
+            {
+                ProcessNmt(session, opcode.Value);
+            }
         }
 
         // The client's first non-control (replication) game-data bunch
         // AFTER the NMT join is the "LoadMap complete" signal.
         // The NativeConnectSequencer waits for MapLoaded
         // before emitting the player spawn so the PC ActorOpen isn't dropped
-        // while the level is still loading. Mirrors C++ game_server.h:3658
-        // (nmt_state>=4 && bunch_bits>0 && nmt_types.empty()).
-        if (session is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit) return null;
+        // while the level is still loading.
+        if (session is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit) { return null; }
         
         // The first non-control (replication) bunch after the NMT join is the
-        // LoadMap-complete signal (game_server.h:3658, nmt_types.empty()).
-        // NMT control bunches always carry bControl=1; a replication bunch is
-        // bControl=0 — read just that lead bit rather than the full header,
-        // which would over-read ChName on non-control bunches.
+        // LoadMap-complete signal. NMT control bunches always carry bControl=1
+        // A replication bunch is bControl=0 — read just that lead bit rather
+        // than the full header, which would over-read ChName on non-control bunches.
         Ue5BitReader reader = parsed.CreateBunchReader();
         if (reader.ReadBit() != 0) { return null; }
             
@@ -214,33 +245,34 @@ public sealed class GameServer
     /// <summary>
     /// Advance the NMT handshake for one client packet. Hello->Challenge (state 1),
     /// Login->Welcome (state 2), NetSpeed -> keep-alive (state 3),
-    /// Join/Ready -> keep-alive + fire NmtComplete (state 4). Any packet that does
-    /// not advance the state still gets a keep-alive so the client's connection
-    /// stays alive.
+    /// Join/Ready -> keep-alive + fire NmtComplete (state 4).
+    /// Any packet that does not advance the state still gets a
+    /// keep-alive so the client's connection stays alive.
     /// </summary>
-    private void ProcessNmt(ClientSession clientSession, NmtOpcode op)
+    private void ProcessNmt(ClientSession clientSession, NmtOpcode opcode)
     {
-        Console.Error.WriteLine($"[GameServer] << NMT {clientSession.ClientKey} op={op} state={clientSession.NmtState}");
+        Console.Error.WriteLine($"[GameServer] << NMT {clientSession.ClientKey} op={opcode} state={clientSession.NmtState}");
+        
         bool advanced = false;
-        if (op == NmtOpcode.Hello && clientSession.NmtState == 0)
+        if (opcode == NmtOpcode.Hello && clientSession.NmtState == 0)
         {
             SendChallenge(clientSession);
             clientSession.NmtState = 1;
             advanced = true;
         }
-        else if (op == NmtOpcode.Login && clientSession.NmtState == 1)
+        else if (opcode == NmtOpcode.Login && clientSession.NmtState == 1)
         {
             SendWelcome(clientSession);
             clientSession.NmtState = 2;
             advanced = true;
         }
-        else if (op == NmtOpcode.Netspeed && clientSession.NmtState >= 2)
+        else if (opcode == NmtOpcode.Netspeed && clientSession.NmtState >= 2)
         {
             SendKeepAlive(clientSession);
             clientSession.NmtState = 3;
             advanced = true;
         }
-        else if ((op == NmtOpcode.Join || op == NmtWorldReady) && clientSession.NmtState >= 2)
+        else if ((opcode == NmtOpcode.Join || opcode == NmtWorldReady) && clientSession.NmtState >= 2)
         {
             SendKeepAlive(clientSession);
             clientSession.NmtState = 4;
@@ -248,9 +280,16 @@ public sealed class GameServer
             NmtComplete?.Invoke(clientSession);
         }
 
-        if (!advanced) SendKeepAlive(clientSession);
+        if (!advanced)
+        {
+            SendKeepAlive(clientSession);
+        }
     }
 
+    /// <summary>
+    /// Send an NMT Challenge bunch to the client. Generates a random challenge string,
+    /// builds the challenge bunch, increments the reliable sequence, and sends it.
+    /// </summary>
     private void SendChallenge(ClientSession clientSession)
     {
         NmtBunchContext context = new NmtBunchContext
@@ -258,12 +297,17 @@ public sealed class GameServer
             ChSequence = (ushort) (clientSession.ReliableSeq & 0x3FF),
             OpensChannel = false
         };
+        
         string challenge = RandomNumberGenerator.Next().ToString("X8");
         Ue5BitWriter bunch = NmtBuilder.BuildChallenge(context, challenge);
         clientSession.ReliableSeq = (ushort)((clientSession.ReliableSeq + 1) & 0xFFF);
         SendNmt(clientSession, bunch);
     }
 
+    /// <summary>
+    /// Send an NMT Welcome bunch to the client. Builds the Welcome with the Verra world map
+    /// path and AoCGameModeBaseBP, increments the reliable sequence, and sends it.
+    /// </summary>
     private void SendWelcome(ClientSession clientSession)
     {
         NmtBunchContext context = new NmtBunchContext
@@ -281,6 +325,12 @@ public sealed class GameServer
         SendNmt(clientSession, bunch);
     }
 
+    /// <summary>
+    /// Build and send an NMT bunch. Creates a fresh GamePacketBuilder to avoid stateful
+    /// writer reuse, wraps the writer bytes into a game packet, and invokes SendPacket.
+    /// </summary>
+    /// <param name="clientSession">The target client session.</param>
+    /// <param name="writer">The NMT bunch bits to send.</param>
     private void SendNmt(ClientSession clientSession, Ue5BitWriter writer)
     {
         if (SendPacket == null) { return; }
@@ -291,10 +341,16 @@ public sealed class GameServer
         SendPacket.Invoke(clientSession, packet);
     }
 
+    /// <summary>
+    /// Build and send a keep-alive packet to the client. Used during NMT handshake to
+    /// keep the connection alive when no state-advancing opcode is received.
+    /// </summary>
+    /// <param name="clientSession">The target client session.</param>
     private void SendKeepAlive(ClientSession clientSession)
     {
         if (SendPacket == null) { return; }
-        byte[] packet = new GamePacketBuilder().BuildKeepalive(clientSession);
+        
+        byte[] packet = new GamePacketBuilder().BuildKeepAlive(clientSession);
         SendPacket.Invoke(clientSession, packet);
     }
 }
