@@ -16,6 +16,9 @@ public sealed class GameServerConfig
     
     // The UDP port to listen on (default: 7229)
     public int Port { get; set; } = 7229; //7777
+
+    public const string DefaultGameModeBP = "/Game/GameBlueprints/AoCGameModeBaseBP.AoCGameModeBaseBP_C";
+    public const string DefaultGameWorld    = "/Game/Levels/Verra_World_Master/Verra_World_Master";
 }
 
 /// <summary>
@@ -80,22 +83,22 @@ public sealed class GameServer
     {
         string key = remote.ToString();
 
-        if (!HandshakePacket.TryParse(data.Span, out HandshakePacket pkt))
+        if (!HandshakePacket.TryParse(data.Span, out HandshakePacket packet))
         {
             return null;
         }
 
-        if (!pkt.IsHandshake)
+        if (!packet.IsHandshake)
         {
             return HandleGameData(key, data.Span, remote);
         }
 
-        switch (pkt.PacketType)
+        switch (packet.PacketType)
         {
             case (byte) HandshakePacketType.Initial:
-                return HandleInitial(pkt, key, remote);
+                return HandleInitial(packet, key, remote);
             case (byte) HandshakePacketType.Response:
-                return HandleResponse(pkt, key, remote);
+                return HandleResponse(packet, key, remote);
             default:
                 return null;
         }
@@ -231,7 +234,7 @@ public sealed class GameServer
         
         // The first non-control (replication) bunch after the NMT join is the
         // LoadMap-complete signal. NMT control bunches always carry bControl=1
-        // A replication bunch is bControl=0 — read just that lead bit rather
+        // A replication bunch is bControl=0 — read just that lead bit, rather
         // than the full header, which would over-read ChName on non-control bunches.
         Ue5BitReader reader = parsed.CreateBunchReader();
         if (reader.ReadBit() != 0) { return null; }
@@ -272,7 +275,7 @@ public sealed class GameServer
             clientSession.NmtState = 3;
             advanced = true;
         }
-        else if ((opcode == NmtOpcode.Join || opcode == NmtWorldReady) && clientSession.NmtState >= 2)
+        else if (opcode is NmtOpcode.Join or NmtWorldReady && clientSession.NmtState >= 2)
         {
             SendKeepAlive(clientSession);
             clientSession.NmtState = 4;
@@ -316,11 +319,7 @@ public sealed class GameServer
             OpensChannel = false
         };
         
-        Ue5BitWriter bunch = NmtBuilder.BuildWelcome(
-            context,
-            "/Game/Levels/Verra_World_Master/Verra_World_Master",
-            "/Game/GameBlueprints/AoCGameModeBaseBP.AoCGameModeBaseBP_C",
-            "");
+        Ue5BitWriter bunch = NmtBuilder.BuildWelcome(context, GameServerConfig.DefaultGameWorld, GameServerConfig.DefaultGameModeBP, string.Empty);
         clientSession.ReliableSeq = (ushort) ((clientSession.ReliableSeq + 1) & 0xFFF);
         SendNmt(clientSession, bunch);
     }

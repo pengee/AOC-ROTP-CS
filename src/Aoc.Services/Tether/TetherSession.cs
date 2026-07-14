@@ -10,28 +10,28 @@ public sealed class TetherAuthTags
     public string AuthEndpoint { get; set; } = "https://127.0.0.1:5001";
 
     // Stub ICS auth token delivered to AOCClient.exe via tether reply_open_session.
-    public string AuthToken { get; set; } = "emulator-ics-token-deadbeef";
+    public string AuthToken { get; set; } = ProtocolStrings.StubAuthToken;
 
     // Stub refresh token paired with AuthToken.
-    public string RefreshToken { get; set; } = "emulator-refresh-deadbeef";
+    public string RefreshToken { get; set; } = ProtocolStrings.StubRefreshToken;
 
     // Stub Auth0 access token for the gRPC metadata chain.
-    public string Auth0AccessToken { get; set; } = "emulator-auth0-deadbeef";
+    public string Auth0AccessToken { get; set; } = ProtocolStrings.StubAuth0AccessToken;
 
     // User-agent prefix stamped on auth metadata (AOC/1.0).
-    public string UserAgentPrefix { get; set; } = "AOC/1.0";
+    public string UserAgentPrefix { get; set; } = ProtocolStrings.UserAgentPrefix;
 
     // Key name for the magic auth value in gRPC metadata (x-ics-auth).
     public string GrpcMetadataMagicKey { get; set; } = "x-ics-auth";
 
     // Magic auth value stamped on tether replies for emulator identification.
-    public string GrpcMetadataMagicVal { get; set; } = "emulator-magic";
+    public string GrpcMetadataMagicVal { get; set; } = ProtocolStrings.GrpcMetadataMagicVal;
 
     // EAC deployment ID used by Easy Anti-Cheat for server identification.
-    public string EacDeploymentId { get; set; } = "aoc-emulator";
+    public string EacDeploymentId { get; set; } = ProtocolStrings.EacDeploymentId;
 
     // EAC sandbox ID — the emulator runs in its own sandbox.
-    public string EacSandboxId { get; set; } = "emulator-sandbox";
+    public string EacSandboxId { get; set; } = ProtocolStrings.EacSandboxId;
 
     /// <summary>
     /// Applies all shared auth tags to the given tag map, matching the C++ handle_open_session behavior.
@@ -39,15 +39,15 @@ public sealed class TetherAuthTags
     /// <param name="tags">The dictionary to populate with auth endpoint, tokens, and metadata values.</param>
     public void ApplyTo(IDictionary<string, string> tags)
     {
-        tags["auth_endpoint"] = AuthEndpoint;
-        tags["auth_token"] = AuthToken;
-        tags["refresh_token"] = RefreshToken;
-        tags["auth0_accesstoken"] = Auth0AccessToken;
-        tags["user_agent_prefix"] = UserAgentPrefix;
-        tags["grpc_metadata_magic_key"] = GrpcMetadataMagicKey;
-        tags["grpc_metadata_magic_val"] = GrpcMetadataMagicVal;
-        tags["eac_deployment_id"] = EacDeploymentId;
-        tags["eac_sandbox_id"] = EacSandboxId;
+        tags[ProtocolStrings.TetherTagKeys.AuthEndpoint] = AuthEndpoint;
+        tags[ProtocolStrings.TetherTagKeys.AuthToken] = AuthToken;
+        tags[ProtocolStrings.TetherTagKeys.RefreshToken] = RefreshToken;
+        tags[ProtocolStrings.TetherTagKeys.Auth0AccessToken] = Auth0AccessToken;
+        tags[ProtocolStrings.TetherTagKeys.UserAgentPrefix] = UserAgentPrefix;
+        tags[ProtocolStrings.TetherTagKeys.GrpcMetadataMagicKey] = GrpcMetadataMagicKey;
+        tags[ProtocolStrings.TetherTagKeys.GrpcMetadataMagicVal] = GrpcMetadataMagicVal;
+        tags[ProtocolStrings.TetherTagKeys.EacDeploymentId] = EacDeploymentId;
+        tags[ProtocolStrings.TetherTagKeys.EacSandboxId] = EacSandboxId;
     }
 }
 
@@ -88,9 +88,9 @@ public sealed class TetherSession
     {
         Dictionary<string, string> tags = new Dictionary<string, string>
         {
-            ["message_type_name"] = "reply_open_session",
-            ["type"] = "reply_open_session",
-            ["result"] = "ok",
+            [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession,
+            [ProtocolStrings.TetherTagKeys.Type] = ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession,
+            [ProtocolStrings.TetherTagKeys.Result] = "ok",
         };
         _tags.ApplyTo(tags);
         return tags;
@@ -103,7 +103,7 @@ public sealed class TetherSession
     /// <returns>A dictionary with close session type identifiers.</returns>
     public Dictionary<string, string> BuildCloseSessionReplyTags() => new()
     {
-        ["message_type_name"] = "reply_close_session",
-        ["type"] = "reply_close_session",
+        [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession,
+        [ProtocolStrings.TetherTagKeys.Type] = ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession,
     };
 }

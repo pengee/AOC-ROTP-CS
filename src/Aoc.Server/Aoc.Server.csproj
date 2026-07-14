@@ -29,4 +29,10 @@
     <None Include="certs\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Copy the captured spawn-bunch fixtures next to the output; NativeConnectSequencer
+       reads them from Resources\ under AppContext.BaseDirectory (see wire-fidelity point 9). -->
+  <ItemGroup>
+    <None Include="Resources\captured_*.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

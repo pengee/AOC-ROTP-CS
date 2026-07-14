@@ -18,15 +18,10 @@ public sealed class AuthEmulator
     // Cryptographically secure random number generator for token/hex generation.
     private readonly RandomNumberGenerator _numberGenerator = RandomNumberGenerator.Create();
 
-    // String constants used in JWT payloads and reply tags.
-    private const string AuthString = "auth";
-    private const string EmuString = "emu";
-    private const string RefreshString = "refresh";
-
     // Message type name constants for stream dispatch in AuthServiceImpl.
-    public const string SessionRequestMessage = "ics_common.SessionRequest";
-    public const string SessionReplyMessage = "ics_common.SessionReply";
-    public const string KeepAliveMessage = "ics_common.KeepAliveMessage";
+    public const string SessionRequestMessage = ProtocolStrings.GrpcCommon.SessionRequest;
+    public const string SessionReplyMessage = ProtocolStrings.GrpcCommon.SessionReply;
+    public const string KeepAliveMessage = ProtocolStrings.GrpcCommon.KeepAlive;
     
     /// <summary>
     /// Generates a random hex string of the specified character length using a cryptographically
@@ -59,11 +54,12 @@ public sealed class AuthEmulator
         long expiration = now + JwtLifetimeSeconds;
         string jti = RandomHex(32);
         string accountId = RandomHex(32);
+        string username = RandomHex(32); //"emu_player";
 
         const string header = "{\"alg\":\"HS256\",\"typ\":\"JWT\"}";
         string payload = $"{{\"iss\":\"ics_go\",\"sub\":\"auth\",\"exp\":{expiration},\"iat\":{now}," +
                          $"\"jti\":\"{jti}\",\"User\":{{\"token_type\":\"{tokenType}\"," +
-                         $"\"username\":\"emu_player\",\"account_id\":\"{accountId}\"," +
+                         $"\"username\":\"{username}\",\"account_id\":\"{accountId}\"," +
                          $"\"auth0_access_token\":\"\",\"auth0_refresh_token\":\"\"," +
                          $"\"auth0_expire_time\":{expiration},\"is_steam_login\":true}}}}";
 
@@ -82,11 +78,11 @@ public sealed class AuthEmulator
     public UnaryAuthBeginReply BuildAuthBeginReply() => new()
     {
         ResultCode = AuthResultCode.Success,
-        AuthToken = GenerateJwt(AuthString),
-        RefreshToken = GenerateJwt(RefreshString),
+        AuthToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeAuth),
+        RefreshToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeRefresh),
         SystemData = new SystemData
         {
-            Tags = { [EmuString] = "true" }
+            Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" }
         }
     };
 
@@ -98,13 +94,13 @@ public sealed class AuthEmulator
     public UnaryAuthBeginSteamReply BuildSteamReply() => new()
     {
         ResultCode = AuthResultCode.Success,
-        AuthToken = GenerateJwt(AuthString),
-        RefreshToken = GenerateJwt(RefreshString),
-        OauthAuthToken = GenerateJwt(AuthString),
-        OauthRefreshToken = GenerateJwt(RefreshString),
+        AuthToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeAuth),
+        RefreshToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeRefresh),
+        OauthAuthToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeAuth),
+        OauthRefreshToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeRefresh),
         SystemData = new SystemData
         {
-            Tags = { [EmuString] = "true" }
+            Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" }
         }
     };
 
@@ -116,11 +112,11 @@ public sealed class AuthEmulator
     public UnaryAuthRefreshReply BuildRefreshReply() => new()
     {
         ResultCode = AuthResultCode.Success,
-        AuthToken = GenerateJwt(AuthString),
-        RefreshToken = GenerateJwt(RefreshString),
+        AuthToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeAuth),
+        RefreshToken = GenerateJwt(ProtocolStrings.JwtStrings.JwtTokenTypeRefresh),
         SystemData = new SystemData
         {
-            Tags = { [EmuString] = "true" }
+            Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" }
         }
     };
 
@@ -137,7 +133,7 @@ public sealed class AuthEmulator
             StatusCode = IcsStatusCode.Success,
             MessageTypeName = KeepAliveMessage,
             MessageData = message.ToByteString(),
-            SystemData = new SystemData { Tags = { [EmuString] = "true" } },
+            SystemData = new SystemData { Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" } },
         };
     }
 
@@ -160,7 +156,7 @@ public sealed class AuthEmulator
             StatusCode = IcsStatusCode.Success,
             MessageTypeName = SessionReplyMessage,
             MessageData = reply.ToByteString(),
-            SystemData = new SystemData { Tags = { [EmuString] = "true" } },
+            SystemData = new SystemData { Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" } },
         };
     }
 
@@ -174,7 +170,7 @@ public sealed class AuthEmulator
     {
         StatusCode = IcsStatusCode.Success,
         MessageTypeName = message.MessageTypeName,
-        SystemData = new SystemData { Tags = { [EmuString] = "true" } },
+        SystemData = new SystemData { Tags = { [ProtocolStrings.JwtStrings.EmuTag] = "true" } },
     };
 
     /// <summary>

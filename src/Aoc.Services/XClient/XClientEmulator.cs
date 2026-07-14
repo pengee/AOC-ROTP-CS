@@ -51,8 +51,7 @@ public sealed class XClientEmulator
     public static ulong GetArchetypeId(Archetypes archetype) => ArchetypeBase + (ulong) archetype;
 
     // Ping configuration JSON — advertised in SessionReply during session open.
-    private const string PingConfigJson =
-        "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
+    private const string PingConfigJson = "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
 
     // Default world configuration — the single [EMU] world advertised by GetWorlds.
     private static readonly WorldConfig DefaultWorld = new()
@@ -85,7 +84,7 @@ public sealed class XClientEmulator
     private int _nextSession = 10000;
 
     // Character ID of the currently playing character, set at Play phase 1.
-    private string _currentPlayCharacterId = "";
+    private string _currentPlayCharacterId = string.Empty;
 
     // File path for JSON character persistence (null = no file persistence).
     private readonly string? _charactersPath;
@@ -272,13 +271,13 @@ public sealed class XClientEmulator
         MapField<string, string>? tags = wrapper.SystemData.Tags;
         if (stringTags != null)
         {
-            tags["ftag"] = stringTags;
+            tags[ProtocolStrings.GrpcXClient.FTag] = stringTags;
         }
-        tags["server_id"] = "aoc-emu-local";
-        tags["msg_uuid"] = RandomHex(32);
-        tags["server_session_id"] = _sessionId.ToString();
+        tags[ProtocolStrings.GrpcXClient.ServerId] = "aoc-emu-local";
+        tags[ProtocolStrings.GrpcXClient.MessageUuid] = RandomHex(32);
+        tags[ProtocolStrings.GrpcXClient.ServerSessionId] = _sessionId.ToString();
         // Unix epoch nanoseconds — offset from .NET ticks to Unix epoch (621355968000000000 = 0001-01-01 UTC).
-        tags["server_epoch_nanosec"] = ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
+        tags[ProtocolStrings.GrpcXClient.ServerEpoch] = ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
     }
 
     /// <summary>
@@ -325,7 +324,7 @@ public sealed class XClientEmulator
         if (sessionRequest.RequestType == SessionRequestType.Open)
         {
             // Advertise the ping configuration JSON.
-            reply.DataMap["ics_ping_client_config.json"] = PingConfigJson;
+            reply.DataMap[ProtocolStrings.TetherTagKeys.PingClientConfigJson] = PingConfigJson;
 
             // Build player session state with character mini-records from the in-memory roster.
             PlayerSessionState state = new PlayerSessionState();
@@ -339,10 +338,10 @@ public sealed class XClientEmulator
                         WorldId = c.WorldId,
                     });
             }
-            reply.DataMap["player_session_state"] = Encoding.UTF8.GetString(state.ToByteArray());
+            reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState] = Encoding.UTF8.GetString(state.ToByteArray());
         }
 
-        return MakeResponse("ics_common.SessionReply", reply.ToByteArray(), request, "ics_session");
+        return MakeResponse(ProtocolStrings.GrpcCommon.SessionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagSession);
     }
 
     /// <summary>
@@ -353,7 +352,7 @@ public sealed class XClientEmulator
     public MessageWrapper BuildKeepAlive(MessageWrapper request)
     {
         KeepAliveMessage keepAliveMessage = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-        return MakeResponse("ics_common.KeepAliveMessage", keepAliveMessage.ToByteArray(), request, "ics_keep_alive");
+        return MakeResponse(ProtocolStrings.GrpcCommon.KeepAlive, keepAliveMessage.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagKeepAlive);
     }
 
     /// <summary>
@@ -364,8 +363,8 @@ public sealed class XClientEmulator
     public MessageWrapper BuildCheckGameVersion(MessageWrapper request)
     {
         CheckGameVersionRequest? versionRequest = CheckGameVersionRequest.Parser.ParseFrom(request.MessageData);
-        CheckGameVersionReply reply = new CheckGameVersionReply { Supported = true, Message = "" };
-        return MakeResponse("ics_xclient.CheckGameVersionReply", reply.ToByteArray(), request, "ics_lobby");
+        CheckGameVersionReply reply = new CheckGameVersionReply { Supported = true, Message = string.Empty };
+        return MakeResponse(ProtocolStrings.GrpcXClient.CheckGameVersionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
     }
 
     /// <summary>
@@ -377,10 +376,10 @@ public sealed class XClientEmulator
     {
         AuthRefreshReply reply = new AuthRefreshReply
         {
-            AuthToken = "emu-auth-refreshed",
-            RefreshToken = "emu-refresh-refreshed",
+            AuthToken = ProtocolStrings.GrpcXClient.StubAuthRefreshed,
+            RefreshToken = ProtocolStrings.GrpcXClient.StubRefreshRefreshed,
         };
-        return MakeResponse("ics_xclient.AuthRefreshReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.AuthRefreshReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -398,7 +397,7 @@ public sealed class XClientEmulator
                 reply.Worlds.Add(FillWorld(config));
             }
         }
-        return MakeResponse("ics_xclient.GetWorldsReply", reply.ToByteArray(), request, "ics_lobby");
+        return MakeResponse(ProtocolStrings.GrpcXClient.GetWorldsReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
     }
 
     /// <summary>
@@ -416,7 +415,7 @@ public sealed class XClientEmulator
                 statusEvent.Worlds.Add(FillWorld(config));
             }
         }
-        return MakePush("ics_xclient.WorldStatusEvent", statusEvent.ToByteArray(), "ics_lobby");
+        return MakePush(ProtocolStrings.GrpcXClient.WorldStatusEvent, statusEvent.ToByteArray(), ProtocolStrings.GrpcFTag.FtagLobby);
     }
 
     /// <summary>
@@ -435,7 +434,7 @@ public sealed class XClientEmulator
                 reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character)));
             }
         }
-        return MakeResponse("ics_xclient.GetCharactersReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.GetCharactersReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -451,7 +450,7 @@ public sealed class XClientEmulator
             CharacterName = characterRequest.CharacterName,
             Available = true,
         };
-        return MakeResponse("ics_xclient.CheckCharacterNameReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.CheckCharacterNameReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -502,7 +501,7 @@ public sealed class XClientEmulator
             WorldId = characterRequest.WorldId,
             CharacterInfoRaw = ByteString.CopyFrom(BuildCreateReplyInfo(character)),
         };
-        return MakeResponse("ics_xclient.CreateCharacterReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.CreateCharacterReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -514,7 +513,7 @@ public sealed class XClientEmulator
     {
         SelectCharacterRequest? characterRequest = SelectCharacterRequest.Parser.ParseFrom(request.MessageData);
         SelectCharacterReply reply = new SelectCharacterReply { CharacterId = characterRequest.CharacterId };
-        return MakeResponse("ics_xclient.SelectCharacterReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.SelectCharacterReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -530,7 +529,7 @@ public sealed class XClientEmulator
             CharacterId = characterRequest.CharacterId,
             CanDelete = true,
         };
-        return MakeResponse("ics_xclient.CanDeleteCharacterReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.CanDeleteCharacterReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -559,7 +558,7 @@ public sealed class XClientEmulator
         }
 
         DeleteCharacterReply reply = new DeleteCharacterReply { CharacterId = characterRequest.CharacterId };
-        return MakeResponse("ics_xclient.DeleteCharacterReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.DeleteCharacterReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -572,7 +571,7 @@ public sealed class XClientEmulator
     {
         PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
         lock (_charactersLock) { _currentPlayCharacterId = playRequest.CharacterId; }
-        return MakeResponse("ics_xclient.PlayReply", Array.Empty<byte>(), request, "ics_play_character", IcsStatusCode.Acknowledged);
+        return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, Array.Empty<byte>(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter, IcsStatusCode.Acknowledged);
     }
 
     /// <summary>
@@ -582,7 +581,7 @@ public sealed class XClientEmulator
     public MessageWrapper BuildPlayStatusReport()
     {
         PlayRequestStatusReport requestStatusReport = new PlayRequestStatusReport { QueuePosition = 0 };
-        return MakePush("ics_xclient.PlayRequestStatusReport", requestStatusReport.ToByteArray(), "ics_play_character");
+        return MakePush(ProtocolStrings.GrpcXClient.PlayRequestStatusReport, requestStatusReport.ToByteArray(), ProtocolStrings.GrpcFTag.FtagPlayCharacter);
     }
 
     /// <summary>
@@ -604,7 +603,7 @@ public sealed class XClientEmulator
         
         // Record the active selection in the persistent store for game server lookup.
         _store?.AddSelection(playRequest.CharacterId, token);
-        return MakeResponse("ics_xclient.PlayReply", reply.ToByteArray(), request, "ics_play_character");
+        return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter);
     }
 
     /// <summary>
@@ -615,7 +614,7 @@ public sealed class XClientEmulator
     public MessageWrapper BuildPlayEnd(MessageWrapper request)
     {
         PlayEndReply reply = new PlayEndReply();
-        return MakeResponse("ics_xclient.PlayEndReply", reply.ToByteArray(), request);
+        return MakeResponse(ProtocolStrings.GrpcXClient.PlayEndReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -625,8 +624,8 @@ public sealed class XClientEmulator
     /// <returns>A MessageWrapper with GetShopHandoffCodeReply containing the stub code.</returns>
     public MessageWrapper BuildShopHandoff(MessageWrapper request)
     {
-        GetShopHandoffCodeReply reply = new GetShopHandoffCodeReply { ShopHandoffCode = "emu-shop-code-000" };
-        return MakeResponse("ics_xclient.GetShopHandoffCodeReply", reply.ToByteArray(), request);
+        GetShopHandoffCodeReply reply = new GetShopHandoffCodeReply { ShopHandoffCode = ProtocolStrings.GrpcXClient.StubShopHandoffCode };
+        return MakeResponse(ProtocolStrings.GrpcXClient.GetShopHandoffCodeReply, reply.ToByteArray(), request);
     }
 
     /// <summary>
@@ -921,18 +920,18 @@ public sealed class XClientEmulator
                 {
                     StoredCharacter character = new StoredCharacter
                     {
-                        CharacterId = element.GetProperty("character_id").GetString() ?? "",
-                        CharacterName = element.GetProperty("character_name").GetString() ?? "",
-                        WorldId = element.GetProperty("world_id").GetString() ?? "",
-                        CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? "") : Array.Empty<byte>(),
+                        CharacterId = element.GetProperty("character_id").GetString() ?? string.Empty,
+                        CharacterName = element.GetProperty("character_name").GetString() ?? string.Empty,
+                        WorldId = element.GetProperty("world_id").GetString() ?? string.Empty,
+                        CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? string.Empty) : Array.Empty<byte>(),
                         CreatedAtMs = element.TryGetProperty("created_at_ms", out JsonElement m) ? m.GetUInt64() : 0,
                         ArchetypeId = element.TryGetProperty("archetype_id", out JsonElement a) ? a.GetUInt64() : 0,
                         RaceId = element.TryGetProperty("race_id", out JsonElement r) ? r.GetUInt64() : 0,
                         GenderId = element.TryGetProperty("gender_id", out JsonElement g) ? g.GetUInt64() : 0,
                         Level = element.TryGetProperty("level", out JsonElement l) ? l.GetUInt32() : 1,
-                        ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? "" : "",
-                        RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? "" : "",
-                        GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? "" : "",
+                        ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? string.Empty : string.Empty,
+                        RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? string.Empty : string.Empty,
+                        GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? string.Empty : string.Empty,
                     };
                     _characters.Add(character);
                 }

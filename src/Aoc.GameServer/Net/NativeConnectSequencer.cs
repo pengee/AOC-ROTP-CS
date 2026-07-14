@@ -134,31 +134,48 @@ public sealed class NativeConnectSequencer : IDisposable
 
         Console.Error.WriteLine($"[Sequencer] >> OnHandshakeComplete start {session.ClientKey} Phase={session.Phase} RemoteEndpoint={session.RemoteEndpoint}");
 
-        PlayerNetGuidBlock block;
-        SpawnProfile profile;
+        PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
+        SpawnProfile profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
         PlayerPawnSequence sequence;
+        List<byte[]> spawnBunches = new();
+
+        // "Verbatim" (default) replays the captured, known-good PC/Pawn/Possession
+        // bunches byte-for-byte so the client parses the actor-open exactly as the real
+        // server's capture did. "Generated" uses the schema-driven emitter (kept intact)
+        // and is the eventual fully-generated path. Toggle via AOC_SPAWN_SOURCE.
+        string spawnSource = Environment.GetEnvironmentVariable("AOC_SPAWN_SOURCE") ?? "Verbatim";
         try
         {
-            block = _alloc.AllocatePlayerBlock(session.ClientKey);
-            profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
-
-            // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
-            byte[] pcTail;
-            int pcTailBits;
-            try
+            if (spawnSource == "Generated")
             {
-                string path = Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin");
-                pcTail = File.ReadAllBytes(path);
-                pcTailBits = pcTail.Length * 8;
+                // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
+                byte[] pcTail;
+                int pcTailBits;
+                try
+                {
+                    string path = Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin");
+                    pcTail = File.ReadAllBytes(path);
+                    pcTailBits = pcTail.Length * 8;
+                }
+                catch (FileNotFoundException)
+                {
+                    pcTail = Array.Empty<byte>();
+                    pcTailBits = 0;
+                }
+                sequence = PlayerPawnSplicer.Assemble(block, profile, pcTail, pcTailBits);
             }
-            catch (FileNotFoundException)
+            else
             {
-                pcTail = Array.Empty<byte>();
-                pcTailBits = 0;
+                string resDir = Path.Combine(AppContext.BaseDirectory, "Resources");
+                sequence = PlayerPawnSplicer.AssembleVerbatim(resDir, profile);
+                // No captures for PlayerState / NameUpdate; generate them so the full
+                // sequence stays available (the emitted minimal set is PC/Pawn/Possession).
+                sequence.PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile, null, 0);
+                sequence.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A);
             }
 
-            sequence = PlayerPawnSplicer.Assemble(block, profile, pcTail, pcTailBits);
-            Console.Error.WriteLine($"[Sequencer] >> assembled {sequence.AllBunches().Count} bunches; PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
+            spawnBunches = SpawnBunchesToEmit(sequence);
+            Console.Error.WriteLine($"[Sequencer] >> assembled {sequence.AllBunches().Count} bunches (emitting {spawnBunches.Count}, source={spawnSource}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
         }
         catch (Exception ex)
         {
@@ -168,11 +185,13 @@ public sealed class NativeConnectSequencer : IDisposable
 
         // Store on the session for Phase F transport framing.
         session.PendingSpawnBunches.Clear();
-        session.PendingSpawnBunches.AddRange(sequence.AllBunches());
+        session.PendingSpawnBunches.AddRange(spawnBunches);
 
         // Frame each Session-G bunch into a proper S>C game packet and send it.
         // The outer (packet-level) sequence number is advanced inside
         // GamePacketBuilder.BuildGamePacket (mirrors C++ wrap_and_send_with_state).
+        DumpSpawnState(session, sequence, bunch => new GamePacketBuilder().BuildGamePacket(session, bunch));
+
         if (session.RemoteEndpoint == null)
         {
             Console.Error.WriteLine($"[Sequencer] >> no RemoteEndpoint; skipping send for {session.ClientKey}");
@@ -182,11 +201,11 @@ public sealed class NativeConnectSequencer : IDisposable
             int i = 0;
             try
             {
-                foreach (byte[] bunch in sequence.AllBunches())
+                foreach (byte[] bunch in spawnBunches)
                 {
                     byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
                     _transport.Send(session.RemoteEndpoint, packet);
-                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B) -> {session.RemoteEndpoint}");
+                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) -> {session.RemoteEndpoint}");
                     i++;
                 }
                 Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
@@ -201,6 +220,73 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Phase = ClientPhase.Connected;
         OnClientWorldReady?.Invoke(session);
         return sequence;
+    }
+
+    /// <summary>
+    /// Choose which bunches to actually frame + send. By default we emit only the
+    /// minimal proven-working set (<see cref="PlayerPawnSequence.SpawnBunches"/>: PC,
+    /// Pawn, Possession), matching the C++ reference's <c>kDefaultBootstrapPlan</c>
+    /// with <c>AOC_OPTION_C_MINIMAL=1</c>. Set <c>AOC_SPAWN_MINIMAL=0</c> to emit the
+    /// full 5-bunch sequence (PC/Pawn/PlayerState/Possession/NameUpdate) for A/B
+    /// comparison against the minimal config.
+    /// </summary>
+    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
+        => Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0"
+            ? sequence.AllBunches()
+            : sequence.SpawnBunches();
+
+    /// <summary>
+    /// Diagnostic: dump the exact bytes the emulator sends for each spawn bunch (raw bunch +
+    /// wrapped S&gt;C packet) plus the ClientSession framing state, to a temp file. This lets us
+    /// byte-compare what we transmit against what the client actually receives (e.g. a loopback
+    /// Wireshark capture on the game port) to locate any divergence behind a "Bunch header overflowed".
+    /// The wire format has been verified byte-faithful to the real capture in isolation, so any
+    /// live overflow is environmental — this dump is the artifact needed to pin it down.
+    /// </summary>
+    private static void DumpSpawnState(ClientSession session, PlayerPawnSequence sequence, Func<byte[], byte[]> wrap)
+    {
+        try
+        {
+            string path = Path.Combine(Path.GetTempPath(), "aoc_spawn_dump.txt");
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"=== AOC spawn send dump ({DateTime.UtcNow:u}) ===");
+            sb.AppendLine($"Session: Magic=0x{session.MagicHeader:X8} SessionId={session.SessionId} ClientId={session.ClientId} " +
+                          $"OutSeq={session.OutSeq} InAckSeq={session.InAckSeq} CustomFieldCaptured={session.CustomFieldCaptured} " +
+                          $"CustomField=[{string.Concat(session.CustomField.Select(b => $"{b:X2} "))}] Remote={session.RemoteEndpoint} " +
+                          $"MapLoaded={session.MapLoaded} NmtState={session.NmtState}");
+            var bunches = sequence.AllBunches();
+            for (int i = 0; i < bunches.Count; i++)
+            {
+                byte[] bunch = bunches[i];
+                byte[] packet = wrap(bunch);
+                sb.AppendLine();
+                sb.AppendLine($"--- bunch #{i} (RAW {bunch.Length}B) ---");
+                sb.AppendLine(ToHexRows(bunch));
+                sb.AppendLine($"--- bunch #{i} (WRAPPED PACKET {packet.Length}B) ---");
+                sb.AppendLine(ToHexRows(packet));
+            }
+            sb.AppendLine();
+            sb.AppendLine("=== end dump ===");
+            File.AppendAllText(path, sb.ToString());
+            Console.Error.WriteLine($"[Sequencer] >> spawn dump written to {path}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[Sequencer] !! spawn dump failed: {ex}");
+        }
+    }
+
+    private static string ToHexRows(byte[] data)
+    {
+        var sb = new System.Text.StringBuilder();
+        for (int r = 0; r < data.Length; r += 32)
+        {
+            int n = Math.Min(32, data.Length - r);
+            sb.Append($"{r,5:X}: ");
+            for (int j = 0; j < n; j++) sb.Append($"{data[r + j]:X2} ");
+            sb.AppendLine();
+        }
+        return sb.ToString();
     }
 
     /// <summary>

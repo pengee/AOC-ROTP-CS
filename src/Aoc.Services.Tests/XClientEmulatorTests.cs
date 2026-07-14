@@ -41,12 +41,12 @@ public class XClientEmulatorTests
     public void SessionReply_Open_CarriesPingConfigAndSessionState()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper request = Request("ics_common.SessionRequest", new SessionRequest { RequestType = SessionRequestType.Open });
+        MessageWrapper request = Request(ProtocolStrings.GrpcCommon.SessionRequest, new SessionRequest { RequestType = SessionRequestType.Open });
         SessionReply? reply = SessionReply.Parser.ParseFrom(emulator.BuildSessionReply(request).MessageData);
 
         Assert.Equal(IcsStatusCode.Success, reply.ResultCode);
-        Assert.True(reply.DataMap.ContainsKey("ics_ping_client_config.json"));
-        Assert.True(reply.DataMap.ContainsKey("player_session_state"));
+        Assert.True(reply.DataMap.ContainsKey(ProtocolStrings.TetherTagKeys.PingClientConfigJson));
+        Assert.True(reply.DataMap.ContainsKey(ProtocolStrings.TetherTagKeys.PlayerSessionState));
     }
 
     /// <summary>
@@ -57,13 +57,13 @@ public class XClientEmulatorTests
     public void SessionReply_EchoesSystemDataAndStampsServerTags()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper request = Request("ics_common.SessionRequest", new SessionRequest { RequestType = SessionRequestType.Open });
+        MessageWrapper request = Request(ProtocolStrings.GrpcCommon.SessionRequest, new SessionRequest { RequestType = SessionRequestType.Open });
         MessageWrapper wrapper = emulator.BuildSessionReply(request);
 
-        Assert.Equal("ics_common.SessionReply", wrapper.MessageTypeName);
+        Assert.Equal(ProtocolStrings.GrpcCommon.SessionReply, wrapper.MessageTypeName);
         Assert.Equal("test", wrapper.SystemData.Tags["client"]);
         Assert.Equal("aoc-emu-local", wrapper.SystemData.Tags["server_id"]);
-        Assert.Equal("ics_session", wrapper.SystemData.Tags["ftag"]);
+        Assert.Equal(ProtocolStrings.GrpcFTag.FtagSession, wrapper.SystemData.Tags["ftag"]);
         Assert.False(string.IsNullOrEmpty(wrapper.SystemData.Tags["msg_uuid"]));
     }
 
@@ -74,7 +74,7 @@ public class XClientEmulatorTests
     public void KeepAlive_HasTimestamp()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildKeepAlive(Request("ics_common.KeepAliveMessage", new KeepAliveMessage()));
+        MessageWrapper wrapper = emulator.BuildKeepAlive(Request(ProtocolStrings.GrpcCommon.KeepAlive, new KeepAliveMessage()));
         KeepAliveMessage? keepAliveMessage = KeepAliveMessage.Parser.ParseFrom(wrapper.MessageData);
         Assert.True(keepAliveMessage.TimestampMsec > 0);
     }
@@ -86,7 +86,7 @@ public class XClientEmulatorTests
     public void CheckGameVersion_Supported()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildCheckGameVersion(Request("ics_xclient.CheckGameVersionRequest", new CheckGameVersionRequest { GameVersion = "1.0.0" }));
+        MessageWrapper wrapper = emulator.BuildCheckGameVersion(Request(ProtocolStrings.GrpcXClient.CheckGameVersionRequest, new CheckGameVersionRequest { GameVersion = "1.0.0" }));
         CheckGameVersionReply? reply = CheckGameVersionReply.Parser.ParseFrom(wrapper.MessageData);
         Assert.True(reply.Supported);
         Assert.Equal("", reply.Message);
@@ -99,10 +99,10 @@ public class XClientEmulatorTests
     public void AuthRefresh_ReturnsEmulatorTokens()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildAuthRefresh(Request("ics_xclient.AuthRefreshRequest", new AuthRefreshRequest { AuthToken = "x", RefreshToken = "y" }));
+        MessageWrapper wrapper = emulator.BuildAuthRefresh(Request(ProtocolStrings.GrpcXClient.AuthRefreshRequest, new AuthRefreshRequest { AuthToken = "x", RefreshToken = "y" }));
         AuthRefreshReply? reply = AuthRefreshReply.Parser.ParseFrom(wrapper.MessageData);
-        Assert.Equal("emu-auth-refreshed", reply.AuthToken);
-        Assert.Equal("emu-refresh-refreshed", reply.RefreshToken);
+        Assert.Equal(ProtocolStrings.GrpcXClient.StubAuthRefreshed, reply.AuthToken);
+        Assert.Equal(ProtocolStrings.GrpcXClient.StubRefreshRefreshed, reply.RefreshToken);
     }
 
     /// <summary>
@@ -112,7 +112,7 @@ public class XClientEmulatorTests
     public void GetWorlds_ReturnsOneEmuWorld()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildGetWorlds(Request("ics_xclient.GetWorldsRequest", new GetWorldsRequest()));
+        MessageWrapper wrapper = emulator.BuildGetWorlds(Request(ProtocolStrings.GrpcXClient.GetWorldsRequest, new GetWorldsRequest()));
         GetWorldsReply? reply = GetWorldsReply.Parser.ParseFrom(wrapper.MessageData);
         Assert.Single(reply.Worlds);
         Assert.Equal("aoc-emu-uswest0-local", reply.Worlds[0].WorldId);
@@ -128,7 +128,7 @@ public class XClientEmulatorTests
         XClientEmulator emulator = NewEmulator();
         MessageWrapper wrapper = emulator.BuildWorldStatusEvent();
         WorldStatusEvent? statusEvent = WorldStatusEvent.Parser.ParseFrom(wrapper.MessageData);
-        Assert.Equal("ics_xclient.WorldStatusEvent", wrapper.MessageTypeName);
+        Assert.Equal(ProtocolStrings.GrpcXClient.WorldStatusEvent, wrapper.MessageTypeName);
         Assert.Single(statusEvent.Worlds);
     }
 
@@ -141,13 +141,13 @@ public class XClientEmulatorTests
     {
         XClientEmulator emulator = NewEmulator();
         const string world = "aoc-emu-uswest0-local";
-        MessageWrapper wrapper = Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Hero", WorldId = world });
+        MessageWrapper wrapper = Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Hero", WorldId = world });
         CreateCharacterReply? reply = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(wrapper).MessageData);
         Assert.Equal(32, reply.CharacterId.Length);
         Assert.Equal("Hero", reply.CharacterName);
         Assert.NotEmpty(reply.CharacterInfoRaw);
 
-        MessageWrapper messageWrapper = Request("ics_xclient.GetCharactersRequest", new GetCharactersRequest { WorldId = world });
+        MessageWrapper messageWrapper = Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world });
         GetCharactersReply? charactersReply = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(messageWrapper).MessageData);
         Assert.Single(charactersReply.CharactersRaw);
     }
@@ -163,11 +163,11 @@ public class XClientEmulatorTests
         const string world = "aoc-emu-uswest0-local";
         // Encode a JSON presetGuid with class="Tank", race="Kaelar", gender="Male".
         byte[] json = "{\"presetGuid\":{\"class\":\"Tank\",\"race\":\"Kaelar\",\"gender\":\"Male\"}}"u8.ToArray();
-        MessageWrapper request = Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Tanky", WorldId = world, CreateCharacterInfoRaw = ByteString.CopyFrom(json) });
+        MessageWrapper request = Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Tanky", WorldId = world, CreateCharacterInfoRaw = ByteString.CopyFrom(json) });
         emulator.BuildCreateCharacter(request);
 
         // Retrieve the character and extract field 100 from the raw protobuf blob.
-        GetCharactersReply? charactersReply = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request("ics_xclient.GetCharactersRequest", new GetCharactersRequest { WorldId = world })).MessageData);
+        GetCharactersReply? charactersReply = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData);
 
         byte[]? charProto = charactersReply.CharactersRaw[0].ToByteArray();
         byte[]? extractFieldRaw = RawProtoCodec.ExtractFieldRaw(charProto, 100);
@@ -192,7 +192,7 @@ public class XClientEmulatorTests
     public void CheckCharacterName_Available()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildCheckCharacterName(Request("ics_xclient.CheckCharacterNameRequest", new CheckCharacterNameRequest { CharacterName = "Bob" }));
+        MessageWrapper wrapper = emulator.BuildCheckCharacterName(Request(ProtocolStrings.GrpcXClient.CheckCharacterNameRequest, new CheckCharacterNameRequest { CharacterName = "Bob" }));
         CheckCharacterNameReply? nameReply = CheckCharacterNameReply.Parser.ParseFrom(wrapper.MessageData);
         Assert.Equal("Bob", nameReply.CharacterName);
         Assert.True(nameReply.Available);
@@ -205,7 +205,7 @@ public class XClientEmulatorTests
     public void SelectCharacter_EchoesId()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildSelectCharacter(Request("ics_xclient.SelectCharacterRequest", new SelectCharacterRequest { CharacterId = "abc" }));
+        MessageWrapper wrapper = emulator.BuildSelectCharacter(Request(ProtocolStrings.GrpcXClient.SelectCharacterRequest, new SelectCharacterRequest { CharacterId = "abc" }));
         Assert.Equal("abc", SelectCharacterReply.Parser.ParseFrom(wrapper.MessageData).CharacterId);
     }
 
@@ -216,7 +216,7 @@ public class XClientEmulatorTests
     public void CanDelete_True()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildCanDeleteCharacter(Request("ics_xclient.CanDeleteCharacterRequest", new CanDeleteCharacterRequest { CharacterId = "abc" }));
+        MessageWrapper wrapper = emulator.BuildCanDeleteCharacter(Request(ProtocolStrings.GrpcXClient.CanDeleteCharacterRequest, new CanDeleteCharacterRequest { CharacterId = "abc" }));
         CanDeleteCharacterReply? reply = CanDeleteCharacterReply.Parser.ParseFrom(wrapper.MessageData);
         Assert.Equal("abc", reply.CharacterId);
         Assert.True(reply.CanDelete);
@@ -231,15 +231,15 @@ public class XClientEmulatorTests
     {
         XClientEmulator emulator = NewEmulator();
         const string world = "aoc-emu-uswest0-local";
-        string? created = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Tmp", WorldId = world })).MessageData).CharacterId;
+        string? created = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Tmp", WorldId = world })).MessageData).CharacterId;
 
         // Verify the character exists before deletion.
-        int before = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request("ics_xclient.GetCharactersRequest", new GetCharactersRequest { WorldId = world })).MessageData).CharactersRaw.Count;
+        int before = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData).CharactersRaw.Count;
         Assert.Equal(1, before);
 
         // Delete the character and verify the list is empty.
-        emulator.BuildDeleteCharacter(Request("ics_xclient.DeleteCharacterRequest", new DeleteCharacterRequest { CharacterId = created, WorldId = world }));
-        int after = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request("ics_xclient.GetCharactersRequest", new GetCharactersRequest { WorldId = world })).MessageData).CharactersRaw.Count;
+        emulator.BuildDeleteCharacter(Request(ProtocolStrings.GrpcXClient.DeleteCharacterRequest, new DeleteCharacterRequest { CharacterId = created, WorldId = world }));
+        int after = GetCharactersReply.Parser.ParseFrom(emulator.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData).CharactersRaw.Count;
         Assert.Equal(0, after);
     }
 
@@ -253,10 +253,10 @@ public class XClientEmulatorTests
     {
         XClientEmulator emulator = NewEmulator();
         const string world = "aoc-emu-uswest0-local";
-        string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
+        string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
 
         // Phase 1: acknowledged reply.
-        MessageWrapper ack = emulator.BuildPlayReplyAcknowledged(Request("ics_xclient.PlayRequest", new PlayRequest { CharacterId = id, WorldId = world }));
+        MessageWrapper ack = emulator.BuildPlayReplyAcknowledged(Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world }));
         Assert.Equal(IcsStatusCode.Acknowledged, ack.StatusCode);
 
         // Phase 2: status report shows zero queue position.
@@ -264,7 +264,7 @@ public class XClientEmulatorTests
         Assert.Equal(0, status.QueuePosition);
 
         // Phase 3: final reply with connection token and string.
-        PlayReply? final = PlayReply.Parser.ParseFrom(emulator.BuildPlayReplyFinal(Request("ics_xclient.PlayRequest", new PlayRequest { CharacterId = id, WorldId = world })).MessageData);
+        PlayReply? final = PlayReply.Parser.ParseFrom(emulator.BuildPlayReplyFinal(Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world })).MessageData);
         Assert.Equal(32, final.GameConnectionToken.Length);
         Assert.Equal("127.0.0.1:7777", final.GameConnectionString);
         Assert.Equal("Player", emulator.LastCharacterName);
@@ -277,8 +277,8 @@ public class XClientEmulatorTests
     public void PlayEnd_EmptyReply()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildPlayEnd(Request("ics_xclient.PlayEndRequest", new PlayEndRequest()));
-        Assert.Equal("ics_xclient.PlayEndReply", wrapper.MessageTypeName);
+        MessageWrapper wrapper = emulator.BuildPlayEnd(Request(ProtocolStrings.GrpcXClient.PlayEndRequest, new PlayEndRequest()));
+        Assert.Equal(ProtocolStrings.GrpcXClient.PlayEndReply, wrapper.MessageTypeName);
         Assert.Equal(0, wrapper.MessageData.Length);
     }
 
@@ -289,8 +289,8 @@ public class XClientEmulatorTests
     public void ShopHandoff_Code()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildShopHandoff(Request("ics_xclient.GetShopHandoffCodeRequest", new GetShopHandoffCodeRequest()));
-        Assert.Equal("emu-shop-code-000", GetShopHandoffCodeReply.Parser.ParseFrom(wrapper.MessageData).ShopHandoffCode);
+        MessageWrapper wrapper = emulator.BuildShopHandoff(Request(ProtocolStrings.GrpcXClient.GetShopHandoffCodeRequest, new GetShopHandoffCodeRequest()));
+        Assert.Equal(ProtocolStrings.GrpcXClient.StubShopHandoffCode, GetShopHandoffCodeReply.Parser.ParseFrom(wrapper.MessageData).ShopHandoffCode);
     }
 
     /// <summary>
@@ -312,7 +312,7 @@ public class XClientEmulatorTests
     public void ServerEpochTag_UsesUnixEpochNanoseconds()
     {
         XClientEmulator emulator = NewEmulator();
-        MessageWrapper wrapper = emulator.BuildSessionReply(Request("ics_common.SessionRequest", new SessionRequest { RequestType = SessionRequestType.Open }));
+        MessageWrapper wrapper = emulator.BuildSessionReply(Request(ProtocolStrings.GrpcCommon.SessionRequest, new SessionRequest { RequestType = SessionRequestType.Open }));
 
         Assert.True(wrapper.SystemData.Tags.TryGetValue("server_epoch_nanosec", out string? raw));
         Assert.True(long.TryParse(raw, out long nanos));
@@ -332,11 +332,11 @@ public class XClientEmulatorTests
     {
         XClientEmulator emulator = NewEmulator();
         const string world = "aoc-emu-uswest0-local";
-        string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
+        string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
 
         // C++ sets current_play_character_id_ at the start of on_play(), before
         // the phase-1 acknowledged reply — not only in the phase-3 final reply.
-        emulator.BuildPlayReplyAcknowledged(Request("ics_xclient.PlayRequest", new PlayRequest { CharacterId = id, WorldId = world }));
+        emulator.BuildPlayReplyAcknowledged(Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world }));
         Assert.Equal("Player", emulator.LastCharacterName);
     }
 

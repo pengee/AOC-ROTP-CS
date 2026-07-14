@@ -1,10 +1,11 @@
+using Aoc.Services;
 using Grpc.Core;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Grpc.Net.Client;
-using IcsLauncher;
-using IcsTether;
 using IcsAuth;
 using IcsCommon;
+using IcsLauncher;
+using IcsTether;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace Aoc.Server.Tests;
@@ -81,7 +82,7 @@ public class HostGrpcTests : IClassFixture<WebApplicationFactory<Program>>
             MessageTypeName = "ics_common.request_open_session",
             SystemData = new IcsCommon.SystemData
             {
-                Tags = { ["message_type_name"] = "request_open_session" },
+                Tags = { [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession },
             },
         });
         
@@ -91,9 +92,9 @@ public class HostGrpcTests : IClassFixture<WebApplicationFactory<Program>>
         Assert.True(await call.ResponseStream.MoveNext(CancellationToken.None));
         MessageWrapper reply = call.ResponseStream.Current;
 
-        Assert.True(reply.SystemData.Tags.TryGetValue("message_type_name", out string? tag));
-        Assert.Equal("reply_open_session", tag);
-        Assert.True(reply.SystemData.Tags.TryGetValue("auth_token", out _));
-        Assert.True(reply.SystemData.Tags.TryGetValue("grpc_metadata_magic_val", out _));
+        Assert.True(reply.SystemData.Tags.TryGetValue(ProtocolStrings.TetherTagKeys.MessageTypeName, out string? tag));
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession, tag);
+        Assert.True(reply.SystemData.Tags.TryGetValue(ProtocolStrings.TetherTagKeys.AuthToken, out _));
+        Assert.True(reply.SystemData.Tags.TryGetValue(ProtocolStrings.TetherTagKeys.GrpcMetadataMagicVal, out _));
     }
 }

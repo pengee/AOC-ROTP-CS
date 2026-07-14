@@ -19,12 +19,12 @@ public sealed class TetherSessionTests
         TetherSession session = new TetherSession();
         Dictionary<string, string> tags = session.BuildOpenSessionReplyTags();
 
-        Assert.Equal("reply_open_session", tags["message_type_name"]);
-        Assert.Equal("ok", tags["result"]);
-        Assert.Equal("emulator-ics-token-deadbeef", tags["auth_token"]);
-        Assert.Equal("emulator-magic", tags["grpc_metadata_magic_val"]);
-        Assert.Equal("emulator-sandbox", tags["eac_sandbox_id"]);
-        Assert.True(tags.ContainsKey("auth_endpoint"));
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession, tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
+        Assert.Equal("ok", tags[ProtocolStrings.TetherTagKeys.Result]);
+        Assert.Equal(ProtocolStrings.StubAuthToken, tags[ProtocolStrings.TetherTagKeys.AuthToken]);
+        Assert.Equal(ProtocolStrings.GrpcMetadataMagicVal, tags[ProtocolStrings.TetherTagKeys.GrpcMetadataMagicVal]);
+        Assert.Equal(ProtocolStrings.EacSandboxId, tags[ProtocolStrings.TetherTagKeys.EacSandboxId]);
+        Assert.True(tags.ContainsKey(ProtocolStrings.TetherTagKeys.AuthEndpoint));
     }
 
     /// <summary>
@@ -39,7 +39,7 @@ public sealed class TetherSessionTests
         Dictionary<string, string> tags = session.BuildEchoTags(client);
 
         Assert.Equal("abc", tags["client_id"]);
-        Assert.Equal("emulator-magic", tags["grpc_metadata_magic_val"]);
+        Assert.Equal(ProtocolStrings.GrpcMetadataMagicVal, tags[ProtocolStrings.TetherTagKeys.GrpcMetadataMagicVal]);
     }
 
     /// <summary>
@@ -50,6 +50,6 @@ public sealed class TetherSessionTests
     {
         TetherSession session = new Aoc.Services.Tether.TetherSession();
         Dictionary<string, string> tags = session.BuildCloseSessionReplyTags();
-        Assert.Equal("reply_close_session", tags["message_type_name"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession, tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
     }
 }

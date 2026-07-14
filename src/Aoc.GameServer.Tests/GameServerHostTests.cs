@@ -129,10 +129,10 @@ public class GameServerHostTests
         packetBuilder.Writer.WriteBits(0u, 1);
         client.Send(packetBuilder.Finish());
 
-        // Drain datagrams; collect the framed game packets (the spawn bunches).
-        // PC / Pawn / PlayerState open their channels (bControl = 1); the
-        // NameUpdate bunch is a control message (bControl = 0), so we only
-        // require that the three channel-opens are present.
+        // Drain datagrams; collect the framed game packets (the minimal spawn bunches).
+        // By default the emitter sends the minimal proven-working set: PC ActorOpen +
+        // Pawn ActorOpen (both bControl = 1 channel-opens) + the Possession control bunch.
+        // (PlayerState / NameUpdate / PC tail are omitted unless AOC_SPAWN_MINIMAL=0.)
         List<int> bunchControls = [];
         int reads = 0;
         while (reads < 20)
@@ -161,7 +161,7 @@ public class GameServerHostTests
             bunchControls.Add(reader.ReadBit());
         }
 
-        Assert.True(bunchControls.Count >= 4, "expected at least the 4 Session-G spawn bunches");
+        Assert.True(bunchControls.Count >= 3, "expected at least the 3 minimal spawn bunches (PC, Pawn, Possession)");
         Assert.True(bunchControls.Count(x => x == 1) >= 1, $"at least one spawn bunch opens its channel (opens={bunchControls.Count(x => x == 1)}, total={bunchControls.Count})");
     }
 

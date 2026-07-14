@@ -43,7 +43,7 @@ public class XClientStoreTests
             const string world = "aoc-emu-uswest0-local";
 
             // Build a CreateCharacterRequest wrapped in a MessageWrapper with test tags.
-            MessageWrapper request = Request("ics_xclient.CreateCharacterRequest", new CreateCharacterRequest { CharacterName = "Gandalf", WorldId = world });
+            MessageWrapper request = Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "NerdKiller", WorldId = world });
 
             // Parse the CreateCharacterReply to extract the newly assigned character ID.
             string? id = CreateCharacterReply.Parser.ParseFrom(emu.BuildCreateCharacter(request).MessageData).CharacterId;
@@ -54,7 +54,7 @@ public class XClientStoreTests
             Assert.Equal("Gandalf", stored!.Name);
 
             // Execute PlayRequest and parse the final PlayReply to get the session token.
-            MessageWrapper playRequest = Request("ics_xclient.PlayRequest", new PlayRequest { CharacterId = id, WorldId = world });
+            MessageWrapper playRequest = Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world });
             PlayReply? final = PlayReply.Parser.ParseFrom(emu.BuildPlayReplyFinal(playRequest).MessageData);
 
             // The PlayReply token is recorded as the active selection, keyed for

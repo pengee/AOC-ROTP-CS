@@ -89,7 +89,7 @@ public class PacketParserRoundTripTests
         Assert.Equal(seq, packet!.Sequence);
         Assert.Equal(ackSeq, packet.AckSeq);
         Assert.Equal(1u, packet.HistWordCount);
-        Assert.Equal(0xDEADBEEFu, packet.History[0]);
+        Assert.Equal(0xDEADBEEF, packet.History[0]);
         Assert.Equal(customField, packet.CustomField);
         Assert.True(packet.HasPacketInfo);
         Assert.Equal(42u, packet.JitterMs);

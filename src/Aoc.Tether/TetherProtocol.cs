@@ -1,6 +1,7 @@
 using Aoc.Services.Tether;
 using Aoc.Tether.Wire;
 using System.Net;
+using Aoc.Services;
 
 namespace Aoc.Tether;
 
@@ -79,12 +80,10 @@ public sealed class TetherProtocol
     /// </summary>
     private static void WriteUInt32(Span<byte> data, int offset, uint signedValue)
     {
-        data[offset] = (byte)(signedValue >> 24); data[offset + 1] = (byte)(signedValue >> 16);
-        data[offset + 2] = (byte)(signedValue >> 8); data[offset + 3] = (byte)signedValue;
+        data[offset] = (byte) (signedValue >> 24); data[offset + 1] = (byte) (signedValue >> 16);
+        data[offset + 2] = (byte) (signedValue >> 8); data[offset + 3] = (byte) signedValue;
     }
     
-    // ── entry point ──────────────────────────────────────────────────────────
-
     /// <summary>
     /// Handles an incoming datagram: decodes the header, validates the magic number,
     /// dispatches to the appropriate handler based on message type. Silently drops
@@ -148,7 +147,9 @@ public sealed class TetherProtocol
         if (off + 4 <= payload.Length)
         {
             // Parse remote_addr length and skip the address bytes (unused by emulator).
-            int alen = (int)ReadUInt32(payload, off); off += 4;
+            int alen = (int) ReadUInt32(payload, off);
+            off += 4;
+            
             if (off + alen <= payload.Length)
             {
                 off += alen;
@@ -158,7 +159,9 @@ public sealed class TetherProtocol
         // Version >= 2 includes an optional processor_id trailer.
         if (header.Version >= 2 && off + 4 <= payload.Length)
         {
-            int pil = (int)ReadUInt32(payload, off); off += 4;
+            int pil = (int) ReadUInt32(payload, off);
+            off += 4;
+            
             if (off + pil <= payload.Length)
             {
                 // processor_id (unused by emulator).
@@ -199,22 +202,22 @@ public sealed class TetherProtocol
         }
 
         // All application messages must carry a message_type_name tag.
-        if (!message.Tags.TryGetValue("message_type_name", out string? type)) { return; }
+        if (!message.Tags.TryGetValue(ProtocolStrings.TetherTagKeys.MessageTypeName, out string? type)) { return; }
 
         Console.Error.WriteLine("[Tether] >> Dispatch '{0}'", type);
 
         switch (type)
         {
-            case "request_open_session":
+            case ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession:
                 HandleOpenSession(message);
                 break;
-            case "request_close_session":
+            case ProtocolStrings.TetherMessageTypes.TetherRequestCloseSession:
                 HandleCloseSession(message);
                 break;
-            case "request_echo":
+            case ProtocolStrings.TetherMessageTypes.TetherRequestEcho:
                 HandleEcho(message);
                 break;
-            case "request_game_client_connection_info":
+            case ProtocolStrings.TetherMessageTypes.TetherRequestConnectionInfo:
                 SendConnectionInfo(message);
                 break;
         }
@@ -245,9 +248,9 @@ public sealed class TetherProtocol
         {
             Tags =
             {
-                ["message_type_name"] = "reply_open_session",
-                ["type"] = "reply_open_session",
-                ["result"] = "ok"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession,
+                [ProtocolStrings.TetherTagKeys.Type] = ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession,
+                [ProtocolStrings.TetherTagKeys.Result] = "ok"
             }
         };
         _authTags.ApplyTo(reply.Tags);
@@ -264,8 +267,8 @@ public sealed class TetherProtocol
         {
             Tags =
             {
-                ["message_type_name"] = "reply_close_session",
-                ["type"] = "reply_close_session"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession,
+                [ProtocolStrings.TetherTagKeys.Type] = ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession
             }
         };
         Send(PacketData(reply.Encode()));
@@ -283,8 +286,8 @@ public sealed class TetherProtocol
         {
             reply.Tags[k] = v;
         }
-        reply.Tags["message_type_name"] = "reply_echo";
-        reply.Tags["type"] = "reply_echo";
+        reply.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherReplyEcho;
+        reply.Tags[ProtocolStrings.TetherTagKeys.Type] = ProtocolStrings.TetherMessageTypes.TetherReplyEcho;
         Send(PacketData(reply.Encode()));
     }
 
@@ -334,31 +337,35 @@ public sealed class TetherProtocol
     {
         string port = _icsPort.ToString();
         string endpoint = $"{_icsHost}:{port}";
+        
         Console.Error.WriteLine("[Tether] >> connection_info: advertising ICS {0}:{1}", _icsHost, _icsPort);
+        
         TetherMessage reply = new TetherMessage
         {
             DataString = req?.DataString ?? string.Empty,
             DataBytes = req?.DataBytes ?? Array.Empty<byte>()
         };
+        
         if (req != null)
         {
             foreach ((string k, string v) in req.Tags)
+            {
                 reply.Tags[k] = v;
+            }
         }
-        reply.Tags["message_type_name"]  = "reply_game_client_connection_info";
-        reply.Tags["type"]               = "reply_game_client_connection_info";
-        reply.Tags["result"]             = "ok";
-        reply.Tags["ics_host"]           = _icsHost;
-        reply.Tags["ics_port"]           = port;
-        reply.Tags["ics_endpoint"]       = endpoint;
-        reply.Tags["ics_address"]        = endpoint;
-        reply.Tags["connection_address"] = endpoint;
-        reply.Tags["connection_host"]    = _icsHost;
-        reply.Tags["connection_port"]    = port;
+        
+        reply.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]   = ProtocolStrings.TetherMessageTypes.TetherReplyConnectionInfo;
+        reply.Tags[ProtocolStrings.TetherTagKeys.Type]              = ProtocolStrings.TetherMessageTypes.TetherReplyConnectionInfo;
+        reply.Tags[ProtocolStrings.TetherTagKeys.Result]            = "ok";
+        reply.Tags[ProtocolStrings.TetherTagKeys.IcsHost]           = _icsHost;
+        reply.Tags[ProtocolStrings.TetherTagKeys.IcsPort]           = port;
+        reply.Tags[ProtocolStrings.TetherTagKeys.IcsEndpoint]       = endpoint;
+        reply.Tags[ProtocolStrings.TetherTagKeys.IcsAddress]        = endpoint;
+        reply.Tags[ProtocolStrings.TetherTagKeys.ConnectionAddress] = endpoint;
+        reply.Tags[ProtocolStrings.TetherTagKeys.ConnectionHost]    = _icsHost;
+        reply.Tags[ProtocolStrings.TetherTagKeys.ConnectionPort]    = port;
         Send(PacketData(reply.Encode()));
     }
-
-    // ── packet builders ────────────────────────────────────────────────────────
 
     #region PacketBuilders
     /// <summary>
@@ -382,7 +389,7 @@ public sealed class TetherProtocol
 
         if (_session.Version >= 2)
         {
-            const string pid = "launcher-id-101";
+            const string pid = ProtocolStrings.LauncherIdTrailer;
             WriteUInt32(packetBytes, TetherHeader.HeaderSize, 15);
             byte[] pidBytes = System.Text.Encoding.ASCII.GetBytes(pid);
             pidBytes.CopyTo(packetBytes, TetherHeader.HeaderSize + 4);

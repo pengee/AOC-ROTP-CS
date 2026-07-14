@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Aoc.Tether.Wire;
 using System.Net;
 using System;
+using Aoc.Services;
 using Xunit;
 
 namespace Aoc.Tether.Tests;
@@ -251,19 +252,19 @@ public sealed class TetherMessageTests
         TetherMessage message = new TetherMessage
         {
             DataString = "hello",
-            DataBytes = new byte[] { 0x01, 0x02, 0xDE, 0xAD },
+            DataBytes = [0x01, 0x02, 0xDE, 0xAD],
             Tags =
             {
-                ["message_type_name"] = "request_open_session",
-                ["auth_token"] = "emulator-ics-token-deadbeef"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession,
+                [ProtocolStrings.TetherTagKeys.AuthToken] = ProtocolStrings.StubAuthToken
             }
         };
 
         byte[] bytes = message.Encode();
         TetherMessage decode = TetherMessage.Decode(bytes);
 
-        Assert.Equal("request_open_session", decode.Tags["message_type_name"]);
-        Assert.Equal("emulator-ics-token-deadbeef", decode.Tags["auth_token"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession, decode.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
+        Assert.Equal(ProtocolStrings.StubAuthToken, decode.Tags[ProtocolStrings.TetherTagKeys.AuthToken]);
         Assert.Equal("hello", decode.DataString);
         Assert.Equal(new byte[] { 0x01, 0x02, 0xDE, 0xAD }, decode.DataBytes);
     }
@@ -295,7 +296,7 @@ public sealed class TetherProtocolTests
     private static void Connect(FakeSender sender, TetherProtocol proto)
     {
         byte[] header = TetherTestHelpers.BuildHeader(TetherMsgId.Connect, Session, 2, 0, 0);
-        byte[] payload = TetherTestHelpers.ConnectPayload("127.0.0.1:5000", "launcher-id-101");
+        byte[] payload = TetherTestHelpers.ConnectPayload("127.0.0.1:5000", ProtocolStrings.LauncherIdTrailer);
         proto.HandlePacket(TetherTestHelpers.Datagram(header, payload), Peer);
     }
 
@@ -320,7 +321,7 @@ public sealed class TetherProtocolTests
         // header (40) + int32BE(15) + "launcher-id-101" (15)
         Assert.Equal(40 + 4 + 15, response.Length);
         string trailer = System.Text.Encoding.ASCII.GetString(response, 44, 15);
-        Assert.Equal("launcher-id-101", trailer);
+        Assert.Equal(ProtocolStrings.LauncherIdTrailer, trailer);
     }
 
     /// <summary>
@@ -342,7 +343,7 @@ public sealed class TetherProtocolTests
         {
             Tags =
             {
-                ["message_type_name"] = "request_open_session",
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession,
                 ["correlation"] = "abc"
             }
         };
@@ -361,13 +362,16 @@ public sealed class TetherProtocolTests
 
         TetherMessage m0 = TetherTestHelpers.ParseMessage(p0);
         TetherMessage m1 = TetherTestHelpers.ParseMessage(p1);
-        Assert.Equal("request_open_session", m0.Tags["message_type_name"]); // echo keeps client's type
-        Assert.Equal("abc", m0.Tags["correlation"]);                        // echoed correlation tag
-        Assert.Equal("emulator-ics-token-deadbeef", m0.Tags["auth_token"]);
+        
+        // echo keeps client's type
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession, m0.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
+        // echoed correlation tag
+        Assert.Equal("abc", m0.Tags["correlation"]);
+        Assert.Equal(ProtocolStrings.StubAuthToken, m0.Tags[ProtocolStrings.TetherTagKeys.AuthToken]);
 
-        Assert.Equal("reply_open_session", m1.Tags["message_type_name"]);
-        Assert.Equal("ok", m1.Tags["result"]);
-        Assert.Equal("emulator-ics-token-deadbeef", m1.Tags["auth_token"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession, m1.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
+        Assert.Equal("ok", m1.Tags[ProtocolStrings.TetherTagKeys.Result]);
+        Assert.Equal(ProtocolStrings.StubAuthToken, m1.Tags[ProtocolStrings.TetherTagKeys.AuthToken]);
     }
 
     /// <summary>
@@ -388,7 +392,7 @@ public sealed class TetherProtocolTests
         {
             Tags =
             {
-                ["message_type_name"] = "request_open_session"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession
             }
         };
 
@@ -402,10 +406,10 @@ public sealed class TetherProtocolTests
         byte[] bytes = sender.Sent[^1].Bytes;
         Assert.Equal(TetherMsgId.Data, TetherTestHelpers.DecodeHeader(bytes).MsgId);
         TetherMessage message = TetherTestHelpers.ParseMessage(bytes);
-        Assert.Equal("reply_game_client_connection_info", message.Tags["message_type_name"]);
-        Assert.Equal("10.0.0.9", message.Tags["ics_host"]);
-        Assert.Equal("7777", message.Tags["ics_port"]);
-        Assert.Equal("10.0.0.9:7777", message.Tags["ics_endpoint"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyConnectionInfo, message.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
+        Assert.Equal("10.0.0.9", message.Tags[ProtocolStrings.TetherTagKeys.IcsHost]);
+        Assert.Equal("7777", message.Tags[ProtocolStrings.TetherTagKeys.IcsPort]);
+        Assert.Equal("10.0.0.9:7777", message.Tags[ProtocolStrings.TetherTagKeys.IcsEndpoint]);
     }
 
     /// <summary>
@@ -423,7 +427,7 @@ public sealed class TetherProtocolTests
         {
             Tags =
             {
-                ["message_type_name"] = "request_open_session"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession
             }
         };
 
@@ -436,7 +440,7 @@ public sealed class TetherProtocolTests
 
         byte[] p = sender.Sent[^1].Bytes;
         Assert.Equal(1L, TetherTestHelpers.DecodeHeader(p).SequenceNumber);
-        Assert.Equal("reply_open_session", TetherTestHelpers.ParseMessage(p).Tags["message_type_name"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyOpenSession, TetherTestHelpers.ParseMessage(p).Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
     }
 
     /// <summary>
@@ -455,7 +459,7 @@ public sealed class TetherProtocolTests
         {
             Tags =
             {
-                ["message_type_name"] = "request_game_client_connection_info",
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestConnectionInfo,
                 ["correlation"] = "test123"
             }
         };
@@ -463,10 +467,10 @@ public sealed class TetherProtocolTests
         proto.HandlePacket(TetherTestHelpers.Datagram(TetherTestHelpers.BuildHeader(TetherMsgId.Data, Session, 2, 8, 0, (ushort)req.Encode().Length), req.Encode()), Peer);
 
         TetherMessage message = TetherTestHelpers.ParseMessage(sender.Sent[^1].Bytes);
-        Assert.Equal("reply_game_client_connection_info", message.Tags["message_type_name"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyConnectionInfo, message.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
         Assert.Equal("test123", message.Tags["correlation"]);
-        Assert.Equal("10.0.0.9:7777", message.Tags["ics_endpoint"]);
-        Assert.Equal("7777", message.Tags["connection_port"]);
+        Assert.Equal("10.0.0.9:7777", message.Tags[ProtocolStrings.TetherTagKeys.IcsEndpoint]);
+        Assert.Equal("7777", message.Tags[ProtocolStrings.TetherTagKeys.ConnectionPort]);
     }
 
     /// <summary>
@@ -485,7 +489,7 @@ public sealed class TetherProtocolTests
         {
             Tags =
             {
-                ["message_type_name"] = "request_close_session"
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestCloseSession
             }
         };
 
@@ -493,7 +497,7 @@ public sealed class TetherProtocolTests
 
         Assert.False(proto.IsConnected);
         TetherMessage message = TetherTestHelpers.ParseMessage(sender.Sent[^1].Bytes);
-        Assert.Equal("reply_close_session", message.Tags["message_type_name"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession, message.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
     }
 
     /// <summary>
@@ -513,7 +517,7 @@ public sealed class TetherProtocolTests
             DataString = "ping",
             Tags =
             {
-                ["message_type_name"] = "request_echo",
+                [ProtocolStrings.TetherTagKeys.MessageTypeName] = ProtocolStrings.TetherMessageTypes.TetherRequestEcho,
                 ["hello"] = "world"
             }
         };
@@ -521,7 +525,7 @@ public sealed class TetherProtocolTests
         proto.HandlePacket(TetherTestHelpers.Datagram(TetherTestHelpers.BuildHeader(TetherMsgId.Data, Session, 2, 10, 0, (ushort)req.Encode().Length), req.Encode()), Peer);
 
         TetherMessage message = TetherTestHelpers.ParseMessage(sender.Sent[^1].Bytes);
-        Assert.Equal("reply_echo", message.Tags["message_type_name"]);
+        Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyEcho, message.Tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
         Assert.Equal("world", message.Tags["hello"]);
         Assert.Equal("ping", message.DataString);
     }
@@ -553,7 +557,7 @@ public sealed class UdpTetherServerIntegrationTests
             IPEndPoint endPoint = new IPEndPoint(IPAddress.Loopback, port);
 
             byte[] header = TetherTestHelpers.BuildHeader(TetherMsgId.Connect, 0x99, 2, 0, 0);
-            byte[] payload = TetherTestHelpers.ConnectPayload("127.0.0.1:1234", "launcher-id-101");
+            byte[] payload = TetherTestHelpers.ConnectPayload("127.0.0.1:1234", ProtocolStrings.LauncherIdTrailer);
             byte[] datagram = TetherTestHelpers.Datagram(header, payload);
             client.Send(datagram, datagram.Length, endPoint);
 
@@ -562,7 +566,7 @@ public sealed class UdpTetherServerIntegrationTests
 
             Assert.Equal(40 + 4 + 15, bytes.Length);
             Assert.Equal(TetherMsgId.Connect, TetherHeader.Decode(bytes).MsgId);
-            Assert.Equal("launcher-id-101", System.Text.Encoding.ASCII.GetString(bytes, 44, 15));
+            Assert.Equal(ProtocolStrings.LauncherIdTrailer, System.Text.Encoding.ASCII.GetString(bytes, 44, 15));
         }
         finally
         {

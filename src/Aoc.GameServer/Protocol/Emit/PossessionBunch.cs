@@ -113,4 +113,49 @@ public static class PossessionBunch
 
         return writer.ToArray();
     }
+
+    /// <summary>
+    /// Verbatim possession/ClientRestart bunch: V3-wrap the captured inner (which is
+    /// the ClientRestart subobject block stream: OOB + an <c>FF C9</c> subobject +
+    /// handles 45 / 173 / 13 tails) and emit it as a non-open reliable bunch on the PC
+    /// channel. Used by <c>PlayerPawnSplicer.AssembleVerbatim</c> so the genuine
+    /// server's possession bunch is replayed byte-for-byte (the schema-driven
+    /// <c>Build</c> above is preserved for the eventual generated path).
+    /// </summary>
+    public static byte[] BuildVerbatim(SpawnProfile profile, byte[] capturedInner)
+    {
+        uint innerBits = (uint)(capturedInner.Length * 8);
+        Ue5BitWriter payload = new Ue5BitWriter(capturedInner.Length + 16);
+        payload.WriteBit(0); // bOutermostEnd
+        payload.WriteBit(1); // bIsChannelActor
+        payload.WriteSip(innerBits);
+        for (int i = 0; i < innerBits; i++)
+        {
+            int bit = (capturedInner[i >> 3] >> (i & 7)) & 1;
+            payload.WriteBit(bit);
+        }
+        uint payloadBits = (uint)payload.BitPosition;
+
+        EmitContext context = new EmitContext
+        {
+            Channel = profile.PcChannel,
+            ChSequence = profile.PcChSequence + 1,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = false,
+            BOpen = false,
+            BClose = false,
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102,
+        };
+
+        Ue5BitWriter writer = new Ue5BitWriter(capturedInner.Length + 32);
+        ActorBuilder.WriteBunchHeader(writer, context, payloadBits);
+        for (int i = 0; i < payloadBits; i++)
+        {
+            int bit = (payload.RawBytes[i >> 3] >> (i & 7)) & 1;
+            writer.WriteBit(bit);
+        }
+        return writer.ToArray();
+    }
 }

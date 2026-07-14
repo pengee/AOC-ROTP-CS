@@ -84,8 +84,8 @@ public sealed class LauncherServiceImpl : LauncherService.LauncherServiceBase
             // Dispatch based on message type: session, keep-alive, or echo.
             MessageWrapper reply = incoming.MessageTypeName switch
             {
-                "ics_common.SessionRequest" => TrySessionReply(incoming) ?? _emulator.BuildEchoReply(incoming),
-                "ics_common.KeepAliveMessage" => _emulator.BuildKeepAliveReply(),
+                ProtocolStrings.GrpcCommon.SessionRequest => TrySessionReply(incoming) ?? _emulator.BuildEchoReply(incoming),
+                ProtocolStrings.GrpcCommon.KeepAlive => _emulator.BuildKeepAliveReply(),
                 _ => _emulator.BuildEchoReply(incoming),
             };
             await responseStream.WriteAsync(reply);

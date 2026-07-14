@@ -27,8 +27,9 @@ public sealed class LauncherConfig
     /// -rhivalidation
     /// -fullcrashdump
     /// -NOSPLASH
+    /// -LogCmds="LogIntrepidNet Verbose"
     /// </summary>
-    public string ClientExtraArgs { get; set; } = "-NOSPLASH";
+    public string ClientExtraArgs { get; set; } = "-LogCmds=\"LogNet Verbose\" -NOSPLASH";
 
     /// <summary>
     /// Game executable paths by version key.

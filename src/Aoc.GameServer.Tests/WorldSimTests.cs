@@ -147,7 +147,8 @@ public class WorldSimTests
         Assert.Equal(33333UL, WorldClock.IntervalUs(30));
     }
 
-    // (f) NativeConnectSequencer produces 4 non-empty bunches; PC bunch has open bit set.
+    // (f) NativeConnectSequencer produces the minimal spawn set (PC, Pawn, Possession);
+    //     PC bunch has open bit set.
     [Fact]
     public void NativeConnectSequencer_Produces_Four_SessionG_Bunches()
     {
@@ -161,14 +162,20 @@ public class WorldSimTests
 
         Assert.NotEmpty(result.PcSpawn);
         Assert.NotEmpty(result.PawnSpawn);
+        Assert.NotEmpty(result.Possession);
+
+        // PC + Pawn are still built (full sequence available via AllBunches); only the
+        // emitted minimal set is PC, Pawn, Possession.
         Assert.NotEmpty(result.PlayerStateSpawn);
         Assert.NotEmpty(result.NameUpdate);
-        Assert.NotEmpty(result.Possession);
 
         // PC bunch is a control bunch with BOpen=true → first bit (LSB of byte 0) == 1.
         Assert.Equal(1, result.PcSpawn[0] & 1);
 
-        // Stored on the session too (PC, Pawn, PlayerState, NameUpdate, Possession).
-        Assert.Equal(5, cs.PendingSpawnBunches.Count);
+        // Stored on the session: minimal emitted set (PC, Pawn, Possession).
+        Assert.Equal(3, cs.PendingSpawnBunches.Count);
+        Assert.Equal(result.PcSpawn, cs.PendingSpawnBunches[0]);
+        Assert.Equal(result.PawnSpawn, cs.PendingSpawnBunches[1]);
+        Assert.Equal(result.Possession, cs.PendingSpawnBunches[2]);
     }
 }

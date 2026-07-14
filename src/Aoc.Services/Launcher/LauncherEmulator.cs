@@ -204,7 +204,7 @@ public sealed class LauncherEmulator
         return new MessageWrapper
         {
             StatusCode = IcsStatusCode.Success,
-            MessageTypeName = "ics_common.KeepAliveMessage",
+            MessageTypeName = ProtocolStrings.GrpcCommon.KeepAlive,
             MessageData = message.ToByteString(),
             SystemData = new SystemData { Tags = { ["emu"] = "true" } },
         };
@@ -226,7 +226,7 @@ public sealed class LauncherEmulator
         return new MessageWrapper
         {
             StatusCode = IcsStatusCode.Success,
-            MessageTypeName = "ics_common.SessionReply",
+            MessageTypeName = ProtocolStrings.GrpcCommon.SessionReply,
             MessageData = message.ToByteString(),
             SystemData = new SystemData { Tags = { ["emu"] = "true" } },
         };

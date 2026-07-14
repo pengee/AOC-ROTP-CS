@@ -45,21 +45,21 @@ public sealed class TetherServiceImpl : TetherService.TetherServiceBase
     {
         // Copy client tags to build the reply, falling back to MessageTypeName if message_type_name is absent.
         Dictionary<string, string> clientTags = new Dictionary<string, string>(incoming.SystemData.Tags);
-        string? type = incoming.SystemData.Tags.TryGetValue("message_type_name", out string? t)
-            ? t
+        string? type = incoming.SystemData.Tags.TryGetValue(ProtocolStrings.TetherTagKeys.MessageTypeName, out string? messageType)
+            ? messageType
             : incoming.MessageTypeName;
 
         // Dispatch based on request type: open session, close session, or echo.
         Dictionary<string, string> replyTags = type switch
         {
-            "request_open_session" => _session.BuildOpenSessionReplyTags(),
-            "request_close_session" => _session.BuildCloseSessionReplyTags(),
+            ProtocolStrings.TetherMessageTypes.TetherRequestOpenSession => _session.BuildOpenSessionReplyTags(),
+            ProtocolStrings.TetherMessageTypes.TetherRequestCloseSession => _session.BuildCloseSessionReplyTags(),
             _ => _session.BuildEchoTags(clientTags),
         };
 
         return new MessageWrapper
         {
-            MessageTypeName = $"ics_common.{replyTags.GetValueOrDefault("message_type_name", "echo")}",
+            MessageTypeName = $"ics_common.{replyTags.GetValueOrDefault(ProtocolStrings.TetherTagKeys.MessageTypeName, "echo")}",
             SystemData = new SystemData { Tags = { replyTags } },
         };
     }

@@ -37,7 +37,7 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
     /// <param name="context">The gRPC server call context providing peer info and cancellation token.</param>
     public override async Task ProcessXClientMessage(IAsyncStreamReader<MessageWrapper> requestStream, IServerStreamWriter<MessageWrapper> responseStream, ServerCallContext context)
     {
-        await Console.Error.WriteLineAsync($"[XClient] Stream opened from {context.Peer}");
+        await Console.Error.WriteLineAsync($"[XClient] << >> Stream opened from {context.Peer}");
 
         while (await requestStream.MoveNext(context.CancellationToken))
         {
@@ -48,28 +48,28 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
             switch (type)
             {
                 // Session open/close/refresh — ping config and player session state.
-                case "ics_common.SessionRequest":
+                case ProtocolStrings.GrpcCommon.SessionRequest:
                     await Write(responseStream, _emulator.BuildSessionReply(input));
                     break;
 
                 // Heartbeat — returns a timestamped keep-alive message.
-                case "ics_common.KeepAliveMessage":
+                case ProtocolStrings.GrpcCommon.KeepAlive:
                     await Write(responseStream, _emulator.BuildKeepAlive(input));
                     break;
                 // Version check — always returns supported for the emulator.
-                case "ics_xclient.CheckGameVersionRequest":
+                case ProtocolStrings.GrpcXClient.CheckGameVersionRequest:
                     await Write(responseStream, _emulator.BuildCheckGameVersion(input));
                     break;
                 // Auth token refresh — returns emulator stub tokens.
-                case "ics_xclient.AuthRefreshRequest":
+                case ProtocolStrings.GrpcXClient.AuthRefreshRequest:
                     await Write(responseStream, _emulator.BuildAuthRefresh(input));
                     break;
                 // World list — returns the single emulator world.
-                case "ics_xclient.GetWorldsRequest":
+                case ProtocolStrings.GrpcXClient.GetWorldsRequest:
                     await Write(responseStream, _emulator.BuildGetWorlds(input));
                     break;
                 // Client interest event — pushes a world status event if StartInterestBitmask is non-zero.
-                case "ics_xclient.GameClientInterestEvent":
+                case ProtocolStrings.GrpcXClient.GameClientInterestEvent:
                     {
                         GameClientInterestEvent? clientEvent = GameClientInterestEvent.Parser.ParseFrom(input.MessageData);
                         if (clientEvent.StartInterestBitmask != 0)
@@ -79,39 +79,39 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
                         break;
                     }
                 // Character roster — returns all characters for the requested world.
-                case "ics_xclient.GetCharactersRequest":
+                case ProtocolStrings.GrpcXClient.GetCharactersRequest:
                     await Write(responseStream, _emulator.BuildGetCharacters(input));
                     break;
                 // Name availability check — always returns available for the emulator.
-                case "ics_xclient.CheckCharacterNameRequest":
+                case ProtocolStrings.GrpcXClient.CheckCharacterNameRequest:
                     await Write(responseStream, _emulator.BuildCheckCharacterName(input));
                     break;
                 // Create a new character with a 32-byte random ID and raw protobuf info blob.
-                case "ics_xclient.CreateCharacterRequest":
+                case ProtocolStrings.GrpcXClient.CreateCharacterRequest:
                     await Write(responseStream, _emulator.BuildCreateCharacter(input));
                     break;
                 // Select a character — echoes back the character ID.
-                case "ics_xclient.SelectCharacterRequest":
+                case ProtocolStrings.GrpcXClient.SelectCharacterRequest:
                     await Write(responseStream, _emulator.BuildSelectCharacter(input));
                     break;
                 // Can delete check — always returns true for the emulator.
-                case "ics_xclient.CanDeleteCharacterRequest":
+                case ProtocolStrings.GrpcXClient.CanDeleteCharacterRequest:
                     await Write(responseStream, _emulator.BuildCanDeleteCharacter(input));
                     break;
                 // Delete a character by ID from the emulator's in-memory list.
-                case "ics_xclient.DeleteCharacterRequest":
+                case ProtocolStrings.GrpcXClient.DeleteCharacterRequest:
                     await Write(responseStream, _emulator.BuildDeleteCharacter(input));
                     break;
                 // Play request — 3-phase exchange (acknowledged, status report, final).
-                case "ics_xclient.PlayRequest":
+                case ProtocolStrings.GrpcXClient.PlayRequest:
                     await Play(input, responseStream);
                     break;
                 // Play end — returns an empty reply.
-                case "ics_xclient.PlayEndRequest":
+                case ProtocolStrings.GrpcXClient.PlayEndRequest:
                     await Write(responseStream, _emulator.BuildPlayEnd(input));
                     break;
                 // Shop handoff — returns a stub shop handoff code.
-                case "ics_xclient.GetShopHandoffCodeRequest":
+                case ProtocolStrings.GrpcXClient.GetShopHandoffCodeRequest:
                     await Write(responseStream, _emulator.BuildShopHandoff(input));
                     break;
                 // Unhandled message type — echoes the type name back to the client.
@@ -122,7 +122,7 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
             }
         }
 
-        await Console.Error.WriteLineAsync("[XClient] Stream closed");
+        await Console.Error.WriteLineAsync("[XClient] << >> Stream closed");
     }
 
     /// <summary>

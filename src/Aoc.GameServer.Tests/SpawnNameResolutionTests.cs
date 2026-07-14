@@ -43,11 +43,13 @@ public class SpawnNameResolutionTests : IDisposable
         var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
         var cs = new ClientSession { ClientKey = "127.0.0.1:5555", Token = token };
-        sequencer.OnHandshakeComplete(cs);
+        var result = sequencer.OnHandshakeComplete(cs);
 
         Assert.NotEmpty(cs.PendingSpawnBunches);
-        // AllBunches order: PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate.
-        var nameUpdate = cs.PendingSpawnBunches[4];
+        // The NameUpdate bunch is built (accessible on the sequence) even though the
+        // minimal emitted set (PC, Pawn, Possession) omits it. AllBunches order:
+        // PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate.
+        var nameUpdate = result.NameUpdate;
         var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
@@ -61,9 +63,9 @@ public class SpawnNameResolutionTests : IDisposable
         var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
         var cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = "" };
-        sequencer.OnHandshakeComplete(cs);
+        var result = sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = cs.PendingSpawnBunches[4];
+        var nameUpdate = result.NameUpdate;
         var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
@@ -75,9 +77,9 @@ public class SpawnNameResolutionTests : IDisposable
         var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server));
 
         var cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
-        sequencer.OnHandshakeComplete(cs);
+        var result = sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = cs.PendingSpawnBunches[4];
+        var nameUpdate = result.NameUpdate;
         var expected = NameUpdateBunch.BuildBunchV2(3, 956, "MyHero", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
