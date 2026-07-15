@@ -234,7 +234,7 @@ public sealed class ActorBuilder
     /// <param name="iy">The Y coordinate integer.</param>
     /// <param name="iz">The Z coordinate integer.</param>
     /// <param name="maxBitsPerComponent">The maximum bits per component.</param>
-    private static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
+    public static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
     {
         ulong ax = Abs(ix), ay = Abs(iy), az = Abs(iz);
         ulong maxAbs = Math.Max(ax, Math.Max(ay, az));
@@ -347,6 +347,14 @@ public sealed class ActorBuilder
         }
 
         writer.WriteSerializeInt(bunchDataBits, 1024 * 8);
+    }
+
+    internal static int ComputeByteAlignmentPad(EmitContext context, uint payloadBits)
+    {
+        Ue5BitWriter headerTemp = new Ue5BitWriter(128);
+        WriteBunchHeader(headerTemp, context, payloadBits);
+        int headerBits = headerTemp.BitPosition;
+        return (8 - ((headerBits + (int)payloadBits) % 8)) % 8;
     }
 
     /// <summary>
@@ -679,8 +687,11 @@ public sealed class ActorBuilder
         {
             WriteBitRange(payload, context.SplicedTailBits, 0, context.SplicedTailBitCount);
             uint bunchDataBits = (uint)payload.BitPosition;
-            WriteBunchHeader(outW, context, bunchDataBits);
+            int splicePad = ComputeByteAlignmentPad(context, bunchDataBits);
+            uint padded = bunchDataBits + (uint)splicePad;
+            WriteBunchHeader(outW, context, padded);
             WriteBitRange(outW, payload.RawBytes, 0, (int)bunchDataBits);
+            if (splicePad > 0) outW.WriteBits(0, splicePad);
             return outW.BitPosition - start;
         }
 
@@ -751,8 +762,11 @@ public sealed class ActorBuilder
         }
 
         uint bunchDataBitsFinal = (uint) payload.BitPosition;
-        WriteBunchHeader(outW, context, bunchDataBitsFinal);
+        int pad = ComputeByteAlignmentPad(context, bunchDataBitsFinal);
+        uint paddedBunchDataBits = bunchDataBitsFinal + (uint)pad;
+        WriteBunchHeader(outW, context, paddedBunchDataBits);
         WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
+        if (pad > 0) outW.WriteBits(0, pad);
         return outW.BitPosition - start;
     }
 
@@ -775,8 +789,11 @@ public sealed class ActorBuilder
         
         WriteSerializeNewActor(payload, runtime);
         uint bunchDataBits = (uint) payload.BitPosition;
-        WriteBunchHeader(writer, context, bunchDataBits);
+        int pad = ComputeByteAlignmentPad(context, bunchDataBits);
+        uint paddedBunchDataBits = bunchDataBits + (uint)pad;
+        WriteBunchHeader(writer, context, paddedBunchDataBits);
         WriteBitRange(writer, payload.RawBytes, 0, (int) bunchDataBits);
+        if (pad > 0) writer.WriteBits(0, pad);
         return writer.ToArray();
     }
 

@@ -29,7 +29,7 @@ public class XClientStoreTests
     };
 
     /// <summary>
-    /// Creates a character named "Gandalf", then plays it — verifies the character
+    /// Creates a character named "NerdKiller", then plays it — verifies the character
     /// is persisted to the store and the PlayReply token records an active selection.
     /// </summary>
     [Fact]
@@ -51,7 +51,7 @@ public class XClientStoreTests
             // Character persists to the store and is readable back.
             Character? stored = store.GetCharacter(id);
             Assert.NotNull(stored);
-            Assert.Equal("Gandalf", stored!.Name);
+            Assert.Equal("NerdKiller", stored!.Name);
 
             // Execute PlayRequest and parse the final PlayReply to get the session token.
             MessageWrapper playRequest = Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world });

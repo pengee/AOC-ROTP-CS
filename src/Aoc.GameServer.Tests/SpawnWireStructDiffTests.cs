@@ -24,7 +24,7 @@ public class SpawnWireStructDiffTests
         ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
         uint srv = 60;
         uint rnd = SpawnEmitters.RndFor(pcObj);
-        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "MyHero" };
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
         return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile, tail, tailBits);
     }
 

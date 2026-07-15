@@ -88,7 +88,9 @@ public static class NameUpdateBunch
         
         BuildPayloadV1(name, payload);
         uint bitPosition = (uint) payload.BitPosition;
-        ActorBuilder.WriteBunchHeader(writer, context, bitPosition);
+        int padV1 = ActorBuilder.ComputeByteAlignmentPad(context, bitPosition);
+        uint paddedBdbV1 = bitPosition + (uint)padV1;
+        ActorBuilder.WriteBunchHeader(writer, context, paddedBdbV1);
         
         for (int i = 0; i < payload.BitPosition; i++)
         {
@@ -96,6 +98,7 @@ public static class NameUpdateBunch
             writer.WriteBit(bit);
         }
         
+        if (padV1 > 0) writer.WriteBits(0, padV1);
         return writer.ToArray();
     }
 
@@ -127,7 +130,9 @@ public static class NameUpdateBunch
         
         BuildPayloadV2(name, commandIndex, payload);
         uint bdb = (uint)payload.BitPosition;
-        ActorBuilder.WriteBunchHeader(writer, context, bdb);
+        int pad = ActorBuilder.ComputeByteAlignmentPad(context, bdb);
+        uint paddedBdb = bdb + (uint)pad;
+        ActorBuilder.WriteBunchHeader(writer, context, paddedBdb);
         
         for (int i = 0; i < payload.BitPosition; i++)
         {
@@ -135,6 +140,7 @@ public static class NameUpdateBunch
             writer.WriteBit(bit);
         }
         
+        if (pad > 0) writer.WriteBits(0, pad);
         return writer.ToArray();
     }
 }

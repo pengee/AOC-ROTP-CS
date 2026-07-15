@@ -8,6 +8,7 @@
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
+using System.Numerics;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
@@ -18,7 +19,7 @@ public sealed class SpawnProfile
 {
     public uint PcChannel = 3;
     public uint PcChSequence = 954;
-    public string CharacterName = "MyHero";
+    public string CharacterName = "StevenSharif";
     public uint ServerId = 60;
 }
 
@@ -44,6 +45,11 @@ public static class SpawnEmitters
     // Pawn export GUIDs (mirror C++ player_pawn_emitter.cpp PM107 baseline).
     private const ulong PawnArchetypeObj = 9327572450991073355UL;   // Default__PlayerPawn_C (captured CDO)
     private const ulong PawnArchetypeOuterObj = 4074085207143396458UL; // /Game/ThirdPersonCPP/Blueprints/PlayerPawn (PC outer + 1)
+
+    // PlayerState export GUIDs (deterministic placeholders; the client resolves the
+    // class by the blueprint path carried in the export, not by the GUID value).
+    private const ulong PsArchetypeObj = 0x6123_4567_89AB_CDEFUL;       // Default__AoCPlayerStateBP_C
+    private const ulong PsArchetypeOuterObj = 0x6123_4567_89AB_CDEEUL;  // /Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP
 
     /// <summary>
     /// Build the 3 captured PackageMap export entries for the PC ActorOpen.
@@ -92,6 +98,32 @@ public static class SpawnEmitters
         ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
         mid1.Outer = outer1;
         leaf1.Outer = mid1;
+
+        return [leaf0, leaf1];
+    }
+
+    /// <summary>
+    /// Build the PackageMap export entries for the PlayerState ActorOpen: the
+    /// AoCPlayerStateBP CDO archetype plus the shared PersistentLevel (Verra) reference,
+    /// mirroring BuildPcExportEntries / BuildPawnExportEntries so the client can resolve
+    /// the AAoCPlayerState class from the blueprint path.
+    /// </summary>
+    public static List<ExportEntry> BuildPlayerStateExportEntries()
+    {
+        ExportEntry leaf0 = ExportEntry.Asset(PsArchetypeObj, "Default__AoCPlayerStateBP_C", 0, noLoad: false);
+        ExportEntry outer0 = ExportEntry.Asset(PsArchetypeOuterObj, "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP", 0, noLoad: false);
+        leaf0.Outer = outer0;
+
+
+
+        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
+        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
+        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        mid1.Outer = outer1;
+        leaf1.Outer = mid1;
+
+
+
 
         return [leaf0, leaf1];
     }
@@ -217,7 +249,7 @@ public static class SpawnEmitters
             ActorNetGuid = psObj,
             ActorServerId = profile.ServerId,
             ActorRandomizer = random,
-            ArchetypeNetGuid = 0,
+            ArchetypeNetGuid = PsArchetypeObj,
             LevelNetGuid = PcLevelObj,
             SerializeLocation = false,
             SerializeRotation = false,
@@ -233,6 +265,7 @@ public static class SpawnEmitters
             IsPartial = false,
             IsControl = true,
             BOpen = true,
+            PackageMapExports = BuildPlayerStateExportEntries(),
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
@@ -246,6 +279,65 @@ public static class SpawnEmitters
         Ue5BitWriter writer = new Ue5BitWriter(2048);
         new ActorBuilder().BuildSpawn(PlayerStateSchema.Build(), runtime, context, writer);
         
+        return writer.ToArray();
+    }
+
+    /// <summary>
+    /// Build a SpawnLocationOverride (APlayerController.SpawnLocation, FVector_NetQuantize10)
+    /// property-delta bunch on the PlayerController channel. Sent AFTER the actor-open /
+    /// possession / name-update bunches so the pawn is repositioned off V(0) once possessed.
+    ///
+    /// Wire format mirrors <see cref="NameUpdateBunch.BuildPayloadV2"/> (AoC simplified delta):
+    /// <c>bHasRepLayoutExport=0</c> + <c>NumGUIDsInBunch=0</c> + absolute uint32 <c>cmd_index</c>
+    /// + the property value. The cmd_index is configurable (default 16 from wire-format.md's flat
+    /// catalog) because the RE for APlayerController's property handle is unverified — the Name
+    /// property is actually observed at 0x6A (106), not the catalog's 28, so the index must be
+    /// tuned against a live client NetTraffic capture. The value uses
+    /// <c>SerializePackedVector&lt;10,24&gt;</c> (FVector_NetQuantize10), matching the pawn's
+    /// SerializeNewActor location encoding and the RE type tag.
+    /// </summary>
+    public static byte[] BuildSpawnLocationDelta(SpawnProfile profile, uint chSequence, Vector3 location, uint spawnLocationCmdIndex = 16)
+    {
+        EmitContext context = new EmitContext
+        {
+            Channel = profile.PcChannel,
+            ChSequence = chSequence,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = false,
+            BOpen = false,
+            BClose = false,
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102,
+        };
+
+        Ue5BitWriter payload = new Ue5BitWriter(128);
+        // AoC simplified property-delta prefix (matches NameUpdateBunch V2).
+        payload.WriteBit(0);            // bHasRepLayoutExport = 0
+        payload.WriteUInt32(0);         // NumGUIDsInBunch = 0
+        payload.WriteUInt32(spawnLocationCmdIndex);
+        // SpawnLocation uses the same packed-vector location encoding as the pawn's
+        // SerializeNewActor (SerializePackedVector<10,24>) applied to RAW cm coordinates
+        // — NOT the x1024 scaling a stock FVector_NetQuantize10 would use. A true
+        // NetQuantize10 (x1024) cannot hold Verra world coords (millions of cm) inside the
+        // 24-bit per-component range, so AoC's location quantization carries raw integers.
+        int ix = (int)Math.Round(location.X);
+        int iy = (int)Math.Round(location.Y);
+        int iz = (int)Math.Round(location.Z);
+        ActorBuilder.WritePackedVector(payload, ix, iy, iz, 24);
+
+        uint payloadBits = (uint)payload.BitPosition;
+        int pad = ActorBuilder.ComputeByteAlignmentPad(context, payloadBits);
+        uint padded = payloadBits + (uint)pad;
+
+        Ue5BitWriter writer = new Ue5BitWriter(256);
+        ActorBuilder.WriteBunchHeader(writer, context, padded);
+        for (int i = 0; i < payloadBits; i++)
+        {
+            int bit = (payload.RawBytes[i >> 3] >> (i & 7)) & 1;
+            writer.WriteBit(bit);
+        }
+        if (pad > 0) writer.WriteBits(0, pad);
         return writer.ToArray();
     }
 }

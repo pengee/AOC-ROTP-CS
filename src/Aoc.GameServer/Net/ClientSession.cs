@@ -55,7 +55,11 @@ public sealed class ClientSession
 
     // Sequence tracking (14-bit seq/ack, 12-bit reliable chSeq).
     public ushort OutSeq;
+    // Highest C>S sequence the client has sent (used to populate our outgoing AckedSeq field).
     public ushort InAckSeq;
+    // Highest S>C sequence the CLIENT has acked (read from the client's C>S AckedSeq field).
+    // This is the real signal of whether the client received our S>C packets (e.g. the spawn).
+    public ushort ClientAckOfServerSeq;
     public ushort OutAckSeq;
     public ushort ReliableSeq;
     public ushort InReliableBase;

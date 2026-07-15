@@ -1,7 +1,9 @@
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
-using System.Diagnostics;
 using Aoc.GameServer.Net;
+using System.Diagnostics;
+using System.Text;
+using System.Numerics;
 using Aoc.Store;
 
 /// <summary>
@@ -14,6 +16,12 @@ using Aoc.Store;
 /// </summary>
 public sealed class NativeConnectSequencer : IDisposable
 {
+    private enum AocSpawnSources
+    {
+        Verbatim,
+        Generated
+    }
+    
     // The game server instance for NMT state tracking.
     private readonly GameServer _server;
     
@@ -85,36 +93,42 @@ public sealed class NativeConnectSequencer : IDisposable
         // client's FIRST non-control bunch, which can arrive BEFORE Verra finishes
         // streaming. AOC drops ActorOpens whose level/outer isn't ready yet, so we
         // must also wait a fixed window after MapLoaded for the level to come up.
-        // Keep sending keep-alives throughout so the connection doesn't time out.
+        // Keep sending keep-alive throughout so the connection doesn't time out.
         _ = Task.Run(async () =>
         {
             const int loadWaitTimeoutMs = 120_000;
             const int spawnReadyDelayMs = 5000;
             Stopwatch stopWatch = Stopwatch.StartNew();
+            
             try
             {
-                while (stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs
-                       && !_cancellationToken.IsCancellationRequested
-                       && (!session.MapLoaded || stopWatch.ElapsedMilliseconds < spawnReadyDelayMs))
+                while (stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs && !_cancellationToken.IsCancellationRequested && (!session.MapLoaded || stopWatch.ElapsedMilliseconds < spawnReadyDelayMs))
                 {
                     await Task.Delay(500, _cancellationToken.Token);
-                    try { SendKeepAlive(session); }
-                    catch (Exception kaEx) { Console.Error.WriteLine($"[Sequencer] !! keepalive failed: {kaEx}"); }
+                    try
+                    {
+                        SendKeepAlive(session);
+                    }
+                    catch (Exception kaEx)
+                    {
+                        await Console.Error.WriteLineAsync($"[Sequencer] !! keep-alive failed: {kaEx}");
+                    }
                 }
             }
             catch (OperationCanceledException) { /* shutting down */ }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"[Sequencer] !! poll task faulted for {session.ClientKey}: {ex}");
+                await Console.Error.WriteLineAsync($"[Sequencer] !! poll task faulted for {session.ClientKey}: {ex}");
                 return;
             }
+            
             try
             {
                 OnHandshakeComplete(session);
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"[Sequencer] !! OnHandshakeComplete faulted for {session.ClientKey}: {ex}");
+                await Console.Error.WriteLineAsync($"[Sequencer] !! OnHandshakeComplete faulted for {session.ClientKey}: {ex}");
             }
         }, _cancellationToken.Token);
     }
@@ -137,16 +151,16 @@ public sealed class NativeConnectSequencer : IDisposable
         PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
         SpawnProfile profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
         PlayerPawnSequence sequence;
-        List<byte[]> spawnBunches = new();
+        List<byte[]> spawnBunches = [];
 
         // "Verbatim" (default) replays the captured, known-good PC/Pawn/Possession
         // bunches byte-for-byte so the client parses the actor-open exactly as the real
         // server's capture did. "Generated" uses the schema-driven emitter (kept intact)
         // and is the eventual fully-generated path. Toggle via AOC_SPAWN_SOURCE.
-        string spawnSource = Environment.GetEnvironmentVariable("AOC_SPAWN_SOURCE") ?? "Verbatim";
+        string spawnSource = Environment.GetEnvironmentVariable("AOC_SPAWN_SOURCE") ?? AocSpawnSources.Verbatim.ToString();
         try
         {
-            if (spawnSource == "Generated")
+            if (spawnSource == AocSpawnSources.Generated.ToString())
             {
                 // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
                 byte[] pcTail;
@@ -167,14 +181,16 @@ public sealed class NativeConnectSequencer : IDisposable
             else
             {
                 string resDir = Path.Combine(AppContext.BaseDirectory, "Resources");
-                sequence = PlayerPawnSplicer.AssembleVerbatim(resDir, profile);
-                // No captures for PlayerState / NameUpdate; generate them so the full
-                // sequence stays available (the emitted minimal set is PC/Pawn/Possession).
-                sequence.PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile, null, 0);
+                // Verbatim replays the captured PC/Pawn/Possession and generates a
+                // PlayerState ActorOpen with the minted block.PlayerState (the captured
+                // PS forward-ref is remapped to it inside AssembleVerbatim).
+                sequence = PlayerPawnSplicer.AssembleVerbatim(resDir, profile, block);
+                // Name-update is generated so the full 5-bunch set stays available
+                // (AOC_SPAWN_MINIMAL=0).
                 sequence.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A);
             }
 
-            spawnBunches = SpawnBunchesToEmit(sequence);
+            spawnBunches = SpawnBunchesToEmit(sequence, spawnSource);
             Console.Error.WriteLine($"[Sequencer] >> assembled {sequence.AllBunches().Count} bunches (emitting {spawnBunches.Count}, source={spawnSource}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
         }
         catch (Exception ex)
@@ -198,18 +214,40 @@ public sealed class NativeConnectSequencer : IDisposable
         }
         else
         {
-            int i = 0;
-            try
-            {
-                foreach (byte[] bunch in spawnBunches)
+                int i = 0;
+                List<ushort> spawnSequence = [];
+                
+                try
                 {
-                    byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
-                    _transport.Send(session.RemoteEndpoint, packet);
-                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) -> {session.RemoteEndpoint}");
-                    i++;
+                    foreach (byte[] bunch in spawnBunches)
+                    {
+                        byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
+                        _transport.Send(session.RemoteEndpoint, packet);
+                        spawnSequence.Add(session.OutSeq);
+                        Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) seq={session.OutSeq} -> {session.RemoteEndpoint}");
+                        i++;
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
+
+                    // Optional SpawnLocationOverride (APlayerController.SpawnLocation) delta bunch,
+                    // sent on the PC channel AFTER the actor-open / possession / name-update bunches
+                    // so the possessed pawn is repositioned off V(0). Gated by AOC_SPAWN_LOCATION;
+                    // additive — if the wire encoding is wrong the client drops only this one bunch.
+                    Vector3? spawnLocation = ParseSpawnLocationOverride();
+                    if (spawnLocation.HasValue)
+                    {
+                        bool emitNameUpdate = Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0";
+                        uint spawnLocSeq = profile.PcChSequence + (emitNameUpdate ? 3u : 2u);
+                        uint spawnLocCmd = ParseSpawnLocationCmd();
+                        byte[] locBunch = SpawnEmitters.BuildSpawnLocationDelta(profile, spawnLocSeq, spawnLocation.Value, spawnLocCmd);
+                        byte[] locPacket = new GamePacketBuilder().BuildGamePacket(session, locBunch);
+                        _transport.Send(session.RemoteEndpoint, locPacket);
+                        spawnSequence.Add(session.OutSeq);
+                        Console.Error.WriteLine($"[Sequencer] >> spawn-location delta (cmd={spawnLocCmd}) seq={session.OutSeq} loc=({spawnLocation.Value.X},{spawnLocation.Value.Y},{spawnLocation.Value.Z}) -> {session.RemoteEndpoint}");
+                    }
+
+                    ScheduleArrivalProbe(session, spawnSequence);
                 }
-                Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
-            }
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"[Sequencer] !! send failed after {i} bunches for {session.ClientKey}: {ex}");
@@ -223,17 +261,17 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
-    /// Choose which bunches to actually frame + send. By default we emit only the
+    /// Choose which bunches to actually frame + send. By default, we emit only the
     /// minimal proven-working set (<see cref="PlayerPawnSequence.SpawnBunches"/>: PC,
     /// Pawn, Possession), matching the C++ reference's <c>kDefaultBootstrapPlan</c>
     /// with <c>AOC_OPTION_C_MINIMAL=1</c>. Set <c>AOC_SPAWN_MINIMAL=0</c> to emit the
     /// full 5-bunch sequence (PC/Pawn/PlayerState/Possession/NameUpdate) for A/B
     /// comparison against the minimal config.
     /// </summary>
-    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
+    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence, string spawnSource)
         => Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0"
             ? sequence.AllBunches()
-            : sequence.SpawnBunches();
+            : (spawnSource == "Generated" ? sequence.SpawnBunches() : sequence.VerbatimSpawnBunches());
 
     /// <summary>
     /// Diagnostic: dump the exact bytes the emulator sends for each spawn bunch (raw bunch +
@@ -248,26 +286,29 @@ public sealed class NativeConnectSequencer : IDisposable
         try
         {
             string path = Path.Combine(Path.GetTempPath(), "aoc_spawn_dump.txt");
-            var sb = new System.Text.StringBuilder();
-            sb.AppendLine($"=== AOC spawn send dump ({DateTime.UtcNow:u}) ===");
-            sb.AppendLine($"Session: Magic=0x{session.MagicHeader:X8} SessionId={session.SessionId} ClientId={session.ClientId} " +
+            StringBuilder builder = new StringBuilder();
+            builder.AppendLine($"=== AOC spawn send dump ({DateTime.UtcNow:u}) ===");
+            builder.AppendLine($"Session: Magic=0x{session.MagicHeader:X8} SessionId={session.SessionId} ClientId={session.ClientId} " +
                           $"OutSeq={session.OutSeq} InAckSeq={session.InAckSeq} CustomFieldCaptured={session.CustomFieldCaptured} " +
                           $"CustomField=[{string.Concat(session.CustomField.Select(b => $"{b:X2} "))}] Remote={session.RemoteEndpoint} " +
                           $"MapLoaded={session.MapLoaded} NmtState={session.NmtState}");
-            var bunches = sequence.AllBunches();
+            
+            List<byte[]> bunches = sequence.AllBunches();
+            
             for (int i = 0; i < bunches.Count; i++)
             {
                 byte[] bunch = bunches[i];
                 byte[] packet = wrap(bunch);
-                sb.AppendLine();
-                sb.AppendLine($"--- bunch #{i} (RAW {bunch.Length}B) ---");
-                sb.AppendLine(ToHexRows(bunch));
-                sb.AppendLine($"--- bunch #{i} (WRAPPED PACKET {packet.Length}B) ---");
-                sb.AppendLine(ToHexRows(packet));
+                builder.AppendLine();
+                builder.AppendLine($"--- bunch #{i} (RAW {bunch.Length}B) ---");
+                builder.AppendLine(ToHexRows(bunch));
+                builder.AppendLine($"--- bunch #{i} (WRAPPED PACKET {packet.Length}B) ---");
+                builder.AppendLine(ToHexRows(packet));
             }
-            sb.AppendLine();
-            sb.AppendLine("=== end dump ===");
-            File.AppendAllText(path, sb.ToString());
+            
+            builder.AppendLine();
+            builder.AppendLine("=== end dump ===");
+            File.WriteAllText(path, builder.ToString());
             Console.Error.WriteLine($"[Sequencer] >> spawn dump written to {path}");
         }
         catch (Exception ex)
@@ -278,15 +319,62 @@ public sealed class NativeConnectSequencer : IDisposable
 
     private static string ToHexRows(byte[] data)
     {
-        var sb = new System.Text.StringBuilder();
+        StringBuilder builder = new StringBuilder();
         for (int r = 0; r < data.Length; r += 32)
         {
             int n = Math.Min(32, data.Length - r);
-            sb.Append($"{r,5:X}: ");
-            for (int j = 0; j < n; j++) sb.Append($"{data[r + j]:X2} ");
-            sb.AppendLine();
+            builder.Append($"{r,5:X}: ");
+            
+            for (int j = 0; j < n; j++)
+            {
+                builder.Append($"{data[r + j]:X2} ");
+            }
+            
+            builder.AppendLine();
         }
-        return sb.ToString();
+        return builder.ToString();
+    }
+
+    /// <summary>
+    /// Arrival telemetry: sample the client's ack of our S&gt;C sequence
+    /// (<see cref="ClientSession.ClientAckOfServerSeq"/>, read from the client's C&gt;S AckedSeq field)
+    /// a few seconds after spawn. If <c>ClientAckOfServerSeq</c> advances past the highest spawn
+    /// <c>OutSeq</c>, the client received + parsed + acked the spawn (so any remaining gap is
+    /// downstream — HUD/possession logic, or the user closing early). If it stays stuck, the packets
+    /// never reached the client or were dropped at parse (framing/seq), which our own parser cannot detect.
+    /// NOTE: this is deliberately <see cref="ClientSession.ClientAckOfServerSeq"/> (the client's ack of
+    /// OUR S&gt;C seq), NOT <see cref="ClientSession.InAckSeq"/> (which is the client's C&gt;S OutSeq and
+    /// is used only to populate our outgoing AckedSeq field).
+    /// </summary>
+    private void ScheduleArrivalProbe(ClientSession session, IReadOnlyList<ushort> spawnSequence)
+    {
+        if (spawnSequence.Count == 0) { return; }
+
+        ushort maxSpawnSeq = spawnSequence[0];
+        maxSpawnSeq = spawnSequence.Aggregate(maxSpawnSeq, (current, s) => s > current ? s : current);
+
+        foreach (int delayMs in new[] { 1000, 3000, 5000 })
+        {
+            _ = Task.Delay(delayMs, _cancellationToken.Token).ContinueWith(_ =>
+            {
+                if (_cancellationToken.IsCancellationRequested) { return; }
+
+                bool acked = IsSeqAcked(session.ClientAckOfServerSeq, maxSpawnSeq);
+                Console.Error.WriteLine($"[Sequencer] >> arrival probe +{delayMs}ms: ClientAckOfServerSeq={session.ClientAckOfServerSeq} maxSpawnSeq={maxSpawnSeq} spawnSeqs=[{string.Join(",", spawnSequence)}] acked={acked}");
+            }, TaskScheduler.Default);
+        }
+    }
+
+    /// <summary>
+    /// True if <paramref name="targetSeq"/> is in the past or equal relative to
+    /// <paramref name="ackedSeq"/> under 14-bit UE5 sequence wraparound (i.e. the client has
+    /// acked <paramref name="targetSeq"/>).
+    /// </summary>
+    private static bool IsSeqAcked(ushort ackedSeq, ushort targetSeq)
+    {
+        const int mask = GamePacketConstants.SeqMask;
+        int delta = (ackedSeq - targetSeq) & mask;
+        return delta <= mask / 2;
     }
 
     /// <summary>
@@ -306,11 +394,11 @@ public sealed class NativeConnectSequencer : IDisposable
     /// client carries the PlayReply token into the StatelessConnect handshake;
     /// we look that up first, then fall back to the most-recent selection so a
     /// client that omits the token still spawns a real (last-selected) character.
-    /// Returns the canned "MyHero" only when no store/selection is available.
+    /// Returns the canned "StevenSharif" only when no store/selection is available.
     /// </summary>
     private string ResolveCharacterName(ClientSession session)
     {
-        if (_store == null) { return "MyHero"; }
+        if (_store == null) { return "StevenSharif"; }
         Selection? selection = null;
 
         if (!string.IsNullOrEmpty(session.Token))
@@ -322,12 +410,56 @@ public sealed class NativeConnectSequencer : IDisposable
 
         if (selection == null)
         {
-            return "MyHero";
+            return "StevenSharif";
         }
         
         Character? character = _store.GetCharacter(selection.CharacterId);
         
-        return character?.Name ?? "MyHero";
+        return character?.Name ?? "StevenSharif";
+    }
+
+    /// <summary>
+    /// Resolve the optional SpawnLocationOverride coordinate from AOC_SPAWN_LOCATION.
+    /// Unset / "0" / "off" / "false" → disabled (null). "1" / "default" / "on" / "true"
+    /// → the default above-ground coordinate (matches the pawn's SerializeNewActor spawn).
+    /// "x,y,z" → explicit world coordinates. Unrecognized values log a warning and disable.
+    /// </summary>
+    private static Vector3? ParseSpawnLocationOverride()
+    {
+        string? raw = Environment.GetEnvironmentVariable("AOC_SPAWN_LOCATION");
+        if (string.IsNullOrWhiteSpace(raw)) { return null; }
+
+        string v = raw.Trim();
+        if (v is "0" or "off" or "false") { return null; }
+
+        // Default matches the pawn's SerializeNewActor spawn coordinate so the pawn
+        // stays where it opened rather than dropping to V(0) under the terrain.
+        Vector3 def = new Vector3(-7777622f, 6166111f, 159441f);
+        if (v is "1" or "default" or "on" or "true") { return def; }
+
+        string[] parts = v.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 3 && float.TryParse(parts[0], out float x) && float.TryParse(parts[1], out float y) && float.TryParse(parts[2], out float z))
+        {
+            return new Vector3(x, y, z);
+        }
+
+        Console.Error.WriteLine($"[Sequencer] >> AOC_SPAWN_LOCATION unrecognized '{raw}'; disabling SpawnLocationOverride");
+        return null;
+    }
+
+    /// <summary>
+    /// Resolve the SpawnLocation property cmd_index from AOC_SPAWN_LOC_CMD (default 16).
+    /// The RE for APlayerController's property handle is unverified (the Name property is
+    /// actually observed at 0x6A=106, not the catalog's 28), so this is tunable per capture.
+    /// </summary>
+    private static uint ParseSpawnLocationCmd()
+    {
+        string? raw = Environment.GetEnvironmentVariable("AOC_SPAWN_LOC_CMD");
+        if (!string.IsNullOrWhiteSpace(raw) && uint.TryParse(raw, out uint cmd) && cmd > 0)
+        {
+            return cmd;
+        }
+        return 16;
     }
 
     /// <summary>

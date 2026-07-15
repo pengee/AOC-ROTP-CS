@@ -37,15 +37,15 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
     /// <param name="context">The gRPC server call context providing peer info and cancellation token.</param>
     public override async Task ProcessXClientMessage(IAsyncStreamReader<MessageWrapper> requestStream, IServerStreamWriter<MessageWrapper> responseStream, ServerCallContext context)
     {
-        await Console.Error.WriteLineAsync($"[XClient] << >> Stream opened from {context.Peer}");
+        await Console.Error.WriteLineAsync($"[XClient] << >> Stream Opened (Peer={context.Peer})");
 
         while (await requestStream.MoveNext(context.CancellationToken))
         {
             MessageWrapper input = requestStream.Current;
-            string? type = input.MessageTypeName;
-            await Console.Error.WriteLineAsync($"[XClient] << {type} (status={(int)input.StatusCode} data={input.MessageData.Length}B)");
+            string? messageType = input.MessageTypeName;
+            await Console.Error.WriteLineAsync($"[XClient] << {messageType} (Status={(int) input.StatusCode} Data={input.MessageData.Length}B)");
 
-            switch (type)
+            switch (messageType)
             {
                 // Session open/close/refresh — ping config and player session state.
                 case ProtocolStrings.GrpcCommon.SessionRequest:
@@ -116,7 +116,7 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
                     break;
                 // Unhandled message type — echoes the type name back to the client.
                 default:
-                    await Console.Error.WriteLineAsync($"[XClient] !! UNHANDLED '{type}'");
+                    await Console.Error.WriteLineAsync($"[XClient] !! UNHANDLED '{messageType}'");
                     await Write(responseStream, _emulator.BuildEcho(input));
                     break;
             }
@@ -150,5 +150,9 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
     /// </summary>
     /// <param name="stream">The server writer to write to.</param>
     /// <param name="message">The MessageWrapper response to send.</param>
-    private static async Task Write(IServerStreamWriter<MessageWrapper> stream, MessageWrapper message) => await stream.WriteAsync(message);
+    private static async Task Write(IServerStreamWriter<MessageWrapper> stream, MessageWrapper message)
+    {
+        await stream.WriteAsync(message);
+        await Console.Error.WriteLineAsync($"[XClient] >> {message.MessageTypeName} (Status={(int) message.StatusCode})");
+    }
 }

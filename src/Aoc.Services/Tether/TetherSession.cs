@@ -22,7 +22,7 @@ public sealed class TetherAuthTags
     public string UserAgentPrefix { get; set; } = ProtocolStrings.UserAgentPrefix;
 
     // Key name for the magic auth value in gRPC metadata (x-ics-auth).
-    public string GrpcMetadataMagicKey { get; set; } = "x-ics-auth";
+    public string GrpcMetadataMagicKey { get; set; } = ProtocolStrings.TetherMagicKey;
 
     // Magic auth value stamped on tether replies for emulator identification.
     public string GrpcMetadataMagicVal { get; set; } = ProtocolStrings.GrpcMetadataMagicVal;

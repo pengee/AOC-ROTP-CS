@@ -221,32 +221,63 @@ All 134 tests green.
 
 ### Spawn debugging status (current — needs live-client iteration)
 
-As of the latest debugging sessions the spawn path is **partially** working; the remaining gap
-is in the client's *parse* of the actor-open bunch, not in transport:
+As of the latest debugging sessions the spawn path is **partially** working; remaining gaps are
+(1) the `ClientRestart` PC.PlayerState link must resolve (PlayerState actor-open was not emitted)
+and (2) the spawn location is `V(0)` (no `SpawnLocationOverride`):
 
-- **Spawn bunches are now CONFIRMED SENT.** After fixing the swallowed `DirectoryNotFoundException`
-  (wire-fidelity point 9 — the `captured_*.bin` fixtures were missing from `Aoc.Server`'s output dir),
-  the server logs `[Sequencer] >> spawn bunch #0..#4` (PC / Pawn / PlayerState / Possession /
-  NameUpdate) and the client's UDP receives them. Previously they were NEVER sent, which is why every
-  prior "no change" re-run looked identical.
-- **The client does NOT open the spawn channels.** `AOC.log` ends at `Channels:3` with NO
-  `InternalLoadObject` / `PlayerPawn_C`, NO `ServerAcknowledgePossession`, and
-  `SpawnLocationOverride is not set` (×4). The client silently drops the actor-open bunch `#0` at
-  parse time — a *received-but-dropped* failure (Branch A), not a level-streaming race (the channel
-  count never goes 3 → 4 → back to 3; it stays 3).
+- **Parse barrier FIXED.** The verbatim path (`AOC_SPAWN_SOURCE=Verbatim`, default) replays the
+  captured PC / Pawn / Possession bunches byte-for-byte; the prior `Bunch header overflowed` ×3 is
+  gone. Live run: client reaches `Verra_World_Master`, `Channels` climbs **3 → 5** (PC / Pawn /
+  Possession actor channels open). The verbatim emit set is now
+  `{PC, Pawn, PlayerState, Possession}` (`PlayerPawnSequence.VerbatimSpawnBunches`).
+- **PlayerState must be emitted for HUD / possession.** The captured PC payload
+  (`captured_pc_spawn_reassembled.bin`, byte 574) and the possession inner (`captured_pc_tail_bytes.bin`,
+  byte 72) both forward-reference the captured session's PlayerState NetGUID (objLo=**10341532**,
+  ServerId=60, rnd=1860730596 = `0x6EE87EE4`). With only PC/Pawn/Posssession sent, that GUID is never
+  resolved, so `ClientRestart`'s `PC.PlayerState` link (handle 13) cannot complete → no HUD / no pawn
+  possessed. `PlayerPawnSplicer.SubstituteCapturedPsGuid` remaps that exact 128-bit GUID (surgical
+  byte-window match) to the minted `block.PlayerState` inside both the PC payload and the possession
+  inner, and `SpawnEmitters.BuildPlayerStateSpawn` (now with a `BuildPlayerStateExportEntries` archetype
+  export for `AoCPlayerStateBP`) emits the PlayerState actor-open with the same minted GUID. **Pending live
+  verification** that the HUD raises / pawn is possessed (look for `InternalLoadObject` / `PlayerPawn_C` /
+  `ServerAcknowledgePossession` in `AOC.log`, and `Channels` climbing past 5).
 - **Possession / HUD (`ClientRestart` RPC) is spliced** from `captured_pc_tail_bytes.bin` (PM97 RepLayout
   tail: ClientRestart handle 45 + ClientInitContext 173 + PlayerState link 13). It is **version-sensitive** —
   a tail that does not match the client's exact build makes the client reject the whole PC channel. Byte-compare
   the generated bunch `#0` against `captured_pc_spawn_reassembled.bin` to find divergence.
-- **Spawn location is NOT driven by `SerializeLocation`.** The client logs the actor at `V(0)` because the
-  spawn is resolved server-side via `GetSpawnLocationOverride` / `FindPlayerStart` on the PlayerController
-  (IntrepidNet). `SpawnLocationOverride` is currently **not replicated** → the pawn spawns at the origin.
-  Replicating `bOverrideSpawnLocation` + `SpawnLocationOverride` FVector is the Phase-2 spawn-location task
-  (needs the PC RepLayout property handles, which are not yet reverse-engineered).
-- **Investigation next steps:** byte-compare generated bunch `#0` vs `captured_pc_spawn_reassembled.bin`;
-  verify PackageMap export-section (hasPme / outer-chain / path encoding); add arrival telemetry by logging
-  `session.InAckSeq` ~1s after send (advances past spawn `OutSeq` ⇒ arrived + client parse-drop; stuck ⇒
-  transport); raise client verbosity (`-LogCmds="LogNet Verbose"`) if the shipping build honors it.
+- **Possession double-wrap bug FIXED (2026-07-14, pending live verification).** Root cause of the
+  never-acked Possession bunch (S→C seq 5495, `ClientAckOfServerSeq` stuck at 5494): `PossessionBunch.BuildVerbatim`
+  wrapped the already-complete captured V3 content-block stream in a *second* outer content block
+  (`[bOutermostEnd=0][bIsChannelActor=1][SIP]`), so the client mis-parsed the genuine bytes as the PC's
+  RepLayout/RPC field blocks and tore the channel down. Fix: `BuildVerbatim` now replays
+  `captured_pc_tail_bytes.bin` **raw** as the bunch payload (like `PlayerPawnSplicer.WriteActorOpen` does for
+  PC/Pawn). Confirmed by operator: `AOC_SPAWN_SOURCE=Generated` (hand-built inner, no captured tail) *also*
+  failed → captured tail is not the cause; both paths shared the wrapper defect. `Aoc.GameServer.Tests` 54/54
+  pass after the fix. Run default `Verbatim` and confirm Possession is acked (`Channels` climbs past 3, HUD up).
+- **Spawn location — `SpawnLocationOverride` delta bunch (IMPLEMENTED, gated, UNVERIFIED against live client).**
+  The verbatim PC tail has **no actor-root content block** (decode of `captured_pc_spawn_reassembled.bin`
+  shows only the 28-bit `SerializeNewActor` prefix + one appearance subobject, `has_rep_layout=0`), so
+  `SpawnLocation` cannot live in the captured tail — it must be a **separate delta bunch** on the PC channel.
+  `SpawnEmitters.BuildSpawnLocationDelta` emits it after the actor-open / possession / name-update bunches
+  (next PC-channel reliable seq = `PcChSequence + 2` minimal / `+3` if `AOC_SPAWN_MINIMAL=0`), using the AoC
+  simplified property-delta format (mirrors `NameUpdateBunch.BuildPayloadV2`): `bHasRepLayoutExport=0` +
+  `NumGUIDsInBunch=0` + absolute uint32 `cmd_index` + packed-vector value. Wire-encoding notes (UNVERIFIED —
+  needs a live NetTraffic capture to confirm):
+  - **Coordinate scaling:** uses the SAME packed-vector encoding as the pawn's `SerializeNewActor`
+    (`SerializePackedVector<10,24>`) applied to **RAW cm coordinates** — NOT the ×1024 of a stock
+    `FVector_NetQuantize10`. A true NetQuantize10 (×1024) overflows the 24-bit/component range for Verra world
+    coords (millions of cm), so AoC's location quantization carries raw integers (consistent with the pawn).
+  - **cmd_index is UNVERIFIED.** Default 16 (from `wire-format.md` flat catalog) but the RE is unreliable: the
+    `Name` property is actually observed at `0x6A` (106) in `NameUpdateBunch`, not the catalog's 28. Tune via the
+    `AOC_SPAWN_LOC_CMD` env var. If wrong, the client drops only this one bunch (additive), not the channel.
+  - **Gating:** disabled unless `AOC_SPAWN_LOCATION` is set (`1`/`default`/`on` → default above-ground coord
+    matching the pawn spawn; `"x,y,z"` → explicit world coords; `0`/`off` → disabled). Default OFF so the
+    proven load path is preserved until the live client confirms the encoding.
+- **Investigation next steps:** live-run with `AOC_SPAWN_SOURCE=Verbatim` (default) and capture `AOC.log` —
+  confirm `Channels` increments past 5, `InternalLoadObject`/`PlayerPawn_C`, `ServerAcknowledgePossession`,
+  HUD up, pawn visible; add arrival telemetry by logging `session.InAckSeq` ~1s after send (advances past
+  spawn `OutSeq` ⇒ arrived + client parse-drop; stuck ⇒ transport). If the generated PlayerState channel is
+  dropped, the archetype GUID/path in `BuildPlayerStateExportEntries` is the first thing to revisit.
 
 ## What is NOT done / out of scope
 

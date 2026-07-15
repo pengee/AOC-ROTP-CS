@@ -91,4 +91,38 @@ public class SpawnWireLocalizationTests
         Assert.True(overhang is >= 0 and <= 7,
             $"NMT baseline trailing overhang {overhang} bits (expected 0..7).");
     }
+
+    [Fact]
+    public void SpawnBunches_AreByteAligned_NoTrailingPadBits()
+    {
+        NetGuidAllocator allocator = new NetGuidAllocator();
+        PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("player-align");
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+        byte[] pcTail = LoadFixture("captured_pc_tail_bytes.bin");
+
+        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
+
+        var bunches = new (string Name, byte[] Bytes)[]
+        {
+            ("PC", seq.PcSpawn),
+            ("Pawn", seq.PawnSpawn),
+            ("PlayerState", seq.PlayerStateSpawn),
+            ("Possession", seq.Possession),
+            ("NameUpdate", seq.NameUpdate),
+        };
+
+        foreach ((string name, byte[] bunch) in bunches)
+        {
+            if (bunch.Length == 0) continue;
+
+            Ue5BitReader reader = new Ue5BitReader(bunch, bunch.Length * 8);
+            ParsedBunch? b = PacketParser.ParseBunchHeader(ref reader, bunch.Length * 8);
+
+            Assert.NotNull(b);
+            int totalBits = b.DataStartBit + (int)b.BunchDataBits;
+            Assert.True(totalBits % 8 == 0,
+                $"[{name}] NOT BYTE-ALIGNED: headerBits={b.HeaderBits} + BunchDataBits={b.BunchDataBits} = {totalBits} bits, " +
+                $"bunchLen={bunch.Length} bytes (={bunch.Length * 8} bits). Trailing gap = {bunch.Length * 8 - totalBits} bits.");
+        }
+    }
 }

@@ -71,7 +71,7 @@ public class StoreTests : IDisposable
     {
         var worlds = _store.GetWorlds();
         Assert.Single(worlds);
-        Assert.Equal("aoc-emu-usweat0-local", worlds[0].WorldId);
+        Assert.Equal("aoc-emu-uswest0-local", worlds[0].WorldId);
         Assert.Equal("[EMU] Ashes of Mismanagement", worlds[0].DisplayName);
         Assert.True(worlds[0].Available);
     }

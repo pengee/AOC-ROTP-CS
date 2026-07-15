@@ -96,11 +96,13 @@ public sealed class TetherProtocol
         if (datagram.Length < TetherHeader.HeaderSize) { return; }
 
         TetherHeader header = TetherHeader.Decode(datagram);
-        if (!header.IsValid) { return; }
+        if (!header.IsValid)
+        {
+            Console.Error.WriteLine($"[Tether] << Invalid Header ({datagram.Length} len)");
+            return;
+        }
 
-        Console.Error.WriteLine("[Tether] << {0} {1} session={2} seq={3} next={4} window={5} ver={6}",
-            peer, GetMessageName(header.MsgId), header.SessionId, header.SequenceNumber,
-            header.NextExpectedReceiveSequence, header.WindowSize, header.Version);
+        Console.Error.WriteLine($"[Tether] << {GetMessageName(header.MsgId)} (Session={header.SessionId} Sequence={header.SequenceNumber} Next={header.NextExpectedReceiveSequence} Window={header.WindowSize} Version={header.Version})");
 
         ReadOnlySpan<byte> payload = datagram[TetherHeader.HeaderSize..];
         switch (header.MsgId)
@@ -316,7 +318,7 @@ public sealed class TetherProtocol
             if (!_session.ConnectionInfoPushed)
             {
                 _session.ConnectionInfoPushed = true;
-                Console.Error.WriteLine("[Tether] >> AskWindow: pushing reply_game_client_connection_info (ICS={0}:{1})", _icsHost, _icsPort);
+                Console.Error.WriteLine("[Tether] >> AskWindow -> reply_game_client_connection_info (ICS={0}:{1})", _icsHost, _icsPort);
                 SendConnectionInfo(null);
             }
             else

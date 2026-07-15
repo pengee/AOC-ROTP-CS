@@ -8,6 +8,9 @@ namespace Aoc.Launcher;
 /// </summary>
 public sealed class GameLauncher
 {
+    public const string AntiCheat   = "EOS_USE_ANTICHEATCLIENTNULL";
+    public const string ExitOnError = "EOS_ANTICHEAT_BOOTSTRAPPER_IMMEDIATE_EXIT_ON_ERROR";
+    
     // The launcher configuration containing server host, tether port, and executable paths.
     private readonly LauncherConfig _config;
 
@@ -40,7 +43,25 @@ public sealed class GameLauncher
             Console.Error.WriteLine("Executable not found: {0}", exe);
             return false;
         }
+        
+        // 
+        if (_config.EnableCustomLogging)
+        {
+            string filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), @"AOC\Saved\Config\WindowsClient\Engine.ini");
+            
+            using StreamWriter outputFile = File.AppendText(filePath);
+            
+            outputFile.WriteLine("[Core.Log]");
+            
+            foreach (KeyValuePair<LogEvents, LogLevels> setting in _config.CustomLogSettings)
+            {
+                Console.Error.WriteLine($"Applying Log Setting {setting.Key} = {setting.Value}");
+                outputFile.WriteLine($"{setting.Key}={setting.Value}");
+            }
 
+            return false;
+        }
+        
         string args = $"-LauncherTetherPort={_config.TetherPort}";
         
         if (!string.IsNullOrWhiteSpace(_config.ClientExtraArgs))
@@ -55,8 +76,8 @@ public sealed class GameLauncher
             EnvironmentVariables =
             {
                 // EAC bypass: tell the EOS SDK to use the null anti-cheat stub.
-                ["EOS_USE_ANTICHEATCLIENTNULL"] = "1",
-                ["EOS_ANTICHEAT_BOOTSTRAPPER_IMMEDIATE_EXIT_ON_ERROR"] = "0"
+                [AntiCheat] = "1",
+                [ExitOnError] = "0"
             }
         };
 

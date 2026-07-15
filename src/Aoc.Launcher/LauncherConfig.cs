@@ -2,6 +2,28 @@
 // ReSharper disable CommentTypo
 namespace Aoc.Launcher;
 
+public enum LogLevels
+{
+    NoLogging,
+    Fatal,
+    Error,
+    Warning,
+    Display,
+    Log,
+    Verbose,
+    VeryVerbose
+}
+
+public enum LogEvents
+{
+    LogCore,
+    LogMaterial,
+    LogNet,
+    LogOnline,
+    LogNetTraffic,
+    LogNetLifecycle
+}
+
 /// <summary>
 /// Launcher configuration: server host/port, tether port, client args, and game executable paths.
 /// Loaded from server.json or defaults to localhost with standard emulator ports.
@@ -21,15 +43,27 @@ public sealed class LauncherConfig
     /// </summary>
     public int TetherPort { get; set; } = 19021;
 
+    public bool EnableCustomLogging = true;
+
+    public readonly Dictionary<LogEvents, LogLevels> CustomLogSettings = new()
+    {
+        { LogEvents.LogCore, LogLevels.NoLogging },
+        { LogEvents.LogMaterial, LogLevels.NoLogging },
+        { LogEvents.LogNet, LogLevels.VeryVerbose },
+        { LogEvents.LogNetTraffic, LogLevels.VeryVerbose },
+        { LogEvents.LogNetLifecycle, LogLevels.VeryVerbose },
+        { LogEvents.LogOnline, LogLevels.VeryVerbose },
+    };
+
     /// <summary>
     /// Extra command-line args passed to the game client.
     /// -gpucrashdebugging
     /// -rhivalidation
     /// -fullcrashdump
     /// -NOSPLASH
-    /// -LogCmds="LogIntrepidNet Verbose"
+    /// -LogCmds=" , " ### DOES NOT WORK! ###
     /// </summary>
-    public string ClientExtraArgs { get; set; } = "-LogCmds=\"LogNet Verbose\" -NOSPLASH";
+    public string ClientExtraArgs { get; set; } = "-NOSPLASH";
 
     /// <summary>
     /// Game executable paths by version key.

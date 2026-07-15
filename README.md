@@ -30,7 +30,7 @@ code was intentionally **not** ported.)
 | Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
-| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — bunches delivered but client drops actor-open at parse; see `AGENTS.md` → "Spawn debugging status" |
+| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — Possession double-wrap fixed (raw-replay of captured tail); pending live verification, see `AGENTS.md` → "Spawn debugging status" |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
 | Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |

@@ -1,10 +1,9 @@
 // Verifies the native-connect sequencer resolves the spawn character name from
 // the persistent store (by the handshake token, then latest selection).
 
-using System.IO;
-using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
+using Aoc.GameServer.Net;
 using Aoc.Store;
 using Xunit;
 
@@ -16,18 +15,22 @@ public class SpawnNameResolutionTests : IDisposable
 
     public void Dispose()
     {
-        if (File.Exists(_dbFile)) File.Delete(_dbFile);
+        if (File.Exists(_dbFile))
+        {
+            File.Delete(_dbFile);
+        }
+        
         GC.SuppressFinalize(this);
     }
 
     private static IEmulatorStore SeededStore(string dbFile, out string token)
     {
-        var store = new CharacterStore($"Data Source={dbFile}");
+        CharacterStore store = new CharacterStore($"Data Source={dbFile}");
         store.Initialize();
         store.UpsertCharacter(new Character
         {
             CharacterId = "cid-1",
-            Name = "Dobby",
+            Name = "StevenSharif",
             WorldId = "aoc-emu-uswest0-local",
         });
         token = "tok-xyz";
@@ -38,49 +41,52 @@ public class SpawnNameResolutionTests : IDisposable
     [Fact]
     public void Spawn_Name_Resolves_From_Store_By_Token()
     {
-        var store = SeededStore(_dbFile, out var token);
-        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
-        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+        IEmulatorStore store = SeededStore(_dbFile, out string token);
+        Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
-        var cs = new ClientSession { ClientKey = "127.0.0.1:5555", Token = token };
-        var result = sequencer.OnHandshakeComplete(cs);
+        ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:5555", Token = token };
+        PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
         Assert.NotEmpty(cs.PendingSpawnBunches);
+        
         // The NameUpdate bunch is built (accessible on the sequence) even though the
         // minimal emitted set (PC, Pawn, Possession) omits it. AllBunches order:
         // PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate.
-        var nameUpdate = result.NameUpdate;
-        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
+        byte[] nameUpdate = result.NameUpdate;
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
+        
         Assert.Equal(expected, nameUpdate);
     }
 
     [Fact]
     public void Spawn_Name_Falls_Back_To_Latest_Selection()
     {
-        var store = SeededStore(_dbFile, out _);
+        IEmulatorStore store = SeededStore(_dbFile, out _);
+        
         // Handshake carries NO token: should fall back to the latest selection.
-        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
-        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+        Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
-        var cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = "" };
-        var result = sequencer.OnHandshakeComplete(cs);
+        ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = string.Empty };
+        PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = result.NameUpdate;
-        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "Dobby", 0x6A);
+        byte[] nameUpdate = result.NameUpdate;
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 
     [Fact]
-    public void Spawn_Name_Defaults_To_MyHero_When_No_Store()
+    public void Spawn_Name_Defaults_To_StevenSharif_When_No_Store()
     {
-        var server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
-        var sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server));
+        Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+        NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server));
 
-        var cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
-        var result = sequencer.OnHandshakeComplete(cs);
+        ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
+        PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
-        var nameUpdate = result.NameUpdate;
-        var expected = NameUpdateBunch.BuildBunchV2(3, 956, "MyHero", 0x6A);
+        byte[] nameUpdate = result.NameUpdate;
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 }

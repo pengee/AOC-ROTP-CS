@@ -19,6 +19,7 @@ public static class ProtocolStrings
     public const string GrpcMetadataMagicVal = "emulator-magic";
     public const string EacDeploymentId      = "aoc-emulator";
     public const string EacSandboxId         = "emulator-sandbox";
+    public const string TetherMagicKey       = "x-ics-auth";
 
     // ─── JWT payload strings ──────────────────────────────────────────────────
     public static class JwtStrings

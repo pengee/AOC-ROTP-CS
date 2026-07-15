@@ -4,12 +4,12 @@
 // overflow guard (BunchDataBits <= packetEffectiveBits - bunchDataStartBit) holds. This catches a
 // prefix misalignment (custom field / PacketInfo / history) the raw-bunch test could not.
 
-using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
+using Xunit.Abstractions;
+using Aoc.GameServer.Net;
 using Aoc.Protocol.Wire;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Aoc.GameServer.Tests;
 
@@ -40,7 +40,7 @@ public class SpawnWirePacketLevelTests
         ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
         uint srv = 60;
         uint rnd = SpawnEmitters.RndFor(pcObj);
-        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "MyHero" };
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
         return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile, tail, tailBits);
     }
 

@@ -25,7 +25,10 @@ public class SpawnTailCapturedGuidScanTests
         for (int i = 0; i < 32; i++)
         {
             int bp = bitOff + i;
-            if (((b[bp >> 3] >> (bp & 7)) & 1) != 0) v |= (uint)1 << i;
+            if (((b[bp >> 3] >> (bp & 7)) & 1) != 0)
+            {
+                v |= (uint)1 << i;
+            }
         }
         return v;
     }
@@ -36,10 +39,10 @@ public class SpawnTailCapturedGuidScanTests
         byte[] tail = LoadFixture("captured_pc_tail_bytes.bin");
         // Realistic emit: OUR minted PC GUID (16777216) so the SNA body uses our GUIDs
         // and only the captured tail carries foreign GUIDs.
-        ulong pcObj = 16777216UL;
-        uint srv = 60;
+        const ulong pcObj = 16777216UL;
+        const uint srv = 60;
         uint rnd = SpawnEmitters.RndFor(pcObj);
-        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "MyHero" };
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
         byte[] built = SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile, tail, tail.Length * 8);
 
         int bitCount = built.Length * 8;
@@ -49,14 +52,14 @@ public class SpawnTailCapturedGuidScanTests
         for (int off = 0; off + 128 <= bitCount; off++)
         {
             ulong obj = ReadU32Le(built, off) | ((ulong)ReadU32Le(built, off + 32) << 32);
-            uint gsrv = ReadU32Le(built, off + 64);
-            uint grnd = ReadU32Le(built, off + 96);
-            if (gsrv != 60) continue;
+            uint guidSvr = ReadU32Le(built, off + 64);
+            uint guidRand = ReadU32Le(built, off + 96);
+            if (guidSvr != 60) continue;
             if (obj == 0) continue;
             if ((obj >> 32) != 0) continue;          // captured GUIDs fit in u32
-            if (grnd == 0) continue;                 // captured GUIDs have non-zero rnd
+            if (guidRand == 0) continue;                 // captured GUIDs have non-zero rnd
             if (obj >= 16777000UL) continue;         // our minted range — leave alone
-            foreign.Add((off, obj, gsrv, grnd, off >= tailBitStart));
+            foreign.Add((off, obj, guidSvr, guidRand, off >= tailBitStart));
         }
 
         var lines = new List<string>();

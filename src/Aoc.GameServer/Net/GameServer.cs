@@ -1,8 +1,9 @@
-using System.Collections.Concurrent;
+using Aoc.GameServer.Wire;
 using Aoc.Protocol.Handshake;
 using Aoc.Protocol.Wire;
-using Aoc.GameServer.Wire;
+using System.Collections.Concurrent;
 using System.Net;
+using System.Reflection.Emit;
 
 namespace Aoc.GameServer.Net;
 
@@ -160,7 +161,7 @@ public sealed class GameServer
         // timestamp. Echo that non-fatal check.
         if (Math.Abs(packet.Timestamp - session.ChallengeTimestamp) > 1e-6)
         {
-            Console.Error.WriteLine($"[GameServer] << >> handshake Response timestamp mismatch: {packet.Timestamp} vs challenge {session.ChallengeTimestamp}");
+            Console.Error.WriteLine($"[GameServer] << handshake Response timestamp mismatch: {packet.Timestamp} vs challenge {session.ChallengeTimestamp}");
         }
 
         byte[]? message = _connect.BuildAckMessage(session, key);
@@ -170,10 +171,12 @@ public sealed class GameServer
         }
 
         session.Phase = ClientPhase.HandshakeComplete;
-        Console.Error.WriteLine($"[GameServer] >> handshake complete {key} Send Ack");
+        Console.Error.WriteLine($"[GameServer] >> handshake Complete ({key} Send Ack)");
         HandshakeComplete?.Invoke(session);
         return message;
     }
+
+    private string _lastData = string.Empty;
 
     /// <summary>
     /// Handle a post-handshake game-data packet. Validates session state, parses the packet,
@@ -198,6 +201,7 @@ public sealed class GameServer
 
         if (!GamePacketParser.TryParse(data, out GamePacketParser parsed))
         {
+            Console.Error.WriteLine($"[GameServer] << HandleGameData failed to parse data! ({data.Length} len)");
             return null;
         }
 
@@ -211,13 +215,16 @@ public sealed class GameServer
         
         // client's latest seq becomes our ack target
         session.InAckSeq = parsed.Seq;
+        // client's ack of OUR S>C seq (the real receipt signal for spawn packets)
+        session.ClientAckOfServerSeq = parsed.AckedSeq;
         GameData?.Invoke(session, parsed);
 
         // NMT control-channel handshake. Drive nmt_state 0->4, replying Challenge/Welcome
         // and keeping the connection alive until the client Join/Ready arrives.
+        Ue5BitReader bunchReader = parsed.CreateBunchReader();
+        
         if (session.NmtState < 4)
         {
-            Ue5BitReader bunchReader = parsed.CreateBunchReader();
             NmtOpcode? opcode = _nmt.Identify(ref bunchReader);
             if (opcode != null)
             {
@@ -225,22 +232,33 @@ public sealed class GameServer
             }
         }
 
+        //if (session.MapLoaded) { return null; }
+        
         // The client's first non-control (replication) game-data bunch
         // AFTER the NMT join is the "LoadMap complete" signal.
         // The NativeConnectSequencer waits for MapLoaded
         // before emitting the player spawn so the PC ActorOpen isn't dropped
         // while the level is still loading.
-        if (session is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit) { return null; }
+        if (session is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit)
+        {
+            string dataHex = Convert.ToHexString(parsed.Data);
+
+            if (_lastData != dataHex)
+            {
+                _lastData = dataHex;
+                Console.Error.WriteLine($"[GameServer] << HandleGameData incorrect state (MapLoaded={session.MapLoaded} State={session.NmtState} Data={_lastData})");
+            }
+            return null;
+        }
         
         // The first non-control (replication) bunch after the NMT join is the
         // LoadMap-complete signal. NMT control bunches always carry bControl=1
         // A replication bunch is bControl=0 — read just that lead bit, rather
         // than the full header, which would over-read ChName on non-control bunches.
-        Ue5BitReader reader = parsed.CreateBunchReader();
-        if (reader.ReadBit() != 0) { return null; }
-            
+        if (bunchReader.ReadBit() != 0) { return null; }
+        
         session.MapLoaded = true;
-        Console.Error.WriteLine($"[GameServer] << MapLoaded {session.ClientKey} (NmtState={session.NmtState})");
+        Console.Error.WriteLine($"[GameServer] << MapLoaded (ClientKey={session.ClientId} NmtState={session.NmtState})");
 
         return null;
     }
@@ -254,7 +272,7 @@ public sealed class GameServer
     /// </summary>
     private void ProcessNmt(ClientSession clientSession, NmtOpcode opcode)
     {
-        Console.Error.WriteLine($"[GameServer] << NMT {clientSession.ClientKey} op={opcode} state={clientSession.NmtState}");
+        Console.Error.WriteLine($"[GameServer] << >> NMT Change (Client={clientSession.ClientId} op={opcode} state={clientSession.NmtState})");
         
         bool advanced = false;
         if (opcode == NmtOpcode.Hello && clientSession.NmtState == 0)
@@ -304,6 +322,9 @@ public sealed class GameServer
         string challenge = RandomNumberGenerator.Next().ToString("X8");
         Ue5BitWriter bunch = NmtBuilder.BuildChallenge(context, challenge);
         clientSession.ReliableSeq = (ushort)((clientSession.ReliableSeq + 1) & 0xFFF);
+        
+        Console.Error.WriteLine($"[GameServer] >> Sending Challenge (Client={clientSession.ClientId})");
+        
         SendNmt(clientSession, bunch);
     }
 
@@ -321,6 +342,9 @@ public sealed class GameServer
         
         Ue5BitWriter bunch = NmtBuilder.BuildWelcome(context, GameServerConfig.DefaultGameWorld, GameServerConfig.DefaultGameModeBP, string.Empty);
         clientSession.ReliableSeq = (ushort) ((clientSession.ReliableSeq + 1) & 0xFFF);
+        
+        Console.Error.WriteLine($"[GameServer] >> Sending Welcome (Client={clientSession.ClientId})");
+        
         SendNmt(clientSession, bunch);
     }
 
