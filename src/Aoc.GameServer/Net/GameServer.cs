@@ -189,12 +189,12 @@ public sealed class GameServer
     /// <returns>null (game-data packets are dispatched via the GameData event).</returns>
     private byte[]? HandleGameData(string key, ReadOnlySpan<byte> data, IPEndPoint remote)
     {
-        if (!_sessions.TryGetValue(key, out ClientSession? session))
+        if (!_sessions.TryGetValue(key, out ClientSession? clientSession))
         {
             return null;
         }
 
-        if (session.Phase < ClientPhase.HandshakeComplete)
+        if (clientSession.Phase < ClientPhase.HandshakeComplete)
         {
             return null;
         }
@@ -205,49 +205,52 @@ public sealed class GameServer
             return null;
         }
 
-        session.PacketReceiveCount++;
+        clientSession.PacketReceiveCount++;
         
-        if (parsed.CustomField != null && !session.CustomFieldCaptured)
+        if (parsed.CustomField != null && !clientSession.CustomFieldCaptured)
         {
-            parsed.CustomField.CopyTo(session.CustomField, 0);
-            session.CustomFieldCaptured = true;
+            parsed.CustomField.CopyTo(clientSession.CustomField, 0);
+            clientSession.CustomFieldCaptured = true;
         }
         
         // client's latest seq becomes our ack target
-        session.InAckSeq = parsed.Seq;
+        clientSession.InAckSeq = parsed.Seq;
         // client's ack of OUR S>C seq (the real receipt signal for spawn packets)
-        session.ClientAckOfServerSeq = parsed.AckedSeq;
-        GameData?.Invoke(session, parsed);
+        clientSession.ClientAckOfServerSeq = parsed.AckedSeq;
+        GameData?.Invoke(clientSession, parsed);
 
         // NMT control-channel handshake. Drive nmt_state 0->4, replying Challenge/Welcome
         // and keeping the connection alive until the client Join/Ready arrives.
         Ue5BitReader bunchReader = parsed.CreateBunchReader();
         
-        if (session.NmtState < 4)
+        if (clientSession.NmtState < 4)
         {
             NmtOpcode? opcode = _nmt.Identify(ref bunchReader);
             if (opcode != null)
             {
-                ProcessNmt(session, opcode.Value);
+                ProcessNmt(clientSession, opcode.Value);
             }
         }
 
-        //if (session.MapLoaded) { return null; }
-        
         // The client's first non-control (replication) game-data bunch
         // AFTER the NMT join is the "LoadMap complete" signal.
         // The NativeConnectSequencer waits for MapLoaded
         // before emitting the player spawn so the PC ActorOpen isn't dropped
         // while the level is still loading.
-        if (session is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit)
+        if (clientSession is not { NmtState: >= 4, MapLoaded: false } || parsed.EffectiveBits <= parsed.BunchStartBit)
         {
             string dataHex = Convert.ToHexString(parsed.Data);
 
             if (_lastData != dataHex)
             {
                 _lastData = dataHex;
-                Console.Error.WriteLine($"[GameServer] << HandleGameData incorrect state (MapLoaded={session.MapLoaded} State={session.NmtState} Data={_lastData})");
+                if (clientSession.CaptureMachineUniqueId(parsed.Data))
+                {
+                    Console.Error.WriteLine($"[GameServer] << Received Client Unique Id ({clientSession.ClientMachineUniqueId})");
+                }
+                //Console.Error.WriteLine($"[GameServer] << HandleGameData incorrect state (MapLoaded={clientSession.MapLoaded} State={clientSession.NmtState} Data={_lastData})");
             }
+            
             return null;
         }
         
@@ -257,50 +260,52 @@ public sealed class GameServer
         // than the full header, which would over-read ChName on non-control bunches.
         if (bunchReader.ReadBit() != 0) { return null; }
         
-        session.MapLoaded = true;
-        Console.Error.WriteLine($"[GameServer] << MapLoaded (ClientKey={session.ClientId} NmtState={session.NmtState})");
+        clientSession.MapLoaded = true;
+        Console.Error.WriteLine($"[GameServer] << MapLoaded (ClientKey={clientSession.ClientId} NmtState={clientSession.NmtState})");
 
         return null;
     }
 
     /// <summary>
-    /// Advance the NMT handshake for one client packet. Hello->Challenge (state 1),
-    /// Login->Welcome (state 2), NetSpeed -> keep-alive (state 3),
-    /// Join/Ready -> keep-alive + fire NmtComplete (state 4).
-    /// Any packet that does not advance the state still gets a
-    /// keep-alive so the client's connection stays alive.
+    /// Advance the NMT handshake for one client packet.
     /// </summary>
     private void ProcessNmt(ClientSession clientSession, NmtOpcode opcode)
     {
         Console.Error.WriteLine($"[GameServer] << >> NMT Change (Client={clientSession.ClientId} op={opcode} state={clientSession.NmtState})");
         
         bool advanced = false;
-        if (opcode == NmtOpcode.Hello && clientSession.NmtState == 0)
+        
+        switch (opcode)
         {
-            SendChallenge(clientSession);
-            clientSession.NmtState = 1;
-            advanced = true;
-        }
-        else if (opcode == NmtOpcode.Login && clientSession.NmtState == 1)
-        {
-            SendWelcome(clientSession);
-            clientSession.NmtState = 2;
-            advanced = true;
-        }
-        else if (opcode == NmtOpcode.Netspeed && clientSession.NmtState >= 2)
-        {
-            SendKeepAlive(clientSession);
-            clientSession.NmtState = 3;
-            advanced = true;
-        }
-        else if (opcode is NmtOpcode.Join or NmtWorldReady && clientSession.NmtState >= 2)
-        {
-            SendKeepAlive(clientSession);
-            clientSession.NmtState = 4;
-            advanced = true;
-            NmtComplete?.Invoke(clientSession);
+            // Hello -> Challenge (state 1)
+            case NmtOpcode.Hello when clientSession.NmtState == 0:
+                SendChallenge(clientSession);
+                clientSession.NmtState = 1;
+                advanced = true;
+                break;
+            // Login -> Welcome (state 2)
+            case NmtOpcode.Login when clientSession.NmtState == 1:
+                SendWelcome(clientSession);
+                clientSession.NmtState = 2;
+                advanced = true;
+                break;
+            // NetSpeed -> keep-alive (state 3)
+            case NmtOpcode.Netspeed when clientSession.NmtState >= 2:
+                SendKeepAlive(clientSession);
+                clientSession.NmtState = 3;
+                advanced = true;
+                break;
+            // Join/Ready -> keep-alive + fire NmtComplete (state 4)
+            case NmtOpcode.Join or NmtWorldReady when clientSession.NmtState >= 2:
+                SendKeepAlive(clientSession);
+                clientSession.NmtState = 4;
+                advanced = true;
+                NmtComplete?.Invoke(clientSession);
+                break;
         }
 
+        // Any packet that does not advance the state still gets
+        // keep-alive so the client's connection stays alive
         if (!advanced)
         {
             SendKeepAlive(clientSession);

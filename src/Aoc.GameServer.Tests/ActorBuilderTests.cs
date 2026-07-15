@@ -197,58 +197,6 @@ public class ActorBuilderTests
         public int GetHashCode(byte[] obj) => obj.Length;
     }
 
-    // ── SpawnLocationOverride delta ────────────────────────────────────────
-
-    [Fact]
-    public void SpawnLocationDelta_BuildsParseableDelta()
-    {
-        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 957, ServerId = 60 };
-        Vector3 loc = new Vector3(-7777622f, 6166111f, 159441f);
-
-        byte[] bunch = SpawnEmitters.BuildSpawnLocationDelta(profile, profile.PcChSequence, loc, spawnLocationCmdIndex: 16);
-
-        // Non-control replication delta (bControl=0).
-        Assert.Equal(0, bunch[0] & 1);
-        Assert.True(bunch.Length > 6);
-
-        // Walk the bunch header (mirrors ActorBuilder.WriteBunchHeader) to reach the payload.
-        Ue5BitReader r = new Ue5BitReader(bunch);
-        Assert.Equal(0, r.ReadBit());            // bControl
-        Assert.Equal(0, r.ReadBit());            // bIsReplicationPaused
-        Assert.Equal(1, r.ReadBit());            // bReliable
-        uint channel = (uint)r.ReadSip();        // ChIndex
-        Assert.Equal(profile.PcChannel, channel);
-        Assert.Equal(0, r.ReadBit());            // hasPme
-        Assert.Equal(0, r.ReadBit());            // hasMbg
-        Assert.Equal(0, r.ReadBit());            // bPartial
-        uint chSeq = r.ReadSerializeInt(1024);   // ChSequence
-        Assert.Equal(profile.PcChSequence, chSeq);
-        // chNamePresent = reliable && (!partial || initial) = true
-        Assert.Equal(1, r.ReadBit());            // bIsHardcoded
-        uint ename = (uint)r.ReadSip();          // ChNameENameIdx
-        Assert.Equal(102u, ename);
-        uint bunchDataBits = r.ReadSerializeInt(1024 * 8);
-
-        // Payload: bHasRepLayoutExport=0, NumGUIDs=0, cmd_index=16, packed vector.
-        Assert.Equal(0, r.ReadBit());            // bHasRepLayoutExport
-        Assert.Equal(0u, r.ReadUInt32());        // NumGUIDsInBunch
-        Assert.Equal(16u, r.ReadUInt32());       // cmd_index = SpawnLocation
-
-        // FVector_NetQuantize10 = SerializePackedVector<10,24> (inverse of WritePackedVector).
-        int maxBits = 24;
-        uint bits = r.ReadSerializeInt((uint)maxBits + 1);
-        Assert.True(bits <= maxBits);
-        ulong bias = 1UL << (int)(bits - 1);
-        ulong mask = bits == 64 ? ~0UL : ((1UL << (int)bits) - 1);
-        int rx = (int)((long)(r.ReadBits((int)bits) & mask) - (long)bias);
-        int ry = (int)((long)(r.ReadBits((int)bits) & mask) - (long)bias);
-        int rz = (int)((long)(r.ReadBits((int)bits) & mask) - (long)bias);
-
-        Assert.Equal(loc.X, rx, 1f);
-        Assert.Equal(loc.Y, ry, 1f);
-        Assert.Equal(loc.Z, rz, 1f);
-    }
-
     // Bit-level helpers: the spawn/name bunches are byte-unaligned (bit-copied via
     // WriteBitRange), so byte-level SequenceEqual/Contains misses patterns that span
     // byte boundaries.

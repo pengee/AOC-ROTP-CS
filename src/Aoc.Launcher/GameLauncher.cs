@@ -58,8 +58,6 @@ public sealed class GameLauncher
                 Console.Error.WriteLine($"Applying Log Setting {setting.Key} = {setting.Value}");
                 outputFile.WriteLine($"{setting.Key}={setting.Value}");
             }
-
-            return false;
         }
         
         string args = $"-LauncherTetherPort={_config.TetherPort}";

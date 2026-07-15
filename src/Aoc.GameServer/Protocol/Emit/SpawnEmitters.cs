@@ -8,7 +8,6 @@
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
-using System.Numerics;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
@@ -189,10 +188,10 @@ public static class SpawnEmitters
         // client renders the locally-controlled pawn from its SerializeNewActor
         // location. Must be quantized (QuantizeLocation=true) so ActorBuilder
         // writes SerializePackedVector<10,24>; without it the builder emits raw
-            // doubles of zero and the pawn stays at the origin. This only takes
-            // effect once the captured PC tail's PC.Pawn reference is remapped to
-            // this minted pawn GUID (PlayerPawnSplicer.SubstitutePcTailGuids) —
-            // otherwise the client never possesses our pawn.
+        // doubles of zero and the pawn stays at the origin. This only takes
+        // effect once the captured PC tail's PC.Pawn reference is remapped to
+        // this minted pawn GUID (PlayerPawnSplicer.SubstitutePcTailGuids) —
+        // otherwise the client never possesses our pawn.
         ActorRuntime runtime = new ActorRuntime
         {
             ActorNetGuid = pawnObj,
@@ -202,9 +201,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -7777622,
-            LocationScaledY = 6166111,
-            LocationScaledZ = 159441,
+            LocationScaledX = -100000, //-7777622,
+            LocationScaledY = 100000, //6166111,
+            LocationScaledZ = 100000, //159441,
             LocationMaxBits = 24,
             SerializeRotation = false,
             SerializeScale = false,
@@ -280,64 +279,4 @@ public static class SpawnEmitters
         new ActorBuilder().BuildSpawn(PlayerStateSchema.Build(), runtime, context, writer);
         
         return writer.ToArray();
-    }
-
-    /// <summary>
-    /// Build a SpawnLocationOverride (APlayerController.SpawnLocation, FVector_NetQuantize10)
-    /// property-delta bunch on the PlayerController channel. Sent AFTER the actor-open /
-    /// possession / name-update bunches so the pawn is repositioned off V(0) once possessed.
-    ///
-    /// Wire format mirrors <see cref="NameUpdateBunch.BuildPayloadV2"/> (AoC simplified delta):
-    /// <c>bHasRepLayoutExport=0</c> + <c>NumGUIDsInBunch=0</c> + absolute uint32 <c>cmd_index</c>
-    /// + the property value. The cmd_index is configurable (default 16 from wire-format.md's flat
-    /// catalog) because the RE for APlayerController's property handle is unverified — the Name
-    /// property is actually observed at 0x6A (106), not the catalog's 28, so the index must be
-    /// tuned against a live client NetTraffic capture. The value uses
-    /// <c>SerializePackedVector&lt;10,24&gt;</c> (FVector_NetQuantize10), matching the pawn's
-    /// SerializeNewActor location encoding and the RE type tag.
-    /// </summary>
-    public static byte[] BuildSpawnLocationDelta(SpawnProfile profile, uint chSequence, Vector3 location, uint spawnLocationCmdIndex = 16)
-    {
-        EmitContext context = new EmitContext
-        {
-            Channel = profile.PcChannel,
-            ChSequence = chSequence,
-            IsReliable = true,
-            IsPartial = false,
-            IsControl = false,
-            BOpen = false,
-            BClose = false,
-            ChNameIsHardcoded = true,
-            ChNameENameIdx = 102,
-        };
-
-        Ue5BitWriter payload = new Ue5BitWriter(128);
-        // AoC simplified property-delta prefix (matches NameUpdateBunch V2).
-        payload.WriteBit(0);            // bHasRepLayoutExport = 0
-        payload.WriteUInt32(0);         // NumGUIDsInBunch = 0
-        payload.WriteUInt32(spawnLocationCmdIndex);
-        // SpawnLocation uses the same packed-vector location encoding as the pawn's
-        // SerializeNewActor (SerializePackedVector<10,24>) applied to RAW cm coordinates
-        // — NOT the x1024 scaling a stock FVector_NetQuantize10 would use. A true
-        // NetQuantize10 (x1024) cannot hold Verra world coords (millions of cm) inside the
-        // 24-bit per-component range, so AoC's location quantization carries raw integers.
-        int ix = (int)Math.Round(location.X);
-        int iy = (int)Math.Round(location.Y);
-        int iz = (int)Math.Round(location.Z);
-        ActorBuilder.WritePackedVector(payload, ix, iy, iz, 24);
-
-        uint payloadBits = (uint)payload.BitPosition;
-        int pad = ActorBuilder.ComputeByteAlignmentPad(context, payloadBits);
-        uint padded = payloadBits + (uint)pad;
-
-        Ue5BitWriter writer = new Ue5BitWriter(256);
-        ActorBuilder.WriteBunchHeader(writer, context, padded);
-        for (int i = 0; i < payloadBits; i++)
-        {
-            int bit = (payload.RawBytes[i >> 3] >> (i & 7)) & 1;
-            writer.WriteBit(bit);
-        }
-        if (pad > 0) writer.WriteBits(0, pad);
-        return writer.ToArray();
-    }
-}
+    }}

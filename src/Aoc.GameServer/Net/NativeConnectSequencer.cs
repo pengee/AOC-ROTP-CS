@@ -3,7 +3,6 @@ using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
 using System.Diagnostics;
 using System.Text;
-using System.Numerics;
 using Aoc.Store;
 
 /// <summary>
@@ -150,6 +149,13 @@ public sealed class NativeConnectSequencer : IDisposable
 
         PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
         SpawnProfile profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
+        // The PC-channel reliable sequence must sit inside the client's expected 10-bit window,
+        // not the hardcoded 954. The client initializes a new actor channel to its live connection
+        // reliable InSeq (observed as "Current Sequence ~253" in AOC.log) and flags any bunch whose
+        // ChSequence is far outside that window as "Received outdated bunch" and drops it — which
+        // silently kills the possession content bunch and leaves the pawn unpossessed (V(0)). Tie
+        // PcChSequence to the outer packet sequence the first spawn packet will carry (10-bit).
+        profile.PcChSequence = (ushort)((session.OutSeq + 1) & 0x3FF);
         PlayerPawnSequence sequence;
         List<byte[]> spawnBunches = [];
 
@@ -228,23 +234,6 @@ public sealed class NativeConnectSequencer : IDisposable
                         i++;
                     }
                     Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
-
-                    // Optional SpawnLocationOverride (APlayerController.SpawnLocation) delta bunch,
-                    // sent on the PC channel AFTER the actor-open / possession / name-update bunches
-                    // so the possessed pawn is repositioned off V(0). Gated by AOC_SPAWN_LOCATION;
-                    // additive — if the wire encoding is wrong the client drops only this one bunch.
-                    Vector3? spawnLocation = ParseSpawnLocationOverride();
-                    if (spawnLocation.HasValue)
-                    {
-                        bool emitNameUpdate = Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0";
-                        uint spawnLocSeq = profile.PcChSequence + (emitNameUpdate ? 3u : 2u);
-                        uint spawnLocCmd = ParseSpawnLocationCmd();
-                        byte[] locBunch = SpawnEmitters.BuildSpawnLocationDelta(profile, spawnLocSeq, spawnLocation.Value, spawnLocCmd);
-                        byte[] locPacket = new GamePacketBuilder().BuildGamePacket(session, locBunch);
-                        _transport.Send(session.RemoteEndpoint, locPacket);
-                        spawnSequence.Add(session.OutSeq);
-                        Console.Error.WriteLine($"[Sequencer] >> spawn-location delta (cmd={spawnLocCmd}) seq={session.OutSeq} loc=({spawnLocation.Value.X},{spawnLocation.Value.Y},{spawnLocation.Value.Z}) -> {session.RemoteEndpoint}");
-                    }
 
                     ScheduleArrivalProbe(session, spawnSequence);
                 }
@@ -416,50 +405,6 @@ public sealed class NativeConnectSequencer : IDisposable
         Character? character = _store.GetCharacter(selection.CharacterId);
         
         return character?.Name ?? "StevenSharif";
-    }
-
-    /// <summary>
-    /// Resolve the optional SpawnLocationOverride coordinate from AOC_SPAWN_LOCATION.
-    /// Unset / "0" / "off" / "false" → disabled (null). "1" / "default" / "on" / "true"
-    /// → the default above-ground coordinate (matches the pawn's SerializeNewActor spawn).
-    /// "x,y,z" → explicit world coordinates. Unrecognized values log a warning and disable.
-    /// </summary>
-    private static Vector3? ParseSpawnLocationOverride()
-    {
-        string? raw = Environment.GetEnvironmentVariable("AOC_SPAWN_LOCATION");
-        if (string.IsNullOrWhiteSpace(raw)) { return null; }
-
-        string v = raw.Trim();
-        if (v is "0" or "off" or "false") { return null; }
-
-        // Default matches the pawn's SerializeNewActor spawn coordinate so the pawn
-        // stays where it opened rather than dropping to V(0) under the terrain.
-        Vector3 def = new Vector3(-7777622f, 6166111f, 159441f);
-        if (v is "1" or "default" or "on" or "true") { return def; }
-
-        string[] parts = v.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 3 && float.TryParse(parts[0], out float x) && float.TryParse(parts[1], out float y) && float.TryParse(parts[2], out float z))
-        {
-            return new Vector3(x, y, z);
-        }
-
-        Console.Error.WriteLine($"[Sequencer] >> AOC_SPAWN_LOCATION unrecognized '{raw}'; disabling SpawnLocationOverride");
-        return null;
-    }
-
-    /// <summary>
-    /// Resolve the SpawnLocation property cmd_index from AOC_SPAWN_LOC_CMD (default 16).
-    /// The RE for APlayerController's property handle is unverified (the Name property is
-    /// actually observed at 0x6A=106, not the catalog's 28), so this is tunable per capture.
-    /// </summary>
-    private static uint ParseSpawnLocationCmd()
-    {
-        string? raw = Environment.GetEnvironmentVariable("AOC_SPAWN_LOC_CMD");
-        if (!string.IsNullOrWhiteSpace(raw) && uint.TryParse(raw, out uint cmd) && cmd > 0)
-        {
-            return cmd;
-        }
-        return 16;
     }
 
     /// <summary>

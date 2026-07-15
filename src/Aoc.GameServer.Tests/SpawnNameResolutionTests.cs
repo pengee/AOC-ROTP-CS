@@ -46,6 +46,7 @@ public class SpawnNameResolutionTests : IDisposable
         NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
         ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:5555", Token = token };
+        ushort outSeqBefore = cs.OutSeq;
         PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
         Assert.NotEmpty(cs.PendingSpawnBunches);
@@ -53,8 +54,11 @@ public class SpawnNameResolutionTests : IDisposable
         // The NameUpdate bunch is built (accessible on the sequence) even though the
         // minimal emitted set (PC, Pawn, Possession) omits it. AllBunches order:
         // PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate.
+        // NB: OnHandshakeComplete advances cs.OutSeq (DumpSpawnState wraps each bunch
+        // via BuildGamePacket), so the NameUpdate seq must be derived from the pre-call value.
         byte[] nameUpdate = result.NameUpdate;
-        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
+        uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
         
         Assert.Equal(expected, nameUpdate);
     }
@@ -69,10 +73,12 @@ public class SpawnNameResolutionTests : IDisposable
         NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
 
         ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:6666", Token = string.Empty };
+        ushort outSeqBefore = cs.OutSeq;
         PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
         byte[] nameUpdate = result.NameUpdate;
-        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
+        uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 
@@ -83,10 +89,12 @@ public class SpawnNameResolutionTests : IDisposable
         NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server));
 
         ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:7777" };
+        ushort outSeqBefore = cs.OutSeq;
         PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
 
         byte[] nameUpdate = result.NameUpdate;
-        byte[] expected = NameUpdateBunch.BuildBunchV2(3, 956, "StevenSharif", 0x6A);
+        uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
+        byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
         Assert.Equal(expected, nameUpdate);
     }
 }

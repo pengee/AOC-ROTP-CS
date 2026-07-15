@@ -254,25 +254,16 @@ and (2) the spawn location is `V(0)` (no `SpawnLocationOverride`):
   PC/Pawn). Confirmed by operator: `AOC_SPAWN_SOURCE=Generated` (hand-built inner, no captured tail) *also*
   failed → captured tail is not the cause; both paths shared the wrapper defect. `Aoc.GameServer.Tests` 54/54
   pass after the fix. Run default `Verbatim` and confirm Possession is acked (`Channels` climbs past 3, HUD up).
-- **Spawn location — `SpawnLocationOverride` delta bunch (IMPLEMENTED, gated, UNVERIFIED against live client).**
-  The verbatim PC tail has **no actor-root content block** (decode of `captured_pc_spawn_reassembled.bin`
-  shows only the 28-bit `SerializeNewActor` prefix + one appearance subobject, `has_rep_layout=0`), so
-  `SpawnLocation` cannot live in the captured tail — it must be a **separate delta bunch** on the PC channel.
-  `SpawnEmitters.BuildSpawnLocationDelta` emits it after the actor-open / possession / name-update bunches
-  (next PC-channel reliable seq = `PcChSequence + 2` minimal / `+3` if `AOC_SPAWN_MINIMAL=0`), using the AoC
-  simplified property-delta format (mirrors `NameUpdateBunch.BuildPayloadV2`): `bHasRepLayoutExport=0` +
-  `NumGUIDsInBunch=0` + absolute uint32 `cmd_index` + packed-vector value. Wire-encoding notes (UNVERIFIED —
-  needs a live NetTraffic capture to confirm):
-  - **Coordinate scaling:** uses the SAME packed-vector encoding as the pawn's `SerializeNewActor`
-    (`SerializePackedVector<10,24>`) applied to **RAW cm coordinates** — NOT the ×1024 of a stock
-    `FVector_NetQuantize10`. A true NetQuantize10 (×1024) overflows the 24-bit/component range for Verra world
-    coords (millions of cm), so AoC's location quantization carries raw integers (consistent with the pawn).
-  - **cmd_index is UNVERIFIED.** Default 16 (from `wire-format.md` flat catalog) but the RE is unreliable: the
-    `Name` property is actually observed at `0x6A` (106) in `NameUpdateBunch`, not the catalog's 28. Tune via the
-    `AOC_SPAWN_LOC_CMD` env var. If wrong, the client drops only this one bunch (additive), not the channel.
-  - **Gating:** disabled unless `AOC_SPAWN_LOCATION` is set (`1`/`default`/`on` → default above-ground coord
-    matching the pawn spawn; `"x,y,z"` → explicit world coords; `0`/`off` → disabled). Default OFF so the
-    proven load path is preserved until the live client confirms the encoding.
+- **Spawn location — `SpawnLocationOverride` PC-override delta REMOVED (2026-07-14).** Proven inert:
+  `AOC.log` shows `GetSpawnLocationOverride` is called only at frames 0 and 161 (connection/world-entry
+  setup, *before* any spawn bunch arrives at frame 924), returns *"not set"*, and is **never called
+  again**. The client caches the override decision pre-spawn, so a post-spawn delta bunch can never take
+  effect — the PC override is **not** the positioning lever. The real spawn position is the **pawn's own
+  actor-open `SerializeNewActor` location**, already encoded in `BuildPawnSpawn` (`SpawnEmitters.cs`,
+  `(-7777622, 6166111, 159441)`). If the pawn still renders at `V(0)`, that location is set but not honored
+  (likely overridden by the captured PC tail's possession / `ClientRestart` RPC) — see investigation steps.
+  `BuildSpawnLocationDelta`, `ParseSpawnLocationOverride` / `ParseSpawnLocationCmd`, and the
+  `AOC_SPAWN_LOCATION` / `AOC_SPAWN_LOC_CMD` env vars were deleted.
 - **Investigation next steps:** live-run with `AOC_SPAWN_SOURCE=Verbatim` (default) and capture `AOC.log` —
   confirm `Channels` increments past 5, `InternalLoadObject`/`PlayerPawn_C`, `ServerAcknowledgePossession`,
   HUD up, pawn visible; add arrival telemetry by logging `session.InAckSeq` ~1s after send (advances past

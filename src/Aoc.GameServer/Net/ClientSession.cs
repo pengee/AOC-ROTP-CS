@@ -25,11 +25,16 @@ public enum ClientPhase
 /// </summary>
 public sealed class ClientSession
 {
+    private static readonly byte[] NameMarker = "Name="u8.ToArray(); // "Name="
+    
     // Current connection phase.
     public ClientPhase Phase = ClientPhase.AwaitingInitial;
+    
     // Unique key for this client session.
     public string ClientKey = string.Empty;
 
+    public string ClientMachineUniqueId = string.Empty;
+    
     // Parsed handshake identity.
     public uint MagicHeader;
     public uint NetworkVersion;
@@ -57,12 +62,14 @@ public sealed class ClientSession
     public ushort OutSeq;
     // Highest C>S sequence the client has sent (used to populate our outgoing AckedSeq field).
     public ushort InAckSeq;
+    
     // Highest S>C sequence the CLIENT has acked (read from the client's C>S AckedSeq field).
     // This is the real signal of whether the client received our S>C packets (e.g. the spawn).
     public ushort ClientAckOfServerSeq;
     public ushort OutAckSeq;
     public ushort ReliableSeq;
     public ushort InReliableBase;
+    
     public uint PacketReceiveCount;
 
     // AoC custom field (captured from first game-data packet).
@@ -149,5 +156,24 @@ public sealed class ClientSession
         // AoC initializes InReliable[ch] = ServerSeq & 0xFFF for all channels.
         InReliableBase = (ushort) (OutSeq & 0xFFF);
         ReliableSeq = (ushort) (InReliableBase + 1);
+    }
+    
+    public bool CaptureMachineUniqueId(ReadOnlySpan<byte> data)
+    {
+        if (!string.IsNullOrEmpty(ClientMachineUniqueId)) { return false; }
+        
+        int i = data.IndexOf(NameMarker.AsSpan());
+        
+        if (i < 0) { return false; }
+        
+        int start = i + NameMarker.Length;
+        
+        // NULL terminator
+        int z = data.IndexOf((byte) 0);
+        int end = z < 0 ? data.Length : start + z;
+        
+        ClientMachineUniqueId = System.Text.Encoding.ASCII.GetString(data.ToArray(), start, end - start);
+        
+        return true;
     }
 }

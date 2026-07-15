@@ -234,7 +234,7 @@ public sealed class ActorBuilder
     /// <param name="iy">The Y coordinate integer.</param>
     /// <param name="iz">The Z coordinate integer.</param>
     /// <param name="maxBitsPerComponent">The maximum bits per component.</param>
-    public static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
+    private static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
     {
         ulong ax = Abs(ix), ay = Abs(iy), az = Abs(iz);
         ulong maxAbs = Math.Max(ax, Math.Max(ay, az));
