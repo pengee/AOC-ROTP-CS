@@ -1,0 +1,54 @@
+========================================================================
+Decompiling context-push functions
+========================================================================
+
+────────────────────────────────────────────────────────────────────────
+Target: sub_14F60D0 (push context, 175B)
+  Address = 0x00000000014F60D0,  Name = sub_14F60D0,  Size = 155B
+────────────────────────────────────────────────────────────────────────
+__int64 __fastcall sub_14F60D0(__int64 *a1, __int64 a2)
+{
+  void (__fastcall *v4)(__int64 *, _QWORD); // rbx
+  unsigned int v5; // eax
+  void (__fastcall *v6)(__int64 *, _QWORD); // rbx
+  unsigned int v7; // eax
+  __int64 v8; // xmm0_8
+  __int64 v9; // rax
+  __int64 v11; // [rsp+20h] [rbp-18h] BYREF
+  int v12; // [rsp+28h] [rbp-10h]
+
+  v4 = *(void (__fastcall **)(__int64 *, _QWORD))(*a1 + 288);
+  v5 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 72LL))(a2);
+  v4(a1, v5);
+  v6 = *(void (__fastcall **)(__int64 *, _QWORD))(*a1 + 296);
+  v7 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a2 + 80LL))(a2);
+  v6(a1, v7);
+  (*(void (__fastcall **)(__int64 *, _QWORD))(*a1 + 264))(a1, *(_QWORD *)(a2 + 64));
+  (*(void (__fastcall **)(__int64 *, _QWORD))(*a1 + 272))(a1, *(unsigned int *)(a2 + 72));
+  v8 = *(_QWORD *)(a2 + 76);
+  v12 = *(_DWORD *)(a2 + 84);
+  v9 = *a1;
+  v11 = v8;
+  return (*(__int64 (__fastcall **)(__int64 *, __int64 *))(v9 + 280))(a1, &v11);
+}
+
+
+────────────────────────────────────────────────────────────────────────
+Target: sub_14E5890 (init, ?B)
+  Address = 0x00000000014E5890,  Name = sub_14E5890,  Size = 53B
+────────────────────────────────────────────────────────────────────────
+__int64 __fastcall sub_14E5890(__int64 a1)
+{
+  __int64 v1; // rax
+  __int64 result; // rax
+
+  v1 = (*(__int64 (__fastcall **)(__int64))(*(_QWORD *)a1 + 8LL))(a1);
+  *(_BYTE *)(v1 + 41) &= ~2u;
+  for ( result = *(_QWORD *)(v1 + 136); result; result = *(_QWORD *)(result + 136) )
+    *(_BYTE *)(result + 41) &= ~2u;
+  return result;
+}
+
+
+========================================================================
+Done.

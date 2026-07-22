@@ -117,9 +117,43 @@ public ref struct Ue5BitReader
     public ulong ReadUInt64() => ReadBits(64);
 
     /// <summary>
-    /// UE5 FArchive::SerializeInt — adaptive bit count in [0, maxVal).
-    /// Reads the minimum number of bits needed to represent values up to maxVal-1.
+    /// Reads a 16-byte GUID.
     /// </summary>
+    public Guid ReadFGuid()
+    {
+        byte[] bytes = new byte[16];
+        for (int i = 0; i < 16; i++) bytes[i] = ReadUInt8();
+        return new Guid(bytes);
+    }
+
+    /// <summary>
+    /// Reads a UTF-8 length-prefixed string.
+    /// </summary>
+    public string ReadFString()
+    {
+        uint len = ReadUInt32();
+        if (len == 0) return string.Empty;
+        if (len > 1024) { _overflowed = true; return string.Empty; }
+        
+        byte[] bytes = new byte[len];
+        for (int i = 0; i < len; i++) bytes[i] = ReadUInt8();
+        // UE5 length-prefixed strings include a trailing NUL byte.
+        if (bytes.Length > 0 && bytes[^1] == 0) Array.Resize(ref bytes, bytes.Length - 1);
+        return Encoding.UTF8.GetString(bytes);
+    }
+
+    /// <summary>
+    /// Reads an enum value as a single byte.
+    /// </summary>
+    public T ReadEnum<T>() where T : Enum
+    {
+        return (T)Enum.ToObject(typeof(T), ReadUInt8());
+    }
+
+    /// <summary>
+    /// UE5 FArchive::SerializeInt — adaptive bit count in [0, maxVal).
+    /// </summary>
+
     /// <param name="maxVal">The exclusive upper bound for the returned value.</param>
     /// <returns>The serialized integer value in [0, maxVal), or 0 on overflow.</returns>
     public uint ReadSerializeInt(uint maxVal)
@@ -145,8 +179,8 @@ public ref struct Ue5BitReader
     }
 
     /// <summary>
-    /// UE5 SerializeIntPacked — variable-length 7-bit-per-byte uint64.
-    /// Returns null if the value cannot be fully read within effectiveBits.
+    /// LSB-first packed uint — continuation bit is the LSB (0x01). Used for AoC custom bunch
+    /// header channel and NMT index fields.
     /// </summary>
     /// <returns>The deserialized ulong, or null on overflow.</returns>
     public ulong? ReadSip()
@@ -159,6 +193,33 @@ public ref struct Ue5BitReader
             byte byteValue = (byte) ReadBits(8);
             value |= (ulong) (byteValue >> 1) << shift;
             if ((byteValue & 1) == 0) { break; }
+            shift += 7;
+            if (shift >= 64) { break; }
+        }
+
+        if (_pos > _effectiveBits)
+        {
+            _pos = before; _overflowed = true; return null;
+        }
+        
+        return value;
+    }
+
+    /// <summary>
+    /// MSB-first packed uint — continuation bit is the MSB (0x80). Matches UE5's
+    /// SerializeIntPacked / ReadUInt32Packed used in V3 content-block fields.
+    /// </summary>
+    /// <returns>The deserialized ulong, or null on overflow.</returns>
+    public ulong? ReadPackedUInt32()
+    {
+        int before = _pos;
+        ulong value = 0;
+        int shift = 0;
+        for (int i = 0; i < 10; i++)
+        {
+            byte byteValue = (byte) ReadBits(8);
+            value |= (ulong) (byteValue & 0x7F) << shift;
+            if ((byteValue & 0x80) == 0) { break; }
             shift += 7;
             if (shift >= 64) { break; }
         }

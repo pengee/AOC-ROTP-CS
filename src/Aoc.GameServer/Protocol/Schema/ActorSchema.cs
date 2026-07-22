@@ -41,6 +41,8 @@ public enum PropType
     NetGUID,
     ByteArray,
     CustomDelta,
+    FGuid,
+    Enum,
 }
 
 /// <summary>
@@ -85,7 +87,11 @@ public sealed class PropertySchema
 /// </summary>
 public sealed class ComponentSchema
 {
-    // The component's class name (e.g., "CharacterInformationComponent").
+    // The handle for this component in the replication grammar.
+    public uint Handle;
+    // The display name of this component (e.g., "CharacterInformationComponent").
+    public string Name = string.Empty;
+    // The component's class name (e.g., "UCharacterInfo").
     public string ClassName = string.Empty;
     // The default blueprint path for this component (e.g., "/Game/Characters/PC/Pawn_PC.Pawn_PC:C_CharacterInformationComponent").
     public string DefaultBlueprintPath = string.Empty;
@@ -163,6 +169,27 @@ public sealed class ActorSchema
             }
         }
         return location;
+    }
+
+    /// <summary>
+    /// Find a property by handle across root-level properties and all components.
+    /// </summary>
+    /// <param name="handle">The property handle to look up.</param>
+    /// <returns>The matched PropertySchema, or null if not found.</returns>
+    public PropertySchema? FindByHandle(uint handle)
+    {
+        foreach (PropertySchema prop in RootProperties)
+        {
+            if (prop.Handle == handle) { return prop; }
+        }
+        foreach (ComponentSchema comp in Components)
+        {
+            foreach (PropertySchema prop in comp.Properties)
+            {
+                if (prop.Handle == handle) { return prop; }
+            }
+        }
+        return null;
     }
 
     /// <summary>

@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Aoc.Protocol.Wire;
 
 /// <summary>
@@ -9,7 +11,7 @@ public sealed class Ue5BitWriter
     private byte[] _buffer;
     
     // The current bit position within the buffer (advances on each write).
-    public int BitPosition { get; private set; }
+    public int BitPosition { get; set; }
 
     /// <summary>
     /// Create a new bit writer with the specified initial capacity.
@@ -65,6 +67,33 @@ public sealed class Ue5BitWriter
     public void WriteUInt64(ulong ulongValue) => WriteBits(ulongValue, 64);
 
     /// <summary>
+    /// Writes a 16-byte GUID.
+    /// </summary>
+    public void WriteFGuid(Guid guid)
+    {
+        byte[] bytes = guid.ToByteArray();
+        foreach (byte b in bytes) WriteUInt8(b);
+    }
+
+    /// <summary>
+    /// Writes a UTF-8 length-prefixed string.
+    /// </summary>
+    public void WriteFString(string s)
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes(s ?? string.Empty);
+        WriteUInt32((uint)bytes.Length);
+        foreach (byte b in bytes) WriteUInt8(b);
+    }
+
+    /// <summary>
+    /// Writes an enum value as a single byte.
+    /// </summary>
+    public void WriteEnum<T>(T value) where T : Enum
+    {
+        WriteUInt8((byte)Convert.ToUInt64(value));
+    }
+
+    /// <summary>
     /// UE5 SerializeInt — writes the bits required to encode value in [0, maxVal).
     /// </summary>
     /// <param name="value">The value to encode (must be in [0, maxVal)).</param>
@@ -87,7 +116,8 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
-    /// UE5 SerializeIntPacked — write uint64 as 1..10 variable-length 7-bit-per-byte encoded values.
+    /// LSB-first packed uint — continuation bit is the LSB (0x01). Used for AoC custom bunch
+    /// header channel and NMT index fields.
     /// </summary>
     /// <param name="value">The ulong value to encode.</param>
     public void WriteSip(ulong value)
@@ -99,6 +129,25 @@ public sealed class Ue5BitWriter
             if (value > 0)
             {
                 nextByte |= 1;
+            }
+            WriteBits(nextByte, 8);
+        } while (value > 0);
+    }
+
+    /// <summary>
+    /// MSB-first packed uint — continuation bit is the MSB (0x80). Matches UE5's
+    /// SerializeIntPacked / ReadUInt32Packed used in V3 content-block fields.
+    /// </summary>
+    /// <param name="value">The ulong value to encode.</param>
+    public void WritePackedUInt32(ulong value)
+    {
+        do
+        {
+            byte nextByte = (byte) (value & 0x7F);
+            value >>= 7;
+            if (value > 0)
+            {
+                nextByte |= 0x80;
             }
             WriteBits(nextByte, 8);
         } while (value > 0);

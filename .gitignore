@@ -3,7 +3,11 @@
 ##
 ## Get latest from https://github.com/github/gitignore/blob/master/VisualStudio.gitignore
 
+# AOC specific
 *.bin
+[Cc]lient[Ll]ogs/
+[Dd]ocs/
+_tmp*/
 
 # User-specific files
 *.suo

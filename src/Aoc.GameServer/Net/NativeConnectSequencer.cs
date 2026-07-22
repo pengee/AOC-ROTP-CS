@@ -1,8 +1,10 @@
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
+using Aoc.Protocol.Wire;
 using System.Diagnostics;
 using System.Text;
+using Aoc.GameServer.Protocol.Schema;
 using Aoc.Store;
 
 /// <summary>
@@ -15,12 +17,6 @@ using Aoc.Store;
 /// </summary>
 public sealed class NativeConnectSequencer : IDisposable
 {
-    private enum AocSpawnSources
-    {
-        Verbatim,
-        Generated
-    }
-    
     // The game server instance for NMT state tracking.
     private readonly GameServer _server;
     
@@ -148,56 +144,25 @@ public sealed class NativeConnectSequencer : IDisposable
         Console.Error.WriteLine($"[Sequencer] >> OnHandshakeComplete start {session.ClientKey} Phase={session.Phase} RemoteEndpoint={session.RemoteEndpoint}");
 
         PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
-        SpawnProfile profile = new SpawnProfile { CharacterName = ResolveCharacterName(session) };
-        // The PC-channel reliable sequence must sit inside the client's expected 10-bit window,
-        // not the hardcoded 954. The client initializes a new actor channel to its live connection
-        // reliable InSeq (observed as "Current Sequence ~253" in AOC.log) and flags any bunch whose
-        // ChSequence is far outside that window as "Received outdated bunch" and drops it — which
-        // silently kills the possession content bunch and leaves the pawn unpossessed (V(0)). Tie
-        // PcChSequence to the outer packet sequence the first spawn packet will carry (10-bit).
-        profile.PcChSequence = (ushort)((session.OutSeq + 1) & 0x3FF);
+        
+        SpawnProfile profile = new SpawnProfile
+        {
+            CharacterName = ResolveCharacterName(session),
+            PcChSequence = (ushort) ((session.InReliableBase + 1) & 0x3FF)
+        };
+
         PlayerPawnSequence sequence;
         List<byte[]> spawnBunches = [];
-
-        // "Verbatim" (default) replays the captured, known-good PC/Pawn/Possession
-        // bunches byte-for-byte so the client parses the actor-open exactly as the real
-        // server's capture did. "Generated" uses the schema-driven emitter (kept intact)
-        // and is the eventual fully-generated path. Toggle via AOC_SPAWN_SOURCE.
-        string spawnSource = Environment.GetEnvironmentVariable("AOC_SPAWN_SOURCE") ?? AocSpawnSources.Verbatim.ToString();
         try
         {
-            if (spawnSource == AocSpawnSources.Generated.ToString())
-            {
-                // PC RepLayout tail (captured), spliced verbatim; tolerant if missing.
-                byte[] pcTail;
-                int pcTailBits;
-                try
-                {
-                    string path = Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin");
-                    pcTail = File.ReadAllBytes(path);
-                    pcTailBits = pcTail.Length * 8;
-                }
-                catch (FileNotFoundException)
-                {
-                    pcTail = Array.Empty<byte>();
-                    pcTailBits = 0;
-                }
-                sequence = PlayerPawnSplicer.Assemble(block, profile, pcTail, pcTailBits);
-            }
-            else
-            {
-                string resDir = Path.Combine(AppContext.BaseDirectory, "Resources");
-                // Verbatim replays the captured PC/Pawn/Possession and generates a
-                // PlayerState ActorOpen with the minted block.PlayerState (the captured
-                // PS forward-ref is remapped to it inside AssembleVerbatim).
-                sequence = PlayerPawnSplicer.AssembleVerbatim(resDir, profile, block);
-                // Name-update is generated so the full 5-bunch set stays available
-                // (AOC_SPAWN_MINIMAL=0).
-                sequence.NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A);
-            }
-
-            spawnBunches = SpawnBunchesToEmit(sequence, spawnSource);
-            Console.Error.WriteLine($"[Sequencer] >> assembled {sequence.AllBunches().Count} bunches (emitting {spawnBunches.Count}, source={spawnSource}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
+            // Generated (schema-driven) PC spawn is the only path. The captured/verbatim
+            // replay path has been retired as a spawn source: its capture carries an
+            // incomplete GlobalGMCommands object and mismatched per-session GUIDs, so it
+            // cannot be relied on. The V3 content-block structure is emitted from first
+            // principles via PlayerPawnSplicer.Assemble.
+            sequence = PlayerPawnSplicer.Assemble(block, profile);
+            Console.Error.WriteLine($"[Sequencer] >> assembled (generated) {sequence.AllBunches().Count} bunches (emitting {SpawnBunchesToEmit(sequence).Count}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
+            spawnBunches = SpawnBunchesToEmit(sequence);
         }
         catch (Exception ex)
         {
@@ -208,6 +173,17 @@ public sealed class NativeConnectSequencer : IDisposable
         // Store on the session for Phase F transport framing.
         session.PendingSpawnBunches.Clear();
         session.PendingSpawnBunches.AddRange(spawnBunches);
+
+        // Pre-register the per-player actor NetGUIDs with the client via NMT
+        // NetGUIDAssign BEFORE any spawn bunch references them. The possession
+        // bunch (ClientRestart RPC) reads its Pawn parameter via SerializeObject,
+        // which resolves the GUID through the client's NetGUID cache; if the GUID
+        // is only introduced later by the Pawn/PlayerState actor-opens (which the
+        // client may process AFTER the possession), the lookup fails with
+        // "SubObj: Null" / ContentBlockHeaderObjFail. Assigning first mirrors the
+        // real AOC server's handshake and makes the references resolvable
+        // regardless of cross-channel processing order.
+        AssignPlayerGuids(session, block, profile);
 
         // Frame each Session-G bunch into a proper S>C game packet and send it.
         // The outer (packet-level) sequence number is advanced inside
@@ -220,23 +196,33 @@ public sealed class NativeConnectSequencer : IDisposable
         }
         else
         {
-                int i = 0;
-                List<ushort> spawnSequence = [];
-                
-                try
-                {
-                    foreach (byte[] bunch in spawnBunches)
-                    {
-                        byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
-                        _transport.Send(session.RemoteEndpoint, packet);
-                        spawnSequence.Add(session.OutSeq);
-                        Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) seq={session.OutSeq} -> {session.RemoteEndpoint}");
-                        i++;
-                    }
-                    Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
+            int i = 0;
+            List<ushort> spawnSequence = [];
 
-                    ScheduleArrivalProbe(session, spawnSequence);
+            // TESTING DELAY
+            // const int gapMs = 200;
+            
+            try
+            {
+                foreach (byte[] bunch in spawnBunches)
+                {
+                    byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
+                    _transport.Send(session.RemoteEndpoint, packet);
+                    spawnSequence.Add(session.OutSeq);
+                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) seq={session.OutSeq} -> {session.RemoteEndpoint}");
+                    i++;
+                    
+                    // TESTING DELAY
+                    //if (i < spawnBunches.Count)
+                    //{
+                    //    Thread.Sleep(gapMs);
+                    //}
                 }
+                
+                Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
+
+                ScheduleArrivalProbe(session, spawnSequence);
+            }
             catch (Exception ex)
             {
                 Console.Error.WriteLine($"[Sequencer] !! send failed after {i} bunches for {session.ClientKey}: {ex}");
@@ -251,16 +237,18 @@ public sealed class NativeConnectSequencer : IDisposable
 
     /// <summary>
     /// Choose which bunches to actually frame + send. By default, we emit only the
-    /// minimal proven-working set (<see cref="PlayerPawnSequence.SpawnBunches"/>: PC,
-    /// Pawn, Possession), matching the C++ reference's <c>kDefaultBootstrapPlan</c>
-    /// with <c>AOC_OPTION_C_MINIMAL=1</c>. Set <c>AOC_SPAWN_MINIMAL=0</c> to emit the
-    /// full 5-bunch sequence (PC/Pawn/PlayerState/Possession/NameUpdate) for A/B
-    /// comparison against the minimal config.
+    /// minimal proven-working bunches.
+    /// Set <c>AOC_SPAWN_MINIMAL=0</c> to emit the full 5-bunch sequence
+    /// (PC/Pawn/PlayerState/Possession/NameUpdate) for A/B comparison against the minimal config.
     /// </summary>
-    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence, string spawnSource)
-        => Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0"
+    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
+    {
+        List<byte[]> bunches = Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0"
             ? sequence.AllBunches()
-            : (spawnSource == "Generated" ? sequence.SpawnBunches() : sequence.VerbatimSpawnBunches());
+            : [sequence.PcSpawn, sequence.PawnSpawn, sequence.PlayerStateSpawn, sequence.Possession];
+        // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
+        return bunches.Where(b => b.Length > 0).ToList();
+    }
 
     /// <summary>
     /// Diagnostic: dump the exact bytes the emulator sends for each spawn bunch (raw bunch +
@@ -367,6 +355,33 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
+    /// Assign the per-player actor NetGUIDs (PC, Pawn, PlayerState) to their
+    /// blueprint class paths via NMT NetGUIDAssign, so the client's NetGUID cache
+    /// knows them before any spawn bunch (notably the possession's ClientRestart
+    /// Pawn reference) is processed.
+    /// </summary>
+    /// <param name="session">The target client session.</param>
+    /// <param name="block">The minted per-player NetGUID block.</param>
+    /// <param name="profile">The spawn profile (carries ServerId).</param>
+    private void AssignPlayerGuids(ClientSession session, PlayerNetGuidBlock block, SpawnProfile profile)
+    {
+        AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
+        AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
+        AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
+    }
+
+    private void AssignOne(ClientSession session, ulong objId, string path, uint serverId)
+    {
+        FIntrepidNetworkGUID guid = new FIntrepidNetworkGUID
+        {
+            ObjectId = objId,
+            ServerId = serverId,
+            Randomizer = SpawnEmitters.RndFor(objId),
+        };
+        SendNetGuidAssign(session, guid, path);
+    }
+
+    /// <summary>
     /// Send a keep-alive packet to the client during the MapLoaded wait. Used by the polling
     /// task to prevent the client's NetConnection from timing out while the level loads.
     /// </summary>
@@ -376,6 +391,28 @@ public sealed class NativeConnectSequencer : IDisposable
         if (session.RemoteEndpoint == null) { return; }
         
         _transport.Send(session.RemoteEndpoint, new GamePacketBuilder().BuildKeepAlive(session));
+    }
+
+    /// <summary>
+    /// Emit an NMT NetGuidAssign bunch on the control channel, mapping a 128-bit
+    /// FIntrepidNetworkGUID to a package path. Uses the session's control-channel
+    /// reliable sequence counter. The client must have these assignments before
+    /// processing actor-open payloads that reference the corresponding classObjId
+    /// values.
+    /// </summary>
+    private void SendNetGuidAssign(ClientSession session, FIntrepidNetworkGUID netGuid, string path)
+    {
+        if (session.RemoteEndpoint == null) { return; }
+
+        ushort seq = (ushort)(session.ReliableSeq & 0x3FF);
+        var context = new NmtBunchContext { ChSequence = seq, OpensChannel = false };
+        session.ReliableSeq = (ushort)((session.ReliableSeq + 1) & 0xFFF);
+
+        Ue5BitWriter bunch = NmtBuilder.BuildNetGuidAssign(context, netGuid, path);
+        byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch.ToArray());
+
+        _transport.Send(session.RemoteEndpoint, packet);
+        Console.Error.WriteLine($"[Sequencer] >> NetGuidAssign(guid={netGuid.ObjectId}, path=\"{path}\") sent (ctrl-seq={seq})");
     }
 
     /// <summary>

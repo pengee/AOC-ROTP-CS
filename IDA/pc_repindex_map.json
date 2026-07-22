@@ -1,0 +1,53 @@
+{
+  "class": "AAoCPlayerController",
+  "method": "FPropertyParamsBase PropPointers run scan (.rdata)",
+  "array_ea": "0xa877ce0",
+  "count": 9,
+  "properties": [
+    {
+      "rep_index": 0,
+      "name": "PlayerState",
+      "struct_ea": "0xa877ce0"
+    },
+    {
+      "rep_index": 1,
+      "name": "OnInstigatedAnyDamage",
+      "struct_ea": "0xa877ce8"
+    },
+    {
+      "rep_index": 2,
+      "name": "OnPossessedPawnChanged",
+      "struct_ea": "0xa877cf0"
+    },
+    {
+      "rep_index": 3,
+      "name": "StateName",
+      "struct_ea": "0xa877cf8"
+    },
+    {
+      "rep_index": 4,
+      "name": "Pawn",
+      "struct_ea": "0xa877d00"
+    },
+    {
+      "rep_index": 5,
+      "name": "Character",
+      "struct_ea": "0xa877d08"
+    },
+    {
+      "rep_index": 6,
+      "name": "TransformComponent",
+      "struct_ea": "0xa877d10"
+    },
+    {
+      "rep_index": 7,
+      "name": "ControlRotation",
+      "struct_ea": "0xa877d18"
+    },
+    {
+      "rep_index": 8,
+      "name": "bAttachToPawn",
+      "struct_ea": "0xa877d20"
+    }
+  ]
+}

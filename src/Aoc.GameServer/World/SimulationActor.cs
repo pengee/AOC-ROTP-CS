@@ -20,6 +20,9 @@ public sealed class SimulationActor
     // Ownership — which client "owns" this actor (empty = server-owned)
     // The client key that owns this actor. Empty string means server-owned.
     public string OwnerClientKey = "";
+    
+    // The UE5 channel number this actor is replicated on (PC=3, Pawn=4, PlayerState=5, etc.).
+    public uint Channel;
 
     // The serializable state (property values, spawn transform, NetGUIDs)
     // The runtime state containing all serializable property values and transforms.

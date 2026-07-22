@@ -1,0 +1,31 @@
+========================================================================
+Stage 2: Function analysis
+========================================================================
+
+--- Broad scan for channel-related functions ---
+  Found 595 candidate functions referencing channel/bunch strings
+
+  Top 20 largest candidates:
+    [105584B] 0x000000000164C870  sub_164C870  SIP=True
+    [ 48129B] 0x000000000167C6C0  sub_167C6C0  SIP=True
+    [ 35157B] 0x0000000002CABDE0  sub_2CABDE0  SIP=True
+    [ 15673B] 0x000000000373B450  sub_373B450  SIP=True
+    [ 13713B] 0x0000000008222220  sub_8222220  SIP=True
+    [ 11484B] 0x00000000034BD910  sub_34BD910  SIP=True
+    [  9880B] 0x0000000006332D70  sub_6332D70  SIP=True
+    [  9041B] 0x0000000004230D50  sub_4230D50  SIP=True
+    [  8602B] 0x00000000082FC260  sub_82FC260  SIP=True
+    [  8013B] 0x00000000088A1E00  sub_88A1E00  SIP=True
+    [  6833B] 0x0000000004FD6630  sub_4FD6630  SIP=True
+    [  5902B] 0x00000000027E53D0  sub_27E53D0  SIP=True
+    [  5302B] 0x00000000044570C0  sub_44570C0  SIP=True
+    [  4437B] 0x0000000007A622E0  sub_7A622E0  SIP=True
+    [  4304B] 0x00000000074D91C0  sub_74D91C0  SIP=True
+    [  4260B] 0x0000000003DE5E30  sub_3DE5E30  SIP=True
+    [  4209B] 0x0000000003F32E00  sub_3F32E00  SIP=True
+    [  3923B] 0x00000000069519E0  sub_69519E0  SIP=True
+    [  3683B] 0x0000000004629240  sub_4629240  SIP=True
+    [  3653B] 0x0000000004243740  sub_4243740  SIP=True
+
+========================================================================
+Done.

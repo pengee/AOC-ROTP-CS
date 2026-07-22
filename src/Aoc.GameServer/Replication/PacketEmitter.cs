@@ -1,4 +1,5 @@
 using Aoc.GameServer.World;
+using Aoc.GameServer.Protocol.Emit;
 using System.Numerics;
 
 namespace Aoc.GameServer.Replication;
@@ -13,7 +14,7 @@ public interface IPacketEmitter
     void EmitSpawn(string clientKey, SimulationActor actor);
     
     // Emit a property delta packet with changed properties to the specified client.
-    void EmitPropertyDelta(string clientKey, SimulationActor actor, List<ChangedProperty> changes);
+    void EmitPropertyDelta(string clientKey, SimulationActor actor, ActorState state);
     
     // Emit a destroy packet for an actor to the specified client.
     void EmitDestroy(string clientKey, ulong netGuid);
@@ -53,7 +54,7 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// Get or create the ClientCounts for a given client key (thread-safe).
     /// </summary>
     /// <param name="clientKey">The client key to look up.</param>
-    /// <returns>The ClientCounts instance for this client.</returns>
+    /// <returns>The ClientCounts instance for this.</returns>
     public ClientCounts CountsFor(string clientKey)
     {
         lock (_mutex)
@@ -102,8 +103,8 @@ public sealed class RecordingEmitter : IPacketEmitter
     /// </summary>
     /// <param name="clientKey"></param>
     /// <param name="actor"></param>
-    /// <param name="changes"></param>
-    public void EmitPropertyDelta(string clientKey, SimulationActor actor, List<ChangedProperty> changes)
+    /// <param name="state"></param>
+    public void EmitPropertyDelta(string clientKey, SimulationActor actor, ActorState state)
     {
         lock (_mutex)
         {

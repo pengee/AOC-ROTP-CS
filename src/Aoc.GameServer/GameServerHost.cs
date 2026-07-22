@@ -2,6 +2,7 @@ using Aoc.GameServer.Replication;
 using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
+using Aoc.GameServer.Protocol.Schema;
 using Aoc.Store;
 
 namespace Aoc.GameServer;
@@ -50,7 +51,7 @@ public sealed class GameServerHost : IDisposable
         _transport = new UdpGameTransport(_server);
         _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
         _registry = new ActorRegistry(_bus, _clock);
-        _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter());
+        _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter(), SchemaRegistry.Instance);
         _broadcast.InstallSubscriptions();
         
         // NMT control-channel replies / keep-alive are pushed via this callback

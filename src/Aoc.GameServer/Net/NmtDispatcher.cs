@@ -205,9 +205,9 @@ public sealed class NmtDispatcher
     ///  Build an NMT NetGuidAssign bunch (assigns a NetGUID to a package path).
     /// </summary>
     /// <param name="ctx">The NMT bunch context (channel sequence, open flag).</param>
-    /// <param name="netGuid">The NetGUID value to assign.</param>
+    /// <param name="netGuid">The FIntrepidNetworkGUID to assign.</param>
     /// <param name="path">The package path to assign the GUID to.</param>
     /// <returns>A Ue5BitWriter containing the NetGuidAssign bunch bytes.</returns>
-    public Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, uint netGuid, string path) => NmtBuilder.BuildNetGuidAssign(ctx, netGuid, path);
+    public Ue5BitWriter BuildNetGuidAssign(NmtBunchContext ctx, FIntrepidNetworkGUID netGuid, string path) => NmtBuilder.BuildNetGuidAssign(ctx, netGuid, path);
 }
     #endregion

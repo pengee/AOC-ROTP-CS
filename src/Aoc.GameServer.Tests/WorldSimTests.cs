@@ -91,7 +91,7 @@ public class WorldSimTests
         var reg = new ActorRegistry(bus, clock);
         var vis = new VisibilityManager();
         var emitter = new RecordingEmitter();
-        var bm = new BroadcastManager(bus, reg, vis, emitter);
+        var bm = new BroadcastManager(bus, reg, vis, emitter, SchemaRegistry.Instance);
         bm.InstallSubscriptions();
 
         const string client = "127.0.0.1:1";
@@ -123,7 +123,7 @@ public class WorldSimTests
         var reg = new ActorRegistry(bus, clock);
         var vis = new VisibilityManager();
         var emitter = new RecordingEmitter();
-        var bm = new BroadcastManager(bus, reg, vis, emitter);
+        var bm = new BroadcastManager(bus, reg, vis, emitter, SchemaRegistry.Instance);
         bm.InstallSubscriptions();
 
         const string client = "127.0.0.1:2";
@@ -162,18 +162,14 @@ public class WorldSimTests
 
         Assert.NotEmpty(result.PcSpawn);
         Assert.NotEmpty(result.PawnSpawn);
-        Assert.NotEmpty(result.Possession);
-
-        // PC + Pawn are still built (full sequence available via AllBunches); the emitted
-        // verbatim set is PC, Pawn, PlayerState, Possession (the captured PS forward-ref is
-        // remapped to the minted block.PlayerState and the PlayerState ActorOpen is emitted).
         Assert.NotEmpty(result.PlayerStateSpawn);
         Assert.NotEmpty(result.NameUpdate);
+        Assert.NotEmpty(result.Possession);
 
         // PC bunch is a control bunch with BOpen=true → first bit (LSB of byte 0) == 1.
         Assert.Equal(1, result.PcSpawn[0] & 1);
 
-        // Stored on the session: verbatim emitted set (PC, Pawn, PlayerState, Possession).
+        // Emitted set: PC, Pawn, PlayerState, Possession (possession is a separate bunch).
         Assert.Equal(4, cs.PendingSpawnBunches.Count);
         Assert.Equal(result.PcSpawn, cs.PendingSpawnBunches[0]);
         Assert.Equal(result.PawnSpawn, cs.PendingSpawnBunches[1]);

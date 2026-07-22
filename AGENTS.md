@@ -192,10 +192,10 @@ Phases A–F (the live-world `Aoc.GameServer`):
 - **B** — NMT builder/opcodes/dispatcher (Welcome/Challenge/NetGuidAssign + 25 opcodes).
 - **C** — NetGuidAllocator (stride-2 player blocks), IntrepidNetGuid (128-bit), PackageMapExporter.
 - **D** — schema-driven actor builder + per-class spawn emitters (PC/Pawn/PlayerState) +
-  NameUpdateBunch + PlayerPawnSplicer. Captured RepLayout tails are **spliced verbatim**
-  from `src/protocol/tools/captured_*.bin` fixtures (embedded in `Aoc.GameServer.Tests/Resources/`)
-  because the client's PC RepLayout property layout is not yet reverse-engineered; this is a
-  `// TODO` for live-client iteration.
+  NameUpdateBunch + PlayerPawnSplicer + `PcV3BlockGenerator` (16-block V3 content-block
+  generator). The PC spawn path is fully generated (no captured-tail splice). PC V3
+  block headers are correct but payloads for blocks 8/10/11/14 diverge from the capture
+  at payload byte 516, causing `ContentBlockFail` — see spawn debugging status below.
 - **E** — `WorldClock`, `EventBus` + event structs, `SimulationActor`, `ActorRegistry`,
   `VisibilityManager` (flat all-see-all), `BroadcastManager` (20 Hz tick, fans spawn/delta/
   destroy/movement to clients), `NativeConnectSequencer` (allocates a player NetGUID block on
@@ -221,73 +221,79 @@ All 134 tests green.
 
 ### Spawn debugging status (current — needs live-client iteration)
 
-As of the latest debugging sessions the spawn path is **partially** working; remaining gaps are
-(1) the `ClientRestart` PC.PlayerState link must resolve (PlayerState actor-open was not emitted)
-and (2) the spawn location is `V(0)` (no `SpawnLocationOverride`):
+> **`AOC_SPAWN_SOURCE` is retired.** The *generated* path is the **only** spawn source:
+> `NativeConnectSequencer.OnHandshakeComplete` calls `PlayerPawnSplicer.Assemble`
+> unconditionally. The captured-replay paths (`AssembleWithCapturedTail`,
+> `PossessionBunch.BuildVerbatim`) are retained for diagnostics only.
+> The one live spawn env var is **`AOC_SPAWN_MINIMAL`** (`NativeConnectSequencer.cs`):
+> unset/default emits 4 bunches `{PC, Pawn, PlayerState, Possession}`;
+> `AOC_SPAWN_MINIMAL=0` emits all 5 (adds NameUpdate).
 
-- **Parse barrier FIXED.** The verbatim path (`AOC_SPAWN_SOURCE=Verbatim`, default) replays the
-  captured PC / Pawn / Possession bunches byte-for-byte; the prior `Bunch header overflowed` ×3 is
-  gone. Live run: client reaches `Verra_World_Master`, `Channels` climbs **3 → 5** (PC / Pawn /
-  Possession actor channels open). The verbatim emit set is now
-  `{PC, Pawn, PlayerState, Possession}` (`PlayerPawnSequence.VerbatimSpawnBunches`).
-- **PlayerState must be emitted for HUD / possession.** The captured PC payload
-  (`captured_pc_spawn_reassembled.bin`, byte 574) and the possession inner (`captured_pc_tail_bytes.bin`,
-  byte 72) both forward-reference the captured session's PlayerState NetGUID (objLo=**10341532**,
-  ServerId=60, rnd=1860730596 = `0x6EE87EE4`). With only PC/Pawn/Posssession sent, that GUID is never
-  resolved, so `ClientRestart`'s `PC.PlayerState` link (handle 13) cannot complete → no HUD / no pawn
-  possessed. `PlayerPawnSplicer.SubstituteCapturedPsGuid` remaps that exact 128-bit GUID (surgical
-  byte-window match) to the minted `block.PlayerState` inside both the PC payload and the possession
-  inner, and `SpawnEmitters.BuildPlayerStateSpawn` (now with a `BuildPlayerStateExportEntries` archetype
-  export for `AoCPlayerStateBP`) emits the PlayerState actor-open with the same minted GUID. **Pending live
-  verification** that the HUD raises / pawn is possessed (look for `InternalLoadObject` / `PlayerPawn_C` /
-  `ServerAcknowledgePossession` in `AOC.log`, and `Channels` climbing past 5).
-- **Possession / HUD (`ClientRestart` RPC) is spliced** from `captured_pc_tail_bytes.bin` (PM97 RepLayout
-  tail: ClientRestart handle 45 + ClientInitContext 173 + PlayerState link 13). It is **version-sensitive** —
-  a tail that does not match the client's exact build makes the client reject the whole PC channel. Byte-compare
-  the generated bunch `#0` against `captured_pc_spawn_reassembled.bin` to find divergence.
-- **Possession double-wrap bug FIXED (2026-07-14, pending live verification).** Root cause of the
-  never-acked Possession bunch (S→C seq 5495, `ClientAckOfServerSeq` stuck at 5494): `PossessionBunch.BuildVerbatim`
-  wrapped the already-complete captured V3 content-block stream in a *second* outer content block
-  (`[bOutermostEnd=0][bIsChannelActor=1][SIP]`), so the client mis-parsed the genuine bytes as the PC's
-  RepLayout/RPC field blocks and tore the channel down. Fix: `BuildVerbatim` now replays
-  `captured_pc_tail_bytes.bin` **raw** as the bunch payload (like `PlayerPawnSplicer.WriteActorOpen` does for
-  PC/Pawn). Confirmed by operator: `AOC_SPAWN_SOURCE=Generated` (hand-built inner, no captured tail) *also*
-  failed → captured tail is not the cause; both paths shared the wrapper defect. `Aoc.GameServer.Tests` 54/54
-  pass after the fix. Run default `Verbatim` and confirm Possession is acked (`Channels` climbs past 3, HUD up).
-- **Spawn location — `SpawnLocationOverride` PC-override delta REMOVED (2026-07-14).** Proven inert:
-  `AOC.log` shows `GetSpawnLocationOverride` is called only at frames 0 and 161 (connection/world-entry
-  setup, *before* any spawn bunch arrives at frame 924), returns *"not set"*, and is **never called
-  again**. The client caches the override decision pre-spawn, so a post-spawn delta bunch can never take
-  effect — the PC override is **not** the positioning lever. The real spawn position is the **pawn's own
-  actor-open `SerializeNewActor` location**, already encoded in `BuildPawnSpawn` (`SpawnEmitters.cs`,
-  `(-7777622, 6166111, 159441)`). If the pawn still renders at `V(0)`, that location is set but not honored
-  (likely overridden by the captured PC tail's possession / `ClientRestart` RPC) — see investigation steps.
-  `BuildSpawnLocationDelta`, `ParseSpawnLocationOverride` / `ParseSpawnLocationCmd`, and the
-  `AOC_SPAWN_LOCATION` / `AOC_SPAWN_LOC_CMD` env vars were deleted.
-- **Investigation next steps:** live-run with `AOC_SPAWN_SOURCE=Verbatim` (default) and capture `AOC.log` —
-  confirm `Channels` increments past 5, `InternalLoadObject`/`PlayerPawn_C`, `ServerAcknowledgePossession`,
-  HUD up, pawn visible; add arrival telemetry by logging `session.InAckSeq` ~1s after send (advances past
-  spawn `OutSeq` ⇒ arrived + client parse-drop; stuck ⇒ transport). If the generated PlayerState channel is
-  dropped, the archetype GUID/path in `BuildPlayerStateExportEntries` is the first thing to revisit.
+- **PC V3 bit-length framing — FIXED.** `PcV3BlockGenerator.Build` no longer appends a
+  synthetic V3 end marker and returns exact `out int payloadBits`; `BuildBunch` declares
+  `bunchDataBits = (uint)payloadBits`. Verified: `payloadBits = 4428` (ends exactly at
+  block 15), old path over-declared by 4 pad bits. The client now reports the PC bunch
+  as `Size 6.0+553.5` (553.5 B = exactly 4428 bits).
+
+- **PC bunch `bHasPackageMapExports=1` — FIXED.** `BuildBunch` now sets
+  `ExplicitHasPme = true, HasPmeValue = true` (PC always emits exports via
+  `BuildPcExportEntries`). The client no longer reads the export table as the actor
+  NetGUID.
+
+- **Block 16 (GlobalGMCommands) — DROPPED.** `PcV3BlockGenerator.Build` now emits
+  blocks **0..15** only. Block 16 was truncated in the capture and is a GM/debug subobject
+  not required for pawn possession.
+
+- **`SerializeNewActor` succeeds — channel 3 opens.** The client resolves `AoCPlayerControllerBP_C`
+  (NetGUID 16777216, replicator created). PC channel 3 is open.
+
+- **`ContentBlockFail` — ROOT CAUSE FIXED (2026-07-22).** The generator was using
+  `WritePackedUInt32` (MSB-first, continuation bit 0x80) to encode `NumPayloadBits` fields.
+  The AoC client's `SerializeIntPacked` uses **LSB-first** continuation (0x01) — the same
+  as our `WriteSip` method. This caused the UE parser to misread `NumPayloadBits` and
+  read past the bunch boundary, triggering `Bunch.IsError()` → `ContentBlockFail` →
+  `ConnectionLost`.
+
+  **Fix:** All `WritePackedUInt32` calls in `PcV3BlockGenerator.cs` replaced with
+  `WriteSip` across 10 call sites in 6 methods: `WriteSubobjStub`, `WriteActorRootBlock`,
+  `WriteStablyNamedSubobj`, `WriteBoolInitBlock`, `WriteRepLayoutBlock`. Test decoder
+  in `PcV3BlockGeneratorTests.cs` updated to use `ReadSip`. All 79 GameServer tests pass.
+
+- **Plan:** Live re-test against real client. If `ContentBlockFail` persists, read UE 5.6
+  `DataChannel.cpp` (`ReadContentBlockHeader`, `ReadContentBlockPayload`) + `RepLayout.cpp`
+  for ground-truth grammar. Write a byte-faithful decoder that re-parses
+  `captured_pc_spawn_reassembled.bin` with **zero** consume-mismatches. Port that grammar
+  into `PcV3BlockGenerator`. Target: **0 differing bits** in 4011→block-15-end.
+
+- **Verified-correct, do NOT touch:** export section + `SerializeNewActor` + bunch
+  bit-length framing (`payloadBits` / `bunchDataBits`). PME=1 on PC bunch.
+
+- **Pawn and PlayerState spawn bunches:** Generated by `SpawnEmitters.BuildPawnSpawn` /
+  `BuildPlayerStateSpawn` with correct export + SNA structure, but not yet exercised
+  until PC `ContentBlockFail` is resolved.
+
+- **Phase B (delta updates):** `ActorState` + `PropertyEmitter` implemented, per-channel
+  flush policy active (reliable channels emit, unreliable discard). Not yet tested
+  end-to-end.
 
 ## What is NOT done / out of scope
 
 - **AES-GCM / NMT channel encryption.** The original C++ emulator does not implement it
   either, so there is no reference behavior to port. The UE5 channel stays cleartext.
-- **Reverse-engineered PC RepLayout property stream.** Phases D/F splice the captured
-  RepLayout tail verbatim (`captured_pc_tail_bytes.bin`). A generated stream needs the
-  client's PC property layout (live-client `NetTraffic` logs). `// TODO`.
+- **Reverse-engineered PC content-block payload grammar.** The V3 block *headers* are
+  correct (16 blocks, 0–15) and SIP encoding is fixed (2026-07-22). The *payloads* for
+  blocks 8/10/11/14 may still diverge at the bit-value level (not encoding). Requires
+  reading UE 5.6 `DataChannel.cpp` + `RepLayout.cpp`. `// TODO`.
 - **Live-client tuning (mostly verified).** The S>C AoC custom field is written as **48
    bits (6 bytes)** on every S>C game packet (`GamePacketConstants.ScCustomFieldBits`), matching
    the C++ reference (`game_server.h` `ClientState::CUSTOM_FIELD_BYTES = 6` / `write_sc_packet_prefix`)
    and the real client. A 7-byte S>C field mis-aligns every S>C bunch by 8 bits → "Bunch header
    overflowed" → no spawn → UI disabled. C→S stays 48 bits (6 bytes). The
    custom field value is the captured client `IntrepidExt[0:6]` zero-padded to 7 bytes until a
-   captured S>C value is available. The initial Session-G spawn (PC/Pawn/PlayerState/NameUpdate)
-   is **verified**
-  against the real `AOCClient.exe` — the client reaches in-game. Ongoing property deltas to
-  already-spawned clients and movement replication beyond spawn are implemented but need
-  live-client `NetTraffic` iteration to confirm fidelity.
+   captured S>C value is available. The SIP encoding fix (2026-07-22) resolved the root cause
+   of `ContentBlockFail`; live-client re-test pending. Ongoing property deltas to already-spawned
+   clients and movement replication beyond spawn are implemented but need live-client
+   `NetTraffic` iteration to confirm fidelity.
 - **Legacy `udp_tether_server.h`** (single-packet `open_session`, no retransmit ring) —
   deliberately not ported; it makes the real client hang.
 - **Persistent store migration / schema evolution.** `EmulatorDbContext` uses

@@ -1,0 +1,143 @@
+{
+  "v3_start_bit": 4011,
+  "blocks": {
+    "8": {
+      "kind": "channel_actor_open_header_only",
+      "payload_bits": 8
+    },
+    "11": {
+      "kind": "channel_actor_open_header_only",
+      "payload_bits": 1
+    },
+    "14": {
+      "kind": "channel_actor_open_header_only",
+      "payload_bits": 96
+    },
+    "10": {
+      "kind": "nested_v3_group",
+      "inner_blocks": [
+        {
+          "index": 0,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 1
+          },
+          "payload_bits": 0,
+          "range": [
+            4174,
+            4174
+          ]
+        },
+        {
+          "index": 1,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "range": [
+            4187,
+            4187
+          ],
+          "sub_guid_value": 0,
+          "stably_named": false,
+          "dynamic": false
+        },
+        {
+          "index": 2,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "range": [
+            4200,
+            4200
+          ],
+          "sub_guid_value": 0,
+          "stably_named": false,
+          "dynamic": false
+        },
+        {
+          "index": 3,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 96,
+            "sub_value": 48,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 0,
+            "class_value": 0,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "range": [
+            4221,
+            4221
+          ],
+          "sub_guid_value": 48,
+          "stably_named": true,
+          "dynamic": false
+        },
+        {
+          "index": 4,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "range": [
+            4234,
+            4234
+          ],
+          "sub_guid_value": 0,
+          "stably_named": false,
+          "dynamic": false
+        },
+        {
+          "index": 5,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 72,
+            "sub_value": 36,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 63,
+            "class_value": 31,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "range": [
+            4255,
+            4255
+          ],
+          "sub_guid_value": 36,
+          "stably_named": true,
+          "dynamic": false
+        }
+      ]
+    }
+  }
+}

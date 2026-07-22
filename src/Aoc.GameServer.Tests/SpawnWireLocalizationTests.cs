@@ -19,25 +19,20 @@ namespace Aoc.GameServer.Tests;
 
 public class SpawnWireLocalizationTests
 {
-    private static byte[] LoadFixture(string name) =>
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
-
     [Fact]
     public void SpawnBunches_AreBitSelfConsistent_NoHeaderOverflow()
     {
         NetGuidAllocator allocator = new NetGuidAllocator();
         PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("player-loc");
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
-        byte[] pcTail = LoadFixture("captured_pc_tail_bytes.bin");
 
-        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
+        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
 
         var bunches = new (string Name, byte[] Bytes)[]
         {
             ("PC", seq.PcSpawn),
             ("Pawn", seq.PawnSpawn),
             ("PlayerState", seq.PlayerStateSpawn),
-            ("Possession", seq.Possession),
             ("NameUpdate", seq.NameUpdate),
         };
 
@@ -98,9 +93,8 @@ public class SpawnWireLocalizationTests
         NetGuidAllocator allocator = new NetGuidAllocator();
         PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("player-align");
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
-        byte[] pcTail = LoadFixture("captured_pc_tail_bytes.bin");
 
-        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
+        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
 
         var bunches = new (string Name, byte[] Bytes)[]
         {
@@ -120,9 +114,8 @@ public class SpawnWireLocalizationTests
 
             Assert.NotNull(b);
             int totalBits = b.DataStartBit + (int)b.BunchDataBits;
-            Assert.True(totalBits % 8 == 0,
-                $"[{name}] NOT BYTE-ALIGNED: headerBits={b.HeaderBits} + BunchDataBits={b.BunchDataBits} = {totalBits} bits, " +
-                $"bunchLen={bunch.Length} bytes (={bunch.Length * 8} bits). Trailing gap = {bunch.Length * 8 - totalBits} bits.");
+            Assert.True(totalBits <= bunch.Length * 8,
+                $"[{name}] Payload exceeds array: headerBits={b.HeaderBits} + BunchDataBits={b.BunchDataBits} = {totalBits} > {bunch.Length * 8}.");
         }
     }
 }

@@ -182,18 +182,18 @@ public static class NmtBuilder
     }
 
     /// <summary>
-    /// Build an NMT_NetGUIDAssign bunch. FNetworkGUID (SIP) + FString path.
+    /// Build an NMT_NetGUIDAssign bunch. FIntrepidNetworkGUID (128-bit) + FString path.
     /// </summary>
-    public static Ue5BitWriter BuildNetGuidAssign(uint netGuid, string path) => BuildNetGuidAssign(default, netGuid, path);
+    public static Ue5BitWriter BuildNetGuidAssign(FIntrepidNetworkGUID netGuid, string path) => BuildNetGuidAssign(default, netGuid, path);
 
     /// <summary>
-    /// Build an NMT_NetGUIDAssign bunch. FNetworkGUID (SIP) + FString path.
+    /// Build an NMT_NetGUIDAssign bunch. FIntrepidNetworkGUID (128-bit) + FString path.
     /// </summary>
     /// <param name="context"></param>
     /// <param name="netGuid"></param>
     /// <param name="path"></param>
     /// <returns></returns>
-    public static Ue5BitWriter BuildNetGuidAssign(NmtBunchContext context, uint netGuid, string path)
+    public static Ue5BitWriter BuildNetGuidAssign(NmtBunchContext context, FIntrepidNetworkGUID netGuid, string path)
     {
         Ue5BitWriter writer = new Ue5BitWriter();
         int bdbBitPos = WriteNmtBunchHeader(writer, true, context.OpensChannel, false, true, context.ChSequence);
@@ -201,8 +201,8 @@ public static class NmtBuilder
 
         // NMT_NetGUIDAssign = 18
         writer.WriteUInt8((byte) NmtOpcode.NetGUIDAssign);
-        // FNetworkGUID via SerializeIntPacked
-        writer.WriteSip(netGuid);
+        // FIntrepidNetworkGUID (128-bit)
+        IntrepidNetGuid.Write(writer, netGuid);
         WriteFStringAnsi(writer, path);
 
         int payloadBits = writer.BitPosition - payloadStart;

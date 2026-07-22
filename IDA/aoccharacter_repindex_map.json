@@ -1,0 +1,1033 @@
+{
+  "class": "AoCCharacter",
+  "method": "FPropertyParamsBase PropPointers run scan (.rdata)",
+  "array_ea": "0xb73cf20",
+  "count": 205,
+  "properties": [
+    {
+      "rep_index": 0,
+      "name": "AlignmentComponent",
+      "struct_ea": "0xb73cf20"
+    },
+    {
+      "rep_index": 1,
+      "name": "CharacterInformationComponent",
+      "struct_ea": "0xb73cf28"
+    },
+    {
+      "rep_index": 2,
+      "name": "CharacterCombatInformationComponent",
+      "struct_ea": "0xb73cf30"
+    },
+    {
+      "rep_index": 3,
+      "name": "CharacterSecondaryInformationComponent",
+      "struct_ea": "0xb73cf38"
+    },
+    {
+      "rep_index": 4,
+      "name": "UnflaggingWarningTime",
+      "struct_ea": "0xb73cf40"
+    },
+    {
+      "rep_index": 5,
+      "name": "bIgnorePerformanceStrategy",
+      "struct_ea": "0xb73cf48"
+    },
+    {
+      "rep_index": 6,
+      "name": "OnTargetDeathDelegate",
+      "struct_ea": "0xb73cf50"
+    },
+    {
+      "rep_index": 7,
+      "name": "OnAttachedToActor",
+      "struct_ea": "0xb73cf58"
+    },
+    {
+      "rep_index": 8,
+      "name": "OnCharacterChannel",
+      "struct_ea": "0xb73cf60"
+    },
+    {
+      "rep_index": 9,
+      "name": "AbilitiesChangedEvent",
+      "struct_ea": "0xb73cf68"
+    },
+    {
+      "rep_index": 10,
+      "name": "OnBaseCharacterMovement",
+      "struct_ea": "0xb73cf70"
+    },
+    {
+      "rep_index": 11,
+      "name": "OnProxyMoved",
+      "struct_ea": "0xb73cf78"
+    },
+    {
+      "rep_index": 12,
+      "name": "WaveRippleBones",
+      "struct_ea": "0xb73cf80"
+    },
+    {
+      "rep_index": 13,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb73cf88"
+    },
+    {
+      "rep_index": 14,
+      "name": "WaveRippleBones_Key",
+      "struct_ea": "0xb73cf90"
+    },
+    {
+      "rep_index": 15,
+      "name": "WaveRippleBones",
+      "struct_ea": "0xb73cf98"
+    },
+    {
+      "rep_index": 16,
+      "name": "WaveRippleRadius",
+      "struct_ea": "0xb73cfa0"
+    },
+    {
+      "rep_index": 17,
+      "name": "RiderAnimClass",
+      "struct_ea": "0xb73cfa8"
+    },
+    {
+      "rep_index": 18,
+      "name": "MasterAnimClass",
+      "struct_ea": "0xb73cfb0"
+    },
+    {
+      "rep_index": 19,
+      "name": "SimpleAnimClass",
+      "struct_ea": "0xb73cfb8"
+    },
+    {
+      "rep_index": 20,
+      "name": "CurrentRiderBlueprintTag",
+      "struct_ea": "0xb73cfc0"
+    },
+    {
+      "rep_index": 21,
+      "name": "CachedAnimClass",
+      "struct_ea": "0xb73cfc8"
+    },
+    {
+      "rep_index": 22,
+      "name": "bAlignToTerrain",
+      "struct_ea": "0xb73cfd0"
+    },
+    {
+      "rep_index": 23,
+      "name": "MountingSockets",
+      "struct_ea": "0xb73cfd8"
+    },
+    {
+      "rep_index": 24,
+      "name": "MountingSockets",
+      "struct_ea": "0xb73cfe0"
+    },
+    {
+      "rep_index": 25,
+      "name": "RequiredMountingDistance",
+      "struct_ea": "0xb73cfe8"
+    },
+    {
+      "rep_index": 26,
+      "name": "MountAnimBlueprintTagMap",
+      "struct_ea": "0xb73cff0"
+    },
+    {
+      "rep_index": 27,
+      "name": "MountAnimBlueprintTagMap_Key",
+      "struct_ea": "0xb73cff8"
+    },
+    {
+      "rep_index": 28,
+      "name": "MountAnimBlueprintTagMap",
+      "struct_ea": "0xb73d000"
+    },
+    {
+      "rep_index": 29,
+      "name": "AnimMontageTagMap",
+      "struct_ea": "0xb73d008"
+    },
+    {
+      "rep_index": 30,
+      "name": "AnimMontageTagMap_Key",
+      "struct_ea": "0xb73d010"
+    },
+    {
+      "rep_index": 31,
+      "name": "AnimMontageTagMap",
+      "struct_ea": "0xb73d018"
+    },
+    {
+      "rep_index": 32,
+      "name": "MountAnimMontageTagMap",
+      "struct_ea": "0xb73d020"
+    },
+    {
+      "rep_index": 33,
+      "name": "MountAnimMontageTagMap_Key",
+      "struct_ea": "0xb73d028"
+    },
+    {
+      "rep_index": 34,
+      "name": "MountAnimMontageTagMap",
+      "struct_ea": "0xb73d030"
+    },
+    {
+      "rep_index": 35,
+      "name": "MinHitAnimPeriod",
+      "struct_ea": "0xb73d038"
+    },
+    {
+      "rep_index": 36,
+      "name": "EyeLevelSocket",
+      "struct_ea": "0xb73d040"
+    },
+    {
+      "rep_index": 37,
+      "name": "AttachmentState",
+      "struct_ea": "0xb73d048"
+    },
+    {
+      "rep_index": 38,
+      "name": "RepDetachmentLocation",
+      "struct_ea": "0xb73d050"
+    },
+    {
+      "rep_index": 39,
+      "name": "RepDetachmentRotation",
+      "struct_ea": "0xb73d058"
+    },
+    {
+      "rep_index": 40,
+      "name": "AttachedCharacterSpawnData",
+      "struct_ea": "0xb73d060"
+    },
+    {
+      "rep_index": 41,
+      "name": "LoadedDetachAbility",
+      "struct_ea": "0xb73d068"
+    },
+    {
+      "rep_index": 42,
+      "name": "bForceActionCameraOnPossession",
+      "struct_ea": "0xb73d070"
+    },
+    {
+      "rep_index": 43,
+      "name": "StealthInfo",
+      "struct_ea": "0xb73d078"
+    },
+    {
+      "rep_index": 44,
+      "name": "VisualModifierComponent",
+      "struct_ea": "0xb73d080"
+    },
+    {
+      "rep_index": 45,
+      "name": "CombatContributions",
+      "struct_ea": "0xb73d088"
+    },
+    {
+      "rep_index": 46,
+      "name": "CombatContributions",
+      "struct_ea": "0xb73d090"
+    },
+    {
+      "rep_index": 47,
+      "name": "TaggedCombatBy",
+      "struct_ea": "0xb73d098"
+    },
+    {
+      "rep_index": 48,
+      "name": "AbilityComponent",
+      "struct_ea": "0xb73d0a0"
+    },
+    {
+      "rep_index": 49,
+      "name": "GlobalCoolDown",
+      "struct_ea": "0xb73d0a8"
+    },
+    {
+      "rep_index": 50,
+      "name": "bApplyAlignmentsWithoutInstanceGUIDs",
+      "struct_ea": "0xb73d0b0"
+    },
+    {
+      "rep_index": 51,
+      "name": "bInheritAlignmentsFromRider",
+      "struct_ea": "0xb73d0b8"
+    },
+    {
+      "rep_index": 52,
+      "name": "bInheritAlignmentsFromOwner",
+      "struct_ea": "0xb73d0c0"
+    },
+    {
+      "rep_index": 53,
+      "name": "StartingAlignments",
+      "struct_ea": "0xb73d0c8"
+    },
+    {
+      "rep_index": 54,
+      "name": "StartingAlignments",
+      "struct_ea": "0xb73d0d0"
+    },
+    {
+      "rep_index": 55,
+      "name": "IncompatibleAlignments",
+      "struct_ea": "0xb73d0d8"
+    },
+    {
+      "rep_index": 56,
+      "name": "IncompatibleAlignments",
+      "struct_ea": "0xb73d0e0"
+    },
+    {
+      "rep_index": 57,
+      "name": "DefaultOutgoingRelationship",
+      "struct_ea": "0xb73d0e8"
+    },
+    {
+      "rep_index": 58,
+      "name": "bUsesPVPForceFlag",
+      "struct_ea": "0xb73d0f0"
+    },
+    {
+      "rep_index": 59,
+      "name": "DefaultChallengeRanking",
+      "struct_ea": "0xb73d0f8"
+    },
+    {
+      "rep_index": 60,
+      "name": "FactionID",
+      "struct_ea": "0xb73d100"
+    },
+    {
+      "rep_index": 61,
+      "name": "LastInCombatTime",
+      "struct_ea": "0xb73d108"
+    },
+    {
+      "rep_index": 62,
+      "name": "CombatStartTime",
+      "struct_ea": "0xb73d110"
+    },
+    {
+      "rep_index": 63,
+      "name": "CombatEndTime",
+      "struct_ea": "0xb73d118"
+    },
+    {
+      "rep_index": 64,
+      "name": "LastHitFromPlayerTimestamp",
+      "struct_ea": "0xb73d120"
+    },
+    {
+      "rep_index": 65,
+      "name": "DeathLifespan",
+      "struct_ea": "0xb73d128"
+    },
+    {
+      "rep_index": 66,
+      "name": "bHasDestroyLifespan",
+      "struct_ea": "0xb73d130"
+    },
+    {
+      "rep_index": 67,
+      "name": "StatsComponent",
+      "struct_ea": "0xb73d138"
+    },
+    {
+      "rep_index": 68,
+      "name": "StatusEffectMaterials",
+      "struct_ea": "0xb73d140"
+    },
+    {
+      "rep_index": 69,
+      "name": "StatusEffectMaterials",
+      "struct_ea": "0xb73d148"
+    },
+    {
+      "rep_index": 70,
+      "name": "StartStatusEffectTimes",
+      "struct_ea": "0xb73d150"
+    },
+    {
+      "rep_index": 71,
+      "name": "CurrentStatusEffectComp",
+      "struct_ea": "0xb73d158"
+    },
+    {
+      "rep_index": 72,
+      "name": "bWantsToLookWithRightClick",
+      "struct_ea": "0xb73d160"
+    },
+    {
+      "rep_index": 73,
+      "name": "TargetingIcon",
+      "struct_ea": "0xb73d168"
+    },
+    {
+      "rep_index": 74,
+      "name": "TargetingDecal",
+      "struct_ea": "0xb73d170"
+    },
+    {
+      "rep_index": 75,
+      "name": "TargetingMesh",
+      "struct_ea": "0xb73d178"
+    },
+    {
+      "rep_index": 76,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb73d180"
+    },
+    {
+      "rep_index": 77,
+      "name": "MountType",
+      "struct_ea": "0xb73d188"
+    },
+    {
+      "rep_index": 78,
+      "name": "CharacterTypeTags",
+      "struct_ea": "0xb73d190"
+    },
+    {
+      "rep_index": 79,
+      "name": "bIsMount",
+      "struct_ea": "0xb73d198"
+    },
+    {
+      "rep_index": 80,
+      "name": "bSuffersCrateCarryingMovementPenalty",
+      "struct_ea": "0xb73d1a0"
+    },
+    {
+      "rep_index": 81,
+      "name": "RiderAnimBlueprintTag",
+      "struct_ea": "0xb73d1a8"
+    },
+    {
+      "rep_index": 82,
+      "name": "DismountMinimumRadius",
+      "struct_ea": "0xb73d1b0"
+    },
+    {
+      "rep_index": 83,
+      "name": "DismountMaximumRadius",
+      "struct_ea": "0xb73d1b8"
+    },
+    {
+      "rep_index": 84,
+      "name": "DismountMaximumHeight",
+      "struct_ea": "0xb73d1c0"
+    },
+    {
+      "rep_index": 85,
+      "name": "DismountHeightSearchTolerance",
+      "struct_ea": "0xb73d1c8"
+    },
+    {
+      "rep_index": 86,
+      "name": "bDestroyIfCreatureOwnerInvalid",
+      "struct_ea": "0xb73d1d0"
+    },
+    {
+      "rep_index": 87,
+      "name": "bEnableMountDistanceDesummon",
+      "struct_ea": "0xb73d1d8"
+    },
+    {
+      "rep_index": 88,
+      "name": "MountDesummonDistanceCentimeters",
+      "struct_ea": "0xb73d1e0"
+    },
+    {
+      "rep_index": 89,
+      "name": "bAbilitiesMayDismountRider",
+      "struct_ea": "0xb73d1e8"
+    },
+    {
+      "rep_index": 90,
+      "name": "MountComponent",
+      "struct_ea": "0xb73d1f0"
+    },
+    {
+      "rep_index": 91,
+      "name": "bUsesOpenLegs",
+      "struct_ea": "0xb73d1f8"
+    },
+    {
+      "rep_index": 92,
+      "name": "bAllowsUnderwaterBreathing",
+      "struct_ea": "0xb73d200"
+    },
+    {
+      "rep_index": 93,
+      "name": "bRotateInsteadOfStrafe",
+      "struct_ea": "0xb73d208"
+    },
+    {
+      "rep_index": 94,
+      "name": "MinZoomAmount",
+      "struct_ea": "0xb73d210"
+    },
+    {
+      "rep_index": 95,
+      "name": "CameraArmZoomScalar",
+      "struct_ea": "0xb73d218"
+    },
+    {
+      "rep_index": 96,
+      "name": "ZoomInterpolationSpeed",
+      "struct_ea": "0xb73d220"
+    },
+    {
+      "rep_index": 97,
+      "name": "bPreventForwardMovement",
+      "struct_ea": "0xb73d228"
+    },
+    {
+      "rep_index": 98,
+      "name": "bPreventBackwardMovement",
+      "struct_ea": "0xb73d230"
+    },
+    {
+      "rep_index": 99,
+      "name": "CameraBoom",
+      "struct_ea": "0xb73d238"
+    },
+    {
+      "rep_index": 100,
+      "name": "FollowCamera",
+      "struct_ea": "0xb73d240"
+    },
+    {
+      "rep_index": 101,
+      "name": "MinSpringArmLength",
+      "struct_ea": "0xb73d248"
+    },
+    {
+      "rep_index": 102,
+      "name": "MaxSpringArmLength",
+      "struct_ea": "0xb73d250"
+    },
+    {
+      "rep_index": 103,
+      "name": "ActionCloseCameraLocationOffset",
+      "struct_ea": "0xb73d258"
+    },
+    {
+      "rep_index": 104,
+      "name": "ActionFarCameraLocationOffset",
+      "struct_ea": "0xb73d260"
+    },
+    {
+      "rep_index": 105,
+      "name": "ActionCloseCameraRotationOffset",
+      "struct_ea": "0xb73d268"
+    },
+    {
+      "rep_index": 106,
+      "name": "ActionFarCameraRotationOffset",
+      "struct_ea": "0xb73d270"
+    },
+    {
+      "rep_index": 107,
+      "name": "MMOCameraLocationOffset",
+      "struct_ea": "0xb73d278"
+    },
+    {
+      "rep_index": 108,
+      "name": "InitialCameraBoomLocation",
+      "struct_ea": "0xb73d280"
+    },
+    {
+      "rep_index": 109,
+      "name": "AttachedGrabCamera",
+      "struct_ea": "0xb73d288"
+    },
+    {
+      "rep_index": 110,
+      "name": "AttachedGrabCameraBoom",
+      "struct_ea": "0xb73d290"
+    },
+    {
+      "rep_index": 111,
+      "name": "StormCameraRotation",
+      "struct_ea": "0xb73d298"
+    },
+    {
+      "rep_index": 112,
+      "name": "ScaleInterpSpeed",
+      "struct_ea": "0xb73d2a0"
+    },
+    {
+      "rep_index": 113,
+      "name": "DesiredBoomLength",
+      "struct_ea": "0xb73d2a8"
+    },
+    {
+      "rep_index": 114,
+      "name": "InteractableDistanceFromCamera",
+      "struct_ea": "0xb73d2b0"
+    },
+    {
+      "rep_index": 115,
+      "name": "PreviewInteractableDistanceFromCamera",
+      "struct_ea": "0xb73d2b8"
+    },
+    {
+      "rep_index": 116,
+      "name": "InteractableItem",
+      "struct_ea": "0xb73d2c0"
+    },
+    {
+      "rep_index": 117,
+      "name": "InteractableCharacter",
+      "struct_ea": "0xb73d2c8"
+    },
+    {
+      "rep_index": 118,
+      "name": "CurrentMovementInput",
+      "struct_ea": "0xb73d2d0"
+    },
+    {
+      "rep_index": 119,
+      "name": "bIsSwimmingAtTop",
+      "struct_ea": "0xb73d2d8"
+    },
+    {
+      "rep_index": 120,
+      "name": "bWantsToWalk",
+      "struct_ea": "0xb73d2e0"
+    },
+    {
+      "rep_index": 121,
+      "name": "bRootMotionObstructed",
+      "struct_ea": "0xb73d2e8"
+    },
+    {
+      "rep_index": 122,
+      "name": "AIMovementModifier",
+      "struct_ea": "0xb73d2f0"
+    },
+    {
+      "rep_index": 123,
+      "name": "bHasJumped",
+      "struct_ea": "0xb73d2f8"
+    },
+    {
+      "rep_index": 124,
+      "name": "bApplySoftCollisionPush",
+      "struct_ea": "0xb73d300"
+    },
+    {
+      "rep_index": 125,
+      "name": "PhysicalMaterialSpeedMult",
+      "struct_ea": "0xb73d308"
+    },
+    {
+      "rep_index": 126,
+      "name": "PhysicalMaterialBumpiness",
+      "struct_ea": "0xb73d310"
+    },
+    {
+      "rep_index": 127,
+      "name": "PhysicalMaterialActorEffects",
+      "struct_ea": "0xb73d318"
+    },
+    {
+      "rep_index": 128,
+      "name": "PhysicalMaterialActorEffects",
+      "struct_ea": "0xb73d320"
+    },
+    {
+      "rep_index": 129,
+      "name": "bHasOverrideVelocity",
+      "struct_ea": "0xb73d328"
+    },
+    {
+      "rep_index": 130,
+      "name": "CurrentOverrideVelocity",
+      "struct_ea": "0xb73d330"
+    },
+    {
+      "rep_index": 131,
+      "name": "OverrideVelocityRemainingTime",
+      "struct_ea": "0xb73d338"
+    },
+    {
+      "rep_index": 132,
+      "name": "OverrideVelocity",
+      "struct_ea": "0xb73d340"
+    },
+    {
+      "rep_index": 133,
+      "name": "bGmCanFly",
+      "struct_ea": "0xb73d348"
+    },
+    {
+      "rep_index": 134,
+      "name": "PreviousMovementMode",
+      "struct_ea": "0xb73d350"
+    },
+    {
+      "rep_index": 135,
+      "name": "OldBaseLocation",
+      "struct_ea": "0xb73d358"
+    },
+    {
+      "rep_index": 136,
+      "name": "OldBaseQuat",
+      "struct_ea": "0xb73d360"
+    },
+    {
+      "rep_index": 137,
+      "name": "bUsePlayerMovementSystemIfPossessedByPlayer",
+      "struct_ea": "0xb73d368"
+    },
+    {
+      "rep_index": 138,
+      "name": "DefaultMovementSystemClass",
+      "struct_ea": "0xb73d370"
+    },
+    {
+      "rep_index": 139,
+      "name": "CurrentMovementSystemClass",
+      "struct_ea": "0xb73d378"
+    },
+    {
+      "rep_index": 140,
+      "name": "bFalling",
+      "struct_ea": "0xb73d380"
+    },
+    {
+      "rep_index": 141,
+      "name": "AoCMovementComp",
+      "struct_ea": "0xb73d388"
+    },
+    {
+      "rep_index": 142,
+      "name": "DefaultCharacterMovementMode",
+      "struct_ea": "0xb73d390"
+    },
+    {
+      "rep_index": 143,
+      "name": "SwimmingAtTopHeightCheck",
+      "struct_ea": "0xb73d398"
+    },
+    {
+      "rep_index": 144,
+      "name": "bEnforceMinTimeBetweenJumps",
+      "struct_ea": "0xb73d3a0"
+    },
+    {
+      "rep_index": 145,
+      "name": "MinTimeBetweenJumps",
+      "struct_ea": "0xb73d3a8"
+    },
+    {
+      "rep_index": 146,
+      "name": "bEnforceMinJumpTimeBetweenLandings",
+      "struct_ea": "0xb73d3b0"
+    },
+    {
+      "rep_index": 147,
+      "name": "MinJumpTimeBetweenLandings",
+      "struct_ea": "0xb73d3b8"
+    },
+    {
+      "rep_index": 148,
+      "name": "BaseTurnRate",
+      "struct_ea": "0xb73d3c0"
+    },
+    {
+      "rep_index": 149,
+      "name": "BaseLookUpRate",
+      "struct_ea": "0xb73d3c8"
+    },
+    {
+      "rep_index": 150,
+      "name": "StafeSpeedModifier",
+      "struct_ea": "0xb73d3d0"
+    },
+    {
+      "rep_index": 151,
+      "name": "CrouchStafeSpeedModifier",
+      "struct_ea": "0xb73d3d8"
+    },
+    {
+      "rep_index": 152,
+      "name": "BackwardSpeedModifier",
+      "struct_ea": "0xb73d3e0"
+    },
+    {
+      "rep_index": 153,
+      "name": "CrouchBackwardSpeedModifier",
+      "struct_ea": "0xb73d3e8"
+    },
+    {
+      "rep_index": 154,
+      "name": "SprintSpeedModifier",
+      "struct_ea": "0xb73d3f0"
+    },
+    {
+      "rep_index": 155,
+      "name": "CrouchSprintSpeedModifier",
+      "struct_ea": "0xb73d3f8"
+    },
+    {
+      "rep_index": 156,
+      "name": "AdsSpeedModifier",
+      "struct_ea": "0xb73d400"
+    },
+    {
+      "rep_index": 157,
+      "name": "CrouchAdsSpeedModifier",
+      "struct_ea": "0xb73d408"
+    },
+    {
+      "rep_index": 158,
+      "name": "RotationInterpSpeed",
+      "struct_ea": "0xb73d410"
+    },
+    {
+      "rep_index": 159,
+      "name": "bEnableSoftCollisionResponse",
+      "struct_ea": "0xb73d418"
+    },
+    {
+      "rep_index": 160,
+      "name": "bEnableSoftCollisionMovementSweeping",
+      "struct_ea": "0xb73d420"
+    },
+    {
+      "rep_index": 161,
+      "name": "SoftCollisionMovementResolutionCurveOverride",
+      "struct_ea": "0xb73d428"
+    },
+    {
+      "rep_index": 162,
+      "name": "PlayerMeshCollisionResponse",
+      "struct_ea": "0xb73d430"
+    },
+    {
+      "rep_index": 163,
+      "name": "CapsuleCollisionResponse",
+      "struct_ea": "0xb73d438"
+    },
+    {
+      "rep_index": 164,
+      "name": "NamePlateComponent",
+      "struct_ea": "0xb73d440"
+    },
+    {
+      "rep_index": 165,
+      "name": "MapRegistrationComponent",
+      "struct_ea": "0xb73d448"
+    },
+    {
+      "rep_index": 166,
+      "name": "FloatingText",
+      "struct_ea": "0xb73d450"
+    },
+    {
+      "rep_index": 167,
+      "name": "bUseCustomLocation",
+      "struct_ea": "0xb73d458"
+    },
+    {
+      "rep_index": 168,
+      "name": "HoverWidgetHeight",
+      "struct_ea": "0xb73d460"
+    },
+    {
+      "rep_index": 169,
+      "name": "HoverWidgetRadius",
+      "struct_ea": "0xb73d468"
+    },
+    {
+      "rep_index": 170,
+      "name": "WaterVolumes",
+      "struct_ea": "0xb73d470"
+    },
+    {
+      "rep_index": 171,
+      "name": "WaterVolumes",
+      "struct_ea": "0xb73d478"
+    },
+    {
+      "rep_index": 172,
+      "name": "AntiWaterVolumes",
+      "struct_ea": "0xb73d480"
+    },
+    {
+      "rep_index": 173,
+      "name": "AntiWaterVolumes",
+      "struct_ea": "0xb73d488"
+    },
+    {
+      "rep_index": 174,
+      "name": "CooldownCheatScalar",
+      "struct_ea": "0xb73d490"
+    },
+    {
+      "rep_index": 175,
+      "name": "bUseCooldownCheatScalar",
+      "struct_ea": "0xb73d498"
+    },
+    {
+      "rep_index": 176,
+      "name": "ManaCheatScalar",
+      "struct_ea": "0xb73d4a0"
+    },
+    {
+      "rep_index": 177,
+      "name": "bUseManaCheatScalar",
+      "struct_ea": "0xb73d4a8"
+    },
+    {
+      "rep_index": 178,
+      "name": "HealthCheatScalar",
+      "struct_ea": "0xb73d4b0"
+    },
+    {
+      "rep_index": 179,
+      "name": "bUseHealthCheatScalar",
+      "struct_ea": "0xb73d4b8"
+    },
+    {
+      "rep_index": 180,
+      "name": "StaminaCheatScalar",
+      "struct_ea": "0xb73d4c0"
+    },
+    {
+      "rep_index": 181,
+      "name": "bUseStaminaCheatScalar",
+      "struct_ea": "0xb73d4c8"
+    },
+    {
+      "rep_index": 182,
+      "name": "StatCostCheatScalar",
+      "struct_ea": "0xb73d4d0"
+    },
+    {
+      "rep_index": 183,
+      "name": "bUseStatCostCheatScalar",
+      "struct_ea": "0xb73d4d8"
+    },
+    {
+      "rep_index": 184,
+      "name": "AssetLoader",
+      "struct_ea": "0xb73d4e0"
+    },
+    {
+      "rep_index": 185,
+      "name": "AreaMapListenerComponent",
+      "struct_ea": "0xb73d4e8"
+    },
+    {
+      "rep_index": 186,
+      "name": "bCharacterMeshOffCenterFromCapsule",
+      "struct_ea": "0xb73d4f0"
+    },
+    {
+      "rep_index": 187,
+      "name": "HarvestingSkeletalMeshComponent",
+      "struct_ea": "0xb73d4f8"
+    },
+    {
+      "rep_index": 188,
+      "name": "FootstepDecalsId",
+      "struct_ea": "0xb73d500"
+    },
+    {
+      "rep_index": 189,
+      "name": "IntrepidAudioComponent",
+      "struct_ea": "0xb73d508"
+    },
+    {
+      "rep_index": 190,
+      "name": "DialogOverridePortrait",
+      "struct_ea": "0xb73d510"
+    },
+    {
+      "rep_index": 191,
+      "name": "SignificanceSettings",
+      "struct_ea": "0xb73d518"
+    },
+    {
+      "rep_index": 192,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb73d520"
+    },
+    {
+      "rep_index": 193,
+      "name": "CurrentSignificanceType",
+      "struct_ea": "0xb73d528"
+    },
+    {
+      "rep_index": 194,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb73d530"
+    },
+    {
+      "rep_index": 195,
+      "name": "DesiredSignificanceType",
+      "struct_ea": "0xb73d538"
+    },
+    {
+      "rep_index": 196,
+      "name": "PerceptionStimuliComponent",
+      "struct_ea": "0xb73d540"
+    },
+    {
+      "rep_index": 197,
+      "name": "HeldItemAppearanceComponents",
+      "struct_ea": "0xb73d548"
+    },
+    {
+      "rep_index": 198,
+      "name": "HeldItemAppearanceComponents",
+      "struct_ea": "0xb73d550"
+    },
+    {
+      "rep_index": 199,
+      "name": "ForcedLODModel",
+      "struct_ea": "0xb73d558"
+    },
+    {
+      "rep_index": 200,
+      "name": "ProgressBarPercent",
+      "struct_ea": "0xb73d560"
+    },
+    {
+      "rep_index": 201,
+      "name": "CharacterName",
+      "struct_ea": "0xb73d568"
+    },
+    {
+      "rep_index": 202,
+      "name": "ContributionFrames",
+      "struct_ea": "0xb73d570"
+    },
+    {
+      "rep_index": 203,
+      "name": "ContributionFrames",
+      "struct_ea": "0xb73d578"
+    },
+    {
+      "rep_index": 204,
+      "name": "bForwardCombatContributionsToOwner",
+      "struct_ea": "0xb73d580"
+    }
+  ]
+}

@@ -45,15 +45,27 @@ public sealed class GameLauncher
         }
         
         // 
-        if (_config.EnableCustomLogging)
+        if (_config.EnableVerboseLogging)
         {
             string filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), @"AOC\Saved\Config\WindowsClient\Engine.ini");
             
             using StreamWriter outputFile = File.AppendText(filePath);
             
             outputFile.WriteLine("[Core.Log]");
+
+            LogEvents[] logEvents = LauncherConfig.GetAllEvents();
+
+            // block all non-verbose entries
+            foreach (LogEvents logEvent in logEvents)
+            {
+                if(LauncherConfig.VerboseLogSettings.ContainsKey(logEvent)) { continue; }
+                outputFile.WriteLine($"{logEvent}={LogLevels.None}");
+            }
             
-            foreach (KeyValuePair<LogEvents, LogLevels> setting in _config.CustomLogSettings)
+            Console.Error.WriteLine($"Applying Log Setting : {logEvents.Length} Events Disabled");
+            
+            // add all verbose entries
+            foreach (KeyValuePair<LogEvents, LogLevels> setting in LauncherConfig.VerboseLogSettings)
             {
                 Console.Error.WriteLine($"Applying Log Setting {setting.Key} = {setting.Value}");
                 outputFile.WriteLine($"{setting.Key}={setting.Value}");

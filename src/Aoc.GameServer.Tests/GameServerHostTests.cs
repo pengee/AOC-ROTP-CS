@@ -238,8 +238,7 @@ public class GameServerHostTests
     {
         SpawnProfile profile = new SpawnProfile();
         PlayerNetGuidBlock block = new NetGuidAllocator().AllocatePlayerBlock("test-client");
-        byte[] tail = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_tail_bytes.bin"));
-        byte[] pc = SpawnEmitters.BuildPcSpawn(block.PlayerController, 60, 123, profile, tail, tail.Length * 8);
+        byte[] pc = SpawnEmitters.BuildPcSpawn(block.PlayerController, 60, 123, profile);
 
         ClientSession session = new ClientSession
         {

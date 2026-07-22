@@ -1,0 +1,1093 @@
+========================================================================
+Finding code xrefs to content-block FText data structures
+Targets: 15
+========================================================================
+
+--- ReadContentBlockPayload_FAILED ---
+  String @ 0x000000000A8A6790
+  Container @ 0x000000000A8A6768  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2AEEE  sub_3F2A2A0
+    Decompiling function at 0x3F2A2A0 [3952B]...
+      // Hidden C++ exception states: #wind=23
+      void __fastcall sub_3F2A2A0(__int64 a1, __int64 a2)
+      {
+        int v4; // r12d
+        int v5; // esi
+        __int64 v6; // rcx
+        const wchar_t *v7; // r15
+        __int64 v8; // rdx
+        char v9; // al
+        __int64 v10; // rbx
+        __int64 v11; // rdx
+        LARGE_INTEGER v12; // rax
+        __int64 v13; // rdx
+        __int64 v14; // rcx
+        BOOL v15; // ebx
+        __int64 v16; // rax
+        const wchar_t *v17; // r8
+        __int64 v18; // rdx
+        __int64 v19; // rdx
+        const wchar_t *v20; // r15
+        __int64 v21; // rdx
+        __int64 v22; // rax
+        const wchar_t *v23; // r8
+        __int64 v24; // rdx
+        unsigned __int8 v25; // bl
+        __int64 v26; // r14
+        __int64 v27; // rax
+        bool v28; // zf
+        __int64 v29; // rax
+        __int64 v30; // rdx
+        __int64 v31; // r8
+        __int64 v32; // rax
+        __int64 v33; // rbx
+        int v34; // eax
+        __int64 v35; // rdx
+        __int64 v36; // rax
+        __int64 v37; // rbx
+        __int64 v38; // r8
+        LARGE_INTEGER *v39; // r14
+        __int64 v40; // r8
+        __int64 v41; // rax
+        const wchar_t *v42; // r8
+        __int64 v43; // rdx
+        __int64 v44; // rax
+        __int64 v45; // rax
+        __int64 v46; // rax
+        const wchar_t *v47; // r8
+        __int64 v48; // rdx
+        __int64 v49; // rax
+        const wchar_t *v50; // r8
+        __int64 v51; // rdx
+        __int64 v52; // rax
+        char v53; // si
+        __int64 v54; // rdx
+        __int64 v55; // rbx
+        __int64 v56; // rdx
+        _DWORD *v57; // r8
+        int v58; // r14d
+        unsigned int v59; // esi
+        __int32 v60; // ebx
+        unsigned int v61; // r9d
+        int v62; // eax
+        int *v63; // r10
+        int v64; // eax
+        int v65; // ecx
+        unsigned __int64 v66; // rcx
+        __int32 v67; // eax
+        __int128 v68; // xmm0
+        char v69; // cl
+        __int32 v70; // ebx
+        __int64 v71; // rsi
+        __int64 v72; // r14
+        __int64 v73; // rcx
+        __int64 v74; // rax
+        __int64 v75; // rbx
+        __int64 v76; // r8
+        __int64 v77; // rax
+        __int64 v78; // rdx
+        __int64 v79; // rax
+        __int64 v80; // rdx
+        __int64 v81; // rbx
+        __int64 v82; // rdx
+        _BYTE *v83; // rcx
+        __int64 v84; // rcx
+        int v85; // edx
+        unsigned __int64 v86; // rcx
+        __int64 v87; // rcx
+        unsigned __int64 v88; // rcx
+        double v89; // xmm0_8
+        unsigned int v90; // [rsp+74h] [rbp-8Ch] BYREF
+        const wchar_t *v91; // [rsp+78h] [rbp-88h] BYREF
+        int v92; // [rsp+80h] [rbp-80h]
+        __int128 v93; // [rsp+90h] [rbp-70h] BYREF
+        __m128i v94; // [rsp+A0h] [rbp-60h]
+        __int128 v95; // [rsp+B0h] [rbp-50h]
+        _DWORD *v96; // [rsp+C0h] [rbp-40h]
+        __int16 v97; // [rsp+C8h] [rbp-38h]
+        _QWORD v98[2]; // [rsp+D0h] [rbp-30h] BYREF
+        LARGE_INTEGER v99; // [rsp+E0h] [rbp-20h] BYREF
+        _BYTE v100[8]; // [rsp+E8h] [rbp-18h] BYREF
+      ... (546 more lines)
+
+--- ReadContentBlockPayload_FAILED_int ---
+  String @ 0x000000000A8A68B0
+  Container @ 0x000000000A8A6888  [.rdata]
+  Total xrefs: 0  (code: 0, data: 0)
+
+--- ReadNumPayloadBits_FAILED ---
+  String @ 0x000000000A8A8960
+  Container @ 0x000000000A8A8938  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2DBB6  sub_3F2DA40
+    Decompiling function at 0x3F2DA40 [530B]...
+      // Hidden C++ exception states: #wind=4
+      __int64 __fastcall sub_3F2DA40(__int64 a1, _BYTE *a2, __int64 a3)
+      {
+        char v5; // di
+        __int64 v6; // rax
+        __int64 v7; // rsi
+        __int64 v8; // rax
+        const wchar_t *v9; // r8
+        __int64 v10; // rdx
+        __int64 v11; // rdx
+        __int64 v13; // rax
+        const wchar_t *v14; // r8
+        __int64 v15; // rdx
+        unsigned int v16; // [rsp+24h] [rbp-64h] BYREF
+        _QWORD v17[2]; // [rsp+28h] [rbp-60h] BYREF
+        _BYTE v18[24]; // [rsp+38h] [rbp-50h] BYREF
+        __int64 v19; // [rsp+50h] [rbp-38h]
+        __int64 v20; // [rsp+60h] [rbp-28h]
+        char v21; // [rsp+98h] [rbp+10h] BYREF
+      
+        v5 = 0;
+        v21 = 0;
+        v6 = sub_3F2C340(a1, a2, &v21);
+        v7 = v6;
+        if ( (a2[41] & 2) != 0 )
+        {
+          if ( (unsigned __int8)byte_D838418 >= 2u )
+          {
+            if ( v6 )
+            {
+              v8 = sub_1768740(v6, v17, 0, 0);
+              v5 = 1;
+              v9 = *(_DWORD *)(v8 + 8) ? *(const wchar_t **)v8 : &chText;
+            }
+            else
+            {
+              v9 = L"NULL";
+            }
+            sub_1421C70(&byte_D838418, &off_A8A87F8, v9);
+            if ( (v5 & 1) != 0 )
+            {
+              if ( v17[0] )
+                sub_13B0B20(v17[0], v10);
+            }
+          }
+          sub_3F174A0(v18, 90);
+          sub_3F1BB50(a2 + 184, v18);
+          if ( v20 )
+            (*(void (**)(void))(v20 - 16))();
+        }
+        else
+        {
+          if ( v21 )
+          {
+            sub_14F5CB0(a3, a2, 0);
+            return 0;
+          }
+          v16 = 0;
+          (*(void (__fastcall **)(_BYTE *, unsigned int *))(*(_QWORD *)a2 + 408LL))(a2, &v16);
+          if ( (a2[41] & 2) == 0 )
+          {
+            sub_14F5CB0(a3, a2, v16);
+            return v7;
+          }
+          if ( (unsigned __int8)byte_D838418 >= 2u )
+          {
+            if ( v7 )
+            {
+              v13 = sub_1768740(v7, v17, 0, 0);
+              v5 = 2;
+              v14 = *(_DWORD *)(v13 + 8) ? *(const wchar_t **)v13 : &chText;
+            }
+            else
+            {
+              v14 = L"NULL";
+            }
+            sub_1421C70(&byte_D838418, &off_A8A8938, v14);
+            if ( (v5 & 2) != 0 )
+            {
+              if ( v17[0] )
+                sub_13B0B20(v17[0], v15);
+            }
+          }
+          sub_3F174A0(v18, 91);
+          sub_3F1BB50(a2 + 184, v18);
+          if ( v20 )
+            (*(void (**)(void))(v20 - 16))();
+        }
+        if ( v19 )
+          sub_13B0B20(v19, v11);
+        return 0;
+      }
+      
+
+--- ReadContentBlockHeader_FAILED ---
+  String @ 0x000000000A8A8820
+  Container @ 0x000000000A8A87F8  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2DAC7  sub_3F2DA40
+    Decompiling function at 0x3F2DA40 [530B]...
+      // Hidden C++ exception states: #wind=4
+      __int64 __fastcall sub_3F2DA40(__int64 a1, _BYTE *a2, __int64 a3)
+      {
+        char v5; // di
+        __int64 v6; // rax
+        __int64 v7; // rsi
+        __int64 v8; // rax
+        const wchar_t *v9; // r8
+        __int64 v10; // rdx
+        __int64 v11; // rdx
+        __int64 v13; // rax
+        const wchar_t *v14; // r8
+        __int64 v15; // rdx
+        unsigned int v16; // [rsp+24h] [rbp-64h] BYREF
+        _QWORD v17[2]; // [rsp+28h] [rbp-60h] BYREF
+        _BYTE v18[24]; // [rsp+38h] [rbp-50h] BYREF
+        __int64 v19; // [rsp+50h] [rbp-38h]
+        __int64 v20; // [rsp+60h] [rbp-28h]
+        char v21; // [rsp+98h] [rbp+10h] BYREF
+      
+        v5 = 0;
+        v21 = 0;
+        v6 = sub_3F2C340(a1, a2, &v21);
+        v7 = v6;
+        if ( (a2[41] & 2) != 0 )
+        {
+          if ( (unsigned __int8)byte_D838418 >= 2u )
+          {
+            if ( v6 )
+            {
+              v8 = sub_1768740(v6, v17, 0, 0);
+              v5 = 1;
+              v9 = *(_DWORD *)(v8 + 8) ? *(const wchar_t **)v8 : &chText;
+            }
+            else
+            {
+              v9 = L"NULL";
+            }
+            sub_1421C70(&byte_D838418, &off_A8A87F8, v9);
+            if ( (v5 & 1) != 0 )
+            {
+              if ( v17[0] )
+                sub_13B0B20(v17[0], v10);
+            }
+          }
+          sub_3F174A0(v18, 90);
+          sub_3F1BB50(a2 + 184, v18);
+          if ( v20 )
+            (*(void (**)(void))(v20 - 16))();
+        }
+        else
+        {
+          if ( v21 )
+          {
+            sub_14F5CB0(a3, a2, 0);
+            return 0;
+          }
+          v16 = 0;
+          (*(void (__fastcall **)(_BYTE *, unsigned int *))(*(_QWORD *)a2 + 408LL))(a2, &v16);
+          if ( (a2[41] & 2) == 0 )
+          {
+            sub_14F5CB0(a3, a2, v16);
+            return v7;
+          }
+          if ( (unsigned __int8)byte_D838418 >= 2u )
+          {
+            if ( v7 )
+            {
+              v13 = sub_1768740(v7, v17, 0, 0);
+              v5 = 2;
+              v14 = *(_DWORD *)(v13 + 8) ? *(const wchar_t **)v13 : &chText;
+            }
+            else
+            {
+              v14 = L"NULL";
+            }
+            sub_1421C70(&byte_D838418, &off_A8A8938, v14);
+            if ( (v5 & 2) != 0 )
+            {
+              if ( v17[0] )
+                sub_13B0B20(v17[0], v15);
+            }
+          }
+          sub_3F174A0(v18, 91);
+          sub_3F1BB50(a2 + 184, v18);
+          if ( v20 )
+            (*(void (**)(void))(v20 - 16))();
+        }
+        if ( v19 )
+          sub_13B0B20(v19, v11);
+        return 0;
+      }
+      
+
+--- SerializeNewActor_FAILED ---
+  String @ 0x000000000A8A6440
+  Container @ 0x000000000A8A6420  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2A7E4  sub_3F2A2A0
+    Decompiling function at 0x3F2A2A0 [3952B]...
+      // Hidden C++ exception states: #wind=4
+      void __fastcall sub_3F2A2A0(__int64 a1, __int64 a2)
+      {
+        int v4; // r12d
+        int v5; // esi
+        __int64 v6; // rcx
+        const wchar_t *v7; // r15
+        __int64 v8; // rdx
+        char v9; // al
+        __int64 v10; // rbx
+        __int64 v11; // rdx
+        LARGE_INTEGER v12; // rax
+        __int64 v13; // rdx
+        __int64 v14; // rcx
+        BOOL v15; // ebx
+        __int64 v16; // rax
+        const wchar_t *v17; // r8
+        __int64 v18; // rdx
+        __int64 v19; // rdx
+        const wchar_t *v20; // r15
+        __int64 v21; // rdx
+        __int64 v22; // rax
+        const wchar_t *v23; // r8
+        __int64 v24; // rdx
+        unsigned __int8 v25; // bl
+        __int64 v26; // r14
+        __int64 v27; // rax
+        bool v28; // zf
+        __int64 v29; // rax
+        __int64 v30; // rdx
+        __int64 v31; // r8
+        __int64 v32; // rax
+        __int64 v33; // rbx
+        int v34; // eax
+        __int64 v35; // rdx
+        __int64 v36; // rax
+        __int64 v37; // rbx
+        __int64 v38; // r8
+        LARGE_INTEGER *v39; // r14
+        __int64 v40; // r8
+        __int64 v41; // rax
+        const wchar_t *v42; // r8
+        __int64 v43; // rdx
+        __int64 v44; // rax
+        __int64 v45; // rax
+        __int64 v46; // rax
+        const wchar_t *v47; // r8
+        __int64 v48; // rdx
+        __int64 v49; // rax
+        const wchar_t *v50; // r8
+        __int64 v51; // rdx
+        __int64 v52; // rax
+        char v53; // si
+        __int64 v54; // rdx
+        __int64 v55; // rbx
+        __int64 v56; // rdx
+        _DWORD *v57; // r8
+        int v58; // r14d
+        unsigned int v59; // esi
+        __int32 v60; // ebx
+        unsigned int v61; // r9d
+        int v62; // eax
+        int *v63; // r10
+        int v64; // eax
+        int v65; // ecx
+        unsigned __int64 v66; // rcx
+        __int32 v67; // eax
+        __int128 v68; // xmm0
+        char v69; // cl
+        __int32 v70; // ebx
+        __int64 v71; // rsi
+        __int64 v72; // r14
+        __int64 v73; // rcx
+        __int64 v74; // rax
+        __int64 v75; // rbx
+        __int64 v76; // r8
+        __int64 v77; // rax
+        __int64 v78; // rdx
+        __int64 v79; // rax
+        __int64 v80; // rdx
+        __int64 v81; // rbx
+        __int64 v82; // rdx
+        _BYTE *v83; // rcx
+        __int64 v84; // rcx
+        int v85; // edx
+        unsigned __int64 v86; // rcx
+        __int64 v87; // rcx
+        unsigned __int64 v88; // rcx
+        double v89; // xmm0_8
+        unsigned int v90; // [rsp+74h] [rbp-8Ch] BYREF
+        const wchar_t *v91; // [rsp+78h] [rbp-88h] BYREF
+        int v92; // [rsp+80h] [rbp-80h]
+        __int128 v93; // [rsp+90h] [rbp-70h] BYREF
+        __m128i v94; // [rsp+A0h] [rbp-60h]
+        __int128 v95; // [rsp+B0h] [rbp-50h]
+        _DWORD *v96; // [rsp+C0h] [rbp-40h]
+        __int16 v97; // [rsp+C8h] [rbp-38h]
+        _QWORD v98[2]; // [rsp+D0h] [rbp-30h] BYREF
+        LARGE_INTEGER v99; // [rsp+E0h] [rbp-20h] BYREF
+        _BYTE v100[8]; // [rsp+E8h] [rbp-18h] BYREF
+      ... (546 more lines)
+
+--- ReadContentBlockHeader_after_rep ---
+  String @ 0x000000000A8A76C0
+  Container @ 0x000000000A8A76A0  [.rdata]
+  Total xrefs: 0  (code: 0, data: 0)
+
+--- ReadContentBlockHeader_after_actor ---
+  String @ 0x000000000A8A77D0
+  Container @ 0x000000000A8A77A8  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2C532  sub_3F2C340
+    Decompiling function at 0x3F2C340 [5873B]...
+      // Hidden C++ exception states: #wind=32
+      _QWORD *__fastcall sub_3F2C340(__int64 a1, __int64 a2, wchar_t *a3, bool *a4)
+      {
+        __int64 v8; // r15
+        bool v9; // bl
+        __int64 v10; // r9
+        const wchar_t *v11; // r8
+        __int64 v12; // rdx
+        __int64 v13; // rdx
+        __int64 v14; // rcx
+        bool v15; // bl
+        __int64 v16; // r9
+        const wchar_t *v17; // r8
+        __int64 v18; // rdx
+        __int64 v20; // rdi
+        void (__fastcall *v21)(__int64, __int64, __int64, _QWORD **, __int64 *); // rbx
+        __int64 v22; // rax
+        char v23; // bl
+        const wchar_t *v24; // r14
+        __int64 v25; // rdx
+        char v26; // bl
+        const wchar_t *v27; // r14
+        __int64 v28; // rdx
+        const wchar_t *v29; // r14
+        _QWORD *v30; // rbx
+        __int64 v31; // rax
+        __int64 v32; // rdx
+        __int64 v33; // r8
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        _QWORD *v36; // rbx
+        __int64 v37; // rax
+        __int64 v38; // rdx
+        __int64 v39; // r8
+        __int64 v40; // rax
+        __int64 v41; // rax
+        const wchar_t *v42; // r8
+        __int64 v43; // rdx
+        __int64 v44; // rdx
+        bool v45; // bl
+        __int64 v46; // r9
+        __int64 v47; // rdx
+        __int64 v48; // rax
+        __int64 v49; // rdx
+        bool v50; // bl
+        unsigned __int8 v51; // di
+        __int64 v52; // r9
+        bool v53; // zf
+        _QWORD *v54; // rcx
+        __int64 v55; // rdi
+        __int64 v56; // rdi
+        void (__fastcall *v57)(__int64, __int64, __int64, __int64 *, __int64 *); // rbx
+        __int64 v58; // rax
+        _QWORD *v59; // rdx
+        __int64 v60; // rax
+        _QWORD *v61; // rbx
+        const wchar_t *v62; // rdi
+        _QWORD *v63; // r9
+        int v64; // esi
+        unsigned __int8 v65; // al
+        const wchar_t *v66; // rcx
+        __int64 v67; // rdi
+        int v68; // r14d
+        int v69; // edx
+        int v70; // r12d
+        int v71; // r12d
+        __int64 v72; // rcx
+        __int64 v73; // rcx
+        __int64 v74; // rax
+        __int64 v75; // rdx
+        _QWORD *v76; // rbx
+        int v77; // eax
+        __int64 v78; // rcx
+        int v79; // eax
+        signed __int32 v80; // eax
+        __int64 v81; // rax
+        __int64 v82; // rdx
+        __int64 v83; // r8
+        __int64 v84; // rax
+        __int64 v85; // rdx
+        __int64 v86; // rax
+        __int64 v87; // rdx
+        __int64 v88; // rax
+        __int64 v90; // rdx
+        char v91; // cl
+        const wchar_t *v92; // r8
+        __int64 v93; // rdx
+        __int64 v94; // rax
+        __int64 v95; // rdx
+        __int64 v96; // r8
+        bool v97; // bl
+        __int64 v98; // r8
+        __int64 v99; // rdx
+        __int64 v100; // rdx
+        __int64 v101; // rsi
+        __int64 v102; // rax
+        const wchar_t *v103; // r8
+        __int64 v104; // rdx
+        const wchar_t *v105; // rbx
+        __int64 v106; // rdx
+      ... (816 more lines)
+
+--- ReadContentBlockHeader_after_so ---
+  String @ 0x000000000A8A78C0
+  Container @ 0x000000000A8A7898  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2C67B  sub_3F2C340
+    Decompiling function at 0x3F2C340 [5873B]...
+      // Hidden C++ exception states: #wind=32
+      _QWORD *__fastcall sub_3F2C340(__int64 a1, __int64 a2, wchar_t *a3, bool *a4)
+      {
+        __int64 v8; // r15
+        bool v9; // bl
+        __int64 v10; // r9
+        const wchar_t *v11; // r8
+        __int64 v12; // rdx
+        __int64 v13; // rdx
+        __int64 v14; // rcx
+        bool v15; // bl
+        __int64 v16; // r9
+        const wchar_t *v17; // r8
+        __int64 v18; // rdx
+        __int64 v20; // rdi
+        void (__fastcall *v21)(__int64, __int64, __int64, _QWORD **, __int64 *); // rbx
+        __int64 v22; // rax
+        char v23; // bl
+        const wchar_t *v24; // r14
+        __int64 v25; // rdx
+        char v26; // bl
+        const wchar_t *v27; // r14
+        __int64 v28; // rdx
+        const wchar_t *v29; // r14
+        _QWORD *v30; // rbx
+        __int64 v31; // rax
+        __int64 v32; // rdx
+        __int64 v33; // r8
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        _QWORD *v36; // rbx
+        __int64 v37; // rax
+        __int64 v38; // rdx
+        __int64 v39; // r8
+        __int64 v40; // rax
+        __int64 v41; // rax
+        const wchar_t *v42; // r8
+        __int64 v43; // rdx
+        __int64 v44; // rdx
+        bool v45; // bl
+        __int64 v46; // r9
+        __int64 v47; // rdx
+        __int64 v48; // rax
+        __int64 v49; // rdx
+        bool v50; // bl
+        unsigned __int8 v51; // di
+        __int64 v52; // r9
+        bool v53; // zf
+        _QWORD *v54; // rcx
+        __int64 v55; // rdi
+        __int64 v56; // rdi
+        void (__fastcall *v57)(__int64, __int64, __int64, __int64 *, __int64 *); // rbx
+        __int64 v58; // rax
+        _QWORD *v59; // rdx
+        __int64 v60; // rax
+        _QWORD *v61; // rbx
+        const wchar_t *v62; // rdi
+        _QWORD *v63; // r9
+        int v64; // esi
+        unsigned __int8 v65; // al
+        const wchar_t *v66; // rcx
+        __int64 v67; // rdi
+        int v68; // r14d
+        int v69; // edx
+        int v70; // r12d
+        int v71; // r12d
+        __int64 v72; // rcx
+        __int64 v73; // rcx
+        __int64 v74; // rax
+        __int64 v75; // rdx
+        _QWORD *v76; // rbx
+        int v77; // eax
+        __int64 v78; // rcx
+        int v79; // eax
+        signed __int32 v80; // eax
+        __int64 v81; // rax
+        __int64 v82; // rdx
+        __int64 v83; // r8
+        __int64 v84; // rax
+        __int64 v85; // rdx
+        __int64 v86; // rax
+        __int64 v87; // rdx
+        __int64 v88; // rax
+        __int64 v90; // rdx
+        char v91; // cl
+        const wchar_t *v92; // r8
+        __int64 v93; // rdx
+        __int64 v94; // rax
+        __int64 v95; // rdx
+        __int64 v96; // r8
+        bool v97; // bl
+        __int64 v98; // r8
+        __int64 v99; // rdx
+        __int64 v100; // rdx
+        __int64 v101; // rsi
+        __int64 v102; // rax
+        const wchar_t *v103; // r8
+        __int64 v104; // rdx
+        const wchar_t *v105; // rbx
+        __int64 v106; // rdx
+      ... (816 more lines)
+
+--- Bunch_IsError_after_bOutHasRepLayout ---
+  String @ 0x000000000A8A76C0
+  Container @ 0x000000000A8A76A0  [.rdata]
+  Total xrefs: 0  (code: 0, data: 0)
+
+--- ContentBlockHeaderObjFail ---
+  String @ 0x0000000009F5C3C8
+  Container @ 0x0000000009F5C3A0  [.rdata]
+  Total xrefs: 0  (code: 0, data: 0)
+
+--- ContentBlockFail ---
+  String @ 0x0000000009F609F0
+  Container @ 0x0000000009F609D0  [.rdata]
+  Total xrefs: 0  (code: 0, data: 0)
+
+--- ReadFieldHeader_ErrorReadHandle ---
+  String @ 0x000000000A8A8B30
+  Container @ 0x000000000A8A8B08  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2DD7C  sub_3F2DC60
+    Decompiling function at 0x3F2DC60 [1917B]...
+      // Hidden C++ exception states: #wind=14
+      char __fastcall sub_3F2DC60(__int64 a1, __int64 a2, _DWORD *a3, __int64 a4, _QWORD *a5, __int64 *a6, __int64 a7)
+      {
+        _DWORD *v8; // rbx
+        char v10; // si
+        __int64 *v11; // r15
+        _BYTE *v12; // r12
+        const wchar_t *v13; // rdi
+        __int64 v14; // rax
+        __int64 v15; // rdx
+        __int64 v16; // r8
+        __int64 v17; // rax
+        __int64 v18; // rdx
+        __int64 v20; // rax
+        __int64 v21; // rdx
+        __int64 v22; // r14
+        int v23; // r8d
+        const wchar_t *v24; // rdi
+        __int64 v25; // rax
+        __int64 v26; // rdx
+        __int64 i; // rax
+        _DWORD *v28; // rdx
+        int v29; // eax
+        __int64 v30; // rax
+        __int64 v31; // rax
+        const wchar_t *v32; // r8
+        __int64 v33; // rdx
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        __int64 v36; // rdx
+        int v37; // edx
+        __int64 v38; // rax
+        __int64 v39; // rdx
+        __int64 v40; // rdx
+        _BYTE *v41; // rbx
+        __int64 v42; // rax
+        const wchar_t *v43; // r8
+        __int64 v44; // rdx
+        _QWORD *v45; // rcx
+        __int64 v46; // rax
+        __int64 v47; // rdx
+        _QWORD *v48; // rcx
+        __int64 v49; // rax
+        __int64 v50; // rdx
+        unsigned int v51; // [rsp+30h] [rbp-41h] BYREF
+        int v52; // [rsp+34h] [rbp-3Dh]
+        _QWORD v53[2]; // [rsp+38h] [rbp-39h] BYREF
+        _QWORD v54[2]; // [rsp+48h] [rbp-29h] BYREF
+        _BYTE v55[24]; // [rsp+58h] [rbp-19h] BYREF
+        __int64 v56; // [rsp+70h] [rbp-1h]
+        __int64 v57; // [rsp+80h] [rbp+Fh]
+      
+        v8 = a3;
+        v10 = 0;
+        v52 = 0;
+        v11 = a6;
+        *a6 = 0;
+        v12 = a5;
+        if ( a5[20] == a5[21] )
+          return 0;
+        v13 = &chText;
+        if ( (*(_BYTE *)(*(_QWORD *)(a1 + 72) + 240LL) & 1) != 0 )
+        {
+          if ( !a4 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 3u )
+            {
+              v14 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v14 + 8) )
+                v13 = *(const wchar_t **)v14;
+              sub_1421C70(&byte_D838418, &off_A8A8A60, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v15);
+            }
+      LABEL_9:
+            sub_14E84D0(v12);
+            return 0;
+          }
+          LODWORD(a5) = 0;
+          v16 = 2;
+          if ( *(int *)(a4 + 32) > 2 )
+            v16 = *(unsigned int *)(a4 + 32);
+          (*(void (__fastcall **)(_BYTE *, _QWORD **, __int64))(*(_QWORD *)v12 + 400LL))(v12, &a5, v16);
+          if ( (v12[41] & 2) != 0 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 2u )
+            {
+              v17 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v17 + 8) )
+                v13 = *(const wchar_t **)v17;
+              sub_1421C70(&byte_D838418, &off_A8A8B08, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v18);
+            }
+            return 0;
+          }
+          if ( (int)a5 >= *(_DWORD *)(a4 + 32) )
+          {
+            if ( (unsigned __int8)byte_D838438 >= 2u )
+            {
+      ... (211 more lines)
+
+--- ReadFieldHeader_HandleTooLarge ---
+  String @ 0x000000000A8A8BF0
+  Container @ 0x000000000A8A8BC8  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2DDF7  sub_3F2DC60
+    Decompiling function at 0x3F2DC60 [1917B]...
+      // Hidden C++ exception states: #wind=14
+      char __fastcall sub_3F2DC60(__int64 a1, __int64 a2, _DWORD *a3, __int64 a4, _QWORD *a5, __int64 *a6, __int64 a7)
+      {
+        _DWORD *v8; // rbx
+        char v10; // si
+        __int64 *v11; // r15
+        _BYTE *v12; // r12
+        const wchar_t *v13; // rdi
+        __int64 v14; // rax
+        __int64 v15; // rdx
+        __int64 v16; // r8
+        __int64 v17; // rax
+        __int64 v18; // rdx
+        __int64 v20; // rax
+        __int64 v21; // rdx
+        __int64 v22; // r14
+        int v23; // r8d
+        const wchar_t *v24; // rdi
+        __int64 v25; // rax
+        __int64 v26; // rdx
+        __int64 i; // rax
+        _DWORD *v28; // rdx
+        int v29; // eax
+        __int64 v30; // rax
+        __int64 v31; // rax
+        const wchar_t *v32; // r8
+        __int64 v33; // rdx
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        __int64 v36; // rdx
+        int v37; // edx
+        __int64 v38; // rax
+        __int64 v39; // rdx
+        __int64 v40; // rdx
+        _BYTE *v41; // rbx
+        __int64 v42; // rax
+        const wchar_t *v43; // r8
+        __int64 v44; // rdx
+        _QWORD *v45; // rcx
+        __int64 v46; // rax
+        __int64 v47; // rdx
+        _QWORD *v48; // rcx
+        __int64 v49; // rax
+        __int64 v50; // rdx
+        unsigned int v51; // [rsp+30h] [rbp-41h] BYREF
+        int v52; // [rsp+34h] [rbp-3Dh]
+        _QWORD v53[2]; // [rsp+38h] [rbp-39h] BYREF
+        _QWORD v54[2]; // [rsp+48h] [rbp-29h] BYREF
+        _BYTE v55[24]; // [rsp+58h] [rbp-19h] BYREF
+        __int64 v56; // [rsp+70h] [rbp-1h]
+        __int64 v57; // [rsp+80h] [rbp+Fh]
+      
+        v8 = a3;
+        v10 = 0;
+        v52 = 0;
+        v11 = a6;
+        *a6 = 0;
+        v12 = a5;
+        if ( a5[20] == a5[21] )
+          return 0;
+        v13 = &chText;
+        if ( (*(_BYTE *)(*(_QWORD *)(a1 + 72) + 240LL) & 1) != 0 )
+        {
+          if ( !a4 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 3u )
+            {
+              v14 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v14 + 8) )
+                v13 = *(const wchar_t **)v14;
+              sub_1421C70(&byte_D838418, &off_A8A8A60, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v15);
+            }
+      LABEL_9:
+            sub_14E84D0(v12);
+            return 0;
+          }
+          LODWORD(a5) = 0;
+          v16 = 2;
+          if ( *(int *)(a4 + 32) > 2 )
+            v16 = *(unsigned int *)(a4 + 32);
+          (*(void (__fastcall **)(_BYTE *, _QWORD **, __int64))(*(_QWORD *)v12 + 400LL))(v12, &a5, v16);
+          if ( (v12[41] & 2) != 0 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 2u )
+            {
+              v17 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v17 + 8) )
+                v13 = *(const wchar_t **)v17;
+              sub_1421C70(&byte_D838418, &off_A8A8B08, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v18);
+            }
+            return 0;
+          }
+          if ( (int)a5 >= *(_DWORD *)(a4 + 32) )
+          {
+            if ( (unsigned __int8)byte_D838438 >= 2u )
+            {
+      ... (211 more lines)
+
+--- ReadFieldHeader_ErrorReadRepIndex ---
+  String @ 0x000000000A8A8ED0
+  Container @ 0x000000000A8A8EB0  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2E04A  sub_3F2DC60
+    Decompiling function at 0x3F2DC60 [1917B]...
+      // Hidden C++ exception states: #wind=14
+      char __fastcall sub_3F2DC60(__int64 a1, __int64 a2, _DWORD *a3, __int64 a4, _QWORD *a5, __int64 *a6, __int64 a7)
+      {
+        _DWORD *v8; // rbx
+        char v10; // si
+        __int64 *v11; // r15
+        _BYTE *v12; // r12
+        const wchar_t *v13; // rdi
+        __int64 v14; // rax
+        __int64 v15; // rdx
+        __int64 v16; // r8
+        __int64 v17; // rax
+        __int64 v18; // rdx
+        __int64 v20; // rax
+        __int64 v21; // rdx
+        __int64 v22; // r14
+        int v23; // r8d
+        const wchar_t *v24; // rdi
+        __int64 v25; // rax
+        __int64 v26; // rdx
+        __int64 i; // rax
+        _DWORD *v28; // rdx
+        int v29; // eax
+        __int64 v30; // rax
+        __int64 v31; // rax
+        const wchar_t *v32; // r8
+        __int64 v33; // rdx
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        __int64 v36; // rdx
+        int v37; // edx
+        __int64 v38; // rax
+        __int64 v39; // rdx
+        __int64 v40; // rdx
+        _BYTE *v41; // rbx
+        __int64 v42; // rax
+        const wchar_t *v43; // r8
+        __int64 v44; // rdx
+        _QWORD *v45; // rcx
+        __int64 v46; // rax
+        __int64 v47; // rdx
+        _QWORD *v48; // rcx
+        __int64 v49; // rax
+        __int64 v50; // rdx
+        unsigned int v51; // [rsp+30h] [rbp-41h] BYREF
+        int v52; // [rsp+34h] [rbp-3Dh]
+        _QWORD v53[2]; // [rsp+38h] [rbp-39h] BYREF
+        _QWORD v54[2]; // [rsp+48h] [rbp-29h] BYREF
+        _BYTE v55[24]; // [rsp+58h] [rbp-19h] BYREF
+        __int64 v56; // [rsp+70h] [rbp-1h]
+        __int64 v57; // [rsp+80h] [rbp+Fh]
+      
+        v8 = a3;
+        v10 = 0;
+        v52 = 0;
+        v11 = a6;
+        *a6 = 0;
+        v12 = a5;
+        if ( a5[20] == a5[21] )
+          return 0;
+        v13 = &chText;
+        if ( (*(_BYTE *)(*(_QWORD *)(a1 + 72) + 240LL) & 1) != 0 )
+        {
+          if ( !a4 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 3u )
+            {
+              v14 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v14 + 8) )
+                v13 = *(const wchar_t **)v14;
+              sub_1421C70(&byte_D838418, &off_A8A8A60, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v15);
+            }
+      LABEL_9:
+            sub_14E84D0(v12);
+            return 0;
+          }
+          LODWORD(a5) = 0;
+          v16 = 2;
+          if ( *(int *)(a4 + 32) > 2 )
+            v16 = *(unsigned int *)(a4 + 32);
+          (*(void (__fastcall **)(_BYTE *, _QWORD **, __int64))(*(_QWORD *)v12 + 400LL))(v12, &a5, v16);
+          if ( (v12[41] & 2) != 0 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 2u )
+            {
+              v17 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v17 + 8) )
+                v13 = *(const wchar_t **)v17;
+              sub_1421C70(&byte_D838418, &off_A8A8B08, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v18);
+            }
+            return 0;
+          }
+          if ( (int)a5 >= *(_DWORD *)(a4 + 32) )
+          {
+            if ( (unsigned __int8)byte_D838438 >= 2u )
+            {
+      ... (211 more lines)
+
+--- ReadFieldHeader_ErrorReadNumBits ---
+  String @ 0x000000000A8A90B0
+  Container @ 0x000000000A8A9088  [.rdata]
+  Total xrefs: 1  (code: 1, data: 0)
+    CODE 0x0000000003F2E263  sub_3F2DC60
+    Decompiling function at 0x3F2DC60 [1917B]...
+      // Hidden C++ exception states: #wind=14
+      char __fastcall sub_3F2DC60(__int64 a1, __int64 a2, _DWORD *a3, __int64 a4, _QWORD *a5, __int64 *a6, __int64 a7)
+      {
+        _DWORD *v8; // rbx
+        char v10; // si
+        __int64 *v11; // r15
+        _BYTE *v12; // r12
+        const wchar_t *v13; // rdi
+        __int64 v14; // rax
+        __int64 v15; // rdx
+        __int64 v16; // r8
+        __int64 v17; // rax
+        __int64 v18; // rdx
+        __int64 v20; // rax
+        __int64 v21; // rdx
+        __int64 v22; // r14
+        int v23; // r8d
+        const wchar_t *v24; // rdi
+        __int64 v25; // rax
+        __int64 v26; // rdx
+        __int64 i; // rax
+        _DWORD *v28; // rdx
+        int v29; // eax
+        __int64 v30; // rax
+        __int64 v31; // rax
+        const wchar_t *v32; // r8
+        __int64 v33; // rdx
+        __int64 v34; // rax
+        __int64 v35; // rdx
+        __int64 v36; // rdx
+        int v37; // edx
+        __int64 v38; // rax
+        __int64 v39; // rdx
+        __int64 v40; // rdx
+        _BYTE *v41; // rbx
+        __int64 v42; // rax
+        const wchar_t *v43; // r8
+        __int64 v44; // rdx
+        _QWORD *v45; // rcx
+        __int64 v46; // rax
+        __int64 v47; // rdx
+        _QWORD *v48; // rcx
+        __int64 v49; // rax
+        __int64 v50; // rdx
+        unsigned int v51; // [rsp+30h] [rbp-41h] BYREF
+        int v52; // [rsp+34h] [rbp-3Dh]
+        _QWORD v53[2]; // [rsp+38h] [rbp-39h] BYREF
+        _QWORD v54[2]; // [rsp+48h] [rbp-29h] BYREF
+        _BYTE v55[24]; // [rsp+58h] [rbp-19h] BYREF
+        __int64 v56; // [rsp+70h] [rbp-1h]
+        __int64 v57; // [rsp+80h] [rbp+Fh]
+      
+        v8 = a3;
+        v10 = 0;
+        v52 = 0;
+        v11 = a6;
+        *a6 = 0;
+        v12 = a5;
+        if ( a5[20] == a5[21] )
+          return 0;
+        v13 = &chText;
+        if ( (*(_BYTE *)(*(_QWORD *)(a1 + 72) + 240LL) & 1) != 0 )
+        {
+          if ( !a4 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 3u )
+            {
+              v14 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v14 + 8) )
+                v13 = *(const wchar_t **)v14;
+              sub_1421C70(&byte_D838418, &off_A8A8A60, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v15);
+            }
+      LABEL_9:
+            sub_14E84D0(v12);
+            return 0;
+          }
+          LODWORD(a5) = 0;
+          v16 = 2;
+          if ( *(int *)(a4 + 32) > 2 )
+            v16 = *(unsigned int *)(a4 + 32);
+          (*(void (__fastcall **)(_BYTE *, _QWORD **, __int64))(*(_QWORD *)v12 + 400LL))(v12, &a5, v16);
+          if ( (v12[41] & 2) != 0 )
+          {
+            if ( (unsigned __int8)byte_D838418 >= 2u )
+            {
+              v17 = sub_1768740(a2, v53, 0, 0);
+              if ( *(_DWORD *)(v17 + 8) )
+                v13 = *(const wchar_t **)v17;
+              sub_1421C70(&byte_D838418, &off_A8A8B08, v13);
+              if ( v53[0] )
+                sub_13B0B20(v53[0], v18);
+            }
+            return 0;
+          }
+          if ( (int)a5 >= *(_DWORD *)(a4 + 32) )
+          {
+            if ( (unsigned __int8)byte_D838438 >= 2u )
+            {
+      ... (211 more lines)

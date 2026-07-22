@@ -1,0 +1,597 @@
+{
+  "fixture": "captured_pc_spawn_reassembled.bin",
+  "size_bytes": 608,
+  "v3_start_bit": 4011,
+  "block_count": 17,
+  "blocks": [
+    {
+      "index": 0,
+      "start_bit": 4011,
+      "payload_start_bit": 4024,
+      "payload_end_bit": 4024,
+      "end_bit": 4024,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 0 (root transform / scene comp)",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        501,
+        503
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 1,
+      "start_bit": 4024,
+      "payload_start_bit": 4037,
+      "payload_end_bit": 4037,
+      "end_bit": 4037,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 1",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        503,
+        505
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 2,
+      "start_bit": 4037,
+      "payload_start_bit": 4050,
+      "payload_end_bit": 4050,
+      "end_bit": 4050,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 2",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        504,
+        507
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 3,
+      "start_bit": 4050,
+      "payload_start_bit": 4063,
+      "payload_end_bit": 4063,
+      "end_bit": 4063,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 63,
+        "sub_value": 31,
+        "dynamic": true,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 3",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        506,
+        508
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 4,
+      "start_bit": 4063,
+      "payload_start_bit": 4076,
+      "payload_end_bit": 4076,
+      "end_bit": 4076,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 1,
+        "sub_value": 0,
+        "dynamic": true,
+        "stably_named": true,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 4",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        507,
+        510
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 5,
+      "start_bit": 4076,
+      "payload_start_bit": 4089,
+      "payload_end_bit": 4089,
+      "end_bit": 4089,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 5",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        509,
+        512
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 6,
+      "start_bit": 4089,
+      "payload_start_bit": 4102,
+      "payload_end_bit": 4102,
+      "end_bit": 4102,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 6",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        511,
+        513
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 7,
+      "start_bit": 4102,
+      "payload_start_bit": 4115,
+      "payload_end_bit": 4115,
+      "end_bit": 4115,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 7 (8 native components total)",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        512,
+        515
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 8,
+      "start_bit": 4115,
+      "payload_start_bit": 4125,
+      "payload_end_bit": 4133,
+      "end_bit": 4133,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 1
+      },
+      "payload_bits": 8,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        514,
+        517
+      ],
+      "payload_hex": "08",
+      "guids": []
+    },
+    {
+      "index": 9,
+      "start_bit": 4133,
+      "payload_start_bit": 4152,
+      "payload_end_bit": 4152,
+      "end_bit": 4152,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 0,
+        "sub_guid": 4873,
+        "sub_value": 2436,
+        "dynamic": true,
+        "stably_named": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        516,
+        519
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 10,
+      "start_bit": 4152,
+      "payload_start_bit": 4162,
+      "payload_end_bit": 4272,
+      "end_bit": 4272,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 1
+      },
+      "payload_bits": 110,
+      "interpretation": "Nested V3 block group [1][1] -> recurses to inner blocks",
+      "interpretation_status": "KNOWN",
+      "byte_range": [
+        519,
+        534
+      ],
+      "payload_hex": "0900000000c003000040ee87ee06",
+      "guids": [],
+      "inner_blocks": [
+        {
+          "index": 0,
+          "start_bit": 4164,
+          "payload_start_bit": 4174,
+          "payload_end_bit": 4174,
+          "end_bit": 4174,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 1
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            520,
+            522
+          ],
+          "payload_hex": "",
+          "guids": []
+        },
+        {
+          "index": 1,
+          "start_bit": 4174,
+          "payload_start_bit": 4187,
+          "payload_end_bit": 4187,
+          "end_bit": 4187,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            521,
+            524
+          ],
+          "payload_hex": "",
+          "guids": []
+        },
+        {
+          "index": 2,
+          "start_bit": 4187,
+          "payload_start_bit": 4200,
+          "payload_end_bit": 4200,
+          "end_bit": 4200,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            523,
+            525
+          ],
+          "payload_hex": "",
+          "guids": []
+        },
+        {
+          "index": 3,
+          "start_bit": 4200,
+          "payload_start_bit": 4221,
+          "payload_end_bit": 4221,
+          "end_bit": 4221,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 96,
+            "sub_value": 48,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 0,
+            "class_value": 0,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            525,
+            528
+          ],
+          "payload_hex": "",
+          "guids": []
+        },
+        {
+          "index": 4,
+          "start_bit": 4221,
+          "payload_start_bit": 4234,
+          "payload_end_bit": 4234,
+          "end_bit": 4234,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            527,
+            530
+          ],
+          "payload_hex": "",
+          "guids": []
+        },
+        {
+          "index": 5,
+          "start_bit": 4234,
+          "payload_start_bit": 4255,
+          "payload_end_bit": 4255,
+          "end_bit": 4255,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 72,
+            "sub_value": 36,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 63,
+            "class_value": 31,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "interpretation": "(nested [1][1] inner block)",
+          "interpretation_status": "UNKNOWN",
+          "byte_range": [
+            529,
+            532
+          ],
+          "payload_hex": "",
+          "guids": []
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "start_bit": 4272,
+      "payload_start_bit": 4282,
+      "payload_end_bit": 4283,
+      "end_bit": 4283,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 1
+      },
+      "payload_bits": 1,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        534,
+        536
+      ],
+      "payload_hex": "00",
+      "guids": []
+    },
+    {
+      "index": 12,
+      "start_bit": 4283,
+      "payload_start_bit": 4296,
+      "payload_end_bit": 4296,
+      "end_bit": 4296,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        535,
+        537
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 13,
+      "start_bit": 4296,
+      "payload_start_bit": 4309,
+      "payload_end_bit": 4309,
+      "end_bit": 4309,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "PlayerState link (handle 13, ClientRestart)",
+      "interpretation_status": "HYPOTHESIS",
+      "byte_range": [
+        537,
+        539
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 14,
+      "start_bit": 4309,
+      "payload_start_bit": 4319,
+      "payload_end_bit": 4415,
+      "end_bit": 4415,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 1
+      },
+      "payload_bits": 96,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        538,
+        552
+      ],
+      "payload_hex": "dd9360000000b08268912000",
+      "guids": []
+    },
+    {
+      "index": 15,
+      "start_bit": 4415,
+      "payload_start_bit": 4428,
+      "payload_end_bit": 4428,
+      "end_bit": 4428,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        551,
+        554
+      ],
+      "payload_hex": "",
+      "guids": []
+    },
+    {
+      "index": 16,
+      "start_bit": 4428,
+      "payload_start_bit": 4473,
+      "payload_end_bit": 4997,
+      "end_bit": 4997,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 48,
+        "sub_value": 24,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": true,
+        "class_guid": 12928,
+        "class_value": 6464,
+        "has_payload": true
+      },
+      "payload_bits": 524,
+      "interpretation": "Trailing sub-object / export tail",
+      "interpretation_status": "UNKNOWN",
+      "byte_range": [
+        553,
+        625
+      ],
+      "payload_hex": "0600000000000000006d76503809004ee64e00000000001e000000723f7437e2402dbad5177b0d000000000000000002000000000000000000000000000000000000",
+      "guids": [
+        {
+          "bit": 4592,
+          "object_id": 10341532,
+          "server_id": 60,
+          "randomizer": 1860730596,
+          "tag": "CAPTURED_SESSION_GUID"
+        },
+        {
+          "bit": 4722,
+          "object_id": 485698175673737329,
+          "server_id": 0,
+          "randomizer": 0,
+          "tag": "GM_COMMAND_LEAF"
+        }
+      ]
+    }
+  ]
+}

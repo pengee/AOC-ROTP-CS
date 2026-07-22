@@ -25,7 +25,13 @@ public enum ClientPhase
 /// </summary>
 public sealed class ClientSession
 {
-    private static readonly byte[] NameMarker = "Name="u8.ToArray(); // "Name="
+    // MachineUniqueId start marker
+    private static readonly byte[] NameMarker = "Name="u8.ToArray();
+    
+    /// <summary>
+    /// Size of the AoC custom field in bytes (6 bytes / 48 bits).
+    /// </summary>
+    public const int CustomFieldBytes = 6;
     
     // Current connection phase.
     public ClientPhase Phase = ClientPhase.AwaitingInitial;
@@ -98,11 +104,6 @@ public sealed class ClientSession
     public int NmtState;
 
     /// <summary>
-    /// Size of the AoC custom field in bytes (6 bytes / 48 bits).
-    /// </summary>
-    public const int CustomFieldBytes = 6;
-
-    /// <summary>
     /// Initialize this session from a parsed HandshakePacket. Copies identity fields and
     /// extracts Intrepid custom extension data (CharId, Token, raw bytes) if present.
     /// </summary>
@@ -153,11 +154,19 @@ public sealed class ClientSession
         OutSeq = (ushort) (serverSeq & GamePacketConstants.SeqMask);
         InAckSeq = (ushort) ((clientSeq - 1) & GamePacketConstants.SeqMask);
         OutAckSeq = (ushort) ((OutSeq - 1) & GamePacketConstants.SeqMask);
+        
         // AoC initializes InReliable[ch] = ServerSeq & 0xFFF for all channels.
         InReliableBase = (ushort) (OutSeq & 0xFFF);
         ReliableSeq = (ushort) (InReliableBase + 1);
     }
     
+    /// <summary>
+    /// Parse the unique computer name sent by the client
+    /// after GameServer welcome message
+    /// TODO: this should get logged w/ the player's account
+    /// </summary>
+    /// <param name="data"></param>
+    /// <returns></returns>
     public bool CaptureMachineUniqueId(ReadOnlySpan<byte> data)
     {
         if (!string.IsNullOrEmpty(ClientMachineUniqueId)) { return false; }
@@ -169,7 +178,7 @@ public sealed class ClientSession
         int start = i + NameMarker.Length;
         
         // NULL terminator
-        int z = data.IndexOf((byte) 0);
+        int z = data[start..].IndexOf((byte) 0);
         int end = z < 0 ? data.Length : start + z;
         
         ClientMachineUniqueId = System.Text.Encoding.ASCII.GetString(data.ToArray(), start, end - start);

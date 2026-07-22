@@ -22,7 +22,7 @@ public class HandshakePacketTests
         byte[] cookie = new byte[HandshakePacket.CookieSize];
         for (int i = 0; i < cookie.Length; i++)
         {
-            cookie[i] = (byte)(i + 1);
+            cookie[i] = (byte) (i + 1);
         }
         return cookie;
     }
@@ -152,7 +152,7 @@ public class HandshakePacketTests
 
         Assert.True(HandshakePacket.TryParse(bytes, out HandshakePacket parsed));
         Assert.True(parsed.IsHandshake);
-        Assert.Equal(HandshakePacketType.Initial, (HandshakePacketType)parsed.PacketType);
+        Assert.Equal(HandshakePacketType.Initial, (HandshakePacketType) parsed.PacketType);
         Assert.True(parsed.HasCustomExt);
         Assert.Equal(Ue5Primitives.GuidToHex(character), parsed.CharId);
         Assert.Equal(Ue5Primitives.GuidToHex(token), parsed.Token);

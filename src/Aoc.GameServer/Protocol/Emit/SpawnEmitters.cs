@@ -38,8 +38,8 @@ public static class SpawnEmitters
 
     // ── Shared static export GUIDs (content-addressable, identical on all clients) ──
 
-    private const ulong PcArchetypeObj = 3503756484819958835UL;
-    private const ulong PcLevelObj = 16442478405498561049UL;
+    internal const ulong PcArchetypeObj = 3503756484819958835UL;
+    internal const ulong PcLevelObj = 16442478405498561049UL;
 
     // Pawn export GUIDs (mirror C++ player_pawn_emitter.cpp PM107 baseline).
     private const ulong PawnArchetypeObj = 9327572450991073355UL;   // Default__PlayerPawn_C (captured CDO)
@@ -51,27 +51,36 @@ public static class SpawnEmitters
     private const ulong PsArchetypeOuterObj = 0x6123_4567_89AB_CDEEUL;  // /Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP
 
     /// <summary>
-    /// Build the 3 captured PackageMap export entries for the PC ActorOpen.
+    /// Build the PackageMap export entries for the PC ActorOpen:
+    ///   [0] Default__AoCPlayerControllerBP_C → /Game/.../AoCPlayerControllerBP
+    ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
+    ///   [2] GlobalGMCommands class (ObjectId 12928)
+    ///   [3] GlobalGMCommands instance (ObjectId 48) — V3 block 16 sub-object instance GUID,
+    ///       whose outer is the PC actor instance (<paramref name="pcGuid"/>), matching the
+    ///       captured BackpackComponent instance-export template (instance 0x07 / outer 0x06).
     /// </summary>
-    public static List<ExportEntry> BuildPcExportEntries()
+    /// <param name="pcGuid">The PC actor's full minted NetGUID (ObjectId + ServerId + Randomizer).
+    /// The outer of the GMCommands instance MUST use this exact 128-bit value, or the client
+    /// cannot resolve the sub-object's parent and fails with "SubObj: Null".</param>
+    public static List<ExportEntry> BuildPcExportEntries(FIntrepidNetworkGUID pcGuid)
     {
-        ExportEntry leaf0 = ExportEntry.Asset(PcArchetypeObj, "Default__AoCPlayerControllerBP_C", 0x6b62891c, noLoad: false);
-        ExportEntry outer0 = ExportEntry.Asset(4074085207143396457UL, "/Game/ThirdPersonCPP/Blueprints/AoCPlayerControllerBP", 0, noLoad: false);
+        ExportEntry leaf0 = ExportEntry.Asset(PcArchetypeObj, AssetStrings.Blueprints.PlayerController, 0x6b62891c, noLoad: false);
+        ExportEntry outer0 = ExportEntry.Asset(4074085207143396457UL, AssetStrings.AssetPaths.PlayerController, 0, noLoad: false);
         leaf0.Outer = outer0;
         leaf0.HasChecksum = true;
         leaf0.Outer.HasChecksum = true;
 
-        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
-        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
-        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, AssetStrings.Assets.PersistentLevel, 0, noLoad: true);
+        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, AssetStrings.Assets.GameWorld, 0, noLoad: true);
+        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, AssetStrings.AssetPaths.GameWorld, 0, noLoad: true);
         mid1.Outer = outer1;
         leaf1.Outer = mid1;
         leaf1.HasChecksum = true;
         leaf1.Outer.HasChecksum = true;
         leaf1.Outer.Outer!.HasChecksum = true;
 
-        ExportEntry leaf2 = ExportEntry.Asset(485698175673737329UL, "GlobalGMCommands", 0xcaaaee3e, noLoad: false);
-        ExportEntry outer2 = ExportEntry.Asset(158953490572197689UL, "/Script/GameSystemsPlugin", 0, noLoad: false);
+        ExportEntry leaf2 = ExportEntry.Asset(12928UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
+        ExportEntry outer2 = ExportEntry.Asset(158953490572197689UL, AssetStrings.AssetPaths.GameSystemsPlugins, 0, noLoad: false);
         leaf2.Outer = outer2;
         leaf2.HasChecksum = true;
         leaf2.Outer.HasChecksum = true;
@@ -81,20 +90,19 @@ public static class SpawnEmitters
 
     /// <summary>
     /// Build the 2 captured PackageMap export entries for the Pawn ActorOpen
-    /// (mirror C++ player_pawn_emitter.cpp PM107 baseline — gated class-export
     /// probes are OFF so this stays under the 8192-bit bunch cap):
     ///   [0] Default__PlayerPawn_C → /Game/ThirdPersonCPP/Blueprints/PlayerPawn
     ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
     /// </summary>
     public static List<ExportEntry> BuildPawnExportEntries()
     {
-        ExportEntry leaf0 = ExportEntry.Asset(PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false);
-        ExportEntry outer0 = ExportEntry.Asset(PawnArchetypeOuterObj, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, noLoad: false);
+        ExportEntry leaf0 = ExportEntry.Asset(PawnArchetypeObj, AssetStrings.Blueprints.PlayerPawn, 0, noLoad: false);
+        ExportEntry outer0 = ExportEntry.Asset(PawnArchetypeOuterObj, AssetStrings.AssetPaths.PlayerPawn, 0, noLoad: false);
         leaf0.Outer = outer0;
 
-        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
-        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
-        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, AssetStrings.Assets.PersistentLevel, 0, noLoad: true);
+        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, AssetStrings.Assets.GameWorld, 0, noLoad: true);
+        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, AssetStrings.AssetPaths.GameWorld, 0, noLoad: true);
         mid1.Outer = outer1;
         leaf1.Outer = mid1;
 
@@ -109,20 +117,15 @@ public static class SpawnEmitters
     /// </summary>
     public static List<ExportEntry> BuildPlayerStateExportEntries()
     {
-        ExportEntry leaf0 = ExportEntry.Asset(PsArchetypeObj, "Default__AoCPlayerStateBP_C", 0, noLoad: false);
-        ExportEntry outer0 = ExportEntry.Asset(PsArchetypeOuterObj, "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP", 0, noLoad: false);
+        ExportEntry leaf0 = ExportEntry.Asset(PsArchetypeObj, AssetStrings.Blueprints.PlayerState, 0, noLoad: false);
+        ExportEntry outer0 = ExportEntry.Asset(PsArchetypeOuterObj, AssetStrings.AssetPaths.PlayerState, 0, noLoad: false);
         leaf0.Outer = outer0;
 
-
-
-        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, "PersistentLevel", 0, noLoad: true);
-        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, "Verra_World_Master", 0, noLoad: true);
-        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, "/Game/Levels/Verra_World_Master/Verra_World_Master", 0, noLoad: true);
+        ExportEntry leaf1 = ExportEntry.Asset(PcLevelObj, AssetStrings.Assets.PersistentLevel, 0, noLoad: true);
+        ExportEntry mid1 = ExportEntry.Asset(16604466839667550161UL, AssetStrings.Assets.GameWorld, 0, noLoad: true);
+        ExportEntry outer1 = ExportEntry.Asset(12923414834320654503UL, AssetStrings.AssetPaths.GameWorld, 0, noLoad: true);
         mid1.Outer = outer1;
         leaf1.Outer = mid1;
-
-
-
 
         return [leaf0, leaf1];
     }
@@ -133,9 +136,10 @@ public static class SpawnEmitters
     /// RepLayout tail, the output byte-matches captured_pc_spawn_reassembled.bin
     /// (after stripping the 6-byte bunch header the fixture omits).
     /// </summary>
-    public static byte[] BuildPcSpawn(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, byte[]? tailBits, int tailBitCount)
+    public static byte[] BuildPcSpawn(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile)
     {
-        List<ExportEntry> exports = BuildPcExportEntries();
+        FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = pcObjId, ServerId = pcServerId, Randomizer = pcRandomizer };
+        List<ExportEntry> exports = BuildPcExportEntries(pcGuid);
         ActorRuntime runtime = new ActorRuntime
         {
             ActorNetGuid = pcObjId,
@@ -163,12 +167,6 @@ public static class SpawnEmitters
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
-        
-        if (tailBits != null && tailBitCount > 0)
-        {
-            context.SplicedTailBits = tailBits;
-            context.SplicedTailBitCount = tailBitCount;
-        }
 
         Ue5BitWriter writer = new Ue5BitWriter(2048);
         new ActorBuilder().BuildSpawn(PcSchema.Build(), runtime, context, writer);
@@ -177,9 +175,57 @@ public static class SpawnEmitters
     }
 
     /// <summary>
+    /// Build the PC ActorOpen bunch payload with possession embedded inside the
+    /// V3 content blocks (after SNA), mirroring the real AOC server. Embedding
+    /// ClientRestart inside the PC's own ActorOpen means it fires during PC
+    /// channel opening, before Pawn/PlayerState channels open — same as the
+    /// captured fixture. Use instead of <see cref="BuildPcSpawn"/> when a
+    /// <see cref="PlayerNetGuidBlock"/> is available.
+    /// </summary>
+    public static byte[] BuildPcSpawnWithPossession(ulong pcObjId, uint pcServerId, uint pcRandomizer,
+        SpawnProfile profile, PlayerNetGuidBlock block)
+    {
+        FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = pcObjId, ServerId = pcServerId, Randomizer = pcRandomizer };
+        List<ExportEntry> exports = BuildPcExportEntries(pcGuid);
+        ActorRuntime runtime = new ActorRuntime
+        {
+            ActorNetGuid = pcObjId,
+            ActorServerId = pcServerId,
+            ActorRandomizer = pcRandomizer,
+            ArchetypeNetGuid = PcArchetypeObj,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = true,
+            QuantizeLocation = true,
+            LocationScaledX = -5940754,
+            LocationScaledY = -502674,
+            LocationScaledZ = -7750527,
+            LocationMaxBits = 24,
+        };
+
+        EmitContext context = new EmitContext
+        {
+            Channel = profile.PcChannel,
+            ChSequence = profile.PcChSequence,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            PackageMapExports = exports,
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102,
+        };
+
+        Ue5BitWriter possessionInner = PossessionBunch.BuildPossessionInner(profile, block);
+        Ue5BitWriter writer = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawnWithPossession(PcSchema.Build(), runtime, context, possessionInner, writer);
+
+        return writer.ToArray();
+    }
+
+    /// <summary>
     /// Build a Pawn ActorOpen bunch payload using minted per-player GUIDs.
     /// </summary>
-    public static byte[] BuildPawnSpawn(PlayerNetGuidBlock block, SpawnProfile profile, byte[]? tailBits, int tailBitCount)
+    public static byte[] BuildPawnSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
     {
         ulong pawnObj = block.Pawn;
         uint random = RndFor(pawnObj);
@@ -201,9 +247,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -100000, //-7777622,
-            LocationScaledY = 100000, //6166111,
-            LocationScaledZ = 100000, //159441,
+            LocationScaledX = -7777622,
+            LocationScaledY = 6166111,
+            LocationScaledZ = 159441,
             LocationMaxBits = 24,
             SerializeRotation = false,
             SerializeScale = false,
@@ -222,12 +268,6 @@ public static class SpawnEmitters
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
-        
-        if (tailBits != null && tailBitCount > 0)
-        {
-            context.SplicedTailBits = tailBits;
-            context.SplicedTailBitCount = tailBitCount;
-        }
 
         Ue5BitWriter w = new Ue5BitWriter(2048);
         new ActorBuilder().BuildSpawn(PawnSchema.Build(), runtime, context, w);
@@ -236,9 +276,112 @@ public static class SpawnEmitters
     }
 
     /// <summary>
+    /// Build the PC ActorOpen from a captured payload: extract V3 blocks, substitute
+    /// GUIDs, emit our export+SNA + substituted V3 blocks.
+    /// </summary>
+    public static byte[] BuildPcSpawnFromCaptured(byte[] capturedPayload, PlayerNetGuidBlock block, SpawnProfile profile)
+    {
+        byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(capturedPayload);
+        var blockRanges = V3BlockSplicer.FindBlockBitRanges(v3Blocks);
+        // Extend to cover post-V3 tail data (after the last V3 block)
+        int totalBits = v3Blocks.Length * 8;
+        if (blockRanges.Count > 0)
+        {
+            int lastEnd = blockRanges[^1].endBit;
+            if (lastEnd < totalBits)
+                blockRanges.Add((lastEnd, totalBits));
+        }
+        byte[] substituted = V3BlockSplicer.SubstituteCapturedGuids(v3Blocks, block, profile.ServerId, blockRanges);
+        int v3Bits = substituted.Length * 8;
+
+        FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = block.PlayerController, ServerId = profile.ServerId, Randomizer = RndFor(block.PlayerController) };
+        List<ExportEntry> exports = BuildPcExportEntries(pcGuid);
+        ActorRuntime runtime = new ActorRuntime
+        {
+            ActorNetGuid = block.PlayerController,
+            ActorServerId = profile.ServerId,
+            ActorRandomizer = RndFor(block.PlayerController),
+            ArchetypeNetGuid = PcArchetypeObj,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = true,
+            QuantizeLocation = true,
+            LocationScaledX = -5940754,
+            LocationScaledY = -502674,
+            LocationScaledZ = -7750527,
+            LocationMaxBits = 24,
+        };
+
+        EmitContext context = new EmitContext
+        {
+            Channel = profile.PcChannel,
+            ChSequence = profile.PcChSequence,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            PackageMapExports = exports,
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102,
+        };
+
+        Ue5BitWriter writer = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawnWithCapturedV3(PcSchema.Build(), runtime, context, substituted, v3Bits, writer);
+
+        return writer.ToArray();
+    }
+
+    /// <summary>
+    /// Build the Pawn ActorOpen from a captured payload: extract V3 blocks, substitute
+    /// GUIDs, emit our export+SNA + substituted V3 blocks.
+    /// </summary>
+    public static byte[] BuildPawnSpawnFromCaptured(byte[] capturedPayload, PlayerNetGuidBlock block, SpawnProfile profile)
+    {
+        byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(capturedPayload);
+        var blockRanges = V3BlockSplicer.FindBlockBitRanges(v3Blocks);
+        byte[] substituted = V3BlockSplicer.SubstituteCapturedGuids(v3Blocks, block, profile.ServerId, blockRanges);
+        int v3Bits = substituted.Length * 8;
+
+        ActorRuntime runtime = new ActorRuntime
+        {
+            ActorNetGuid = block.Pawn,
+            ActorServerId = profile.ServerId,
+            ActorRandomizer = RndFor(block.Pawn),
+            ArchetypeNetGuid = PawnArchetypeObj,
+            LevelNetGuid = PcLevelObj,
+            SerializeLocation = true,
+            QuantizeLocation = true,
+            LocationScaledX = -7777622,
+            LocationScaledY = 6166111,
+            LocationScaledZ = 159441,
+            LocationMaxBits = 24,
+            SerializeRotation = false,
+            SerializeScale = false,
+            SerializeVelocity = false,
+        };
+
+        EmitContext context = new EmitContext
+        {
+            Channel = profile.PcChannel + 1,
+            ChSequence = profile.PcChSequence + 1,
+            IsReliable = true,
+            IsPartial = false,
+            IsControl = true,
+            BOpen = true,
+            PackageMapExports = BuildPawnExportEntries(),
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102,
+        };
+
+        Ue5BitWriter w = new Ue5BitWriter(2048);
+        new ActorBuilder().BuildSpawnWithCapturedV3(PawnSchema.Build(), runtime, context, substituted, v3Bits, w);
+
+        return w.ToArray();
+    }
+
+    /// <summary>
     /// Build a PlayerState ActorOpen bunch payload using minted per-player GUIDs.
     /// </summary>
-    public static byte[] BuildPlayerStateSpawn(PlayerNetGuidBlock block, SpawnProfile profile, byte[]? tailBits, int tailBitCount)
+    public static byte[] BuildPlayerStateSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
     {
         ulong psObj = block.PlayerState;
         uint random = RndFor(psObj);
@@ -268,12 +411,6 @@ public static class SpawnEmitters
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
-        
-        if (tailBits != null && tailBitCount > 0)
-        {
-            context.SplicedTailBits = tailBits;
-            context.SplicedTailBitCount = tailBitCount;
-        }
 
         Ue5BitWriter writer = new Ue5BitWriter(2048);
         new ActorBuilder().BuildSpawn(PlayerStateSchema.Build(), runtime, context, writer);

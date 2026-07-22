@@ -5,9 +5,9 @@
 // form" the C++ comment claims the real pkt#22 uses). That determines the fix direction.
 
 using Aoc.GameServer.Wire;
+using Xunit.Abstractions;
 using Aoc.Protocol.Wire;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Aoc.GameServer.Tests;
 
@@ -27,7 +27,7 @@ public class SpawnWireRealCaptureDecodeTests
         DecodeDirect(payload, sb);
         string txt = sb.ToString();
         _output.WriteLine(txt);
-        File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "realcapture_decode.txt"), txt);
+        File.WriteAllText(Path.Combine(Path.GetTempPath(), "realcapture_decode.txt"), txt);
     }
 
     private static void DecodeDirect(byte[] payload, System.Text.StringBuilder sb)

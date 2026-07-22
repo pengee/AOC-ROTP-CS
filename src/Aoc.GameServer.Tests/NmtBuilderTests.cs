@@ -46,7 +46,7 @@ public class NmtBuilderTests
     [Fact]
     public void NetGuidAssignRoundTrips()
     {
-        const uint netGuid = 0x1234ABCD;
+        var netGuid = new FIntrepidNetworkGUID { ObjectId = 0x1234ABCD, ServerId = 0x5678, Randomizer = 0x9ABCDEF0 };
         const string path = "/Game/Characters/Hero/Hero_C";
 
         Ue5BitWriter writer = NmtBuilder.BuildNetGuidAssign(netGuid, path);
@@ -54,9 +54,10 @@ public class NmtBuilderTests
 
         Ue5BitReader reader = ReaderAtPayload(bytes, out _);
         Assert.Equal((byte)NmtOpcode.NetGUIDAssign, reader.ReadUInt8());
-        ulong? readGuid = reader.ReadSip();
-        Assert.True(readGuid.HasValue);
-        Assert.Equal(netGuid, (uint)readGuid.Value);
+        var readGuid = IntrepidNetGuid.Read(ref reader);
+        Assert.Equal(netGuid.ObjectId, readGuid.ObjectId);
+        Assert.Equal(netGuid.ServerId, readGuid.ServerId);
+        Assert.Equal(netGuid.Randomizer, readGuid.Randomizer);
         Assert.Equal(path, reader.ReadFString());
     }
 
@@ -111,7 +112,7 @@ public class NmtBuilderTests
         NmtDispatcher dispatcher = new NmtDispatcher();
         Assert.Equal(NmtOpcode.Challenge, dispatcher.Identify(challenge.ToArray()));
 
-        Ue5BitWriter assign = NmtBuilder.BuildNetGuidAssign(42, "/Game/X");
+        Ue5BitWriter assign = NmtBuilder.BuildNetGuidAssign(new FIntrepidNetworkGUID { ObjectId = 42 }, "/Game/X");
         Assert.Equal(NmtOpcode.NetGUIDAssign, dispatcher.Identify(assign.ToArray()));
     }
 }

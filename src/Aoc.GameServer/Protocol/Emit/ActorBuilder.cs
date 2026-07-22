@@ -25,7 +25,7 @@ public struct Short3(short pitch, short yaw, short roll)
 
 /// <summary>
 /// Runtime value for a schema property (mirrors protocol/emit/schema_value.h).
-/// Holds a single typed value: bool, uint, int, double, string, vector, rotator, net-guid, byte array, or custom delta.
+/// Holds a single typed value: bool, uint, int, double, string, vector, rotator, net-guid, byte array, custom delta, enum, or FGuid.
 /// </summary>
 public sealed class SchemaValue
 {
@@ -58,6 +58,12 @@ public sealed class SchemaValue
     
     // Byte array value (used when Type == PropType.ByteArray or CustomDelta).
     public byte[] Bytes = Array.Empty<byte>();
+    
+    // Enum value (used when Type == PropType.Enum).
+    public byte EnumValue;
+    
+    // FGuid value (used when Type == PropType.FGuid, 16 bytes).
+    public byte[] GuidValue = Array.Empty<byte>();
 
     #region SchemaCreators
     public static SchemaValue GetBool(bool schemaValue) => new() { Type = PropType.Bool, Bool = schemaValue };
@@ -85,6 +91,12 @@ public sealed class SchemaValue
     public static SchemaValue GetByteArray(byte[] v) => new() { Type = PropType.ByteArray, Bytes = v };
     
     public static SchemaValue GetCustomDelta(byte[] v) => new() { Type = PropType.CustomDelta, Bytes = v };
+    
+    public static SchemaValue OfEnum<T>(T value) where T : Enum => new() { Type = PropType.Enum, EnumValue = (byte)Convert.ToUInt64(value) };
+    
+    public static SchemaValue OfByteEnum(byte value) => new() { Type = PropType.Enum, EnumValue = value };
+    
+    public static SchemaValue OfFGuid(byte[] guidBytes) => new() { Type = PropType.FGuid, GuidValue = guidBytes };
     #endregion
 }
 
@@ -116,9 +128,6 @@ public sealed class EmitContext
     // True if this bunch closes a channel.
     public bool BClose;
 
-    // True if the full payload should be spliced from pre-built bits.
-    public bool SpliceFullPayload;
-
     // Explicit package map exports flags.
     public bool ExplicitHasPme;
     public bool HasPmeValue;
@@ -126,10 +135,6 @@ public sealed class EmitContext
 
     // The list of export entries for this bunch.
     public List<ExportEntry> PackageMapExports = [];
-
-    // Pre-built spliced tail bits (for RepLayout tails not yet reverse-engineered).
-    public byte[]? SplicedTailBits;
-    public int SplicedTailBitCount;
 
     // Appearance sub-object payload bits.
     public byte[]? AppearancePayloadBits;
@@ -349,6 +354,25 @@ public sealed class ActorBuilder
         writer.WriteSerializeInt(bunchDataBits, 1024 * 8);
     }
 
+    /// <summary>
+    /// Write a V3 outermost content-block header for a CHANNEL-ACTOR (non-sub-object)
+    /// block: [bOutermostEnd=0][bIsChannelActor=1][SIP(numPayloadBits)], then the inner
+    /// payload bits. No trailing end marker — AOC reads [bOutermostEnd][bIsChannelActor]
+    /// first and, once the inner is consumed, exits the block loop with zero bits left.
+    /// Mirrors C++ v3_end_content_block (property_update_bunch_builder.cpp:810-847) and the
+    /// actor-open terminator in BuildSpawn. Used by PossessionBunch.Build to wrap the
+    /// ClientRestart / ClientInitializeCharacter / PC.PlayerState-link inner payload.
+    /// </summary>
+    /// <param name="writer">The bit writer.</param>
+    /// <param name="inner">The pre-built inner payload (already bit-aligned).</param>
+    public static void WriteV3ChannelActorBlock(Ue5BitWriter writer, Ue5BitWriter inner)
+    {
+        writer.WriteBit(1); // bHasRepLayout = 1 (actor-root WITH layout)
+        writer.WriteBit(1); // bIsChannelActor = 1
+        writer.WriteSip((uint)inner.BitPosition);
+        WriteBitRange(writer, inner.RawBytes, 0, (int)inner.BitPosition);
+    }
+
     internal static int ComputeByteAlignmentPad(EmitContext context, uint payloadBits)
     {
         Ue5BitWriter headerTemp = new Ue5BitWriter(128);
@@ -363,7 +387,7 @@ public sealed class ActorBuilder
     /// </summary>
     /// <param name="writer">The bit writer.</param>
     /// <param name="runtime">The actor runtime state.</param>
-    private static void WriteSerializeNewActor(Ue5BitWriter writer, ActorRuntime runtime)
+    public static void WriteSerializeNewActor(Ue5BitWriter writer, ActorRuntime runtime)
     {
         FIntrepidNetworkGUID actor = new()
         {
@@ -499,25 +523,24 @@ public sealed class ActorBuilder
 
     /// <summary>
     /// Write a V3-style stably-named sub-object: bHasRepLayout=1 + bIsChannelActor=0 + subGuid(SIP)
-    /// + bStablyNamed=1 + numPayloadBits(SIP) + payload bits.
+    /// + bStablyNamed=[stable] + (if stable: numPayloadBits(SIP) + payload bits).
+    /// When stable=0, no payload field follows (matching captured [1][0] subGuid=1 stable=0 blocks).
     /// </summary>
     /// <param name="writer">The bit writer.</param>
     /// <param name="subGuid">The sub-object NetGUID.</param>
-    /// <param name="payloadBits">The sub-object payload bits.</param>
-    /// <param name="numPayloadBits">The number of payload bits.</param>
-    private static void WriteV3SubObjectStablyNamed(Ue5BitWriter writer, ulong subGuid, ReadOnlySpan<byte> payloadBits, uint numPayloadBits)
+    /// <param name="stable">True if this is a stably-named sub-object with a payload size field.</param>
+    /// <param name="payloadBits">The sub-object payload bytes (used only when stable=true).</param>
+    /// <param name="numPayloadBits">The number of payload bits (used only when stable=true).</param>
+    private static void WriteV3SubObjectStablyNamed(Ue5BitWriter writer, ulong subGuid, bool stable, ReadOnlySpan<byte> payloadBits = default, uint numPayloadBits = 0)
     {
-        // bHasRepLayout = 1 (explicit size)
-        writer.WriteBit(1);
-        // bIsChannelActor = 0 (sub-object)
-        writer.WriteBit(0);
+        writer.WriteBit(1); // bHasRepLayout = 1
+        writer.WriteBit(0); // bIsChannelActor = 0
         writer.WriteSip(subGuid);
-        // bStablyNamed = 1
-        writer.WriteBit(1);
-        writer.WriteSip(numPayloadBits);
-        if (numPayloadBits > 0 && payloadBits.Length > 0)
+        writer.WriteBit(stable ? 1 : 0);
+        if (stable && numPayloadBits > 0 && payloadBits.Length > 0)
         {
-            WriteBitRange(writer, payloadBits, 0, (int) numPayloadBits);
+            writer.WriteSip(numPayloadBits);
+            WriteBitRange(writer, payloadBits, 0, (int)numPayloadBits);
         }
     }
 
@@ -550,8 +573,8 @@ public sealed class ActorBuilder
 
     /// <summary>
     /// Emit a single property value to the bit writer based on its PropType.
-    /// Handles all 19 property types: Bool, UInt8..UInt64, Int8..Int64, Float, Double, FString,
-    /// FName, FVector, FRotator, FQuat, NetGUID, ByteArray, CustomDelta.
+    /// Handles all 21 property types: Bool, UInt8..UInt64, Int8..Int64, Float, Double, FString,
+    /// FName, FVector, FRotator, FQuat, NetGUID, ByteArray, CustomDelta, FGuid, Enum.
     /// </summary>
     /// <param name="property">The property schema defining the type and encoding hints.</param>
     /// <param name="value">The SchemaValue containing the actual value.</param>
@@ -642,6 +665,15 @@ public sealed class ActorBuilder
             case PropType.NetGUID:
                 writer.WriteSip(value.NetGuid);
                 break;
+            case PropType.FGuid:
+                foreach (byte b in value.GuidValue)
+                {
+                    writer.WriteUInt8(b);
+                }
+                break;
+            case PropType.Enum:
+                writer.WriteUInt8(value.EnumValue);
+                break;
             case PropType.ByteArray:
                 {
                     if (value.Bytes.Length >= 0xFFFF)
@@ -683,17 +715,41 @@ public sealed class ActorBuilder
         int start = outW.BitPosition;
         Ue5BitWriter payload = new Ue5BitWriter(2048);
 
-        if (context.SpliceFullPayload && context is { SplicedTailBits: not null, SplicedTailBitCount: > 0 })
+        if (context.PackageMapExports.Count > 0)
         {
-            WriteBitRange(payload, context.SplicedTailBits, 0, context.SplicedTailBitCount);
-            uint bunchDataBits = (uint)payload.BitPosition;
-            int splicePad = ComputeByteAlignmentPad(context, bunchDataBits);
-            uint padded = bunchDataBits + (uint)splicePad;
-            WriteBunchHeader(outW, context, padded);
-            WriteBitRange(outW, payload.RawBytes, 0, (int)bunchDataBits);
-            if (splicePad > 0) outW.WriteBits(0, splicePad);
-            return outW.BitPosition - start;
+            PackageMapExporter.WriteExportSection(payload, context.PackageMapExports.ToArray());
         }
+
+        WriteSerializeNewActor(payload, runtime);
+
+        // The payload ends right after SNA for empty-content actor-opens.
+        // Use exact payload bits in the BDB header — no alignment padding.
+        // Padding bits inside the reader are read by the content-block parser
+        // as content block headers, eventually hitting handle 0 → close.
+        // This matches the C++ default path (actor_builder.cpp, need_trailing=false
+        // when components.empty()).
+
+        uint bunchDataBitsFinal = (uint) payload.BitPosition;
+        WriteBunchHeader(outW, context, bunchDataBitsFinal);
+        WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
+        return outW.BitPosition - start;
+    }
+
+    /// <summary>
+    /// Build a spawn bunch with an embedded possession V3 block after SNA.
+    /// Generates export section + SNA (same as BuildSpawn), then appends a
+    /// V3 channel-actor block ([1][1]) containing a stably-named sub-object
+    /// ([1][0], subGuid=0 / null) whose payload is the AOC-intrepid
+    /// field-command stream (ClientRestart handle 45, CIC handle 173,
+    /// PlayerState-link handle 13). Mirrors the real AOC server where
+    /// ClientRestart fires during PC ActorOpen processing, before
+    /// Pawn/PlayerState channels open.
+    /// </summary>
+    public int BuildSpawnWithPossession(ActorSchema schema, ActorRuntime runtime, EmitContext context,
+        Ue5BitWriter possessionInner, Ue5BitWriter outW)
+    {
+        int start = outW.BitPosition;
+        Ue5BitWriter payload = new Ue5BitWriter(2048);
 
         if (context.PackageMapExports.Count > 0)
         {
@@ -702,71 +758,59 @@ public sealed class ActorBuilder
 
         WriteSerializeNewActor(payload, runtime);
 
-        if (context is { SplicedTailBits: not null, SplicedTailBitCount: > 0 })
+        // Wrap possession inner in [1][0] stably-named null sub-object (subGuid=0),
+        // then wrap that in a [1][1] V3 channel-actor block.
+        // The null sub-object pattern matches the captured tail which wraps
+        // AOC-intrepid field commands (ClientRestart / CIC / PlayerState link)
+        // inside a sub-object content block so the V3 reader does not
+        // misinterpret them as raw RepLayout/RPC commands.
+        Ue5BitWriter subObjPayload = new Ue5BitWriter(512);
+        WriteV3SubObjectStablyNamed(subObjPayload,
+            subGuid: 0, stable: true,
+            payloadBits: possessionInner.RawBytes,
+            numPayloadBits: (uint)possessionInner.BitPosition);
+        WriteV3ChannelActorBlock(payload, subObjPayload);
+
+        // V3 end marker: [bhr=0][bica=1][SIP(0)]
+        payload.WriteBit(0);
+        payload.WriteBit(1);
+        payload.WriteSip(0);
+
+        uint bunchDataBitsFinal = (uint) payload.BitPosition;
+        WriteBunchHeader(outW, context, bunchDataBitsFinal);
+        WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
+        return outW.BitPosition - start;
+    }
+
+    /// <summary>
+    /// Build a spawn bunch with captured V3 content blocks spliced after SNA.
+    /// Generates export section + SNA (same as BuildSpawn), then appends the
+    /// captured V3 block bytes verbatim (with GUIDs already substituted).
+    /// Used by the structural re-emitter path (V3BlockSplicer).
+    /// </summary>
+    public int BuildSpawnWithCapturedV3(ActorSchema schema, ActorRuntime runtime, EmitContext context,
+        byte[] v3Blocks, int v3BlockBits, Ue5BitWriter outW)
+    {
+        int start = outW.BitPosition;
+        Ue5BitWriter payload = new Ue5BitWriter(2048);
+
+        if (context.PackageMapExports.Count > 0)
         {
-            WriteBitRange(payload, context.SplicedTailBits, 0, context.SplicedTailBitCount);
+            PackageMapExporter.WriteExportSection(payload, context.PackageMapExports.ToArray());
         }
-        else
+
+        WriteSerializeNewActor(payload, runtime);
+
+        // Append captured V3 content blocks after SNA (GUIDs already substituted).
+        for (int i = 0; i < v3BlockBits; i++)
         {
-            WriteContentBlock(payload, true, 0, schema.RootProperties, runtime.RootValues);
-
-            for (int ci = 0; ci < schema.Components.Count; ci++)
-            {
-                ComponentSchema comp = schema.Components[ci];
-                Dictionary<uint, SchemaValue> compVals = new Dictionary<uint, SchemaValue>();
-                foreach (PropertySchema prop in comp.Properties)
-                {
-                    ulong key = (ulong)ci << 32 | prop.Handle;
-                    if (runtime.ComponentValues.TryGetValue(key, out SchemaValue? cv))
-                    {
-                        compVals[prop.Handle] = cv;
-                    }
-                }
-                
-                ulong subObjId = runtime.ActorNetGuid + (ulong)(ci + 1);
-
-                Ue5BitWriter propPayload = new Ue5BitWriter(128);
-                WriteContentBlock(propPayload, false, subObjId, comp.Properties, compVals);
-                uint payloadBits = (uint)propPayload.BitPosition;
-
-                if (ci == (int)context.AppearanceSubObjectIndex && context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null })
-                {
-                    propPayload = new Ue5BitWriter(128);
-                    WriteBitRange(propPayload, context.AppearancePayloadBits, 0, (int)context.AppearancePayloadBitCount);
-                    payloadBits = context.AppearancePayloadBitCount;
-                }
-
-                bool isAppearanceWithPayload = ci == (int) context.AppearanceSubObjectIndex && (context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null } || context.AppearanceSubObjectIndex < (uint)schema.Components.Count && false);
-
-                if (isAppearanceWithPayload)
-                {
-                    WriteV3SubObjectStablyNamed(payload, subObjId, propPayload.RawBytes, payloadBits);
-                }
-                else if (compVals.Count > 0 || payloadBits > 0)
-                {
-                    WriteBitRange(payload, propPayload.RawBytes, 0, (int) payloadBits);
-                }
-            }
-
-            bool needTrailing = (context is { AppearancePayloadBitCount: > 0, AppearancePayloadBits: not null } && context.AppearanceSubObjectIndex < (uint)schema.Components.Count);
-            
-            if (needTrailing && schema.Components.Count > 0)
-            {
-                // bHasRepLayout = 0
-                payload.WriteBit(0);
-                // bIsActor = 1
-                payload.WriteBit(1);
-                // NumPayloadBits = 0
-                payload.WriteSip(0);
-            }
+            int bit = (v3Blocks[i >> 3] >> (i & 7)) & 1;
+            payload.WriteBit(bit);
         }
 
         uint bunchDataBitsFinal = (uint) payload.BitPosition;
-        int pad = ComputeByteAlignmentPad(context, bunchDataBitsFinal);
-        uint paddedBunchDataBits = bunchDataBitsFinal + (uint)pad;
-        WriteBunchHeader(outW, context, paddedBunchDataBits);
+        WriteBunchHeader(outW, context, bunchDataBitsFinal);
         WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
-        if (pad > 0) outW.WriteBits(0, pad);
         return outW.BitPosition - start;
     }
 
@@ -789,11 +833,8 @@ public sealed class ActorBuilder
         
         WriteSerializeNewActor(payload, runtime);
         uint bunchDataBits = (uint) payload.BitPosition;
-        int pad = ComputeByteAlignmentPad(context, bunchDataBits);
-        uint paddedBunchDataBits = bunchDataBits + (uint)pad;
-        WriteBunchHeader(writer, context, paddedBunchDataBits);
+        WriteBunchHeader(writer, context, bunchDataBits);
         WriteBitRange(writer, payload.RawBytes, 0, (int) bunchDataBits);
-        if (pad > 0) writer.WriteBits(0, pad);
         return writer.ToArray();
     }
 

@@ -70,6 +70,10 @@ public sealed class ActorRegistry
             case PropType.ByteArray:
             case PropType.CustomDelta:
                 return schemaValueA.Bytes == schemaValueB.Bytes;
+            case PropType.Enum:
+                return schemaValueA.EnumValue == schemaValueB.EnumValue;
+            case PropType.FGuid:
+                return schemaValueA.GuidValue.AsSpan().SequenceEqual(schemaValueB.GuidValue);
         }
         return false;
     }

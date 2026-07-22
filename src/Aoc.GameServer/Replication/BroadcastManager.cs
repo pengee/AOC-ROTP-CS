@@ -1,8 +1,6 @@
-// Phase E — BroadcastManager (port of world/replication/broadcast_manager.{h,cpp}).
-// Event-driven replication engine. Subscribes to EventBus, produces per-client
-// packet streams through the IPacketEmitter abstraction.
-
 using Aoc.GameServer.World;
+using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Protocol.Emit;
 using System.Numerics;
 
 namespace Aoc.GameServer.Replication;
@@ -13,34 +11,35 @@ public sealed class BroadcastManager
     private readonly ActorRegistry _actors;
     private readonly VisibilityManager _visibility;
     private readonly IPacketEmitter _emitter;
+    private readonly SchemaRegistry _schemaRegistry;
 
     private readonly object _mutex = new();
-    private readonly Dictionary<ulong, DirtyEntry> _dirtyActors = new();
-    private readonly HashSet<ulong> _pendingDestroys = [];
+    private readonly Dictionary<ulong, ActorState> _actorStates = new();
+    private readonly Dictionary<ulong, MoveState> _moveStates = new();
+    private readonly HashSet<ulong> _pendingDestroys = new();
     private ulong _totalEmits;
 
-    private sealed class DirtyEntry
+    private sealed class MoveState
     {
-        // packed (component+1, handle)
-        public readonly HashSet<ulong> DirtyKeys = [];
         public bool Moved;
         public Vector3 LatestLocation;
         public Vector3 LatestVelocity;
     }
 
-    public BroadcastManager(EventBus bus, ActorRegistry actors, VisibilityManager visibility, IPacketEmitter emitter)
+    public BroadcastManager(EventBus bus, ActorRegistry actors, VisibilityManager visibility, IPacketEmitter emitter, SchemaRegistry schemaRegistry)
     {
         _bus = bus;
         _actors = actors;
         _visibility = visibility;
         _emitter = emitter;
+        _schemaRegistry = schemaRegistry;
     }
 
     public void InstallSubscriptions()
     {
         _bus.Subscribe(OnSpawn);
         _bus.Subscribe(OnDestroy);
-        _bus.Subscribe(actorEvent: OnPropertyChanged);
+        _bus.Subscribe(OnPropertyChanged);
         _bus.Subscribe(OnMoved);
     }
 
@@ -48,18 +47,29 @@ public sealed class BroadcastManager
     public void RemoveClient(string clientKey) => _visibility.RemoveClient(clientKey);
 
     public ulong TotalEmits { get { lock (_mutex) { return _totalEmits; } } }
-    public int QueuedDeltaCount { get { lock (_mutex) { return _dirtyActors.Count; } } }
+    public int QueuedDeltaCount { get { lock (_mutex) { return _actorStates.Count; } } }
     public int QueuedDestroyCount { get { lock (_mutex) { return _pendingDestroys.Count; } } }
 
     #region EventHandlers
-    private void OnSpawn(ActorSpawned actor) => _visibility.AddActor(actor.NetGuid);
+    private void OnSpawn(ActorSpawned actor)
+    {
+        lock (_mutex)
+        {
+            _visibility.AddActor(actor.NetGuid);
+            ActorState state = new();
+            state.Schema = _schemaRegistry.GetSchema(actor.Type) ?? new ActorSchema();
+            state.Channel = GetChannelForType(actor.Type);
+            _actorStates[actor.NetGuid] = state;
+        }
+    }
 
     private void OnDestroy(ActorDestroyed actor)
     {
         lock (_mutex)
         {
             _pendingDestroys.Add(actor.NetGuid);
-            _dirtyActors.Remove(actor.NetGuid);
+            _actorStates.Remove(actor.NetGuid);
+            _moveStates.Remove(actor.NetGuid);
         }
     }
 
@@ -67,9 +77,8 @@ public sealed class BroadcastManager
     {
         lock (_mutex)
         {
-            ulong key = PackKey(property.ComponentIndex, property.Handle);
-            DirtyEntry entry = GetOrAdd(property.NetGuid);
-            entry.DirtyKeys.Add(key);
+            if (!_actorStates.TryGetValue(property.NetGuid, out ActorState? state)) { return; }
+            state.Apply(property.Handle, property.NewValue);
         }
     }
 
@@ -77,10 +86,11 @@ public sealed class BroadcastManager
     {
         lock (_mutex)
         {
-            DirtyEntry entry = GetOrAdd(actor.NetGuid);
-            entry.Moved = true;
-            entry.LatestLocation = actor.NewLocation;
-            entry.LatestVelocity = actor.Velocity;
+            MoveState move = _moveStates.GetValueOrDefault(actor.NetGuid) ?? new();
+            move.Moved = true;
+            move.LatestLocation = actor.NewLocation;
+            move.LatestVelocity = actor.Velocity;
+            _moveStates[actor.NetGuid] = move;
         }
     }
     #endregion
@@ -89,12 +99,15 @@ public sealed class BroadcastManager
 
     public void Tick()
     {
-        Dictionary<ulong, DirtyEntry> dirtySnapshot;
+        Dictionary<ulong, ActorState> stateSnapshot;
+        Dictionary<ulong, MoveState> moveSnapshot;
         HashSet<ulong> destroySnapshot;
         lock (_mutex)
         {
-            dirtySnapshot = new Dictionary<ulong, DirtyEntry>(_dirtyActors);
-            _dirtyActors.Clear();
+            stateSnapshot = new Dictionary<ulong, ActorState>(_actorStates);
+            _actorStates.Clear();
+            moveSnapshot = new Dictionary<ulong, MoveState>(_moveStates);
+            _moveStates.Clear();
             destroySnapshot = [.._pendingDestroys];
             _pendingDestroys.Clear();
         }
@@ -133,26 +146,32 @@ public sealed class BroadcastManager
             }
         }
 
-        foreach ((ulong guid, DirtyEntry entry) in dirtySnapshot)
+        foreach ((ulong guid, ActorState state) in stateSnapshot)
         {
             if (!actorLookup.TryGetValue(guid, out SimulationActor? actor)) { continue; }
             
-            List<ChangedProperty> changes = [];
+            bool isUnreliable = state.Channel == 0 || state.Channel >= 100;
             
-            changes.AddRange(entry.DirtyKeys.Select(UnpackKey));
-
-            foreach (string client in _visibility.ClientsSeeing(guid))
+            if (isUnreliable)
             {
-                if (changes.Count > 0)
+                state.ClearDirty();
+            }
+            else
+            {
+                foreach (string client in _visibility.ClientsSeeing(guid))
                 {
-                    _emitter.EmitPropertyDelta(client, actor, changes);
+                    _emitter.EmitPropertyDelta(client, actor, state);
                     Bump();
                 }
+            }
 
-                if (!entry.Moved) { continue; }
-                
-                _emitter.EmitMovement(client, guid, entry.LatestLocation, entry.LatestVelocity);
-                Bump();
+            if (_moveStates.TryGetValue(guid, out MoveState? move) && move.Moved)
+            {
+                foreach (string client in _visibility.ClientsSeeing(guid))
+                {
+                    _emitter.EmitMovement(client, guid, move.LatestLocation, move.LatestVelocity);
+                    Bump();
+                }
             }
         }
 
@@ -170,27 +189,12 @@ public sealed class BroadcastManager
     #region Helpers
     private void Bump() { lock (_mutex) { _totalEmits++; } }
     
-    private DirtyEntry GetOrAdd(ulong netGuid)
+    private static uint GetChannelForType(ActorType type) => type switch
     {
-        if (!_dirtyActors.TryGetValue(netGuid, out DirtyEntry? e))
-        {
-            e = new DirtyEntry();
-            _dirtyActors[netGuid] = e;
-        }
-        return e;
-    }
-
-    private static ulong PackKey(int componentIndex, uint handle)
-    {
-        int c = componentIndex + 1;
-        return ((ulong)(uint)c << 32) | handle;
-    }
-
-    private static ChangedProperty UnpackKey(ulong k)
-    {
-        uint cPlus1 = (uint)(k >> 32);
-        uint handle = (uint)k;
-        return new ChangedProperty { ComponentIndex = (int)cPlus1 - 1, Handle = handle };
-    }
+        ActorType.PlayerController => 3,
+        ActorType.Pawn => 4,
+        ActorType.PlayerState => 5,
+        _ => 0
+    };
     #endregion
 }

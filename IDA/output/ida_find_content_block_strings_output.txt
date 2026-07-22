@@ -1,0 +1,379 @@
+========================================================================
+Stage 1A: Finding content-block parsing strings in IDB
+IDA version: 9.1
+Database: D:\DEV\AOC\GameFiles\Game\AOC\Binaries\Win64\AOCClient-Win64-Shipping.exe.i64
+Target strings: 17
+========================================================================
+
+--- String @ 0x0000000009F5C300 ---
+    "ENetCloseResult::ObjectReplicatorReceivedBunchFail"
+    Xrefs (1):
+      0x0000000009F5AF10  sub_na_0x9F5AF10
+
+--- String @ 0x0000000009F5C338 ---
+    "ENetCloseResult::ContentBlockFail"
+    Xrefs (1):
+      0x0000000009F5AF20  sub_na_0x9F5AF20
+
+--- String @ 0x0000000009F5C3C8 ---
+    "ENetCloseResult::ContentBlockHeaderObjFail"
+    Xrefs (1):
+      0x0000000009F5AF50  sub_na_0x9F5AF50
+
+--- String @ 0x0000000009F60980 ---
+    "ENetCloseResult::ObjectReplicatorReceivedBunchFail"
+    Xrefs (1):
+      0x0000000001D41562  sub_1D411A0
+
+--- String @ 0x0000000009F609F0 ---
+    "ENetCloseResult::ContentBlockFail"
+    Xrefs (1):
+      0x0000000001D4156E  sub_1D411A0
+
+--- String @ 0x0000000009F60B10 ---
+    "ENetCloseResult::ContentBlockHeaderObjFail"
+    Xrefs (1):
+      0x0000000001D41592  sub_1D411A0
+
+--- String @ 0x000000000A624360 ---
+    "UChannel::ReceivedBunch"
+    Xrefs (1):
+      0x0000000003AD48A0  sub_3AD48A0
+
+--- String @ 0x000000000A89D7C0 ---
+    "If enabled, skip creation of object replicator in SetChannelActor when we know there is no content p"
+    Xrefs (1):
+      0x0000000000F6CB7F  sub_F6CB60
+
+--- String @ 0x000000000A8A21E0 ---
+    "UChannel::ReceivedRawBunch: Bunch.IsError() after ReceiveNetGUIDBunch. ChIndex: %i"
+    Xrefs (1):
+      0x000000000A8A21B8  sub_na_0xA8A21B8
+
+--- String @ 0x000000000A8A23B0 ---
+    "      Queuing bunch with unreceived dependency: %d / %d (%s)"
+    Xrefs (1):
+      0x000000000A8A2388  sub_na_0xA8A2388
+
+--- String @ 0x000000000A8A2500 ---
+    "UChannel::ReceivedRawBunch: Bunch.IsError() after ReceivedNextBunch 1"
+    Xrefs (1):
+      0x000000000A8A24D8  sub_na_0xA8A24D8
+
+--- String @ 0x000000000A8A26F0 ---
+    "UChannel::ReceivedRawBunch: Bunch.IsError() after ReceivedNextBunch 2"
+    Xrefs (1):
+      0x000000000A8A26C8  sub_na_0xA8A26C8
+
+--- String @ 0x000000000A8A3140 ---
+    "UChannel::ReceivedRawBunch: Bunch.IsError() after ReceiveCustomExportsBunch. ChIndex: %i"
+    Xrefs (1):
+      0x000000000A8A3118  sub_na_0xA8A3118
+
+--- String @ 0x000000000A8A40C0 ---
+    "UControlChannel::ReceivedBunch: NetConnection::Close() [%s] [%s] [%s] from CheckEndianess(). FAILED."
+    Xrefs (1):
+      0x000000000A8A4098  sub_na_0xA8A4098
+
+--- String @ 0x000000000A8A42B0 ---
+    "UControlChannel::ReceivedBunch: NetConnection::Close() [%s] [%s] [%s] from failed to initialize the "
+    Xrefs (1):
+      0x000000000A8A4288  sub_na_0xA8A4288
+
+--- String @ 0x000000000A8A4400 ---
+    "UControlChannel::ReceivedBunch: The client is sending an actor channel failure message with an inval"
+    Xrefs (1):
+      0x000000000A8A43D8  sub_na_0xA8A43D8
+
+--- String @ 0x000000000A8A4560 ---
+    "UControlChannel::ReceivedBunch: Server received a NMT_DestructionInfo which is not supported. Closin"
+    Xrefs (1):
+      0x000000000A8A4538  sub_na_0xA8A4538
+
+--- String @ 0x000000000A8A4670 ---
+    "UControlChannel::ReceivedBunch: Server received a NMT_BatchedDestructionInfo which is not supported."
+    Xrefs (1):
+      0x000000000A8A4648  sub_na_0xA8A4648
+
+--- String @ 0x000000000A8A48C0 ---
+    "UControlChannel::ReceivedBunch: Failed to read control channel message"
+    Xrefs (1):
+      0x000000000A8A4898  sub_na_0xA8A4898
+
+--- String @ 0x000000000A8A56E0 ---
+    "UActorChannel::SetChannelActor: actor %s is not in the same level collection as the net driver (%s)!"
+    Xrefs (1):
+      0x000000000A8A56C0  sub_na_0xA8A56C0
+
+--- String @ 0x000000000A8A57D0 ---
+    "SetChannelActor (ChIndex: %i): Actor: %s | NetGUID: %s"
+    Xrefs (1):
+      0x000000000A8A57B0  sub_na_0xA8A57B0
+
+--- String @ 0x000000000A8A5860 ---
+    "SetChannelActor failed. Overflow while sending reliable bunch synchronization."
+    Xrefs (1):
+      0x000000000A8A5840  sub_na_0xA8A5840
+
+--- String @ 0x000000000A8A5DF0 ---
+    "UActorChannel::ReceivedBunch: Client attempted to set bHasMustBeMappedGUIDs. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A5DD0  sub_na_0xA8A5DD0
+
+--- String @ 0x000000000A8A5EC0 ---
+    "UActorChannel::ReceivedBunch: Received a MustBeMappedGUID that is not registered. ChIndex: %i NetGUI"
+    Xrefs (1):
+      0x000000000A8A5EA0  sub_na_0xA8A5EA0
+
+--- String @ 0x000000000A8A5FE0 ---
+    "UActorChannel::ReceivedBunch: Queuing bunch because another channel (that closed) is processing bunc"
+    Xrefs (1):
+      0x000000000A8A5FC0  sub_na_0xA8A5FC0
+
+--- String @ 0x000000000A8A6440 ---
+    "UActorChannel::ProcessBunch: SerializeNewActor failed to find/spawn actor. Actor: %s, Channel: %i, F"
+    Xrefs (1):
+      0x000000000A8A6420  sub_na_0xA8A6420
+
+--- String @ 0x000000000A8A6790 ---
+    "UActorChannel::ReceivedBunch: ReadContentBlockPayload FAILED. Bunch.IsError() == TRUE. (IsInternalAc"
+    Xrefs (1):
+      0x000000000A8A6768  sub_na_0xA8A6768
+
+--- String @ 0x000000000A8A68D0 ---
+    "UActorChannel::ReceivedBunch: ReadContentBlockPayload FAILED. Bunch.IsError() == TRUE. Closing conne"
+    Xrefs (1):
+      0x000000000A8A68B0  sub_na_0xA8A68B0
+
+--- String @ 0x000000000A8A6A00 ---
+    "UActorChannel::ProcessBunch: ReadContentBlockPayload failed to find/create ACTOR. RepObj: %s, Channe"
+    Xrefs (1):
+      0x000000000A8A69D8  sub_na_0xA8A69D8
+
+--- String @ 0x000000000A8A6B00 ---
+    "UActorChannel::ProcessBunch: ReadContentBlockPayload failed to find/create object. RepObj: %s, Chann"
+    Xrefs (1):
+      0x000000000A8A6AD8  sub_na_0xA8A6AD8
+
+--- String @ 0x000000000A8A6C00 ---
+    "UActorChannel::ProcessBunch: Replicator.ReceivedBunch failed (Ignoring because of IsInternalAck). Re"
+    Xrefs (1):
+      0x000000000A8A6BD8  sub_na_0xA8A6BD8
+
+--- String @ 0x000000000A8A6D20 ---
+    "UActorChannel::ProcessBunch: Replicator.ReceivedBunch failed.  Closing connection. RepObj: %s, Chann"
+    Xrefs (1):
+      0x000000000A8A6CF8  sub_na_0xA8A6CF8
+
+--- String @ 0x000000000A8A6E20 ---
+    "UActorChannel::ProcessBunch: Actor was destroyed during Replicator.ReceivedBunch processing"
+    Xrefs (1):
+      0x000000000A8A6DF8  sub_na_0xA8A6DF8
+
+--- String @ 0x000000000A8A76E0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after bOutHasRepLayout. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A76C0  sub_na_0xA8A76C0
+
+--- String @ 0x000000000A8A77D0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after reading actor bit. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A77A8  sub_na_0xA8A77A8
+
+--- String @ 0x000000000A8A78C0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after SerializeObject. SubObj: %s, Ac"
+    Xrefs (1):
+      0x000000000A8A7898  sub_na_0xA8A7898
+
+--- String @ 0x000000000A8A79C0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.AtEnd() == true after SerializeObject. SubObj: %s, Acto"
+    Xrefs (1):
+      0x000000000A8A7998  sub_na_0xA8A7998
+
+--- String @ 0x000000000A8A7AC0 ---
+    "UActorChannel::ReadContentBlockHeader: Sub-object not allowed to be actor type. SubObj: %s, Actor: %"
+    Xrefs (1):
+      0x000000000A8A7A98  sub_na_0xA8A7A98
+
+--- String @ 0x000000000A8A7BB0 ---
+    "UActorChannel::ReadContentBlockHeader: Actor component not in parent actor. SubObj: %s, Actor: %s"
+    Xrefs (1):
+      0x000000000A8A7B90  sub_na_0xA8A7B90
+
+--- String @ 0x000000000A8A7CA0 ---
+    "ReadContentBlockHeader: Client attempted to create sub-object. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A7C78  sub_na_0xA8A7C78
+
+--- String @ 0x000000000A8A7D60 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after reading stably named bit. Actor"
+    Xrefs (1):
+      0x000000000A8A7D38  sub_na_0xA8A7D38
+
+--- String @ 0x000000000A8A7E60 ---
+    "ReadContentBlockHeader: Stably named sub-object not found. Its level may have streamed out. Componen"
+    Xrefs (1):
+      0x000000000A8A7E38  sub_na_0xA8A7E38
+
+--- String @ 0x000000000A8A8020 ---
+    "UActorChannel::ReadContentBlockHeader: Unable to read sub-object class. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A8000  sub_na_0xA8A8000
+
+--- String @ 0x000000000A8A80F0 ---
+    "UActorChannel::ReadContentBlockHeader: Unable to read sub-object class (SubObj == NULL). (Actor: %s,"
+    Xrefs (1):
+      0x000000000A8A80C8  sub_na_0xA8A80C8
+
+--- String @ 0x000000000A8A8250 ---
+    "UActorChannel::ReadContentBlockHeader: SubObjClass == UObject::StaticClass(). Actor: %s"
+    Xrefs (1):
+      0x000000000A8A8228  sub_na_0xA8A8228
+
+--- String @ 0x000000000A8A8320 ---
+    "UActorChannel::ReadContentBlockHeader: Sub-object cannot be actor class. Actor: %s"
+    Xrefs (1):
+      0x000000000A8A8300  sub_na_0xA8A8300
+
+--- String @ 0x000000000A8A83F0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after reading actor is outer bit. Act"
+    Xrefs (1):
+      0x000000000A8A83C8  sub_na_0xA8A83C8
+
+--- String @ 0x000000000A8A84F0 ---
+    "UActorChannel::ReadContentBlockHeader: Bunch.IsError() == true after serializing the subobject's out"
+    Xrefs (1):
+      0x000000000A8A84C8  sub_na_0xA8A84C8
+
+--- String @ 0x000000000A8A8600 ---
+    "UActorChannel::ReadContentBlockHeader: Unable to serialize subobject's outer, using owning actor as "
+    Xrefs (1):
+      0x000000000A8A85D8  sub_na_0xA8A85D8
+
+--- String @ 0x000000000A8A8730 ---
+    "UActorChannel::ReadContentBlockHeader: Instantiating sub-object. Class: %s, Actor: %s, Outer: %s"
+    Xrefs (1):
+      0x000000000A8A8710  sub_na_0xA8A8710
+
+--- String @ 0x000000000A8A8820 ---
+    "UActorChannel::ReadContentBlockPayload: ReadContentBlockHeader FAILED. Bunch.IsError() == TRUE. Clos"
+    Xrefs (1):
+      0x000000000A8A87F8  sub_na_0xA8A87F8
+
+--- String @ 0x000000000A8A8960 ---
+    "UActorChannel::ReceivedBunch: Read NumPayloadBits FAILED. Bunch.IsError() == TRUE. Closing connectio"
+    Xrefs (1):
+      0x000000000A8A8938  sub_na_0xA8A8938
+
+--- String @ 0x000000000A8A8A80 ---
+    "ReadFieldHeaderAndPayload: NetFieldExportGroup was null. Object: %s"
+    Xrefs (1):
+      0x000000000A8A8A60  sub_na_0xA8A8A60
+
+--- String @ 0x000000000A8A8B30 ---
+    "ReadFieldHeaderAndPayload: Error reading NetFieldExportHandle. Object: %s"
+    Xrefs (1):
+      0x000000000A8A8B08  sub_na_0xA8A8B08
+
+--- String @ 0x000000000A8A8BF0 ---
+    "ReadFieldHeaderAndPayload: NetFieldExportHandle too large. Object: %s, NetFieldExportHandle: %i"
+    Xrefs (1):
+      0x000000000A8A8BC8  sub_na_0xA8A8BC8
+
+--- String @ 0x000000000A8A8CD0 ---
+    "ReadFieldHeaderAndPayload: NetFieldExport.CompatibleChecksum was 0. Object: %s, Property: %s, NetFie"
+    Xrefs (1):
+      0x000000000A8A8CB0  sub_na_0xA8A8CB0
+
+--- String @ 0x000000000A8A8DE0 ---
+    "ReadFieldHeaderAndPayload: GetFromChecksum failed (NetBackwardsCompatibility). Object: %s, Property:"
+    Xrefs (1):
+      0x000000000A8A8DC0  sub_na_0xA8A8DC0
+
+--- String @ 0x000000000A8A8ED0 ---
+    "ReadFieldHeaderAndPayload: Error reading RepIndex. Object: %s"
+    Xrefs (1):
+      0x000000000A8A8EB0  sub_na_0xA8A8EB0
+
+--- String @ 0x000000000A8A8F70 ---
+    "ReadFieldHeaderAndPayload: RepIndex too large. Object: %s"
+    Xrefs (1):
+      0x000000000A8A8F50  sub_na_0xA8A8F50
+
+--- String @ 0x000000000A8A9010 ---
+    "ReadFieldHeaderAndPayload: GetFromIndex failed. Object: %s"
+    Xrefs (1):
+      0x000000000A8A8FE8  sub_na_0xA8A8FE8
+
+--- String @ 0x000000000A8A90B0 ---
+    "ReadFieldHeaderAndPayload: Error reading numbits. Object: %s, OutField: %s"
+    Xrefs (1):
+      0x000000000A8A9088  sub_na_0xA8A9088
+
+--- String @ 0x000000000A8A9170 ---
+    "ReadFieldHeaderAndPayload: Error reading payload. Object: %s, OutField: %s"
+    Xrefs (1):
+      0x000000000A8A9148  sub_na_0xA8A9148
+
+--- String @ 0x000000000A8AA370 ---
+    "ReceivedBunch: Object == nullptr"
+    Xrefs (1):
+      0x000000000A8AA350  sub_na_0xA8AA350
+
+--- String @ 0x000000000A8AA3E0 ---
+    "ReceivedBunch: ClassCache == nullptr: %s"
+    Xrefs (1):
+      0x000000000A8AA3B8  sub_na_0xA8AA3B8
+
+--- String @ 0x000000000A8AA550 ---
+    "ReceivedBunch: Error reading field: %s"
+    Xrefs (1):
+      0x000000000A8AA530  sub_na_0xA8AA530
+
+--- String @ 0x000000000A8AA5C0 ---
+    "ReceivedBunch: FieldCache == nullptr: %s"
+    Xrefs (1):
+      0x000000000A8AA5A0  sub_na_0xA8AA5A0
+
+--- String @ 0x000000000A8AA640 ---
+    "ReceivedBunch: FieldCache->bIncompatible == true. Object: %s, Field: %s"
+    Xrefs (1):
+      0x000000000A8AA618  sub_na_0xA8AA618
+
+--- String @ 0x000000000A8AA7B0 ---
+    "ReceivedBunch: Invalid replicated field %i in %s"
+    Xrefs (1):
+      0x000000000A8AA790  sub_na_0xA8AA790
+
+--- String @ 0x000000000A8AADF0 ---
+    "PostReceivedBunch: Object == nullptr"
+    Xrefs (1):
+      0x000000000A8AADC8  sub_na_0xA8AADC8
+
+--- String @ 0x000000000A9D0DC0 ---
+    "Received packet with 0's in last byte of packet"
+    Xrefs (1):
+      0x000000000A9D0D98  sub_na_0xA9D0D98
+
+--- String @ 0x000000000A9D1B10 ---
+    "UNetConnection::ReceivedPacket: Bunch.IsError() after ReceiveNetGUIDBunch. ChIndex: %i"
+    Xrefs (1):
+      0x000000000A9D1AF0  sub_na_0xA9D1AF0
+
+--- String @ 0x000000000A9E6C30 ---
+    "UPackageMapClient::SerializeNewActor. Unresolved Archetype GUID. Path: %s, NetGUID: %s."
+    Xrefs (1):
+      0x000000000A9E6C08  sub_na_0xA9E6C08
+
+--- String @ 0x000000000A9E6D00 ---
+    "UPackageMapClient::SerializeNewActor. Unresolved Archetype GUID. Guid not registered! NetGUID: %s."
+    Xrefs (1):
+      0x000000000A9E6CE0  sub_na_0xA9E6CE0
+
+--- String @ 0x000000000A9E8A30 ---
+    "UPackageMapClient::ReceiveNetGUIDBunch: InBunch.IsError() after InternalLoadObject"
+    Xrefs (1):
+      0x000000000A9E8A08  sub_na_0xA9E8A08
+
+========================================================================
+Done.

@@ -48,7 +48,7 @@ public sealed class TetherSessionTests
     [Fact]
     public void BuildCloseSessionReplyTags_IsAck()
     {
-        TetherSession session = new Aoc.Services.Tether.TetherSession();
+        TetherSession session = new TetherSession();
         Dictionary<string, string> tags = session.BuildCloseSessionReplyTags();
         Assert.Equal(ProtocolStrings.TetherMessageTypes.TetherReplyCloseSession, tags[ProtocolStrings.TetherTagKeys.MessageTypeName]);
     }

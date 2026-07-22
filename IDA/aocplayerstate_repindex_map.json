@@ -1,0 +1,1058 @@
+{
+  "class": "AoCPlayerState",
+  "method": "FPropertyParamsBase PropPointers run scan (.rdata)",
+  "array_ea": "0xb7b9340",
+  "count": 210,
+  "properties": [
+    {
+      "rep_index": 0,
+      "name": "BaseCharacterData",
+      "struct_ea": "0xb7b9340"
+    },
+    {
+      "rep_index": 1,
+      "name": "Skeleton",
+      "struct_ea": "0xb7b9348"
+    },
+    {
+      "rep_index": 2,
+      "name": "GuildComponent",
+      "struct_ea": "0xb7b9350"
+    },
+    {
+      "rep_index": 3,
+      "name": "TrackedActorComponent",
+      "struct_ea": "0xb7b9358"
+    },
+    {
+      "rep_index": 4,
+      "name": "ActorTrackingComponent",
+      "struct_ea": "0xb7b9360"
+    },
+    {
+      "rep_index": 5,
+      "name": "OwnerOnlyInfo",
+      "struct_ea": "0xb7b9368"
+    },
+    {
+      "rep_index": 6,
+      "name": "bHitByPlayerSinceFlagged",
+      "struct_ea": "0xb7b9370"
+    },
+    {
+      "rep_index": 7,
+      "name": "bDeathByPlayerSinceFlagged",
+      "struct_ea": "0xb7b9378"
+    },
+    {
+      "rep_index": 8,
+      "name": "ActivePendingVehicleSpawnerItem",
+      "struct_ea": "0xb7b9380"
+    },
+    {
+      "rep_index": 9,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9388"
+    },
+    {
+      "rep_index": 10,
+      "name": "ActiveItemActivationAction",
+      "struct_ea": "0xb7b9390"
+    },
+    {
+      "rep_index": 11,
+      "name": "ActivePendingDeployableItem",
+      "struct_ea": "0xb7b9398"
+    },
+    {
+      "rep_index": 12,
+      "name": "StaticHousingNodeRecordGuid",
+      "struct_ea": "0xb7b93a0"
+    },
+    {
+      "rep_index": 13,
+      "name": "OrgWarStatsDisplayData",
+      "struct_ea": "0xb7b93a8"
+    },
+    {
+      "rep_index": 14,
+      "name": "OrgWarStatsDisplayData",
+      "struct_ea": "0xb7b93b0"
+    },
+    {
+      "rep_index": 15,
+      "name": "OrgWarStatsUpdateFrequency",
+      "struct_ea": "0xb7b93b8"
+    },
+    {
+      "rep_index": 16,
+      "name": "IndividualWarStatsTracker",
+      "struct_ea": "0xb7b93c0"
+    },
+    {
+      "rep_index": 17,
+      "name": "WarPlayerAssistTracker",
+      "struct_ea": "0xb7b93c8"
+    },
+    {
+      "rep_index": 18,
+      "name": "OrgsAtWarWith",
+      "struct_ea": "0xb7b93d0"
+    },
+    {
+      "rep_index": 19,
+      "name": "OrgsAtWarWith",
+      "struct_ea": "0xb7b93d8"
+    },
+    {
+      "rep_index": 20,
+      "name": "SiegeProtectionVolume",
+      "struct_ea": "0xb7b93e0"
+    },
+    {
+      "rep_index": 21,
+      "name": "CheckInsideProtectionVolumeTimer",
+      "struct_ea": "0xb7b93e8"
+    },
+    {
+      "rep_index": 22,
+      "name": "bIgnoreInvites",
+      "struct_ea": "0xb7b93f0"
+    },
+    {
+      "rep_index": 23,
+      "name": "bIgnoreFriendRequests",
+      "struct_ea": "0xb7b93f8"
+    },
+    {
+      "rep_index": 24,
+      "name": "BackpackContainer",
+      "struct_ea": "0xb7b9400"
+    },
+    {
+      "rep_index": 25,
+      "name": "EquipmentContainer",
+      "struct_ea": "0xb7b9408"
+    },
+    {
+      "rep_index": 26,
+      "name": "QuestContainer",
+      "struct_ea": "0xb7b9410"
+    },
+    {
+      "rep_index": 27,
+      "name": "RewardContainer",
+      "struct_ea": "0xb7b9418"
+    },
+    {
+      "rep_index": 28,
+      "name": "MinCameraClipDistance",
+      "struct_ea": "0xb7b9420"
+    },
+    {
+      "rep_index": 29,
+      "name": "DefaultSilhouette",
+      "struct_ea": "0xb7b9428"
+    },
+    {
+      "rep_index": 30,
+      "name": "OnUpdateNpcAIDebugDataBP",
+      "struct_ea": "0xb7b9430"
+    },
+    {
+      "rep_index": 31,
+      "name": "bEquipmentEffectsDirty",
+      "struct_ea": "0xb7b9438"
+    },
+    {
+      "rep_index": 32,
+      "name": "HarvestInProgress",
+      "struct_ea": "0xb7b9440"
+    },
+    {
+      "rep_index": 33,
+      "name": "bEnableLocWidget",
+      "struct_ea": "0xb7b9448"
+    },
+    {
+      "rep_index": 34,
+      "name": "HarvestDuration",
+      "struct_ea": "0xb7b9450"
+    },
+    {
+      "rep_index": 35,
+      "name": "HarvestDuration",
+      "struct_ea": "0xb7b9458"
+    },
+    {
+      "rep_index": 36,
+      "name": "HarvestedResources",
+      "struct_ea": "0xb7b9460"
+    },
+    {
+      "rep_index": 37,
+      "name": "LastDeathLocation",
+      "struct_ea": "0xb7b9468"
+    },
+    {
+      "rep_index": 38,
+      "name": "CameraBoomCenterBone",
+      "struct_ea": "0xb7b9470"
+    },
+    {
+      "rep_index": 39,
+      "name": "CharacterAppearance",
+      "struct_ea": "0xb7b9478"
+    },
+    {
+      "rep_index": 40,
+      "name": "UserId",
+      "struct_ea": "0xb7b9480"
+    },
+    {
+      "rep_index": 41,
+      "name": "bInWeaponStorePanel",
+      "struct_ea": "0xb7b9488"
+    },
+    {
+      "rep_index": 42,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9490"
+    },
+    {
+      "rep_index": 43,
+      "name": "PreviewAnimSet",
+      "struct_ea": "0xb7b9498"
+    },
+    {
+      "rep_index": 44,
+      "name": "MaxDistanceBreached",
+      "struct_ea": "0xb7b94a0"
+    },
+    {
+      "rep_index": 45,
+      "name": "MaxDistanceBreachedLocation",
+      "struct_ea": "0xb7b94a8"
+    },
+    {
+      "rep_index": 46,
+      "name": "MaxDistanceBreachedActorHit",
+      "struct_ea": "0xb7b94b0"
+    },
+    {
+      "rep_index": 47,
+      "name": "PrecisionStageCompleted",
+      "struct_ea": "0xb7b94b8"
+    },
+    {
+      "rep_index": 48,
+      "name": "PrecisionStageCompletedNum",
+      "struct_ea": "0xb7b94c0"
+    },
+    {
+      "rep_index": 49,
+      "name": "PrecisionStageFailed",
+      "struct_ea": "0xb7b94c8"
+    },
+    {
+      "rep_index": 50,
+      "name": "ClientMovementInterrupt",
+      "struct_ea": "0xb7b94d0"
+    },
+    {
+      "rep_index": 51,
+      "name": "HarvestBrush",
+      "struct_ea": "0xb7b94d8"
+    },
+    {
+      "rep_index": 52,
+      "name": "PurchasedSkillsChangedEvent",
+      "struct_ea": "0xb7b94e0"
+    },
+    {
+      "rep_index": 53,
+      "name": "CorruptionAlignmentId",
+      "struct_ea": "0xb7b94e8"
+    },
+    {
+      "rep_index": 54,
+      "name": "CombatantAlignmentId",
+      "struct_ea": "0xb7b94f0"
+    },
+    {
+      "rep_index": 55,
+      "name": "NonCombatantAlignmentId",
+      "struct_ea": "0xb7b94f8"
+    },
+    {
+      "rep_index": 56,
+      "name": "StartingPlayerAlignments",
+      "struct_ea": "0xb7b9500"
+    },
+    {
+      "rep_index": 57,
+      "name": "StartingPlayerAlignments",
+      "struct_ea": "0xb7b9508"
+    },
+    {
+      "rep_index": 58,
+      "name": "HitNotifyData",
+      "struct_ea": "0xb7b9510"
+    },
+    {
+      "rep_index": 59,
+      "name": "HitNotifyData",
+      "struct_ea": "0xb7b9518"
+    },
+    {
+      "rep_index": 60,
+      "name": "bIsDressup",
+      "struct_ea": "0xb7b9520"
+    },
+    {
+      "rep_index": 61,
+      "name": "bInitializePlayerState",
+      "struct_ea": "0xb7b9528"
+    },
+    {
+      "rep_index": 62,
+      "name": "bQuestsReplicationDirty",
+      "struct_ea": "0xb7b9530"
+    },
+    {
+      "rep_index": 63,
+      "name": "bQuestsDrawDirty",
+      "struct_ea": "0xb7b9538"
+    },
+    {
+      "rep_index": 64,
+      "name": "bEventsDrawDirty",
+      "struct_ea": "0xb7b9540"
+    },
+    {
+      "rep_index": 65,
+      "name": "bIsDev",
+      "struct_ea": "0xb7b9548"
+    },
+    {
+      "rep_index": 66,
+      "name": "BuyOrderContributions",
+      "struct_ea": "0xb7b9550"
+    },
+    {
+      "rep_index": 67,
+      "name": "DuelCenterAsset",
+      "struct_ea": "0xb7b9558"
+    },
+    {
+      "rep_index": 68,
+      "name": "AttunementMessageFormat",
+      "struct_ea": "0xb7b9560"
+    },
+    {
+      "rep_index": 69,
+      "name": "AttunedMessageFormat",
+      "struct_ea": "0xb7b9568"
+    },
+    {
+      "rep_index": 70,
+      "name": "GoldId",
+      "struct_ea": "0xb7b9570"
+    },
+    {
+      "rep_index": 71,
+      "name": "CopperId",
+      "struct_ea": "0xb7b9578"
+    },
+    {
+      "rep_index": 72,
+      "name": "MoneyTierId",
+      "struct_ea": "0xb7b9580"
+    },
+    {
+      "rep_index": 73,
+      "name": "LevelUpEffect",
+      "struct_ea": "0xb7b9588"
+    },
+    {
+      "rep_index": 74,
+      "name": "LevelUpEffect",
+      "struct_ea": "0xb7b9590"
+    },
+    {
+      "rep_index": 75,
+      "name": "SpecificLevelUpEffect",
+      "struct_ea": "0xb7b9598"
+    },
+    {
+      "rep_index": 76,
+      "name": "SpecificLevelUpEffect",
+      "struct_ea": "0xb7b95a0"
+    },
+    {
+      "rep_index": 77,
+      "name": "DefaultFov",
+      "struct_ea": "0xb7b95a8"
+    },
+    {
+      "rep_index": 78,
+      "name": "DefaultTargetingFov",
+      "struct_ea": "0xb7b95b0"
+    },
+    {
+      "rep_index": 79,
+      "name": "SprintingSpeedModifier",
+      "struct_ea": "0xb7b95b8"
+    },
+    {
+      "rep_index": 80,
+      "name": "ConstRotationRate",
+      "struct_ea": "0xb7b95c0"
+    },
+    {
+      "rep_index": 81,
+      "name": "CrouchSprintingSpeedModifier",
+      "struct_ea": "0xb7b95c8"
+    },
+    {
+      "rep_index": 82,
+      "name": "CurrentMaxBreathingTime",
+      "struct_ea": "0xb7b95d0"
+    },
+    {
+      "rep_index": 83,
+      "name": "bActivelyDrowning",
+      "struct_ea": "0xb7b95d8"
+    },
+    {
+      "rep_index": 84,
+      "name": "LootDropLifespan",
+      "struct_ea": "0xb7b95e0"
+    },
+    {
+      "rep_index": 85,
+      "name": "PlayerLootPileClass",
+      "struct_ea": "0xb7b95e8"
+    },
+    {
+      "rep_index": 86,
+      "name": "CorpsePile",
+      "struct_ea": "0xb7b95f0"
+    },
+    {
+      "rep_index": 87,
+      "name": "AutoRespawnTime",
+      "struct_ea": "0xb7b95f8"
+    },
+    {
+      "rep_index": 88,
+      "name": "CachedRespawnChoices",
+      "struct_ea": "0xb7b9600"
+    },
+    {
+      "rep_index": 89,
+      "name": "CachedRespawnLocations",
+      "struct_ea": "0xb7b9608"
+    },
+    {
+      "rep_index": 90,
+      "name": "CachedRespawnLocations",
+      "struct_ea": "0xb7b9610"
+    },
+    {
+      "rep_index": 91,
+      "name": "CachedHomeAttuneChoice",
+      "struct_ea": "0xb7b9618"
+    },
+    {
+      "rep_index": 92,
+      "name": "WorldDiscoveries",
+      "struct_ea": "0xb7b9620"
+    },
+    {
+      "rep_index": 93,
+      "name": "HarvestRadius",
+      "struct_ea": "0xb7b9628"
+    },
+    {
+      "rep_index": 94,
+      "name": "HarvestBrushPawnClass",
+      "struct_ea": "0xb7b9630"
+    },
+    {
+      "rep_index": 95,
+      "name": "NormalCameraHeight",
+      "struct_ea": "0xb7b9638"
+    },
+    {
+      "rep_index": 96,
+      "name": "CrouchedCameraHeight",
+      "struct_ea": "0xb7b9640"
+    },
+    {
+      "rep_index": 97,
+      "name": "LastPersistTime",
+      "struct_ea": "0xb7b9648"
+    },
+    {
+      "rep_index": 98,
+      "name": "CurrentFastTravelSpline",
+      "struct_ea": "0xb7b9650"
+    },
+    {
+      "rep_index": 99,
+      "name": "CurrentFastTravelMount",
+      "struct_ea": "0xb7b9658"
+    },
+    {
+      "rep_index": 100,
+      "name": "OldFastTravelData",
+      "struct_ea": "0xb7b9660"
+    },
+    {
+      "rep_index": 101,
+      "name": "FastTravelMountAnimBlueprintTagMap",
+      "struct_ea": "0xb7b9668"
+    },
+    {
+      "rep_index": 102,
+      "name": "FastTravelMountAnimBlueprintTagMap_Key",
+      "struct_ea": "0xb7b9670"
+    },
+    {
+      "rep_index": 103,
+      "name": "FastTravelMountAnimBlueprintTagMap",
+      "struct_ea": "0xb7b9678"
+    },
+    {
+      "rep_index": 104,
+      "name": "TaskTrackingList",
+      "struct_ea": "0xb7b9680"
+    },
+    {
+      "rep_index": 105,
+      "name": "TaskTrackingList",
+      "struct_ea": "0xb7b9688"
+    },
+    {
+      "rep_index": 106,
+      "name": "CurrentTasks",
+      "struct_ea": "0xb7b9690"
+    },
+    {
+      "rep_index": 107,
+      "name": "CurrentTasks",
+      "struct_ea": "0xb7b9698"
+    },
+    {
+      "rep_index": 108,
+      "name": "RemoveFromSiegeAreaTimer",
+      "struct_ea": "0xb7b96a0"
+    },
+    {
+      "rep_index": 109,
+      "name": "SiegeLeaveAreaWarningTimer",
+      "struct_ea": "0xb7b96a8"
+    },
+    {
+      "rep_index": 110,
+      "name": "SiegeParticipantLoginDelay",
+      "struct_ea": "0xb7b96b0"
+    },
+    {
+      "rep_index": 111,
+      "name": "CachedCameraFOV",
+      "struct_ea": "0xb7b96b8"
+    },
+    {
+      "rep_index": 112,
+      "name": "TutorialTimer",
+      "struct_ea": "0xb7b96c0"
+    },
+    {
+      "rep_index": 113,
+      "name": "FaceTarget",
+      "struct_ea": "0xb7b96c8"
+    },
+    {
+      "rep_index": 114,
+      "name": "CachedBoomArmLength",
+      "struct_ea": "0xb7b96d0"
+    },
+    {
+      "rep_index": 115,
+      "name": "SprintCameraActive",
+      "struct_ea": "0xb7b96d8"
+    },
+    {
+      "rep_index": 116,
+      "name": "CachedSprintIntesnity",
+      "struct_ea": "0xb7b96e0"
+    },
+    {
+      "rep_index": 117,
+      "name": "InitGMTagRety",
+      "struct_ea": "0xb7b96e8"
+    },
+    {
+      "rep_index": 118,
+      "name": "MantleComponent",
+      "struct_ea": "0xb7b96f0"
+    },
+    {
+      "rep_index": 119,
+      "name": "OnJump",
+      "struct_ea": "0xb7b96f8"
+    },
+    {
+      "rep_index": 120,
+      "name": "ServerValidClimbSpline",
+      "struct_ea": "0xb7b9700"
+    },
+    {
+      "rep_index": 121,
+      "name": "InteractionReticuleHeightScalar",
+      "struct_ea": "0xb7b9708"
+    },
+    {
+      "rep_index": 122,
+      "name": "CurrentFoliageGatheringInteractionData",
+      "struct_ea": "0xb7b9710"
+    },
+    {
+      "rep_index": 123,
+      "name": "CurrentFoliageGatheringTool",
+      "struct_ea": "0xb7b9718"
+    },
+    {
+      "rep_index": 124,
+      "name": "InteractWidgetComponent",
+      "struct_ea": "0xb7b9720"
+    },
+    {
+      "rep_index": 125,
+      "name": "MaxInteractWidgets",
+      "struct_ea": "0xb7b9728"
+    },
+    {
+      "rep_index": 126,
+      "name": "InteractWidgetComponents",
+      "struct_ea": "0xb7b9730"
+    },
+    {
+      "rep_index": 127,
+      "name": "InteractWidgetComponents",
+      "struct_ea": "0xb7b9738"
+    },
+    {
+      "rep_index": 128,
+      "name": "InteractWidgetStates",
+      "struct_ea": "0xb7b9740"
+    },
+    {
+      "rep_index": 129,
+      "name": "InteractWidgetStates",
+      "struct_ea": "0xb7b9748"
+    },
+    {
+      "rep_index": 130,
+      "name": "wInteractItemWidgetClass",
+      "struct_ea": "0xb7b9750"
+    },
+    {
+      "rep_index": 131,
+      "name": "WidgetMaterialInstance",
+      "struct_ea": "0xb7b9758"
+    },
+    {
+      "rep_index": 132,
+      "name": "ActivePipTargets",
+      "struct_ea": "0xb7b9760"
+    },
+    {
+      "rep_index": 133,
+      "name": "ActivePipTargets",
+      "struct_ea": "0xb7b9768"
+    },
+    {
+      "rep_index": 134,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9770"
+    },
+    {
+      "rep_index": 135,
+      "name": "DesiredRotationMode",
+      "struct_ea": "0xb7b9778"
+    },
+    {
+      "rep_index": 136,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9780"
+    },
+    {
+      "rep_index": 137,
+      "name": "DesiredStance",
+      "struct_ea": "0xb7b9788"
+    },
+    {
+      "rep_index": 138,
+      "name": "RollDoubleTapTimeout",
+      "struct_ea": "0xb7b9790"
+    },
+    {
+      "rep_index": 139,
+      "name": "ViewModeSwitchHoldTime",
+      "struct_ea": "0xb7b9798"
+    },
+    {
+      "rep_index": 140,
+      "name": "TimesPressedStance",
+      "struct_ea": "0xb7b97a0"
+    },
+    {
+      "rep_index": 141,
+      "name": "bBreakFall",
+      "struct_ea": "0xb7b97a8"
+    },
+    {
+      "rep_index": 142,
+      "name": "bSprintHeld",
+      "struct_ea": "0xb7b97b0"
+    },
+    {
+      "rep_index": 143,
+      "name": "ThirdPersonFOV",
+      "struct_ea": "0xb7b97b8"
+    },
+    {
+      "rep_index": 144,
+      "name": "FirstPersonFOV",
+      "struct_ea": "0xb7b97c0"
+    },
+    {
+      "rep_index": 145,
+      "name": "bRightShoulder",
+      "struct_ea": "0xb7b97c8"
+    },
+    {
+      "rep_index": 146,
+      "name": "Acceleration",
+      "struct_ea": "0xb7b97d0"
+    },
+    {
+      "rep_index": 147,
+      "name": "bIsMoving",
+      "struct_ea": "0xb7b97d8"
+    },
+    {
+      "rep_index": 148,
+      "name": "bHasMovementInput",
+      "struct_ea": "0xb7b97e0"
+    },
+    {
+      "rep_index": 149,
+      "name": "LastVelocityRotation",
+      "struct_ea": "0xb7b97e8"
+    },
+    {
+      "rep_index": 150,
+      "name": "LastMovementInputRotation",
+      "struct_ea": "0xb7b97f0"
+    },
+    {
+      "rep_index": 151,
+      "name": "ALSSpeed",
+      "struct_ea": "0xb7b97f8"
+    },
+    {
+      "rep_index": 152,
+      "name": "MovementInputAmount",
+      "struct_ea": "0xb7b9800"
+    },
+    {
+      "rep_index": 153,
+      "name": "EasedMaxAcceleration",
+      "struct_ea": "0xb7b9808"
+    },
+    {
+      "rep_index": 154,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9810"
+    },
+    {
+      "rep_index": 155,
+      "name": "MovementState",
+      "struct_ea": "0xb7b9818"
+    },
+    {
+      "rep_index": 156,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9820"
+    },
+    {
+      "rep_index": 157,
+      "name": "PrevMovementState",
+      "struct_ea": "0xb7b9828"
+    },
+    {
+      "rep_index": 158,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9830"
+    },
+    {
+      "rep_index": 159,
+      "name": "MovementAction",
+      "struct_ea": "0xb7b9838"
+    },
+    {
+      "rep_index": 160,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9840"
+    },
+    {
+      "rep_index": 161,
+      "name": "RotationMode",
+      "struct_ea": "0xb7b9848"
+    },
+    {
+      "rep_index": 162,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9850"
+    },
+    {
+      "rep_index": 163,
+      "name": "Gait",
+      "struct_ea": "0xb7b9858"
+    },
+    {
+      "rep_index": 164,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9860"
+    },
+    {
+      "rep_index": 165,
+      "name": "Stance",
+      "struct_ea": "0xb7b9868"
+    },
+    {
+      "rep_index": 166,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b9870"
+    },
+    {
+      "rep_index": 167,
+      "name": "ViewMode",
+      "struct_ea": "0xb7b9878"
+    },
+    {
+      "rep_index": 168,
+      "name": "MovementActionMontageGroupBlacklist",
+      "struct_ea": "0xb7b9880"
+    },
+    {
+      "rep_index": 169,
+      "name": "MovementActionMontageGroupBlacklist",
+      "struct_ea": "0xb7b9888"
+    },
+    {
+      "rep_index": 170,
+      "name": "InteractActionMontageGroupBlacklist",
+      "struct_ea": "0xb7b9890"
+    },
+    {
+      "rep_index": 171,
+      "name": "InteractActionMontageGroupBlacklist",
+      "struct_ea": "0xb7b9898"
+    },
+    {
+      "rep_index": 172,
+      "name": "TargetRotation",
+      "struct_ea": "0xb7b98a0"
+    },
+    {
+      "rep_index": 173,
+      "name": "InAirRotation",
+      "struct_ea": "0xb7b98a8"
+    },
+    {
+      "rep_index": 174,
+      "name": "YawOffset",
+      "struct_ea": "0xb7b98b0"
+    },
+    {
+      "rep_index": 175,
+      "name": "UnderlyingType",
+      "struct_ea": "0xb7b98b8"
+    },
+    {
+      "rep_index": 176,
+      "name": "OverlayState",
+      "struct_ea": "0xb7b98c0"
+    },
+    {
+      "rep_index": 177,
+      "name": "bBreakfallOnLand",
+      "struct_ea": "0xb7b98c8"
+    },
+    {
+      "rep_index": 178,
+      "name": "BreakfallOnLandVelocity",
+      "struct_ea": "0xb7b98d0"
+    },
+    {
+      "rep_index": 179,
+      "name": "BreakfallOnLandHorizontalVelocity",
+      "struct_ea": "0xb7b98d8"
+    },
+    {
+      "rep_index": 180,
+      "name": "BreakfallOnLandAngle",
+      "struct_ea": "0xb7b98e0"
+    },
+    {
+      "rep_index": 181,
+      "name": "BreakfallAnimation",
+      "struct_ea": "0xb7b98e8"
+    },
+    {
+      "rep_index": 182,
+      "name": "InLavaVolume",
+      "struct_ea": "0xb7b98f0"
+    },
+    {
+      "rep_index": 183,
+      "name": "CameraBehavior",
+      "struct_ea": "0xb7b98f8"
+    },
+    {
+      "rep_index": 184,
+      "name": "EquipmentStatTotals",
+      "struct_ea": "0xb7b9900"
+    },
+    {
+      "rep_index": 185,
+      "name": "DebugComponent",
+      "struct_ea": "0xb7b9908"
+    },
+    {
+      "rep_index": 186,
+      "name": "ZOIDebugComponent",
+      "struct_ea": "0xb7b9910"
+    },
+    {
+      "rep_index": 187,
+      "name": "PawnAttachmentLerpState",
+      "struct_ea": "0xb7b9918"
+    },
+    {
+      "rep_index": 188,
+      "name": "CameraAttachmentLerpState",
+      "struct_ea": "0xb7b9920"
+    },
+    {
+      "rep_index": 189,
+      "name": "AttachmentLerpDurationMax",
+      "struct_ea": "0xb7b9928"
+    },
+    {
+      "rep_index": 190,
+      "name": "StabledVehicleInstanceCache",
+      "struct_ea": "0xb7b9930"
+    },
+    {
+      "rep_index": 191,
+      "name": "StabledVehicleInstanceCache",
+      "struct_ea": "0xb7b9938"
+    },
+    {
+      "rep_index": 192,
+      "name": "bInventoryDirty",
+      "struct_ea": "0xb7b9940"
+    },
+    {
+      "rep_index": 193,
+      "name": "bCharacterInfoDirty",
+      "struct_ea": "0xb7b9948"
+    },
+    {
+      "rep_index": 194,
+      "name": "bLocationDirty",
+      "struct_ea": "0xb7b9950"
+    },
+    {
+      "rep_index": 195,
+      "name": "bCurrencyDirty",
+      "struct_ea": "0xb7b9958"
+    },
+    {
+      "rep_index": 196,
+      "name": "bFTDataDirty",
+      "struct_ea": "0xb7b9960"
+    },
+    {
+      "rep_index": 197,
+      "name": "bQuestsDirty",
+      "struct_ea": "0xb7b9968"
+    },
+    {
+      "rep_index": 198,
+      "name": "bLearnedRecipesDirty",
+      "struct_ea": "0xb7b9970"
+    },
+    {
+      "rep_index": 199,
+      "name": "bSurveyBuffsDirty",
+      "struct_ea": "0xb7b9978"
+    },
+    {
+      "rep_index": 200,
+      "name": "CharacterData",
+      "struct_ea": "0xb7b9980"
+    },
+    {
+      "rep_index": 201,
+      "name": "MainHandAppearanceComponent",
+      "struct_ea": "0xb7b9988"
+    },
+    {
+      "rep_index": 202,
+      "name": "OffHandAppearanceComponent",
+      "struct_ea": "0xb7b9990"
+    },
+    {
+      "rep_index": 203,
+      "name": "OverlappingKillVolumeFGuid",
+      "struct_ea": "0xb7b9998"
+    },
+    {
+      "rep_index": 204,
+      "name": "TimeToKill",
+      "struct_ea": "0xb7b99a0"
+    },
+    {
+      "rep_index": 205,
+      "name": "TreasureMapRenderActors",
+      "struct_ea": "0xb7b99a8"
+    },
+    {
+      "rep_index": 206,
+      "name": "TreasureMapRenderActors_Key",
+      "struct_ea": "0xb7b99b0"
+    },
+    {
+      "rep_index": 207,
+      "name": "TreasureMapRenderActors",
+      "struct_ea": "0xb7b99b8"
+    },
+    {
+      "rep_index": 208,
+      "name": "TreasureMapCaptureClass",
+      "struct_ea": "0xb7b99c0"
+    },
+    {
+      "rep_index": 209,
+      "name": "LawlessZoneCount",
+      "struct_ea": "0xb7b99c8"
+    }
+  ]
+}

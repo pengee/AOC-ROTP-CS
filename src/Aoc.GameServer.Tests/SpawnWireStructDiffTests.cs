@@ -19,20 +19,19 @@ public class SpawnWireStructDiffTests
     private static byte[] LoadFixture(string name) =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
 
-    private static byte[] BuildPc(bool capturedInputs, byte[] tail, int tailBits)
+    private static byte[] BuildPc(bool capturedInputs)
     {
         ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
         uint srv = 60;
         uint rnd = SpawnEmitters.RndFor(pcObj);
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
-        return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile, tail, tailBits);
+        return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile);
     }
 
     [Fact]
     public void PcSpawn_StructDiff()
     {
-        byte[] tail = LoadFixture("captured_pc_tail_bytes.bin");
-        byte[] built = BuildPc(capturedInputs: true, tail, tail.Length * 8);
+        byte[] built = BuildPc(capturedInputs: true);
         byte[] fixture = LoadFixture("captured_pc_spawn_reassembled.bin");
 
         byte[] builtPayload = built.Skip(6).ToArray();   // strip 6-byte bunch header

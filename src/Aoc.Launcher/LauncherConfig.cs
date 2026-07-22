@@ -1,10 +1,13 @@
+// ReSharper disable UnusedMember.Global
+// ReSharper disable InconsistentNaming
 // ReSharper disable StringLiteralTypo
 // ReSharper disable CommentTypo
+
 namespace Aoc.Launcher;
 
 public enum LogLevels
 {
-    NoLogging,
+    None,
     Fatal,
     Error,
     Warning,
@@ -16,12 +19,31 @@ public enum LogLevels
 
 public enum LogEvents
 {
-    LogCore,
-    LogMaterial,
     LogNet,
+    LogCore,
     LogOnline,
+    LogMaterial,
     LogNetTraffic,
-    LogNetLifecycle
+    LogNetLifecycle,
+    LogLoadingScreen,
+    LogStreaming,
+    LogRenderer,
+    LogRHI,
+    LogSlate,
+    LogStaticMesh,
+    LogAoC_ModularAppearance,
+    LogShaderLibrary,
+    LogAoC_UI,
+    LogCloudServicesTesting,
+    LogConsoleManager,
+    LogFilePackageStore,
+    LogPakFile,
+    LogAudio,
+    LogPluginManager,
+    LogD3D12RHI,
+    LogConfig,
+    LogMemory,
+    LogStreamlineRHI
 }
 
 /// <summary>
@@ -43,15 +65,13 @@ public sealed class LauncherConfig
     /// </summary>
     public int TetherPort { get; set; } = 19021;
 
-    public bool EnableCustomLogging = true;
+    public bool EnableVerboseLogging = true;
 
-    public readonly Dictionary<LogEvents, LogLevels> CustomLogSettings = new()
+    public static readonly Dictionary<LogEvents, LogLevels> VerboseLogSettings = new()
     {
-        { LogEvents.LogCore, LogLevels.NoLogging },
-        { LogEvents.LogMaterial, LogLevels.NoLogging },
         { LogEvents.LogNet, LogLevels.VeryVerbose },
         { LogEvents.LogNetTraffic, LogLevels.VeryVerbose },
-        { LogEvents.LogNetLifecycle, LogLevels.VeryVerbose },
+        //{ LogEvents.LogNetLifecycle, LogLevels.VeryVerbose },
         { LogEvents.LogOnline, LogLevels.VeryVerbose },
     };
 
@@ -64,6 +84,8 @@ public sealed class LauncherConfig
     /// -LogCmds=" , " ### DOES NOT WORK! ###
     /// </summary>
     public string ClientExtraArgs { get; set; } = "-NOSPLASH";
+
+    public static LogEvents[] GetAllEvents() => Enum.GetValues(typeof(LogEvents)).Cast<LogEvents>().ToArray();
 
     /// <summary>
     /// Game executable paths by version key.

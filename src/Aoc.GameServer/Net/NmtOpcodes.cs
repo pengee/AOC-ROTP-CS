@@ -1,3 +1,7 @@
+// ReSharper disable UnusedMember.Global
+// ReSharper disable InconsistentNaming
+// ReSharper disable IdentifierTypo
+
 namespace Aoc.GameServer.Net;
 
 /// <summary>
@@ -14,7 +18,7 @@ public enum NmtOpcode : byte
     Upgrade = 2,
     // Challenge (3) — server: FString challenge token.
     Challenge = 3,
-    // Netspeed (4) — client advertises its net speed.
+    // NetSpeed (4) — client advertises its net speed.
     Netspeed = 4,
     // Login (5) — client: URL with ?name / ?online_id / auth token.
     Login = 5,

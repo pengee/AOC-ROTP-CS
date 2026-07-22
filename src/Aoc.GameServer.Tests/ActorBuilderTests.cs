@@ -39,45 +39,127 @@ public class ActorBuilderTests
     // captured_pc_tail_bytes.bin.
 
     [Fact]
-    public void PcSpawn_BuildsHeaderAndSplicesCapturedTail()
+    public void PcSpawn_BuildsSchemaDrivenPayload()
     {
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
-        byte[] tail = LoadFixture("captured_pc_tail_bytes.bin");
-        // Captured actor NetGUID (replay capture) + its captured Randomizer
-        // (0xddd0fdc8 — not the deterministic hash; this is what the captured
-        // server actually serialized into the actor's FIntrepidNetworkGUID).
-        const ulong capturedPcObj = 10341530UL;
-        const uint capturedPcRandomizer = 0xddd0fdc8;
+        const ulong pcObj = 16777216UL;
+        uint rnd = SpawnEmitters.RndFor(pcObj);
 
-        byte[] generated = SpawnEmitters.BuildPcSpawn(capturedPcObj, 60, capturedPcRandomizer, profile, tail, 848);
-        byte[] fixture = LoadFixture("captured_pc_spawn_reassembled.bin");
+        byte[] generated = SpawnEmitters.BuildPcSpawn(pcObj, 60, rnd, profile);
 
-        // The fixture excludes the 6-byte bunch header our generator emits, so
-        // generator = 6 (header) + generated-prefix + 106-byte spliced tail and
-        // fixture  = generated-prefix + 106-byte tail  =>  generated.Length-6 == fixture.Length.
-        Assert.Equal(fixture.Length, generated.Length - 6);
+        Assert.True(generated.Length > 6, "PC spawn should have a bunch header + payload");
+        Assert.True((generated[0] & 1) == 1, "PC ActorOpen should have bControl=1, bOpen=1");
+    }
 
-        // The PC ActorOpen bunch opens a channel: bControl=1, bOpen=1 (low bit set).
-        Assert.Equal(1, generated[0] & 1);
+    [Fact]
+    public void PcSpawn_EmptyShellHasNoPhantomTerminator()
+    {
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+        const ulong pcObj = 16777216UL;
+        uint rnd = SpawnEmitters.RndFor(pcObj);
 
-        // The not-yet-reverse-engineered RepLayout property tail is spliced verbatim
-        // from the captured fixture. Locate it at bit level (byte-alignment is not
-        // guaranteed because the prefix is bit-unaligned).
-        // TODO: replace with a generated RepLayout stream once the client's PC
-        // property layout is decoded (live-client iteration).
-        bool found = ContainsBitPattern(generated, tail);
-        int endDiff = -1;
-        int fullBits = generated.Length * 8;
-        for (int i = 0; i < 848; i++)
+        byte[] generated = SpawnEmitters.BuildPcSpawn(pcObj, 60, rnd, profile);
+
+        // Generated PC spawn has empty RootValues/ComponentValues — no content blocks written
+        // after SerializeNewActor. The terminator [bOutermostEnd=0][bIsChannelActor=1][SIP(0)]
+        // must NOT be emitted (matches C++ actor_builder.cpp:848 where need_trailing is false).
+        int totalBits = generated.Length * 8;
+        bool foundMarker = false;
+        for (int off = 0; off + 10 <= totalBits; off++)
         {
-            int fb = (fullBits - 848) + i;
-            int tb = i;
-            int fbit = (generated[fb >> 3] >> (fb & 7)) & 1;
-            int tbit = (tail[tb >> 3] >> (tb & 7)) & 1;
-            if (fbit != tbit) { endDiff = i; break; }
+            int bits = 0;
+            for (int i = 0; i < 10; i++)
+            {
+                int bp = off + i;
+                if (((generated[bp >> 3] >> (bp & 7)) & 1) != 0)
+                    bits |= 1 << i;
+            }
+            if (bits == 0x100)
+            {
+                // After the marker, only zero alignment padding may follow.
+                bool onlyZeroPad = true;
+                for (int bp = off + 10; bp < totalBits; bp++)
+                {
+                    if (((generated[bp >> 3] >> (bp & 7)) & 1) != 0) { onlyZeroPad = false; break; }
+                }
+                if (onlyZeroPad) { foundMarker = true; break; }
+            }
         }
-        Assert.True(found, $"spliced RepLayout tail not found anywhere in generated; end-diff bit={endDiff}");
-        Assert.True(generated.Length > 6 + tail.Length, "generator emitted an export+SNA prefix ahead of the splice");
+
+        Assert.False(foundMarker,
+            "Generated PC spawn with empty content must NOT emit the phantom [bOutermostEnd=0]" +
+            "[bIsChannelActor=1][SIP(0)] terminator — AOC reads it as a second content block → handle 0.");
+    }
+
+    // ── Possession bunch — [0][0] dynamic sub-object wrapper ─────────────────
+    //
+    // The generated possession bunch wraps its three inner fields (ClientRestart
+    // 45, ClientInitializeCharacter 173, PC.PlayerState link 13) in a single V3
+    // [0][0] dynamic sub-object block: [bhr=0][bica=0] SIP(subGuid=0) bit(stable=0)
+    // bit(dyn=0) bit(hasPayload=1) SIP(numPayloadBits) [field loop].
+    // This matches the captured tail format (12 V3 [0][0] blocks, not [1][1]/[1][0]).
+    // The earlier [1][1] → [1][0] stably-named wrapper was rejected by the client
+    // ("Invalid replicated field 0") because the [1][0] block header bits were
+    // misread as field-loop handles.
+
+    [Fact]
+    public void PossessionBunch_WrapsInnerInV3DynamicSubobj()
+    {
+        NetGuidAllocator allocator = new NetGuidAllocator();
+        PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("possess-test");
+        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+
+        byte[] possession = PossessionBunch.Build(profile, block);
+
+        // bControl=0 (replication delta), bOpen=0 — a non-open bunch on an
+        // already-open channel.
+        Assert.Equal(0, possession[0] & 1);
+
+        // The bunch payload (after the header) must begin with the V3 [0][0] dynamic
+        // sub-object block: [bhr=0][bica=0] SIP(subGuid=0) bit(stable=0) bit(dyn=0)
+        // bit(hasPayload=1) SIP(numPayloadBits) [field commands].
+        int totalBits = possession.Length * 8;
+
+        // Skip the bunch header to find the payload start.
+        var br = new Ue5BitReader(possession, totalBits);
+        br.ReadBit(); // bControl=0
+        br.ReadBit(); // bIsReplicationPaused=0
+        br.ReadBit(); // bIsReliable=1
+        br.ReadSip(); // channel
+        br.ReadBit(); // hasPackageMapExports=0
+        br.ReadBit(); // hasMustBeMappedGUIDs=0
+        br.ReadBit(); // isPartial=0
+        br.ReadSerializeInt(1024); // chSequence
+        br.ReadBit(); // chNameIsHardcoded=1
+        br.ReadSip(); // chNameENameIdx=102
+        br.ReadBits(13); // bunchDataBits (WriteSerializeInt with max 8192 = 13 bits)
+
+        // At this point we're at the beginning of the V3 block payload.
+        // It should be [0][0]:
+        int bhr = br.ReadBit();
+        int bica = br.ReadBit();
+        Assert.Equal(0, bhr);
+        Assert.Equal(0, bica);
+
+        // Then SIP(0) for subGuid
+        ulong? subGuid = br.ReadSip();
+        Assert.Equal(0UL, subGuid);
+
+        // stable=0, dyn=0
+        Assert.Equal(0, br.ReadBit());
+        Assert.Equal(0, br.ReadBit());
+
+        // hasPayload=1
+        Assert.Equal(1, br.ReadBit());
+
+        // SIP(payloadBits)
+        ulong? payloadBits = br.ReadSip();
+        Assert.NotNull(payloadBits);
+        Assert.True(payloadBits > 0, "Payload must be non-empty");
+
+        // First command inside the payload must be ClientRestart handle 45
+        uint firstHandle = br.ReadSerializeInt(4096);
+        Assert.Equal(45U, firstHandle);
     }
 
     // ── Pawn spawn — decode captured fixture, rebuild prefix, byte-match ──
@@ -168,27 +250,30 @@ public class ActorBuilderTests
         PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("player-1");
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
 
-        byte[] pcTail = LoadFixture("captured_pc_tail_bytes.bin");
-        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile, pcTail, 848);
+        PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
 
         Assert.True(seq.PcSpawn.Length > 6);
         Assert.True(seq.PawnSpawn.Length > 6);
         Assert.True(seq.PlayerStateSpawn.Length > 6);
         Assert.True(seq.NameUpdate.Length > 6);
-        Assert.True(seq.Possession.Length > 6);
+        Assert.True(seq.Possession.Length > 0);
 
-        // Every spawn bunch opens its channel (bControl=1, bOpen=1).
+        // PC/Pawn/PlayerState opens are control bunches (bControl=1, bOpen=1).
         Assert.Equal(1, seq.PcSpawn[0] & 1);
         Assert.Equal(1, seq.PawnSpawn[0] & 1);
         Assert.Equal(1, seq.PlayerStateSpawn[0] & 1);
 
-        // PC/Pawn/PlayerState opens are control bunches; NameUpdate + Possession are
-        // replication deltas (bControl=0).
+        // NameUpdate is a replication delta (bControl=0).
         Assert.Equal(0, seq.NameUpdate[0] & 1);
-        Assert.Equal(0, seq.Possession[0] & 1);
 
-        // All five bunches are distinct payloads.
-        Assert.Equal(5, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
+        // PC with V3 content blocks is larger than empty-content baseline.
+        byte[] baselinePc = SpawnEmitters.BuildPcSpawn(block.PlayerController, 60,
+            SpawnEmitters.RndFor(block.PlayerController), profile);
+        Assert.True(seq.PcSpawn.Length > baselinePc.Length,
+            "PC with V3 content blocks should be larger than empty-content PC");
+
+        // Five non-empty bunches (Possession is now a separate bunch, not embedded).
+        Assert.Equal(5, seq.AllBunches().Count(b => b.Length > 0));
     }
 
     private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>

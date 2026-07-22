@@ -18,9 +18,6 @@ public class SpawnWirePacketLevelTests
     private readonly ITestOutputHelper _output;
     public SpawnWirePacketLevelTests(ITestOutputHelper output) => _output = output;
 
-    private static byte[] LoadFixture(string name) =>
-        File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
-
     private static ClientSession MakeSession()
     {
         return new ClientSession
@@ -35,13 +32,13 @@ public class SpawnWirePacketLevelTests
         };
     }
 
-    private static byte[] BuildPc(bool capturedInputs, byte[] tail, int tailBits)
+    private static byte[] BuildPc(bool capturedInputs)
     {
         ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
         uint srv = 60;
         uint rnd = SpawnEmitters.RndFor(pcObj);
         SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
-        return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile, tail, tailBits);
+        return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile);
     }
 
     [Theory]
@@ -49,8 +46,7 @@ public class SpawnWirePacketLevelTests
     [InlineData(false)]
     public void PcSpawn_PacketWrapped_PassesClientOverflowGuard(bool capturedInputs)
     {
-        byte[] tail = LoadFixture("captured_pc_tail_bytes.bin");
-        byte[] pc = BuildPc(capturedInputs, tail, tail.Length * 8);
+        byte[] pc = BuildPc(capturedInputs);
         ClientSession session = MakeSession();
 
         byte[] packet = new GamePacketBuilder().BuildGamePacket(session, pc);
