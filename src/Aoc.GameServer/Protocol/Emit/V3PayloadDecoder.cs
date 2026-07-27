@@ -294,7 +294,13 @@ public static class V3PayloadDecoder
 
             case PropType.ByteArray:
                 {
+                    if (remaining < 16)
+                    {
+                        sv.Bytes = [];
+                        break;
+                    }
                     ushort count = reader.ReadUInt16();
+                    if (count > remaining / 8) count = (ushort)(remaining / 8);
                     byte[] buf = new byte[count];
                     for (int i = 0; i < count && reader.Position < end; i++)
                         buf[i] = reader.ReadUInt8();

@@ -90,13 +90,19 @@ public static class PcV3BlockGenerator
         // Block 9: [1][0] stably-named sub-object (subGuid=4873, matches capture: stably=false)
         WriteStablyNamedSubobj(w, subGuid: 4873, stably: false);
 
-        // Block 10: [1][1] RepLayout with captured payload
+        // Block 10: [1][1] MODERN RepLayout — AttachmentReplication (handle 9, empty ByteArray)
+        var props = PcSchema.Build().RootProperties;
+        Ue5BitWriter b10 = new(64);
+        b10.WriteSerializeInt(9, 37); // handle 9 = AttachmentReplication
+        var prop9 = props.First(p => p.Handle == 9);
+        ActorBuilder.EmitProperty(prop9, SchemaValue.GetByteArray([]), b10);
+        b10.WriteSerializeInt(0, 37); // handle 0 = terminator
+        int block10Bits = b10.BitPosition;
         w.WriteBit(1); // hasRep=1
         w.WriteBit(1); // bIsActor=1
-        w.WriteSip(110); // payloadBits=110
-        byte[] b10 = [0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40, 0xEE, 0x87, 0xEE, 0x06];
-        for (int i = 0; i < 110; i++)
-            w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
+        w.WriteSip((uint)block10Bits);
+        for (int i = 0; i < block10Bits; i++)
+            w.WriteBit((b10.RawBytes[i >> 3] >> (i & 7)) & 1);
 
         // Block 11: [1][1] single-bit boolean init (matching capture: 1 bit, value=0)
         WriteBoolInitBlock(w, bitValue: 0);

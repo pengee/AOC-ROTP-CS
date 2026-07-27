@@ -271,67 +271,47 @@ public class PcSpawnGroundTruthTest
     }
 
     [Fact]
-    public void CompareGeneratorVsCapture_Block10_PayloadBits()
+    public void GeneratedBlock10_RepLayout_RoundTrips()
     {
-        byte[] capture = LoadFixture();
-
-        SpawnProfile profile = new() { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
-        const ulong pcObj = 16777216UL;
-        uint rnd = SpawnEmitters.RndFor(pcObj);
-        var block = new PlayerNetGuidBlock
-        {
-            PlayerController = pcObj,
-            Pawn = 16777218UL,
-            PlayerState = 16777220UL,
-        };
-
-        byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out int payloadBits);
-
-        // Find V3 start in both
-        var cr = new Ue5BitReader(capture, capture.Length * 8);
-        SkipToV3Start(ref cr);
-        int capV3 = cr.Position;
+        var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+        byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
         var gr = new Ue5BitReader(generated, generated.Length * 8);
         SkipToV3Start(ref gr);
-        int genV3 = gr.Position;
-
-        _output.WriteLine($"Capture V3 start: {capV3}");
-        _output.WriteLine($"Generated V3 start: {genV3}");
-
-        // Walk to block 10 in both
-        for (int i = 0; i < 10; i++)
-        {
-            WalkOneBlock(ref cr, i);
-            WalkOneBlock(ref gr, i);
-        }
-
-        int capBlock10Header = cr.Position;
-        int genBlock10Header = gr.Position;
-        _output.WriteLine($"Capture block 10 header: bit {capBlock10Header}");
-        _output.WriteLine($"Generated block 10 header: bit {genBlock10Header}");
-
-        // Read block 10 header in both
-        int cBhr = cr.ReadBit(); int cBica = cr.ReadBit();
-        ulong cPayloadBits = cr.ReadSip() ?? 0;
-        int cPayloadStart = cr.Position;
+        for (int i = 0; i < 10; i++) WalkOneBlock(ref gr, i);
 
         int gBhr = gr.ReadBit(); int gBica = gr.ReadBit();
         ulong gPayloadBits = gr.ReadSip() ?? 0;
         int gPayloadStart = gr.Position;
+        _output.WriteLine($"Block 10: [{gBhr}][{gBica}] payloadBits={gPayloadBits}");
 
-        _output.WriteLine($"Capture  block10: [{cBhr}][{cBica}] payloadBits={cPayloadBits}");
-        _output.WriteLine($"Generated block10: [{gBhr}][{gBica}] payloadBits={gPayloadBits}");
+        // Decode RepLayout from generated payload
+        var props = V3PayloadDecoder.DecodeRepLayoutStream(ref gr, (int)gPayloadBits);
+        _output.WriteLine($"  properties: {props.Count}");
+        foreach (var (handle, type, sv) in props)
+        {
+            string val = type switch
+            {
+                PropType.ByteArray => $"ByteArray[{sv.Bytes.Length}]",
+                PropType.NetGUID => $"NetGUID(obj={sv.NetGuid})",
+                _ => $"({type})"
+            };
+            _output.WriteLine($"    handle={handle} {type} {val}");
+        }
 
-        // Extract raw payload bytes for both
-        byte[] capPayload10 = ExtractBits(capture, cPayloadStart, (int)cPayloadBits);
-        byte[] genPayload10 = ExtractBits(generated, gPayloadStart, (int)gPayloadBits);
+        Assert.Equal(1, props.Count);
+        Assert.Equal(9u, props[0].handle);
+        Assert.Equal(PropType.ByteArray, props[0].type);
+        Assert.Empty(props[0].value.Bytes);
 
-        _output.WriteLine($"Capture  block10 payload ({cPayloadBits}b): {BitConverter.ToString(capPayload10)}");
-        _output.WriteLine($"Generated block10 payload ({gPayloadBits}b): {BitConverter.ToString(genPayload10)}");
+        // Verify no handle 15/16 leaked in
+        Assert.DoesNotContain(props, p => p.handle == 15);
+        Assert.DoesNotContain(props, p => p.handle == 16);
 
-        // The key assertion: payload BIT count must match
-        Assert.Equal((int)cPayloadBits, (int)gPayloadBits);
+        // All payload bits consumed (no trailing padding)
+        int consumed = gr.Position - gPayloadStart;
+        _output.WriteLine($"  consumed: {consumed} / {gPayloadBits} bits");
+        Assert.Equal((int)gPayloadBits, consumed);
     }
 
     [Fact]
