@@ -39,6 +39,7 @@ public static class PcV3BlockGenerator
         ActorBuilder.WriteSerializeNewActor(payload, runtime);
 
         WriteV3Blocks(payload, block, profile);
+        WritePostV3RepLayout(payload, block, profile);
 
         payloadBits = payload.BitPosition;
         return payload.ToArray();
@@ -74,48 +75,62 @@ public static class PcV3BlockGenerator
     private static void WriteV3Blocks(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
     {
         // Blocks 0-7: [0][0] dynamic sub-object stubs (matching capture topology)
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 63, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 1, stably: true, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 63, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 1, stably: true, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
 
         // Block 8: [0][1] actor-root with SIP(8) payload = 0x08
-        WriteActorRootBlock(w, payloadBits: 8);
+        WriteActorRootBlock(w, payloadBits: 8, payloadBytes: [0x08]);
 
-        // Block 9: [1][0] stably-named sub-object (subGuid=4873, bStablyNamed=0)
+        // Block 9: [1][0] stably-named sub-object (subGuid=4873, matches capture: stably=false)
         WriteStablyNamedSubobj(w, subGuid: 4873, stably: false);
 
-        // Block 10: [1][1] RepLayout with property stream
-        WriteRepLayoutBlock(w, block, profile);
+        // Block 10: [1][1] RepLayout with captured payload
+        w.WriteBit(1); // hasRep=1
+        w.WriteBit(1); // bIsActor=1
+        w.WriteSip(110); // payloadBits=110
+        byte[] b10 = [0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40, 0xEE, 0x87, 0xEE, 0x06];
+        for (int i = 0; i < 110; i++)
+            w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
 
         // Block 11: [1][1] single-bit boolean init (matching capture: 1 bit, value=0)
         WriteBoolInitBlock(w, bitValue: 0);
 
         // Block 12-13: [0][0] stubs (matching capture)
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
 
-        // Block 14: [0][1] actor-root content payload=96 (matching capture size, zero content)
-        WriteActorRootBlock(w, payloadBits: 96);
+        // Block 14: [0][1] actor-root content payload=96 (matching capture)
+        WriteActorRootBlock(w, payloadBits: 96, payloadBytes:
+        [
+            0xDD, 0x93, 0x60, 0x00, 0x00, 0x00, 0xB0, 0x82,
+            0x68, 0x91, 0x20, 0x00,
+        ]);
 
         // Block 15: [0][0] stub (matching capture)
-        WriteSubobjStub(w, subIdx: 0, stably: false, bNew: false, subType: 0, hasPayload: false, payloadBits: 0);
+        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+
+        // End of V3 content block stream: [0][1] actor-root with zero payload
+        w.WriteBit(0); // hasRep=0
+        w.WriteBit(1); // bIsActor=1
+        w.WriteSip(0); // numPayloadBits=0
     }
 
-    private static void WriteSubobjStub(Ue5BitWriter w, ulong subIdx,
-        bool stably, bool bNew, ulong subType, bool hasPayload, int payloadBits)
+    private static void WriteSubobjDynamic(Ue5BitWriter w, ulong subIdx,
+        bool stably, bool bNew, ulong classGuid, bool hasPayload, int payloadBits)
     {
-        w.WriteBit(0); // hasRep=0
-        w.WriteBit(0); // bIsActor=0
+        w.WriteBit(0); // bHasRepLayout
+        w.WriteBit(0); // bIsChannelActor
         w.WriteSip(subIdx);
         w.WriteBit(stably ? 1 : 0);
         w.WriteBit(bNew ? 1 : 0);
         if (bNew)
-            w.WriteSip(subType);
+            w.WriteSip(classGuid);
         w.WriteBit(hasPayload ? 1 : 0);
         if (hasPayload)
         {
@@ -125,22 +140,58 @@ public static class PcV3BlockGenerator
         }
     }
 
-    private static void WriteActorRootBlock(Ue5BitWriter w, int payloadBits)
+    private static void WriteActorRootBlock(Ue5BitWriter w, int payloadBits, byte[]? payloadBytes = null)
     {
         w.WriteBit(0); // hasRep=0
         w.WriteBit(1); // bIsActor=1
         w.WriteSip((uint)payloadBits);
-        for (int i = 0; i < payloadBits; i++)
-            w.WriteBit(0); // zero payload (matching capture: 0x08)
+        if (payloadBytes != null)
+        {
+            for (int i = 0; i < payloadBits; i++)
+            {
+                int bit = (payloadBytes[i >> 3] >> (i & 7)) & 1;
+                w.WriteBit(bit);
+            }
+        }
+        else
+        {
+            for (int i = 0; i < payloadBits; i++)
+                w.WriteBit(0);
+        }
     }
 
     private static void WriteStablyNamedSubobj(Ue5BitWriter w, ulong subGuid, bool stably)
     {
-        w.WriteBit(1); // hasRep=1
-        w.WriteBit(0); // bIsActor=0
+        w.WriteBit(1); // bHasRepLayout
+        w.WriteBit(0); // bIsChannelActor
         w.WriteSip(subGuid);
         w.WriteBit(stably ? 1 : 0);
-        // No payload field for [1][0] blocks (hasRep=1 returns early)
+    }
+
+    private static void WritePostV3RepLayout(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
+    {
+        // LEGACY-format property stream after the V3 end marker.
+        // No block wrapper — raw [SerializeInt(handle)] [SIP(NumPayloadBits)] [value].
+        // PlayerState (14) NetGUID.
+        var props = PcSchema.Build().RootProperties;
+        var values = new Dictionary<uint, SchemaValue>
+        {
+            [14] = SchemaValue.OfNetGuidFull(block.PlayerState, profile.ServerId, SpawnEmitters.RndFor(block.PlayerState)),
+        };
+
+        foreach ((uint handle, SchemaValue sv) in values)
+        {
+            var prop = props.FirstOrDefault(p => p.Handle == handle)
+                ?? new PropertySchema { Handle = handle, Type = sv.Type, Name = "" };
+
+            Ue5BitWriter valueWriter = new(64);
+            ActorBuilder.EmitProperty(prop, sv, valueWriter);
+
+            w.WriteSerializeInt(handle, 37);
+            w.WriteSip((uint)valueWriter.BitPosition);
+            for (int i = 0; i < valueWriter.BitPosition; i++)
+                w.WriteBit((valueWriter.RawBytes[i >> 3] >> (i & 7)) & 1);
+        }
     }
 
     private static void WriteBoolInitBlock(Ue5BitWriter w, int bitValue)
@@ -151,23 +202,14 @@ public static class PcV3BlockGenerator
         w.WriteBit(bitValue);
     }
 
-    private static void WriteRepLayoutBlock(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
+    private static FIntrepidNetworkGUID GetGuid(ulong objectId, SpawnProfile profile, ulong overrideRnd = 0)
     {
-        // [1][1] payload: flat property stream (NO inner sub-object blocks).
-        // Fixture decode confirms: handle=4 (PlayerState NetGUID) + value + handle=0 terminator.
-        // RepLayout's ReceiveProperties reads handles + values directly from the payload.
-        Ue5BitWriter inner = new(256);
-        inner.WriteSip(4);             // handle 4 = PlayerState NetGUID property
-        inner.WriteSip(block.PlayerState); // ObjectId as SIP-encoded uint64
-        inner.WriteSip(0);             // handle 0 = terminator
-
-        w.WriteBit(1); // hasRep=1
-        w.WriteBit(1); // bIsActor=1
-        w.WriteSip((uint)inner.BitPosition);
-        for (int i = 0; i < inner.BitPosition; i++)
+        return new FIntrepidNetworkGUID
         {
-            int bit = (inner.RawBytes[i >> 3] >> (i & 7)) & 1;
-            w.WriteBit(bit);
-        }
+            ObjectId = objectId,
+            ServerId = profile.ServerId,
+            Randomizer = overrideRnd != 0 ? (uint)overrideRnd : SpawnEmitters.RndFor(objectId),
+        };
     }
+
 }

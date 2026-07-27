@@ -56,6 +56,10 @@ public sealed class SchemaValue
     // NetGUID value (used when Type == PropType.NetGUID).
     public ulong NetGuid;
     
+    // NetGUID full 128-bit fields (used for MODERN format [1][1] encoding).
+    public uint NetGuidServerId;
+    public uint NetGuidRandomizer;
+    
     // Byte array value (used when Type == PropType.ByteArray or CustomDelta).
     public byte[] Bytes = Array.Empty<byte>();
     
@@ -83,6 +87,7 @@ public sealed class SchemaValue
     public static SchemaValue GetString(string schemaValue) => new() { Type = PropType.FString, StringValue = schemaValue };
     
     public static SchemaValue OfNetGuid(ulong schemaValue) => new() { Type = PropType.NetGUID, NetGuid = schemaValue };
+    public static SchemaValue OfNetGuidFull(ulong obj, uint srv, uint rnd) => new() { Type = PropType.NetGUID, NetGuid = obj, NetGuidServerId = srv, NetGuidRandomizer = rnd };
     
     public static SchemaValue GetVector(float x, float y, float z) => new() { Type = PropType.FVector, Vector = new Vector3(x, y, z) };
     
@@ -663,7 +668,14 @@ public sealed class ActorBuilder
                 }
                 break;
             case PropType.NetGUID:
-                writer.WriteSip(value.NetGuid);
+                {
+                    uint objLo = (uint)(value.NetGuid & 0xFFFFFFFFUL);
+                    uint objHi = (uint)(value.NetGuid >> 32);
+                    writer.WriteUInt32(objLo);
+                    writer.WriteUInt32(objHi);
+                    writer.WriteUInt32(value.NetGuidServerId);
+                    writer.WriteUInt32(value.NetGuidRandomizer);
+                }
                 break;
             case PropType.FGuid:
                 foreach (byte b in value.GuidValue)
@@ -681,7 +693,7 @@ public sealed class ActorBuilder
                         throw new InvalidOperationException("ByteArray too large for uint16 prefix");
                     }
                     
-                    writer.WriteUInt16((ushort)value.Bytes.Length);
+                    writer.WriteSip((ulong)value.Bytes.Length);
                     foreach (byte b in value.Bytes)
                     {
                         writer.WriteUInt8(b);

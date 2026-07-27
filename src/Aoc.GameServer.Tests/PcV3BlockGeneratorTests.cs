@@ -1,4 +1,5 @@
 using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -28,7 +29,7 @@ public class PcV3BlockGeneratorTests
 
         Assert.Equal(16, blocks.Count);
         Assert.False(overflow);
-        Assert.True(remaining < 8);
+        Assert.True(remaining > 0, "Post-V3 RepLayout data should remain after end marker");
 
         // Blocks 0-7: [0][0] dynamic sub-object stubs
         for (int i = 0; i < 8; i++)
@@ -70,10 +71,12 @@ public class PcV3BlockGeneratorTests
         // Block 15: [0][0] stub
         Assert.False(blocks[15].IsActor, "block[15] should be isActor=false");
         Assert.False(blocks[15].HasRep, "block[15] should be hasRep=false");
+
+        // Terminator [0][1] SIP(0) is consumed by WalkV3 but not added to block list
     }
 
     [Fact]
-    public void DecodeCapturedBlock10Payload()
+    public void DecodeCapturedBlock10Properties()
     {
         // 14 hex bytes from tail_v3_decode.txt: "09 00 00 00 00 C0 03 00 00 40 EE 87 EE C6"
         // First 110 bits are the block[10] payload; last 2 bits belong to block[11].
@@ -81,55 +84,30 @@ public class PcV3BlockGeneratorTests
         const int payloadBits = 110;
 
         var r = new Ue5BitReader(hex, payloadBits);
-        int idx = 0;
-        while (r.RemainingBits > 1 && !r.Overflowed)
+        var props = V3PayloadDecoder.DecodeRepLayoutStream(ref r, payloadBits);
+
+        System.Console.WriteLine($"--- decoded {props.Count} properties ---");
+        foreach (var (handle, type, sv) in props)
         {
-            int pos = r.Position;
-            int bhr = r.ReadBit();
-            int bica = r.ReadBit();
-            string label = $"inner[{idx}] @ bit {pos}";
-
-            if (bhr == 0 && bica == 0)
+            string val = type switch
             {
-                ulong subGuid = r.ReadSip() ?? 0;
-                int stable = r.ReadBit();
-                int dyn = r.ReadBit();
-                if (dyn == 1)
-                {
-                    ulong classObjId = r.ReadSip() ?? 0;
-                    int bHasPayload = r.ReadBit();
-                    int pb = 0;
-                    if (bHasPayload == 1)
-                    {
-                        pb = (int)(r.ReadSip() ?? 0);
-                        if (pb > 0) r.ReadBits(pb);
-                    }
-                    System.Console.WriteLine($"{label}: [0][0] subGuid={subGuid} stable={stable} dyn={dyn} hasPayload={bHasPayload} payloadBits={pb}");
-                }
-            }
-            else if (bhr == 1 && bica == 0)
-            {
-                ulong subGuid = r.ReadSip() ?? 0;
-                int stableBit = r.ReadBit();
-                System.Console.WriteLine($"{label}: [1][0] subGuid={subGuid} stable={stableBit}");
-            }
-            else
-            {
-                System.Console.WriteLine($"{label}: (bhr={bhr} bica={bica}) — unexpected header");
-                break;
-            }
-
-            idx++;
+                PropType.NetGUID => $"NetGUID={sv.NetGuid}",
+                PropType.Bool => $"Bool={sv.Bool}",
+                PropType.FVector => $"FVector({sv.Vector.X}, {sv.Vector.Y}, {sv.Vector.Z})",
+                PropType.Float => $"Float={sv.Float}",
+                _ => $"({type})"
+            };
+            System.Console.WriteLine($"  handle={handle} type={type} {val}");
         }
-
-        System.Console.WriteLine($"--- decoded {idx} inner blocks ---");
-        System.Console.WriteLine($"remaining bits after inner blocks: {r.RemainingBits}");
+        System.Console.WriteLine($"remaining bits: {r.RemainingBits}");
         System.Console.WriteLine($"overflow: {r.Overflowed}");
-        // inner[4] declares hasPayload=1 with payloadSize=110, but only ~23 bits
-        // remain in the [1][1] block. The client does NOT consume sub-object payload
-        // bits inside [1][1] — those are metadata for the sub-object replicator.
-        // Our V3 decoder overflows when trying to read 110 bits from 23 remaining.
-        // Remove the overflow check when/if inner-block payloads are parsed correctly.
+
+        // Block 10's payload contains handle 9 (AttachmentReplication, empty ByteArray) only.
+        // Remaining bits are padding; the decoder stops at handle=0 (terminator).
+        Assert.Single(props);
+        Assert.Equal(9u, props[0].handle);
+        Assert.Equal(PropType.ByteArray, props[0].type);
+        Assert.Empty(props[0].value.Bytes);
     }
 
     private static int FindV3Boundary(byte[] payload)
@@ -206,8 +184,13 @@ public class PcV3BlockGeneratorTests
 
             if (bhr == 0 && bica == 0)
             {
-                // [0][0] dynamic/null sub-object
-                r.ReadSip(); // subGuid
+                // [0][0] dynamic sub-object (subGuid=0 is NOT a terminator in AoC's V3 variant)
+                ulong? subGuid = r.ReadSip();
+                if (subGuid == null)
+                {
+                    if (r.Overflowed) r.ClearOverflow();
+                    break;
+                }
                 r.ReadBit(); // bStablyNamed (always present)
                 int bNew = r.ReadBit();
                 if (bNew == 1) r.ReadSip(); // classObjId
@@ -229,11 +212,11 @@ public class PcV3BlockGeneratorTests
             }
             else if (bhr == 0 && bica == 1)
             {
-                // [0][1] actor-root (no RepLayout)
+                // [0][1] actor-root (no RepLayout) — SIP(0) = end marker
                 ulong n = r.ReadSip() ?? 0;
-                int pb = (int)n;
-                if (pb > 0) r.ReadBits(pb);
-                blocks.Add((true, false, pb));
+                if (n == 0) break;
+                r.ReadBits((int)n);
+                blocks.Add((true, false, (int)n));
             }
             else
             {

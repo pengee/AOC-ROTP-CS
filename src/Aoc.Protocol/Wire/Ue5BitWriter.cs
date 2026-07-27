@@ -38,12 +38,13 @@ public sealed class Ue5BitWriter
     {
         for (int i = 0; i < length; i++)
         {
-            int byteIdx = (BitPosition + i) / 8;
-            int bitIdx = (BitPosition + i) % 8;
-            
+            int currentBitPos = BitPosition + i;
+            int byteIdx = currentBitPos / 8;
+            int bitIdx = currentBitPos % 8;
+
             if (byteIdx >= _buffer.Length) Grow(byteIdx + 1);
-            
-            if ((value >> i & 1) != 0)
+
+            if (((value >> i) & 1) != 0)
             {
                 _buffer[byteIdx] |= (byte)(1 << bitIdx);
             }
@@ -54,6 +55,7 @@ public sealed class Ue5BitWriter
         }
         BitPosition += length;
     }
+
 
     // Write a single bit (0 or 1).
     public void WriteBit(int intValue) => WriteBits((ulong) intValue, 1);
@@ -101,18 +103,14 @@ public sealed class Ue5BitWriter
     public void WriteSerializeInt(uint value, uint maxVal)
     {
         if (maxVal <= 1) { return; }
-        uint newVal = 0;
-        uint mask = 1;
-        
-        while (newVal + mask < maxVal && mask != 0)
+        int numBits = 0;
+        uint temp = maxVal - 1;
+        while (temp > 0)
         {
-            WriteBits((value & mask) != 0 ? 1u : 0u, 1);
-            if ((value & mask) != 0)
-            {
-                newVal |= mask;
-            }
-            mask <<= 1;
+            temp >>= 1;
+            numBits++;
         }
+        WriteBits(value, numBits);
     }
 
     /// <summary>

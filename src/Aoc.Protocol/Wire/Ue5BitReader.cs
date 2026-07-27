@@ -158,24 +158,15 @@ public ref struct Ue5BitReader
     /// <returns>The serialized integer value in [0, maxVal), or 0 on overflow.</returns>
     public uint ReadSerializeInt(uint maxVal)
     {
-        if (_pos >= _effectiveBits)
-        {
-            _overflowed = true;
-            return 0;
-        }
         if (maxVal <= 1) { return 0; }
-        uint value = 0;
-        uint mask = 1;
-        
-        while (value + mask < maxVal && mask != 0)
+        int numBits = 0;
+        uint temp = maxVal - 1;
+        while (temp > 0)
         {
-            if (ReadBits(1) != 0)
-            {
-                value |= mask;
-            }
-            mask <<= 1;
+            temp >>= 1;
+            numBits++;
         }
-        return value;
+        return (uint)ReadBits(numBits);
     }
 
     /// <summary>
@@ -185,17 +176,19 @@ public ref struct Ue5BitReader
     /// <returns>The deserialized ulong, or null on overflow.</returns>
     public ulong? ReadSip()
     {
+        if (_overflowed) return null;
         int before = _pos;
         ulong value = 0;
         int shift = 0;
         for (int i = 0; i < 10; i++)
         {
             byte byteValue = (byte) ReadBits(8);
-            value |= (ulong) (byteValue >> 1) << shift;
+            if (_overflowed) return null;
+            value |= ((ulong)(byteValue >> 1) & 0x7F) << shift;
             if ((byteValue & 1) == 0) { break; }
             shift += 7;
-            if (shift >= 64) { break; }
         }
+
 
         if (_pos > _effectiveBits)
         {

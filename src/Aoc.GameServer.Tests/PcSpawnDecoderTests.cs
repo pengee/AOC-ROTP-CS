@@ -1,4 +1,5 @@
 using System.Text;
+using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
@@ -50,6 +51,38 @@ public class PcSpawnDecoderTests
             {
                 foreach (var p in b.Properties)
                     sb.AppendLine($"    [{p.Name}] ({p.TypeName}) = {p.Value}");
+            }
+            // For [01] blocks, decode as ActorRoot (UInt32 handles)
+            if (!b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
+            {
+                var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
+                var cmds = V3PayloadDecoder.DecodeActorRootStream(
+                    ref r2, b.DeclaredBits);
+                foreach (var cmd in cmds)
+                {
+                    var prop = V3PayloadDecoder.CmdIndexToProp(cmd.CmdIndex, PcSchema.Build());
+                    string name = prop?.Name ?? "<no mapping>";
+                    string val = $"bytes[{cmd.RawValue.Length}]";
+                    sb.AppendLine($"    [ActorRoot cmdIdx={cmd.CmdIndex} {name}] {val}");
+                }
+            }
+            // Decode [11] blocks with RepLayout (SIP handles)
+            if (b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
+            {
+                var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
+                var props = V3PayloadDecoder.DecodeRepLayoutStream(ref r2, b.DeclaredBits, PcSchema.Build());
+                foreach (var item in props)
+                {
+                    string val = item.type switch
+                    {
+                        PropType.NetGUID => $"Obj={item.value.NetGuid} Srv={item.value.NetGuidServerId} Rnd={item.value.NetGuidRandomizer}",
+                        PropType.Bool => $"Bool={item.value.Bool}",
+                        PropType.UInt32 => $"0x{item.value.ULong:X8}",
+                        PropType.ByteArray => $"ByteArray[{item.value.Bytes.Length}]",
+                        _ => $"({item.type})"
+                    };
+                    sb.AppendLine($"    [RepLayout h={item.handle}] {val}");
+                }
             }
         }
         sb.AppendLine($"EOF");

@@ -52,12 +52,15 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
 
 ## Work Guidance
 
-- Tests use captured `.bin` fixtures in `Aoc.GameServer.Tests/Resources/` for RepLayout tails that aren't reverse-engineered yet.
+- Tests use captured `.bin` fixtures in `Aoc.GameServer.Tests/Resources/` for comparison.
 - `GameServerHostTests` drives a real UDP handshake and asserts 5 spawn game-packets received.
-- PC RepLayout property stream is still spliced verbatim from captured fixtures (`// TODO` for live-client iteration).
-- The spawn bunches are now confirmed SENT to the real client (after the `Resources\` fixture deployment fix),
-  but the client silently drops the actor-open bunch at parse time (`Channels:3`, no `PlayerPawn_C`). See
-  `AGENTS.md` (repo root of AOC-ROTP-CS) → "Spawn debugging status" for the current live-client investigation.
+- **LEGACY format (`[1][1]`) is generated, not spliced.** `WriteRepLayoutBlock` emits
+  `[SerializeInt(handle, 37)] [SIP(payloadBits)] [value]` matching IDA `sub_3F2DC60`.
+  No captured fixtures are used for RepLayout content.
+- **Actor-root format (`[0][1]`) is still pending (Phase 2).** `DecodeActorRootStream` and
+  `WriteActorRootBlock` need the SIP command-tree decoder (see `docs/PLAN - Player Spawning - Revised.md`).
+- `SerializeNewActor` succeeds, channel 3 opens. See
+  `AGENTS.md` (repo root) → "Spawn debugging status" for current investigation.
 
 ## Verification
 

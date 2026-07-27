@@ -1,4 +1,5 @@
 using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
 using Aoc.Protocol.Wire;
@@ -211,40 +212,50 @@ public class SpawnWireTailDecodeTests
         string indent = new string(' ', depth * 2);
         int start = reader.Position;
         int propIdx = 0;
-        while (reader.Position - start < (int)totalBits - 32 && !reader.Overflowed && propIdx < 30)
+        // Use V3PayloadDecoder SIP command-tree parser (IDA sub_44E55B0)
+        var props = Aoc.GameServer.Protocol.Emit.V3PayloadDecoder.DecodeActorRootStream(
+            ref reader, (int)totalBits);
+        foreach (var cmd in props)
         {
             int propStart = reader.Position;
-            uint handle = reader.ReadUInt32();
-            if (handle == 0 && propIdx == 0)
-            {
-                // May be end-of-props or misalignment
-                sb.AppendLine($"{indent}  prop[{propIdx}] handle=0 (maybe end or padding)");
-                break;
-            }
             int remaining = (int)totalBits - (reader.Position - start);
-            if (remaining <= 0) break;
-
-            // Dump value as raw hex
-            int chunk = Math.Min(remaining, 64);
-            var hexParts = new System.Collections.Generic.List<string>();
-            for (int i = 0; i < chunk; i += 8)
-            {
-                if (reader.Position + i >= payload.Length * 8) break;
-                int saved = reader.Position;
-                reader.Position += i;
-                uint b = reader.ReadUInt8();
-                reader.Position = saved;
-                hexParts.Add($"{b:X2}");
-            }
-            sb.AppendLine($"{indent}  prop[{propIdx}] handle={handle} remaining={remaining}b raw=[{string.Join(" ", hexParts.Take(8))}...]");
-
-            // Actually consume the value using UInt32 chunks to advance reader
-            if (remaining >= 32)
-                reader.ReadUInt32();
-            else
-                reader.ReadBits(remaining);
-
+            sb.AppendLine($"{indent}  cmd[{propIdx}] idx={cmd.CmdIndex} val=[{cmd.RawValue.Length}B] remaining={remaining}b");
             propIdx++;
+        }
+        // If V3PayloadDecoder read nothing (unknown format), fall through to raw dump
+        if (props.Count == 0)
+        {
+            while (reader.Position - start < (int)totalBits - 32 && !reader.Overflowed && propIdx < 30)
+            {
+                int propStart = reader.Position;
+                // FIX: use ReadBits(32) not ReadUInt32() for bit-level alignment
+                uint handle = (uint)reader.ReadBits(32);
+                if (handle == 0 && propIdx == 0)
+                {
+                    sb.AppendLine($"{indent}  prop[{propIdx}] handle=0 (maybe end or padding)");
+                    break;
+                }
+                int remaining = (int)totalBits - (reader.Position - start);
+                if (remaining <= 0) break;
+
+                int chunk = Math.Min(remaining, 64);
+                var hexParts = new System.Collections.Generic.List<string>();
+                for (int i = 0; i < chunk; i += 8)
+                {
+                    if (reader.Position + i >= payload.Length * 8) break;
+                    int saved = reader.Position;
+                    reader.Position += i;
+                    uint b = reader.ReadUInt8();
+                    reader.Position = saved;
+                    hexParts.Add($"{b:X2}");
+                }
+                sb.AppendLine($"{indent}  prop[{propIdx}] handle={handle} remaining={remaining}b raw=[{string.Join(" ", hexParts.Take(8))}...]");
+                if (remaining >= 32)
+                    reader.ReadBits(32);
+                else
+                    reader.ReadBits(remaining);
+                propIdx++;
+            }
         }
     }
 
@@ -270,71 +281,32 @@ public class SpawnWireTailDecodeTests
             }
             sb.AppendLine($"{indent}  hex ({bytes}B): {string.Join(" ", hexParts)}");
 
-            // Now try to decode V3 content blocks WITHIN this payload
-            // Save position, decode inner blocks, restore
+            // Decode as RepLayout property stream (MODERN format: SerializeInt handle + type-known values)
             var innerReader = new Ue5BitReader(payload, payload.Length * 8);
             innerReader.Position = startPos;
-            int innerEnd = startPos + (int)numBits;
-            int innerBlocks = 0;
             string innerIndent = new string(' ', (depth + 1) * 2);
-            while (innerReader.Position + 16 <= innerEnd && !innerReader.Overflowed && innerBlocks < 10)
+            var props = V3PayloadDecoder.DecodeRepLayoutStream(
+                ref innerReader, (int)numBits);
+            if (props.Count > 0)
             {
-                int bhr = innerReader.ReadBit();
-                int bica = innerReader.ReadBit();
-                if (innerReader.Position > innerEnd) break;
-
-                sb.AppendLine($"{innerIndent}  inner_block[{innerBlocks}] @ bit {innerReader.Position} (bhr={bhr} bica={bica})");
-
-                if (bhr == 0 && bica == 1)
+                sb.AppendLine($"{innerIndent}  RepLayout properties decoded ({props.Count}):");
+                foreach (var (handle, type, sv) in props)
                 {
-                    ulong nib = innerReader.ReadSip() ?? 0;
-                    sb.AppendLine($"{innerIndent}    actor-root: numBits={nib}");
-                    if (nib == 0) break;
-                    if (innerReader.Position + (int)nib <= innerEnd)
-                        innerReader.ReadBits((int)nib);
-                    break;
-                }
-                else if (bhr == 0 && bica == 0)
-                {
-                    ulong sg = innerReader.ReadSip() ?? 0;
-                    int s = innerReader.ReadBit();
-                    int d = innerReader.ReadBit();
-                    if (d == 1)
+                    string val = type switch
                     {
-                        ulong cid = innerReader.ReadSip() ?? 0;
-                        int bhp = innerReader.ReadBit();
-                        sb.AppendLine($"{innerIndent}    dynamic: subGuid={sg} stable={s} dyn={d} classObjId={cid} hasPayload={bhp}");
-                        sb.AppendLine($"{innerIndent}      classObjId==export[2]={cid == 485698175673737329}");
-                        if (bhp == 1)
-                        {
-                            ulong nib = innerReader.ReadSip() ?? 0;
-                            sb.AppendLine($"{innerIndent}      numPayloadBits={nib}");
-                            if (nib > 0 && innerReader.Position + (int)nib <= innerEnd)
-                                innerReader.ReadBits((int)nib);
-                        }
-                    }
-                    else
-                    {
-                        int bhp = innerReader.ReadBit();
-                        sb.AppendLine($"{innerIndent}    dynamic: subGuid={sg} stable={s} dyn={d} classObjId=(none) hasPayload={bhp}");
-                    }
+                        PropType.NetGUID => $"NetGUID={sv.NetGuid}",
+                        PropType.Bool => $"Bool={sv.Bool}",
+                        PropType.FVector => $"FVector({sv.Vector.X}, {sv.Vector.Y}, {sv.Vector.Z})",
+                        PropType.Float => $"Float={sv.Float}",
+                        _ => $"({type})"
+                    };
+                    sb.AppendLine($"{innerIndent}    handle={handle} type={type} {val}");
                 }
-                else if (bhr == 1 && bica == 0)
-                {
-                    ulong sg = innerReader.ReadSip() ?? 0;
-                    int sn = innerReader.ReadBit();
-                    sb.AppendLine($"{innerIndent}    stably-named: subGuid={sg} stable={sn}");
-                    // [1][0] blocks have NO payload field — terminates after bStablyNamed
-                }
-                else
-                {
-                    sb.AppendLine($"{innerIndent}    unknown (bhr={bhr} bica={bica})");
-                    break;
-                }
-                innerBlocks++;
-                if (innerReader.Position >= innerEnd) break;
             }
-            sb.AppendLine($"{innerIndent}  inner blocks decoded: {innerBlocks}");
+            else
+            {
+                sb.AppendLine($"{innerIndent}  No RepLayout properties decoded (falling through to GUID scan)");
+            }
 
             // Also scan for 128-bit GUID windows inside the payload
             int payloadStartBit = startPos;
