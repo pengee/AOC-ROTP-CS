@@ -2,6 +2,7 @@ using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
+using System.Text;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -371,7 +372,7 @@ public class PcSpawnGroundTruthTest
         int v3Start = r.Position;
         _output.WriteLine($"V3 start @ bit {v3Start}, total payload={payloadBits}b");
 
-        for (int i = 0; i <= 15; i++)
+        for (int i = 0; i <= 16; i++)
         {
             int blockStart = r.Position;
             AssertBlockIsValid(ref r, i);
@@ -388,8 +389,8 @@ public class PcSpawnGroundTruthTest
         _output.WriteLine($"  End marker @ bit {r.Position-3}: [0][1] SIP(0)");
 
         int remaining = payloadBits - r.Position;
-        _output.WriteLine($"  Post-V3 RepLayout: {remaining} bits remaining");
-        Assert.True(remaining > 0);
+        _output.WriteLine($"  Remaining after end marker: {remaining} bits");
+        Assert.Equal(0, remaining);
         Assert.False(r.Overflowed);
     }
 
@@ -423,7 +424,7 @@ public class PcSpawnGroundTruthTest
             Assert.Equal(0, r.ReadBit());
             Assert.Equal(0, r.ReadBit());
         }
-        else if (blockIndex == 8 || blockIndex == 14)
+        else if (blockIndex == 8 || blockIndex == 14 || blockIndex == 16)
         {
             Assert.Equal(0, bhr);
             Assert.Equal(1, bica);
@@ -552,6 +553,196 @@ public class PcSpawnGroundTruthTest
         }
     }
 
+    private struct BlockPayloadInfo
+    {
+        public int BlockStartBit;
+        public int PayloadStartBit;
+        public int PayloadBits;
+        public int HasRep;
+        public int IsActor;
+    }
+
+    private static BlockPayloadInfo WalkBlockAndRecord(ref Ue5BitReader r)
+    {
+        var bi = new BlockPayloadInfo { BlockStartBit = r.Position };
+        bi.HasRep = r.ReadBit();
+        bi.IsActor = r.ReadBit();
+        bi.PayloadBits = 0;
+        bi.PayloadStartBit = r.Position;
+
+        if (bi.IsActor == 0)
+        {
+            r.ReadSip();
+            r.ReadBit();
+            if (bi.HasRep == 1)
+            {
+                bi.PayloadBits = 0;
+                bi.PayloadStartBit = r.Position;
+            }
+            else
+            {
+                int bNew = r.ReadBit();
+                if (bNew != 0) r.ReadSip();
+                int hasPayload = r.ReadBit();
+                if (hasPayload == 1)
+                {
+                    ulong n = r.ReadSip() ?? 0;
+                    bi.PayloadBits = (int)n;
+                    bi.PayloadStartBit = r.Position;
+                    if (n > 0) r.ReadBits((int)n);
+                }
+                else
+                {
+                    bi.PayloadBits = 0;
+                    bi.PayloadStartBit = r.Position;
+                }
+            }
+        }
+        else
+        {
+            ulong n = r.ReadSip() ?? 0;
+            bi.PayloadBits = (int)n;
+            bi.PayloadStartBit = r.Position;
+            if (n > 0) r.ReadBits((int)n);
+        }
+
+        return bi;
+    }
+
+    private static int FindV3StartRef(ref Ue5BitReader r)
+    {
+        SkipToV3Start(ref r);
+        return r.Position;
+    }
+
+    [Fact]
+    public void Diagnostic_FullPayloadComparison()
+    {
+        byte[] capture = LoadFixture();
+        var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+        byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out int genPayloadBits);
+
+        var sb = new StringBuilder();
+        sb.AppendLine("=== PC Spawn Diagnostic: Full Payload Comparison ===");
+        sb.AppendLine($"Capture:    {capture.Length} bytes ({capture.Length * 8} bits)");
+        sb.AppendLine($"Generated:  {generated.Length} bytes ({generated.Length * 8} bits, declared payload={genPayloadBits}b)");
+        sb.AppendLine();
+
+        var cr = new Ue5BitReader(capture, capture.Length * 8);
+        var gr = new Ue5BitReader(generated, generated.Length * 8);
+
+        int capV3Start = FindV3StartRef(ref cr);
+        int genV3Start = FindV3StartRef(ref gr);
+
+        sb.AppendLine($"Capture V3:  start bit {capV3Start}");
+        sb.AppendLine($"Generated V3: start bit {genV3Start}");
+        sb.AppendLine($"V3 start delta: generated is {genV3Start - capV3Start} bits pre-V3");
+        sb.AppendLine();
+
+        cr.Position = capV3Start;
+        var capInfos = new BlockPayloadInfo[17];
+        for (int i = 0; i < 17; i++)
+            capInfos[i] = WalkBlockAndRecord(ref cr);
+        int capPostV3Start = cr.Position;
+        sb.AppendLine($"Capture end-of-blocks at bit {capPostV3Start}");
+        sb.AppendLine();
+
+        gr.Position = genV3Start;
+        var genInfos = new BlockPayloadInfo[17];
+        for (int i = 0; i < 17; i++)
+            genInfos[i] = WalkBlockAndRecord(ref gr);
+        int genTermBhr = gr.ReadBit();
+        int genTermBica = gr.ReadBit();
+        ulong genTermPay = gr.ReadSip() ?? 0;
+        sb.AppendLine($"Generated end marker: [{genTermBhr}][{genTermBica}] SIP({genTermPay})");
+        sb.AppendLine();
+
+        bool anyMismatch = false;
+        bool anyBlock16Mismatch = false;
+        for (int i = 0; i < 17; i++)
+        {
+            var ci = capInfos[i];
+            var gi = genInfos[i];
+
+            if (ci.HasRep != gi.HasRep || ci.IsActor != gi.IsActor)
+            {
+                sb.AppendLine($"!! Block {i}: HEADER MISMATCH cap=[{ci.HasRep}][{ci.IsActor}] gen=[{gi.HasRep}][{gi.IsActor}]");
+                anyMismatch = true;
+                continue;
+            }
+
+            if (ci.PayloadBits != gi.PayloadBits)
+            {
+                sb.AppendLine($"!! Block {i}: PAYLOAD SIZE MISMATCH cap={ci.PayloadBits}b gen={gi.PayloadBits}b");
+                anyMismatch = true;
+            }
+
+            int checkBits = Math.Min(ci.PayloadBits, gi.PayloadBits);
+            bool payloadMatch = true;
+            int firstDiffBit = -1;
+            if (checkBits > 0)
+            {
+                for (int b = 0; b < checkBits; b++)
+                {
+                    int capByte = (ci.PayloadStartBit + b) / 8;
+                    int capBit = (ci.PayloadStartBit + b) % 8;
+                    int genByte = (gi.PayloadStartBit + b) / 8;
+                    int genBit = (gi.PayloadStartBit + b) % 8;
+
+                    int cv = (capByte < capture.Length) ? ((capture[capByte] >> capBit) & 1) : 0;
+                    int gv = (genByte < generated.Length) ? ((generated[genByte] >> genBit) & 1) : 0;
+
+                    if (cv != gv)
+                    {
+                        payloadMatch = false;
+                        firstDiffBit = b;
+                        break;
+                    }
+                }
+            }
+
+            string status;
+            if (ci.HasRep != gi.HasRep || ci.IsActor != gi.IsActor)
+                status = "HEADER MISMATCH";
+            else if (ci.PayloadBits != gi.PayloadBits)
+                status = $"SIZE MISMATCH ({gi.PayloadBits}b)";
+            else if (!payloadMatch)
+                status = $"CONTENT MISMATCH @bit {firstDiffBit}";
+            else
+                status = "✓";
+
+            sb.AppendLine($"  Block {i}: [{ci.HasRep}][{ci.IsActor}] payload={ci.PayloadBits}b [{status}]");
+
+            if (!payloadMatch && checkBits > 0)
+            {
+                byte[] capPayload = ExtractBits(capture, ci.PayloadStartBit, ci.PayloadBits);
+                byte[] genPayload = ExtractBits(generated, gi.PayloadStartBit, gi.PayloadBits);
+                sb.AppendLine($"    cap: {BitConverter.ToString(capPayload)}");
+                sb.AppendLine($"    gen: {BitConverter.ToString(genPayload)}");
+            }
+        }
+
+        sb.AppendLine();
+        int capPostBits = capture.Length * 8 - capPostV3Start;
+        sb.AppendLine($"Capture leftover after 17 blocks: {capPostBits}b (truncated post-block-16 data)");
+        sb.AppendLine($"Generated: Post-V3 RepLayout moved into block 16; end marker [0][1] SIP(0) terminates stream cleanly.");
+
+        // Block 16 mismatch is expected: capture block 16 is a [0][0] GlobalGMCommands dynamic
+        // sub-object (truncated), generated block 16 is a [0][1] actor-root with LEGACY
+        // PlayerState handle (handle 14). The capture's GlobalGMCommands block was intentionally
+        // replaced because it's not required for pawn possession.
+
+        if (!anyMismatch)
+            sb.AppendLine($"\nAll 17 blocks match between capture and generated payload ✓");
+        else
+            sb.AppendLine($"\nMISMATCH(ES) FOUND — see above for detail.");
+
+        string output = sb.ToString();
+        string outPath = Path.Combine(AppContext.BaseDirectory, "Resources", "pc_spawn_diagnostic_output.txt");
+        File.WriteAllText(outPath, output);
+        Console.Error.WriteLine($"[PcSpawnDiagnostic] wrote {outPath}");
+    }
+
 
 
     /// <summary>
@@ -567,7 +758,7 @@ public class PcSpawnGroundTruthTest
         SkipToV3Start(ref cr);
         
         List<string> captureBlocks = new List<string>();
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 17; i++)
         {
             int blockStart = cr.Position;
             int bhr = cr.ReadBit();
@@ -597,7 +788,7 @@ public class PcSpawnGroundTruthTest
                     
                     if (hasPayload == 1)
                     {
-                        ulong capPayloadBits = cr.ReadSip() ?? 0;
+                        uint capPayloadBits = cr.ReadUInt32();
                         blockDesc += $", payloadBits={capPayloadBits}";
                         if (capPayloadBits > 0)
                         {
@@ -608,7 +799,7 @@ public class PcSpawnGroundTruthTest
             }
             else // [0][1] or [1][1]
             {
-                ulong capPayloadBits = cr.ReadSip() ?? 0;
+                uint capPayloadBits = cr.ReadUInt32();
                 blockDesc += $" payloadBits={capPayloadBits}";
                 if (capPayloadBits > 0)
                 {
@@ -619,11 +810,11 @@ public class PcSpawnGroundTruthTest
             captureBlocks.Add(blockDesc);
         }
         
-        // Read end marker
+        // Read end marker (capture post-block data is truncated; this reads leftover bits)
         int endMarkerStart = cr.Position;
         int bhrEnd = cr.ReadBit();
         int bicaEnd = cr.ReadBit();
-        ulong payloadBitsEnd = cr.ReadSip() ?? 0;
+        uint payloadBitsEnd = cr.ReadUInt32();
         captureBlocks.Add($"End Marker: [{bhrEnd}][{bicaEnd}] payloadBits={payloadBitsEnd}");
         
         // Generate payload
@@ -644,7 +835,7 @@ public class PcSpawnGroundTruthTest
         SkipToV3Start(ref gr);
         
         var generatedBlocks = new List<string>();
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 17; i++)
         {
             int blockStart = gr.Position;
             int bhr = gr.ReadBit();
@@ -674,42 +865,42 @@ public class PcSpawnGroundTruthTest
                     
                     if (hasPayload == 1)
                     {
-                        int genPayloadBitsInner = (int)(gr.ReadSip() ?? 0);
+                        uint genPayloadBitsInner = gr.ReadUInt32();
                         blockDesc += $", payloadBits={genPayloadBitsInner}";
                         if (genPayloadBitsInner > 0)
                         {
-                            gr.ReadBits(genPayloadBitsInner);
+                            gr.ReadBits((int)genPayloadBitsInner);
                         }
                     }
                 }
             }
             else // [0][1] or [1][1]
             {
-                int genPayloadBitsInner = (int)(gr.ReadSip() ?? 0);
+                uint genPayloadBitsInner = gr.ReadUInt32();
                 blockDesc += $" payloadBits={genPayloadBitsInner}";
                 if (genPayloadBitsInner > 0)
                 {
-                    gr.ReadBits(genPayloadBitsInner);
+                    gr.ReadBits((int)genPayloadBitsInner);
                 }
             }
             
             generatedBlocks.Add(blockDesc);
         }
         
-        // Read end marker
+        // Read end marker (generated has clean [0][1] SIP(0) terminator)
         int endMarkerStartGen = gr.Position;
         int bhrEndGen = gr.ReadBit();
         int bicaEndGen = gr.ReadBit();
-        ulong payloadBitsEndGen = gr.ReadSip() ?? 0;
+        uint payloadBitsEndGen = gr.ReadUInt32();
         generatedBlocks.Add($"End Marker: [{bhrEndGen}][{bicaEndGen}] payloadBits={payloadBitsEndGen}");
         
         // Output comparison
         _output.WriteLine("Capture vs Generated V3 Block Structure:");
         _output.WriteLine("=========================================");
-        for (int i = 0; i < 16; i++)
+        for (int i = 0; i < 17; i++)
         {
             _output.WriteLine($"Block {i}: {captureBlocks[i]}  |  {generatedBlocks[i]}");
         }
-        _output.WriteLine($"End Marker: {captureBlocks[16]}  |  {generatedBlocks[16]}");
+        _output.WriteLine($"End Marker: {captureBlocks[17]}  |  {generatedBlocks[17]}");
     }
 }

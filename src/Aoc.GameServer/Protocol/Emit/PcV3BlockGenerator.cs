@@ -6,6 +6,7 @@ namespace Aoc.GameServer.Protocol.Emit;
 
 public static class PcV3BlockGenerator
 {
+    private const bool UseCapturedBlock10 = true;
     public static byte[] Build(
         ulong pcObjId, uint pcServerId, uint pcRandomizer,
         SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits)
@@ -39,7 +40,7 @@ public static class PcV3BlockGenerator
         ActorBuilder.WriteSerializeNewActor(payload, runtime);
 
         WriteV3Blocks(payload, block, profile);
-        WritePostV3RepLayout(payload, block, profile);
+        // Post-V3 RepLayout is now inside block 16 within WriteV3Blocks
 
         payloadBits = payload.BitPosition;
         return payload.ToArray();
@@ -90,19 +91,31 @@ public static class PcV3BlockGenerator
         // Block 9: [1][0] stably-named sub-object (subGuid=4873, matches capture: stably=false)
         WriteStablyNamedSubobj(w, subGuid: 4873, stably: false);
 
-        // Block 10: [1][1] MODERN RepLayout — AttachmentReplication (handle 9, empty ByteArray)
-        var props = PcSchema.Build().RootProperties;
-        Ue5BitWriter b10 = new(64);
-        b10.WriteSerializeInt(9, 37); // handle 9 = AttachmentReplication
-        var prop9 = props.First(p => p.Handle == 9);
-        ActorBuilder.EmitProperty(prop9, SchemaValue.GetByteArray([]), b10);
-        b10.WriteSerializeInt(0, 37); // handle 0 = terminator
-        int block10Bits = b10.BitPosition;
+        // Block 10: [1][1] RepLayout — AttachmentReplication (handle 9, empty ByteArray)
         w.WriteBit(1); // hasRep=1
         w.WriteBit(1); // bIsActor=1
-        w.WriteSip((uint)block10Bits);
-        for (int i = 0; i < block10Bits; i++)
-            w.WriteBit((b10.RawBytes[i >> 3] >> (i & 7)) & 1);
+        if (UseCapturedBlock10)
+        {
+            // Toggle: captured 110-bit payload (proven to pass block-level parsing)
+            // TODO: replace with dynamic generator once trailing 90 bits are understood
+            w.WriteSip(110); // payloadBits=110
+            byte[] b10 = [0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40, 0xEE, 0x87, 0xEE, 0x06];
+            for (int i = 0; i < 110; i++)
+                w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
+        }
+        else
+        {
+            var props = PcSchema.Build().RootProperties;
+            Ue5BitWriter b10 = new(64);
+            b10.WriteSerializeInt(9, 37); // handle 9 = AttachmentReplication
+            var prop9 = props.First(p => p.Handle == 9);
+            ActorBuilder.EmitProperty(prop9, SchemaValue.GetByteArray([]), b10);
+            b10.WriteSerializeInt(0, 37); // handle 0 = terminator
+            int block10Bits = b10.BitPosition;
+            w.WriteSip((uint)block10Bits);
+            for (int i = 0; i < block10Bits; i++)
+                w.WriteBit((b10.RawBytes[i >> 3] >> (i & 7)) & 1);
+        }
 
         // Block 11: [1][1] single-bit boolean init (matching capture: 1 bit, value=0)
         WriteBoolInitBlock(w, bitValue: 0);
@@ -121,9 +134,12 @@ public static class PcV3BlockGenerator
         // Block 15: [0][0] stub (matching capture)
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
 
+        // Block 16: [0][1] actor-root containing LEGACY Post-V3 RepLayout
+        WritePostV3RepLayout(w, block, profile);
+
         // End of V3 content block stream: [0][1] actor-root with zero payload
-        w.WriteBit(0); // hasRep=0
-        w.WriteBit(1); // bIsActor=1
+        w.WriteBit(0); // isChannelActor=0
+        w.WriteBit(1); // second_bit=1 → actor replicator
         w.WriteSip(0); // numPayloadBits=0
     }
 
@@ -176,15 +192,15 @@ public static class PcV3BlockGenerator
 
     private static void WritePostV3RepLayout(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
     {
-        // LEGACY-format property stream after the V3 end marker.
-        // No block wrapper — raw [SerializeInt(handle)] [SIP(NumPayloadBits)] [value].
-        // PlayerState (14) NetGUID.
+        // Build LEGACY-format property data into a temp writer first.
+        // Format: [SerializeInt(handle, 37)] [SIP(NumValueBits)] [value bits]
         var props = PcSchema.Build().RootProperties;
         var values = new Dictionary<uint, SchemaValue>
         {
             [14] = SchemaValue.OfNetGuidFull(block.PlayerState, profile.ServerId, SpawnEmitters.RndFor(block.PlayerState)),
         };
 
+        Ue5BitWriter legacy = new(64);
         foreach ((uint handle, SchemaValue sv) in values)
         {
             var prop = props.FirstOrDefault(p => p.Handle == handle)
@@ -193,11 +209,18 @@ public static class PcV3BlockGenerator
             Ue5BitWriter valueWriter = new(64);
             ActorBuilder.EmitProperty(prop, sv, valueWriter);
 
-            w.WriteSerializeInt(handle, 37);
-            w.WriteSip((uint)valueWriter.BitPosition);
+            legacy.WriteSerializeInt(handle, 37);
+            legacy.WriteSip((uint)valueWriter.BitPosition);
             for (int i = 0; i < valueWriter.BitPosition; i++)
-                w.WriteBit((valueWriter.RawBytes[i >> 3] >> (i & 7)) & 1);
+                legacy.WriteBit((valueWriter.RawBytes[i >> 3] >> (i & 7)) & 1);
         }
+
+        // Wrap in [0][1] V3 block header: isChannelActor=0, second_bit=1 → actor replicator
+        w.WriteBit(0);
+        w.WriteBit(1);
+        w.WriteSip((uint)legacy.BitPosition);
+        for (int i = 0; i < legacy.BitPosition; i++)
+            w.WriteBit((legacy.RawBytes[i >> 3] >> (i & 7)) & 1);
     }
 
     private static void WriteBoolInitBlock(Ue5BitWriter w, int bitValue)

@@ -27,9 +27,9 @@ public class PcV3BlockGeneratorTests
         byte[] v3 = ExtractV3Blocks(generated, v3StartBit);
         var (blocks, remaining, overflow) = WalkV3(v3, v3Bits);
 
-        Assert.Equal(16, blocks.Count);
+        Assert.Equal(17, blocks.Count);
         Assert.False(overflow);
-        Assert.True(remaining > 0, "Post-V3 RepLayout data should remain after end marker");
+        Assert.Equal(0, remaining);
 
         // Blocks 0-7: [0][0] dynamic sub-object stubs
         for (int i = 0; i < 8; i++)
@@ -71,6 +71,11 @@ public class PcV3BlockGeneratorTests
         // Block 15: [0][0] stub
         Assert.False(blocks[15].IsActor, "block[15] should be isActor=false");
         Assert.False(blocks[15].HasRep, "block[15] should be hasRep=false");
+
+        // Block 16: [0][1] actor-root with LEGACY Post-V3 RepLayout (PlayerState handle)
+        Assert.True(blocks[16].IsActor, "block[16] should be isActor=true");
+        Assert.False(blocks[16].HasRep, "block[16] should be hasRep=false");
+        Assert.True(blocks[16].PayloadBits > 0, "block[16] should have payload (PlayerState LEGACY handle)");
 
         // Terminator [0][1] SIP(0) is consumed by WalkV3 but not added to block list
     }

@@ -1,0 +1,8 @@
+Type,Address,Module/Label/Exception,State,Disassembly,Hits,Summary
+,00007FF676E3DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",2,"breakif(0), log(""=== RCP entry ==="")"
+,00007FF676E3DB60,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[rbx+29],2",2,"breakif(0), log(""Block: payload_bits={[rsp+0x24]} bIsChannelActor={rbx+0x29}"")"
+,00007FF676E3DC60,aocclient-win64-shipping.exe,Enabled,"mov qword ptr ss:[rsp+8],rbx",2,"breakif(0), log(""RPC entry"")"
+,00007FF676E3DD4C,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[r12+29],2",0,"breakif(0), log(""Handle: {r15}"")"
+,00007FF676E3E016,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[r12+29],2",2,"breakif(0), log(""Handle2: {[rbp+0x77]}"")"
+,00007FF676E3E1F1,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[rbx],2",2,"breakif(0), log(""SIP_subpayload: {rbp-0x41}"")"
+,00007FF6773F4A40,aocclient-win64-shipping.exe,Enabled,push rbp,2,"breakif(0), log(""=== ActorRootPreInit ==="")"
