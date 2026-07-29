@@ -158,7 +158,7 @@ public class ActorBuilderTests
         Assert.True(payloadBits > 0, "Payload must be non-empty");
 
         // First command inside the payload must be ClientRestart handle 45
-        uint firstHandle = br.ReadSerializeInt(4096);
+        uint firstHandle = br.ReadSerializeInt(256);
         Assert.Equal(45U, firstHandle);
     }
 

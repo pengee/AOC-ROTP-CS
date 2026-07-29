@@ -19,7 +19,7 @@ namespace Aoc.GameServer.Protocol.Emit;
 public static class PossessionBunch
 {
     private const uint ClientRestartHandle = 45;
-    private const uint ClientInitializeCharacterHandle = 173;
+    private const uint ClientInitializeCharacterHandle = 142;
     private const uint PlayerStateLinkHandle = 13;
 
     /// <summary>
@@ -28,7 +28,7 @@ public static class PossessionBunch
     ///   1. Empty sub-object placeholder [bhr=1,bca=0,guid=SIP(0),size=SIP(0)] (~22 bits)
     ///   2. Null sub-object [bhr=0,bca=0,guid=SIP(0)] implicit size = 838 bits of field commands
     ///
-    /// Inside block 2: ClientRestart (handle 45) + CIC (handle 173) + PlayerState-link
+    /// Inside block 2: ClientRestart (handle 45) + CIC (handle 142) + PlayerState-link
     /// (handle 13) in AOC-intrepid field-loop format, interleaved with sub-object
     /// creation blocks referencing the PlayerState and Pawn NetGUIDs.
     /// </summary>
@@ -104,75 +104,57 @@ public static class PossessionBunch
     }
 
     /// <summary>
-    /// Generate a possession bunch for the PlayerController channel using the
-    /// AOC-intrepid field-loop encoding. Emits three field commands:
-    /// ClientRestart (handle 45), CIC (handle 173), PlayerState-link (handle 13),
-    /// wrapped in a V3 actor-root block [0][1][SIP(innerBits)].
-    ///
-    /// Wire format (verified against real server capture, see docs/pc-possession-wire-format.md):
-    ///
-    ///   SI(45, 4096)     — ClientRestart handle (13-bit)
-    ///   1-bit advance     — consumed by dispatcher
-    ///   SIP(1)            — field index 1 = first param
-    ///   SIP(136)          — sub-reader size (128 GUID + 8 pad)
-    ///   128-bit Pawn GUID + 8 zero bits (ExportFlags=0)
-    ///   SIP(0)            — field-loop terminator
-    ///   SI(173, 4096)     — CIC handle
-    ///   1-bit
-    ///   SIP(1)            — field index
-    ///   SIP(0)            — zero-length field (no params)
-    ///   SIP(0)            — terminator
-    ///   SI(13, 4096)      — PlayerState property handle
-    ///   1-bit
-    ///   SIP(1)            — field index
-    ///   SIP(128)          — sub-reader size (bare GUID, no pad)
-    ///   128-bit PlayerState GUID
-    ///   SIP(0)            — terminator
-    /// <summary>
     /// Build the V3 inner payload for the possession block: three field commands
-    /// (ClientRestart handle 45, CIC handle 173, PlayerState-link handle 13)
+    /// (ClientRestart handle 45, CIC handle 142, PlayerState-link handle 13)
     /// using AOC-intrepid field-loop encoding. No V3 wrapper or terminator.
     /// Used by both the standalone possession bunch (<see cref="Build"/>) and
     /// the embedded-possession PC ActorOpen path.
+    ///
+    /// Wire format per field (confirmed by IDA decompilation):
+    ///
+    ///   [SI(handle, MAX)] [SIP(numValueBits)] [numValueBits of value data]
+    ///
+    /// No 1-bit advance, no SIP(parameterIndex), no SIP(0) terminator between
+    /// fields — ReadFieldHeaderAndPayload reads fields contiguously and
+    /// terminates only when handle >= MAX or the sub-reader is exhausted.
+    ///
+    /// Handle 45 — ClientRestart (1 param, FIntrepidNetworkGUID = 128 bits):
+    ///   SI(45, 256)  SIP(128)  128-bit Pawn GUID
+    ///
+    /// Handle 142 — CIC (0 params):
+    ///   SI(142, 256)  SIP(0)
+    ///
+    /// Handle 13 — PlayerState link (128-bit GUID):
+    ///   SI(13, 256)  SIP(128)  128-bit PlayerState GUID
     /// </summary>
     public static Ue5BitWriter BuildPossessionInner(SpawnProfile profile, PlayerNetGuidBlock block)
     {
-        const uint HandleMax = 4096;
+        const uint HandleMax = 256;
         Ue5BitWriter inner = new Ue5BitWriter(256);
 
-        // ── ClientRestart (handle 45) ──
+        // ── ClientRestart (handle 45, 1 param: FIntrepidNetworkGUID) ──
         inner.WriteSerializeInt(ClientRestartHandle, HandleMax);
-        inner.WriteBit(1);                      // 1-bit advance
-        inner.WriteSip(1);                      // field index = first param
-        inner.WriteSip(136);                    // sub-reader: 128 GUID + 8 pad
+        inner.WriteSip(128);                    // sub-reader: 128-bit GUID
         IntrepidNetGuid.Write(inner, new FIntrepidNetworkGUID
         {
             ObjectId = block.Pawn,
             ServerId = profile.ServerId,
             Randomizer = SpawnEmitters.RndFor(block.Pawn),
         });
-        inner.WriteBits(0, 8);                  // 8-bit ExportFlags=0
-        inner.WriteSip(0);                      // field-loop terminator
 
-        // ── CIC (handle 173) ──
+        // ── CIC (handle 142, 0 params) ──
         inner.WriteSerializeInt(ClientInitializeCharacterHandle, HandleMax);
-        inner.WriteBit(1);                      // 1-bit advance
-        inner.WriteSip(1);                      // field index
-        inner.WriteSip(0);                      // zero-length field (no params)
-        inner.WriteSip(0);                      // terminator
+        inner.WriteSip(0);                      // empty sub-reader
 
-        // ── PlayerState link (handle 13) ──
+        // ── PlayerState link (handle 13, 128-bit GUID) ──
         inner.WriteSerializeInt(PlayerStateLinkHandle, HandleMax);
-        inner.WriteBit(1);                      // 1-bit advance
-        inner.WriteSip(1);                      // field index
-        inner.WriteSip(128);                    // sub-reader: 128 bare GUID
+        inner.WriteSip(128);                    // sub-reader: 128-bit GUID
         IntrepidNetGuid.Write(inner, new FIntrepidNetworkGUID
         {
             ObjectId = block.PlayerState,
             ServerId = profile.ServerId,
             Randomizer = SpawnEmitters.RndFor(block.PlayerState),
         });
-        inner.WriteSip(0);                      // terminator
 
         return inner;
     }
@@ -191,7 +173,7 @@ public static class PossessionBunch
     /// Wire format:
     ///   [bhr=0][bica=0] SIP(subGuid=0) bit(stable=0) bit(dyn=0) bit(hasPayload=1)
     ///     SIP(numPayloadBits)
-    ///     [AOC-intrepid field commands: ClientRestart handle 45, CIC handle 173,
+    ///     [AOC-intrepid field commands: ClientRestart handle 45, CIC handle 142,
     ///      PlayerState-link handle 13]
     /// </summary>
     public static byte[] Build(SpawnProfile profile, PlayerNetGuidBlock block)
@@ -242,7 +224,7 @@ public static class PossessionBunch
     /// <summary>
     /// Verbatim possession/ClientRestart bunch: V3-wrap the captured inner (which is
     /// the ClientRestart sub-object block stream: OOB + an <c>FF C9</c> sub-object +
-    /// handles 45 / 173 / 13 tails) and emit it as a non-open reliable bunch on the PC
+    /// handles 45 / 142 / 13 tails) and emit it as a non-open reliable bunch on the PC
     /// channel. NOTE: the verbatim spawn path has been retired — the live sequencer
     /// only uses the generated path (<c>PlayerPawnSplicer.Assemble</c>). This method
     /// is retained for diagnostics/A-B comparison only; it is no longer wired into the

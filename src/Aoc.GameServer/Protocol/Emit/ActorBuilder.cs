@@ -752,7 +752,7 @@ public sealed class ActorBuilder
     /// Generates export section + SNA (same as BuildSpawn), then appends a
     /// V3 channel-actor block ([1][1]) containing a stably-named sub-object
     /// ([1][0], subGuid=0 / null) whose payload is the AOC-intrepid
-    /// field-command stream (ClientRestart handle 45, CIC handle 173,
+    /// field-command stream (ClientRestart handle 45, CIC handle 142,
     /// PlayerState-link handle 13). Mirrors the real AOC server where
     /// ClientRestart fires during PC ActorOpen processing, before
     /// Pawn/PlayerState channels open.
