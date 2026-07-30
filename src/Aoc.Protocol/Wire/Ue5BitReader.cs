@@ -151,22 +151,24 @@ public ref struct Ue5BitReader
     }
 
     /// <summary>
-    /// UE5 FArchive::SerializeInt — adaptive bit count in [0, maxVal).
+    /// UE5 FBitReader::SerializeInt — reads bits with early-exit encoding.
+    /// LSB-first, stops when mask + accum >= maxVal. Matches FBitWriter::SerializeInt.
     /// </summary>
-
     /// <param name="maxVal">The exclusive upper bound for the returned value.</param>
     /// <returns>The serialized integer value in [0, maxVal), or 0 on overflow.</returns>
     public uint ReadSerializeInt(uint maxVal)
     {
         if (maxVal <= 1) { return 0; }
-        int numBits = 0;
-        uint temp = maxVal - 1;
-        while (temp > 0)
+
+        uint accum = 0;
+        for (uint mask = 1; mask + accum < maxVal; mask <<= 1)
         {
-            temp >>= 1;
-            numBits++;
+            int bit = ReadBit();
+            if (_overflowed) return 0;
+            if (bit != 0)
+                accum |= mask;
         }
-        return (uint)ReadBits(numBits);
+        return accum;
     }
 
     /// <summary>

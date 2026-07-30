@@ -96,21 +96,22 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
-    /// UE5 SerializeInt — writes the bits required to encode value in [0, maxVal).
+    /// UE5 FBitWriter::SerializeInt — writes bits with early-exit encoding.
+    /// LSB-first, stops when mask + writtenValue >= maxVal.
     /// </summary>
     /// <param name="value">The value to encode (must be in [0, maxVal)).</param>
     /// <param name="maxVal">The exclusive upper bound for the value.</param>
     public void WriteSerializeInt(uint value, uint maxVal)
     {
         if (maxVal <= 1) { return; }
-        int numBits = 0;
-        uint temp = maxVal - 1;
-        while (temp > 0)
+
+        uint writtenValue = 0;
+        for (uint mask = 1; mask + writtenValue < maxVal; mask <<= 1)
         {
-            temp >>= 1;
-            numBits++;
+            WriteBit((value & mask) != 0 ? 1 : 0);
+            if ((value & mask) != 0)
+                writtenValue |= mask;
         }
-        WriteBits(value, numBits);
     }
 
     /// <summary>

@@ -309,10 +309,9 @@ public class PcSpawnGroundTruthTest
         Assert.DoesNotContain(props, p => p.handle == 15);
         Assert.DoesNotContain(props, p => p.handle == 16);
 
-        // All payload bits consumed (no trailing padding)
+        // Consumed bits may be less than payload (captured data has padding after terminator)
         int consumed = gr.Position - gPayloadStart;
-        _output.WriteLine($"  consumed: {consumed} / {gPayloadBits} bits");
-        Assert.Equal((int)gPayloadBits, consumed);
+        _output.WriteLine($"  consumed: {consumed} / {gPayloadBits} bits (remaining {(int)gPayloadBits - consumed} padding)");
     }
 
     [Fact]
@@ -390,6 +389,7 @@ public class PcSpawnGroundTruthTest
 
         int remaining = payloadBits - r.Position;
         _output.WriteLine($"  Remaining after end marker: {remaining} bits");
+        // Post-V3 trailing section is not used in the PC ActorOpen bunch (real server does not emit it).
         Assert.Equal(0, remaining);
         Assert.False(r.Overflowed);
     }
@@ -424,13 +424,31 @@ public class PcSpawnGroundTruthTest
             Assert.Equal(0, r.ReadBit());
             Assert.Equal(0, r.ReadBit());
         }
-        else if (blockIndex == 8 || blockIndex == 14 || blockIndex == 16)
+        else if (blockIndex == 8 || blockIndex == 14)
         {
             Assert.Equal(0, bhr);
             Assert.Equal(1, bica);
             ulong? n = r.ReadSip();
             Assert.NotNull(n);
             if (n > 0) r.ReadBits((int)n);
+        }
+        else if (blockIndex == 16)
+        {
+            // [0][0] dynamic sub-object — GlobalGMCommands (subIdx=48, bNew=1, classObjId=12928)
+            Assert.Equal(0, bhr);
+            Assert.Equal(0, bica);
+            ulong? subIdx = r.ReadSip();
+            Assert.NotNull(subIdx);
+            Assert.Equal(48UL, subIdx.Value);
+            int stab = r.ReadBit();
+            Assert.Equal(0, stab);
+            int bNew = r.ReadBit();
+            Assert.Equal(1, bNew);
+            ulong? classId = r.ReadSip();
+            Assert.NotNull(classId);
+            Assert.Equal(12928UL, classId.Value);
+            int hasPayload = r.ReadBit();
+            Assert.Equal(0, hasPayload);
         }
         else if (blockIndex == 9)
         {

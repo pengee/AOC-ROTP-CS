@@ -29,6 +29,8 @@ public class PcV3BlockGeneratorTests
 
         Assert.Equal(17, blocks.Count);
         Assert.False(overflow);
+        // Post-V3 trailing section is not used in the PC ActorOpen bunch (real server does not emit it).
+        // After the V3 end marker [0][1] SIP(0), remaining bits should be 0.
         Assert.Equal(0, remaining);
 
         // Blocks 0-7: [0][0] dynamic sub-object stubs
@@ -72,12 +74,14 @@ public class PcV3BlockGeneratorTests
         Assert.False(blocks[15].IsActor, "block[15] should be isActor=false");
         Assert.False(blocks[15].HasRep, "block[15] should be hasRep=false");
 
-        // Block 16: [0][1] actor-root with LEGACY Post-V3 RepLayout (PlayerState handle)
-        Assert.True(blocks[16].IsActor, "block[16] should be isActor=true");
+        // Block 16: [0][0] dynamic sub-object — GlobalGMCommands (subIdx=48, classObjId=12928)
+        Assert.False(blocks[16].IsActor, "block[16] should be isActor=false");
         Assert.False(blocks[16].HasRep, "block[16] should be hasRep=false");
-        Assert.True(blocks[16].PayloadBits > 0, "block[16] should have payload (PlayerState LEGACY handle)");
+        Assert.Equal(0, blocks[16].PayloadBits);
 
-        // Terminator [0][1] SIP(0) is consumed by WalkV3 but not added to block list
+        // Terminator [0][1] SIP(0) is consumed by WalkV3 but not added to block list.
+        // Remaining bits after WalkV3 should be 0 — Post-V3 is not used in PC ActorOpen bunch.
+        Assert.Equal(0, remaining);
     }
 
     [Fact]
