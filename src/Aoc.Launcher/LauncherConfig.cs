@@ -20,11 +20,32 @@ public enum LogLevels
 public enum LogEvents
 {
     LogNet,
+    LogNetCore,
+    LogNetTraffic,
+    LogNetLifecycle,
+    LogNetVersion,
+    LogNetPackageMap,
+    LogNetSerialization,
+    LogNetSubObject,
+    LogNetPartialBunch,
+    LogNetDormancy,
+    LogNetFastTArray,
+    LogNetToken,
+    LogIntrepidNet,
+    LogIntrepidNetAuthority,
+    LogIntrepidNetCommunicator,
+    LogIntrepidNetCommunicatorHost,
+    LogIntrepidNetCoreService,
+    LogIntrepidNetCoreUtils,
+    LogIntrepidNetDebugSystem,
+    LogIntrepidNetHealthManager,
+    LogIntrepidNetReplicationGraph,
+    LogIntrepidNetServiceHandler,
+    LogIntrepidNetServiceManager,
     LogCore,
     LogOnline,
     LogMaterial,
-    LogNetTraffic,
-    LogNetLifecycle,
+    LogReplicationGraph,
     LogLoadingScreen,
     LogStreaming,
     LogRenderer,
@@ -66,13 +87,33 @@ public sealed class LauncherConfig
     public int TetherPort { get; set; } = 19021;
 
     public bool EnableVerboseLogging = true;
+    public bool EnableTargetedLogging = true;
 
-    public static readonly Dictionary<LogEvents, LogLevels> VerboseLogSettings = new()
+    public static readonly Dictionary<LogEvents, LogLevels> TargetedLogSettings = new()
     {
-        { LogEvents.LogNet, LogLevels.VeryVerbose },
-        { LogEvents.LogNetTraffic, LogLevels.VeryVerbose },
         //{ LogEvents.LogNetLifecycle, LogLevels.VeryVerbose },
-        { LogEvents.LogOnline, LogLevels.VeryVerbose },
+        //{ LogEvents.LogNetDormancy, LogLevels.VeryVerbose },
+        { LogEvents.LogNet, LogLevels.VeryVerbose },
+        { LogEvents.LogNetCore, LogLevels.VeryVerbose },
+        { LogEvents.LogNetTraffic, LogLevels.VeryVerbose },
+        { LogEvents.LogNetVersion, LogLevels.VeryVerbose },
+        { LogEvents.LogNetPackageMap, LogLevels.VeryVerbose },
+        { LogEvents.LogNetSerialization, LogLevels.VeryVerbose },
+        { LogEvents.LogNetSubObject, LogLevels.VeryVerbose },
+        { LogEvents.LogNetPartialBunch, LogLevels.VeryVerbose },
+        { LogEvents.LogNetFastTArray, LogLevels.VeryVerbose },
+        { LogEvents.LogNetToken, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNet, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetAuthority, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetCommunicator, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetCommunicatorHost, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetCoreService, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetCoreUtils, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetDebugSystem, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetHealthManager, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetReplicationGraph, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetServiceHandler, LogLevels.VeryVerbose },
+        { LogEvents.LogIntrepidNetServiceManager, LogLevels.VeryVerbose },
     };
 
     /// <summary>

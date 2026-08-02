@@ -5,6 +5,7 @@ using Aoc.Protocol.Wire;
 using System.Diagnostics;
 using System.Text;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Replay;
 using Aoc.Store;
 
 /// <summary>
@@ -28,6 +29,13 @@ public sealed class NativeConnectSequencer : IDisposable
     
     // Optional persistent store for character/selection lookup.
     private readonly IEmulatorStore? _store;
+
+    // Replay-armed path: when SPAWN_REPLAY and this is non-null, the
+    // sequencer plays the full captured S→C stream (ReplayLoop) instead of the
+    // synthetic spawn. Loaded once by GameServerHost at startup so the handshake
+    // cookie can carry the captured initial_seq (StatelessConnect). Default null
+    // → synthetic path (AOC_SPAWN_MINIMAL etc.) behaves exactly as before.
+    public ReplayData? ReplayData { get; set; }
     
     // Cancellation token source for the MapLoaded polling task.
     private readonly CancellationTokenSource _cancellationToken = new();
@@ -77,6 +85,28 @@ public sealed class NativeConnectSequencer : IDisposable
     /// <param name="session">The client session that completed the NMT handshake.</param>
     private void HandleHandshakeComplete(ClientSession session)
     {
+        // ── SPAWN_REPLAY: full captured S→C stream replay ─────────
+        // Separate env-gated path that bypasses the synthetic spawn entirely.
+        // The replay stream carries the captured NetGUID registration context
+        // (NetGUIDAssign sequences, sub-object 10341532, GlobalGMCommands
+        // classObjId 485698175673737329) that our synthetic path cannot reproduce
+        // — the root cause of "SubObj: Null / ContentBlockHeaderObjFail". Replay
+        // packets are re-emitted verbatim with per-session outer headers; the
+        // ReplayLoop does its own MapLoaded keepalive wait (Fix #36 equivalent).
+        if (ReplayData != null && Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
+        {
+            if (session.RemoteEndpoint == null)
+            {
+                Console.Error.WriteLine("[Sequencer] >> SPAWN_REPLAY armed but no RemoteEndpoint; skipping replay");
+                return;
+            }
+
+            session.Phase = ClientPhase.Connected;
+            Console.Error.WriteLine($"[Sequencer] >> SPAWN_REPLAY=1: launching ReplayLoop ({ReplayData.Packets.Count} packets) for {session.ClientKey}");
+            ReplayLoop.Start(session, ReplayData, _transport, _cancellationToken.Token);
+            return;
+        }
+
         // No transport endpoint (e.g. a bare session in a unit test) → spawn now.
         if (session.RemoteEndpoint == null)
         {

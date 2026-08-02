@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 
@@ -39,19 +39,18 @@ public sealed class PlayerPawnSequence
     /// Return all bunches in the correct spawn order. The Possession bunch (chSeq
     /// PcChSequence+1 = 955 on the PC channel) must be emitted BEFORE the Name-update
     /// bunch (chSeq PcChSequence+2 = 956 on the same channel) so the PC channel's
-    /// reliable sequence stays strictly increasing (954 → 955 → 956). Sending them in
-    /// the wrong order makes the client drop the out-of-order Possession bunch — which
-    /// is what raises the HUD — so the player falls back to a level spawn at V(0).
+    /// reliable sequence stays strictly increasing (954 â†’ 955 â†’ 956). Sending them in
+    /// the wrong order makes the client drop the out-of-order Possession bunch â€” which
+    /// is what raises the HUD â€” so the player falls back to a level spawn at V(0).
     /// </summary>
     /// <returns>A list of byte arrays in spawn order.</returns>
     public List<byte[]> AllBunches() => [PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate];
-
 }
 
 /// <summary>
 /// Assembles the full Session G bootstrap sequence for one player using template-based
 /// generation: PC spawn, Pawn spawn, PlayerState spawn, Name-update bunch, and
-/// Possession bunch (via <c>Build</c> — aoc-intrepid field-loop encoding).
+/// Possession bunch (via <c>Build</c> â€” aoc-intrepid field-loop encoding).
 /// Uses minted per-player NetGUIDs throughout.
 /// </summary>
 public static class PlayerPawnSplicer
@@ -67,15 +66,16 @@ public static class PlayerPawnSplicer
     ///     separate bunch on PC channel)
     ///   - NameUpdate via <c>NameUpdateBunch.BuildBunchV2</c>
     ///
-    /// No captured fixtures are read at runtime — all bunches are fully synthetic.
+    /// No captured fixtures are read at runtime â€” all bunches are fully synthetic.
     /// Returns the ordered bunches; callers frame each into a game packet via GamePacketBuilder.
     /// </summary>
     public static PlayerPawnSequence Assemble(PlayerNetGuidBlock block, SpawnProfile profile)
     {
-        byte[] pcPayload = PcV3BlockGenerator.Build(
-            block.PlayerController, profile.ServerId,
-            SpawnEmitters.RndFor(block.PlayerController),
-            profile, block, out int payloadBits);
+        string? verbatimPath = Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY")
+            ? Path.Combine(AppContext.BaseDirectory, "Resources", CapturedSpawnResources.PcActorOpen)
+            : null;
+        
+        byte[] pcPayload = PcV3BlockGenerator.Build(block.PlayerController, profile.ServerId, SpawnEmitters.RndFor(block.PlayerController), profile, block, out int payloadBits, verbatimPath);
         byte[] pcBunch = PcV3BlockGenerator.BuildBunch(pcPayload, payloadBits, profile);
 
         return new PlayerPawnSequence
@@ -112,3 +112,4 @@ public static class PlayerPawnSplicer
         };
     }
 }
+

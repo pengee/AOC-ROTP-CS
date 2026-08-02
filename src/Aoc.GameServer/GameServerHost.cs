@@ -3,6 +3,7 @@ using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Replay;
 using Aoc.Store;
 
 namespace Aoc.GameServer;
@@ -61,12 +62,65 @@ public sealed class GameServerHost : IDisposable
             if (cs.RemoteEndpoint != null) _transport.Send(cs.RemoteEndpoint, bytes);
         };
         _sequencer.WireHandshake();
+
+        // ── SPAWN_REPLAY: arm the full captured-stream replay path ──
+        // Loaded ONCE here (before any client connects) because the handshake
+        // cookie must carry the captured initial_seq (StatelessConnect patches
+        // cookie[0:2] → InReliableBase=1977). The replay stream then carries the
+        // captured NetGUID registration context our synthetic path lacks.
+        // Synthetic path stays the default; this is purely additive and gated.
         
+        
+        if (Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
+        {
+            ReplayData? replay = TryLoadReplay();
+            if (replay != null)
+            {
+                _server.ReplayInitialSeqOverride = replay.InitialSeq;
+                _sequencer.ReplayData = replay;
+                Console.Error.WriteLine($"[Host] SPAWN_REPLAY armed: {replay.LoadedPacketCount} packets, initial_seq={replay.InitialSeq} (InReliableBase={replay.InitialSeq & 0xFFF})");
+            }
+            else
+            {
+                Console.Error.WriteLine("[Host] SPAWN_REPLAY set but replay_data.bin could not be loaded — falling back to synthetic spawn");
+            }
+        }
+
         // Register clients with the broadcast manager only once the world is
         // ready (after the player spawn is delivered), so property/movement
         // deltas fan out after LoadMap — not before. Spawn bunches are delivered
         // directly by the sequencer; OnClientWorldReady fires at that point.
         _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
+    }
+
+    /// <summary>
+    /// Locate + load replay_data.bin. Resolution order:
+    ///   SPAWN_REPLAY_FILE (explicit path) → Resources\replay_data.bin under
+    ///   AppContext.BaseDirectory (matches the captured_*.bin fixture convention)
+    ///   → replay_data.bin in the current directory.
+    /// </summary>
+    private static ReplayData? TryLoadReplay()
+    {
+        string? explicitPath = null;
+        string[] candidates = explicitPath is { Length: > 0 }
+            ? [explicitPath]
+            : [
+                Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin"),
+                Path.Combine(Directory.GetCurrentDirectory(), "replay_data.bin"),
+            ];
+
+        foreach (string candidate in candidates)
+        {
+            if (!File.Exists(candidate))
+            {
+                Console.WriteLine($"{candidate} MISSING");
+                continue;
+            }
+            ReplayData? replay = ReplayData.TryLoad(candidate);
+            if (replay != null) { return replay; }
+        }
+
+        return null;
     }
     
     /// <summary>

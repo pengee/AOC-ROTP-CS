@@ -1,4 +1,4 @@
-using Aoc.GameServer.Protocol.Emit;
+﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
@@ -360,8 +360,8 @@ public class Phase3Diagnostic
         if (bica == 0)
         {
             r.ReadSip();
-            r.ReadBit();
-            if (bhr == 0)
+            int stablyBit = r.ReadBit();
+            if (bhr == 0 && stablyBit == 0)
             {
                 int bNew = r.ReadBit();
                 if (bNew != 0) r.ReadSip();
@@ -380,3 +380,5 @@ public class Phase3Diagnostic
         }
     }
 }
+
+

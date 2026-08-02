@@ -1,0 +1,1232 @@
+{
+  "3": {
+    "actor_class": "AoCPlayerControllerBP_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AoCPlayerControllerBP_C_2147478917",
+    "subobjects": [
+      {
+        "sub_object_class": "GlobalGMCommands",
+        "actor": "AoCPlayerControllerBP_C_2147478917",
+        "outer": "AoCPlayerControllerBP_C_2147478917",
+        "ch_seq": 955,
+        "packet_id": 14289
+      }
+    ]
+  },
+  "4": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147477851",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147477851",
+        "outer": "Node_Villager_F_C_2147477851",
+        "ch_seq": 955,
+        "packet_id": 14292
+      }
+    ]
+  },
+  "16": {
+    "actor_class": "CSQ0006_EmissaryVaeluneEmpire_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.CSQ0006_EmissaryVaeluneEmpire_C_2147476933",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "CSQ0006_EmissaryVaeluneEmpire_C_2147476933",
+        "outer": "CSQ0006_EmissaryVaeluneEmpire_C_2147476933",
+        "ch_seq": 956,
+        "packet_id": 14335
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "CSQ0006_EmissaryVaeluneEmpire_C_2147476933",
+        "outer": "CSQ0006_EmissaryVaeluneEmpire_C_2147476933",
+        "ch_seq": 956,
+        "packet_id": 14335
+      }
+    ]
+  },
+  "17": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476915",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476915",
+        "outer": "Node_Villager_F_C_2147476915",
+        "ch_seq": 955,
+        "packet_id": 14337
+      }
+    ]
+  },
+  "19": {
+    "actor_class": "PlayerPawn_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.PlayerPawn_C_2147476900",
+    "subobjects": [
+      {
+        "sub_object_class": "ResourceStorageComponent",
+        "actor": "PlayerPawn_C_2147476900",
+        "outer": "PlayerPawn_C_2147476900",
+        "ch_seq": 983,
+        "packet_id": 14385
+      }
+    ]
+  },
+  "24": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476826",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476826",
+        "outer": "Node_Villager_F_C_2147476826",
+        "ch_seq": 955,
+        "packet_id": 14388
+      }
+    ]
+  },
+  "29": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476794",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476794",
+        "outer": "Node_Villager_F_C_2147476794",
+        "ch_seq": 955,
+        "packet_id": 14397
+      }
+    ]
+  },
+  "33": {
+    "actor_class": "SQ_0100_InjuredSoldier_02_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.SQ_0100_InjuredSoldier_02_C_2147476769",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "SQ_0100_InjuredSoldier_02_C_2147476769",
+        "outer": "SQ_0100_InjuredSoldier_02_C_2147476769",
+        "ch_seq": 956,
+        "packet_id": 14406
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "SQ_0100_InjuredSoldier_02_C_2147476769",
+        "outer": "SQ_0100_InjuredSoldier_02_C_2147476769",
+        "ch_seq": 956,
+        "packet_id": 14406
+      }
+    ]
+  },
+  "34": {
+    "actor_class": "AmbientVillager_Female_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Female_C_2147476749",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Female_C_2147476749",
+        "outer": "AmbientVillager_Female_C_2147476749",
+        "ch_seq": 956,
+        "packet_id": 14409
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Female_C_2147476749",
+        "outer": "AmbientVillager_Female_C_2147476749",
+        "ch_seq": 956,
+        "packet_id": 14409
+      }
+    ]
+  },
+  "37": {
+    "actor_class": "Quest_NPC_Master_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Quest_NPC_Master_C_2147476722",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "Quest_NPC_Master_C_2147476722",
+        "outer": "Quest_NPC_Master_C_2147476722",
+        "ch_seq": 956,
+        "packet_id": 14415
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Quest_NPC_Master_C_2147476722",
+        "outer": "Quest_NPC_Master_C_2147476722",
+        "ch_seq": 956,
+        "packet_id": 14415
+      }
+    ]
+  },
+  "40": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147476689",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147476689",
+        "outer": "Node_Villager_M_C_2147476689",
+        "ch_seq": 955,
+        "packet_id": 14421
+      }
+    ]
+  },
+  "42": {
+    "actor_class": "FTU_GatewaySentry_F_Patrol1_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.FTU_GatewaySentry_F_Patrol1_C_2147476673",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147476673",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147476673",
+        "ch_seq": 956,
+        "packet_id": 14426
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147476673",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147476673",
+        "ch_seq": 956,
+        "packet_id": 14426
+      }
+    ]
+  },
+  "43": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476656",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476656",
+        "outer": "Node_Villager_F_C_2147476656",
+        "ch_seq": 955,
+        "packet_id": 14428
+      }
+    ]
+  },
+  "44": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147476648",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147476648",
+        "outer": "Node_Villager_M_C_2147476648",
+        "ch_seq": 955,
+        "packet_id": 14430
+      }
+    ]
+  },
+  "46": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476633",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476633",
+        "outer": "Node_Villager_F_C_2147476633",
+        "ch_seq": 955,
+        "packet_id": 14434
+      }
+    ]
+  },
+  "50": {
+    "actor_class": "AmbientVillager_Female_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Female_C_2147476603",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Female_C_2147476603",
+        "outer": "AmbientVillager_Female_C_2147476603",
+        "ch_seq": 956,
+        "packet_id": 14444
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Female_C_2147476603",
+        "outer": "AmbientVillager_Female_C_2147476603",
+        "ch_seq": 956,
+        "packet_id": 14444
+      }
+    ]
+  },
+  "51": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476592",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476592",
+        "outer": "Node_Villager_F_C_2147476592",
+        "ch_seq": 955,
+        "packet_id": 14446
+      }
+    ]
+  },
+  "52": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147476584",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147476584",
+        "outer": "Node_Villager_F_C_2147476584",
+        "ch_seq": 955,
+        "packet_id": 14448
+      }
+    ]
+  },
+  "53": {
+    "actor_class": "AmbientVillager_Male_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Male_C_2147476574",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Male_C_2147476574",
+        "outer": "AmbientVillager_Male_C_2147476574",
+        "ch_seq": 956,
+        "packet_id": 14451
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Male_C_2147476574",
+        "outer": "AmbientVillager_Male_C_2147476574",
+        "ch_seq": 956,
+        "packet_id": 14451
+      }
+    ]
+  },
+  "60": {
+    "actor_class": "FTU_GatewaySentry_F_Patrol1_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.FTU_GatewaySentry_F_Patrol1_C_2147473736",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147473736",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147473736",
+        "ch_seq": 956,
+        "packet_id": 14467
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147473736",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147473736",
+        "ch_seq": 956,
+        "packet_id": 14467
+      }
+    ]
+  },
+  "62": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147473712",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147473712",
+        "outer": "Node_Villager_M_C_2147473712",
+        "ch_seq": 955,
+        "packet_id": 14470
+      }
+    ]
+  },
+  "63": {
+    "actor_class": "AmbientVillager_Male_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Male_C_2147473704",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Male_C_2147473704",
+        "outer": "AmbientVillager_Male_C_2147473704",
+        "ch_seq": 956,
+        "packet_id": 14473
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Male_C_2147473704",
+        "outer": "AmbientVillager_Male_C_2147473704",
+        "ch_seq": 956,
+        "packet_id": 14473
+      }
+    ]
+  },
+  "64": {
+    "actor_class": "Quest_NPC_Master_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Quest_NPC_Master_C_2147473693",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "Quest_NPC_Master_C_2147473693",
+        "outer": "Quest_NPC_Master_C_2147473693",
+        "ch_seq": 956,
+        "packet_id": 14476
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Quest_NPC_Master_C_2147473693",
+        "outer": "Quest_NPC_Master_C_2147473693",
+        "ch_seq": 956,
+        "packet_id": 14476
+      }
+    ]
+  },
+  "67": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147473662",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147473662",
+        "outer": "Node_Villager_M_C_2147473662",
+        "ch_seq": 955,
+        "packet_id": 14482
+      }
+    ]
+  },
+  "68": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147473654",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147473654",
+        "outer": "Node_Villager_F_C_2147473654",
+        "ch_seq": 955,
+        "packet_id": 14484
+      }
+    ]
+  },
+  "74": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147473568",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147473568",
+        "outer": "Node_Villager_F_C_2147473568",
+        "ch_seq": 955,
+        "packet_id": 14497
+      }
+    ]
+  },
+  "75": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147473560",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147473560",
+        "outer": "Node_Villager_M_C_2147473560",
+        "ch_seq": 955,
+        "packet_id": 14499
+      }
+    ]
+  },
+  "77": {
+    "actor_class": "Node_Villager_F_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_F_C_2147472669",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_F_C_2147472669",
+        "outer": "Node_Villager_F_C_2147472669",
+        "ch_seq": 955,
+        "packet_id": 14503
+      }
+    ]
+  },
+  "80": {
+    "actor_class": "AmbientVillager_Female_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Female_C_2147472534",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Female_C_2147472534",
+        "outer": "AmbientVillager_Female_C_2147472534",
+        "ch_seq": 956,
+        "packet_id": 14508
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Female_C_2147472534",
+        "outer": "AmbientVillager_Female_C_2147472534",
+        "ch_seq": 956,
+        "packet_id": 14508
+      }
+    ]
+  },
+  "83": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147472420",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147472420",
+        "outer": "Node_Villager_M_C_2147472420",
+        "ch_seq": 955,
+        "packet_id": 14513
+      }
+    ]
+  },
+  "84": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147472346",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147472346",
+        "outer": "Node_Villager_M_C_2147472346",
+        "ch_seq": 955,
+        "packet_id": 14515
+      }
+    ]
+  },
+  "85": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147472274",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147472274",
+        "outer": "Node_Villager_M_C_2147472274",
+        "ch_seq": 955,
+        "packet_id": 14517
+      }
+    ]
+  },
+  "89": {
+    "actor_class": "FTU_GatewaySentry_F_Patrol1_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.FTU_GatewaySentry_F_Patrol1_C_2147472127",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147472127",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147472127",
+        "ch_seq": 956,
+        "packet_id": 14524
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147472127",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147472127",
+        "ch_seq": 956,
+        "packet_id": 14524
+      }
+    ]
+  },
+  "91": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147472049",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147472049",
+        "outer": "Node_Villager_M_C_2147472049",
+        "ch_seq": 955,
+        "packet_id": 14527
+      }
+    ]
+  },
+  "97": {
+    "actor_class": "FTU_GatewaySentry_F_Patrol1_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.FTU_GatewaySentry_F_Patrol1_C_2147471797",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147471797",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147471797",
+        "ch_seq": 956,
+        "packet_id": 14539
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "FTU_GatewaySentry_F_Patrol1_C_2147471797",
+        "outer": "FTU_GatewaySentry_F_Patrol1_C_2147471797",
+        "ch_seq": 956,
+        "packet_id": 14539
+      }
+    ]
+  },
+  "102": {
+    "actor_class": "Guard_Soldier_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Guard_Soldier_C_2147471646",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "Guard_Soldier_C_2147471646",
+        "outer": "Guard_Soldier_C_2147471646",
+        "ch_seq": 957,
+        "packet_id": 14548
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Guard_Soldier_C_2147471646",
+        "outer": "Guard_Soldier_C_2147471646",
+        "ch_seq": 957,
+        "packet_id": 14548
+      }
+    ]
+  },
+  "106": {
+    "actor_class": "AmbientVillager_Male_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Male_C_2147471525",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Male_C_2147471525",
+        "outer": "AmbientVillager_Male_C_2147471525",
+        "ch_seq": 956,
+        "packet_id": 14555
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Male_C_2147471525",
+        "outer": "AmbientVillager_Male_C_2147471525",
+        "ch_seq": 956,
+        "packet_id": 14555
+      }
+    ]
+  },
+  "114": {
+    "actor_class": "BP_LA_KAE_Brazier_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/D1W93WQ0V5GYW7WZPVL4JNJ4D.Verra_World_Master:PersistentLevel.BP_LA_KAE_Brazier_C_UAID_BCFCE7D7E07FF8A202_1653852360",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Guard_Soldier_C_2147471247",
+        "outer": "Guard_Soldier_C_2147471247",
+        "ch_seq": 956,
+        "packet_id": 14570
+      }
+    ]
+  },
+  "116": {
+    "actor_class": "Node_Villager_M_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Node_Villager_M_C_2147471171",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Node_Villager_M_C_2147471171",
+        "outer": "Node_Villager_M_C_2147471171",
+        "ch_seq": 955,
+        "packet_id": 14573
+      }
+    ]
+  },
+  "118": {
+    "actor_class": "AmbientVillager_Female_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.AmbientVillager_Female_C_2147471071",
+    "subobjects": [
+      {
+        "sub_object_class": "InteractableComponent",
+        "actor": "AmbientVillager_Female_C_2147471071",
+        "outer": "AmbientVillager_Female_C_2147471071",
+        "ch_seq": 956,
+        "packet_id": 14578
+      },
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "AmbientVillager_Female_C_2147471071",
+        "outer": "AmbientVillager_Female_C_2147471071",
+        "ch_seq": 956,
+        "packet_id": 14578
+      }
+    ]
+  },
+  "121": {
+    "actor_class": "GatherableActor",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.GatherableActor_2147468839",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Guard_Soldier_C_2147470972",
+        "outer": "Guard_Soldier_C_2147470972",
+        "ch_seq": 956,
+        "packet_id": 14585
+      }
+    ]
+  },
+  "132": {
+    "actor_class": "BP_LA_KAE_Freestanding_Torch_Large_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/D1W93WQ0V5GYW7WZPVL4JNJ4D.Verra_World_Master:PersistentLevel.BP_Hukaelar_Light_Torch_Standing_02_C_UAID_74563CB4037F969F02_1577793215",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470694",
+        "outer": "IntrepidStateIFA_2147470694",
+        "ch_seq": 955,
+        "packet_id": 14601
+      }
+    ]
+  },
+  "146": {
+    "actor_class": "BP_LA_KAE_Firepit_XL_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/5BKYFHGLQYUYVILZTBKH62YYP.Verra_World_Master:PersistentLevel.HuKaelar_Props_N3_FirePile_Lrg_01_C_UAID_10FFE031F22CB62E02_1471425897",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470601",
+        "outer": "IntrepidStateIFA_2147470601",
+        "ch_seq": 955,
+        "packet_id": 14622
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470601",
+        "outer": "IntrepidStateIFA_2147470601",
+        "ch_seq": 955,
+        "packet_id": 14622
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470601",
+        "outer": "IntrepidStateIFA_2147470601",
+        "ch_seq": 955,
+        "packet_id": 14622
+      }
+    ]
+  },
+  "162": {
+    "actor_class": "Guard_Wizard_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Guard_Wizard_C_2147470514",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Guard_Wizard_C_2147470514",
+        "outer": "Guard_Wizard_C_2147470514",
+        "ch_seq": 956,
+        "packet_id": 14650
+      }
+    ]
+  },
+  "165": {
+    "actor_class": "GatherableActor",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.GatherableActor_2147468975",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470443",
+        "outer": "IntrepidStateIFA_2147470443",
+        "ch_seq": 956,
+        "packet_id": 14655
+      }
+    ]
+  },
+  "192": {
+    "actor_class": "IntrepidStateIFA",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.IntrepidStateIFA_2147470236",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470236",
+        "outer": "IntrepidStateIFA_2147470236",
+        "ch_seq": 955,
+        "packet_id": 14700
+      }
+    ]
+  },
+  "223": {
+    "actor_class": "IntrepidStateIFA",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.IntrepidStateIFA_2147470061",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470061",
+        "outer": "IntrepidStateIFA_2147470061",
+        "ch_seq": 955,
+        "packet_id": 14750
+      }
+    ]
+  },
+  "224": {
+    "actor_class": "IntrepidStateIFA",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.IntrepidStateIFA_2147470052",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147470052",
+        "outer": "IntrepidStateIFA_2147470052",
+        "ch_seq": 955,
+        "packet_id": 14751
+      }
+    ]
+  },
+  "238": {
+    "actor_class": "IntrepidStateIFA",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.IntrepidStateIFA_2147469697",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469697",
+        "outer": "IntrepidStateIFA_2147469697",
+        "ch_seq": 955,
+        "packet_id": 14768
+      }
+    ]
+  },
+  "239": {
+    "actor_class": "IntrepidStateIFA",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.IntrepidStateIFA_2147469686",
+    "subobjects": [
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      },
+      {
+        "sub_object_class": "IntrepidFoliageStateComponent",
+        "actor": "IntrepidStateIFA_2147469686",
+        "outer": "IntrepidStateIFA_2147469686",
+        "ch_seq": 957,
+        "packet_id": 14771
+      }
+    ]
+  },
+  "242": {
+    "actor_class": "Skeleton_C",
+    "actor_path": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master:PersistentLevel.Skeleton_C_2147469181",
+    "subobjects": [
+      {
+        "sub_object_class": "NPCAppearanceComponent",
+        "actor": "Cultist_Quest_Spawn_PanethosSightedInitiate_C_2147469647",
+        "outer": "Cultist_Quest_Spawn_PanethosSightedInitiate_C_2147469647",
+        "ch_seq": 955,
+        "packet_id": 14776
+      }
+    ]
+  }
+}

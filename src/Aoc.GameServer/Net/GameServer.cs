@@ -60,6 +60,15 @@ public sealed class GameServer
     // AoC repurposes NMT opcode 18 as the client's post-load "world ready" / join signal
     private const NmtOpcode NmtWorldReady = (NmtOpcode) 18;
 
+    // Replay-mode initial sequence override, forwarded to StatelessConnect.
+    // Set before the client's Initial arrives so the Challenge cookie carries
+    // the captured session's server seq (see StatelessConnect.ReplayInitialSeqOverride).
+    public ushort? ReplayInitialSeqOverride
+    {
+        get => _connect.ReplayInitialSeqOverride;
+        set => _connect.ReplayInitialSeqOverride = value;
+    }
+
     private static readonly Random RandomNumberGenerator = new();
 
     /// <summary>

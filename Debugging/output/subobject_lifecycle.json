@@ -1,0 +1,403 @@
+[
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_0",
+    "actor_addr": "0x0000017BC98E09A0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA78CEE30",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_1",
+    "actor_addr": "0x0000017BC98EC4B0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA78C4DE0",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4947202_1680145927",
+    "actor_addr": "0x0000017BA34AC020",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BAB1DD670",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4947202_1690540928",
+    "actor_addr": "0x0000017BA34A1750",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BAB1DDC60",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4947202_1692036929",
+    "actor_addr": "0x0000017BA34AA4C0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BAB1DE250",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4947202_1692758930",
+    "actor_addr": "0x0000017BA34AE930",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BAB1D06A0",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4947202_1693147931",
+    "actor_addr": "0x0000017BA34AD260",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BAB1D3620",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4957202_1654221113",
+    "actor_addr": "0x0000017BA34A1BE0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA78CBEB0",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4967202_1236080290",
+    "actor_addr": "0x0000017BA34A9710",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA78CB8C0",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "BP_IntrepidLevelSequenceActor_C_UAID_F889D2DAE7C4E27302_1321448714",
+    "actor_addr": "0x0000017BA34AF6E0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA78C00B0",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_0492265986C0DA2502_1886320091",
+    "actor_addr": "0x0000017BAE3932B0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3ACE0",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_0492265986C0DE2502_2128275801",
+    "actor_addr": "0x0000017BAE393740",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3B2D0",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3101F301_2010343675",
+    "actor_addr": "0x0000017BAE393BD0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3BEB0",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B311F8E01_1124513864",
+    "actor_addr": "0x0000017BAE394060",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3B8C0",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3150A601_1422458892",
+    "actor_addr": "0x0000017BAE3944F0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E37180",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3150F301_2005655577",
+    "actor_addr": "0x0000017BAE394980",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3D080",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3158A601_2145980305",
+    "actor_addr": "0x0000017BAE394E10",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3D670",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_D85ED383739D4ABC01_1141550944",
+    "actor_addr": "0x0000017BAE3952A0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3DC60",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "add",
+    "actor_name": "LevelSequenceActor_UAID_E0D4E8782E03DA8101_1482731045",
+    "actor_addr": "0x0000017BAE39ADE0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3E250",
+    "condition": "COND_None",
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_0492265986C0DA2502_1886320091",
+    "actor_addr": "0x0000017BAE3932B0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3ACE0",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_0492265986C0DE2502_2128275801",
+    "actor_addr": "0x0000017BAE393740",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3B2D0",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3101F301_2010343675",
+    "actor_addr": "0x0000017BAE393BD0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3BEB0",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B311F8E01_1124513864",
+    "actor_addr": "0x0000017BAE394060",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3B8C0",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3150A601_1422458892",
+    "actor_addr": "0x0000017BAE3944F0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E37180",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3150F301_2005655577",
+    "actor_addr": "0x0000017BAE394980",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3D080",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED3081B3158A601_2145980305",
+    "actor_addr": "0x0000017BAE394E10",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3D670",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_D85ED383739D4ABC01_1141550944",
+    "actor_addr": "0x0000017BAE3952A0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3DC60",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "actor_name": "LevelSequenceActor_UAID_E0D4E8782E03DA8101_1482731045",
+    "actor_addr": "0x0000017BAE39ADE0",
+    "sub_object_name": "AnimationPlayer",
+    "sub_object_addr": "0x0000017BA5E3E250",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  }
+]

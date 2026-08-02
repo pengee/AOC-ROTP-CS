@@ -1,4 +1,4 @@
-using Aoc.GameServer.Protocol.Emit;
+﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
@@ -27,96 +27,64 @@ public class PcV3BlockGeneratorTests
         byte[] v3 = ExtractV3Blocks(generated, v3StartBit);
         var (blocks, remaining, overflow) = WalkV3(v3, v3Bits);
 
-        Assert.Equal(17, blocks.Count);
+        // Verified capture topology: exactly 11 blocks (0-10), 361 bits
+        // (13+13+13+13+11+13+13+13+13+140+106 = 361), ending at block 10.
+        Assert.Equal(11, blocks.Count);
         Assert.False(overflow);
-        // Post-V3 trailing section is not used in the PC ActorOpen bunch (real server does not emit it).
-        // After the V3 end marker [0][1] SIP(0), remaining bits should be 0.
         Assert.Equal(0, remaining);
 
-        // Blocks 0-7: [0][0] dynamic sub-object stubs
+        // Blocks 0-3 and 5-8: [0][0] dynamic sub-object stubs
         for (int i = 0; i < 8; i++)
         {
             Assert.False(blocks[i].IsActor, $"block[{i}] should be isActor=false");
             Assert.False(blocks[i].HasRep, $"block[{i}] should be hasRep=false");
         }
+        Assert.Equal(0UL, blocks[0].SubIdx);
+        Assert.Equal(63UL, blocks[3].SubIdx);
 
-        // Block 8: [0][1] actor-root with payload
-        Assert.True(blocks[8].IsActor, "block[8] should be isActor=true");
-        Assert.False(blocks[8].HasRep, "block[8] should be hasRep=false");
-        Assert.True(blocks[8].PayloadBits > 0, "block[8] should have payload");
+        // Block 4: [0][0] subIdx=1 stably=1 (11 bits, no bNew/hasPayload fields)
+        Assert.False(blocks[4].IsActor, "block[4] should be isActor=false");
+        Assert.False(blocks[4].HasRep, "block[4] should be hasRep=false");
+        Assert.Equal(1UL, blocks[4].SubIdx);
+        Assert.Equal(1, blocks[4].Stably);
 
-        // Block 9: [1][0] stably-named sub-object
+        // Block 8: [0][0] subIdx=33 (verified capture @4113..4126)
+        Assert.False(blocks[8].IsActor, "block[8] should be isActor=false");
+        Assert.Equal(33UL, blocks[8].SubIdx);
+
+        // Block 9: [0][0] full 128-bit GUID + bNew=1 + classType (0xEE), 140 bits
         Assert.False(blocks[9].IsActor, "block[9] should be isActor=false");
-        Assert.True(blocks[9].HasRep, "block[9] should be hasRep=true");
+        Assert.False(blocks[9].HasRep, "block[9] should be hasRep=false");
+        Assert.Equal(169435597217UL, blocks[9].SubIdx); // full-GUID ObjectId
+        Assert.Equal(1, blocks[9].BNew);
+        Assert.Equal(0, blocks[9].PayloadBits);
 
-        // Block 10: [1][1] RepLayout with properties
+        // Block 10: [0][1] actor-root with 88-bit payload (verified capture @4266..4372)
         Assert.True(blocks[10].IsActor, "block[10] should be isActor=true");
-        Assert.True(blocks[10].HasRep, "block[10] should be hasRep=true");
-
-        // Block 11: [1][1] single-bit boolean init
-        Assert.True(blocks[11].IsActor, "block[11] should be isActor=true");
-        Assert.True(blocks[11].HasRep, "block[11] should be hasRep=true");
-        Assert.Equal(1, blocks[11].PayloadBits);
-
-        // Blocks 12-13: [0][0] stubs
-        for (int i = 12; i <= 13; i++)
-        {
-            Assert.False(blocks[i].IsActor, $"block[{i}] should be isActor=false");
-            Assert.False(blocks[i].HasRep, $"block[{i}] should be hasRep=false");
-        }
-
-        // Block 14: [0][1] actor-root with 96-bit payload
-        Assert.True(blocks[14].IsActor, "block[14] should be isActor=true");
-        Assert.False(blocks[14].HasRep, "block[14] should be hasRep=false");
-        Assert.Equal(96, blocks[14].PayloadBits);
-
-        // Block 15: [0][0] stub
-        Assert.False(blocks[15].IsActor, "block[15] should be isActor=false");
-        Assert.False(blocks[15].HasRep, "block[15] should be hasRep=false");
-
-        // Block 16: [0][0] dynamic sub-object — GlobalGMCommands (subIdx=48, classObjId=12928)
-        Assert.False(blocks[16].IsActor, "block[16] should be isActor=false");
-        Assert.False(blocks[16].HasRep, "block[16] should be hasRep=false");
-        Assert.Equal(0, blocks[16].PayloadBits);
-
-        // Terminator [0][1] SIP(0) is consumed by WalkV3 but not added to block list.
-        // Remaining bits after WalkV3 should be 0 — Post-V3 is not used in PC ActorOpen bunch.
-        Assert.Equal(0, remaining);
+        Assert.False(blocks[10].HasRep, "block[10] should be hasRep=false");
+        Assert.Equal(88, blocks[10].PayloadBits);
     }
 
     [Fact]
-    public void DecodeCapturedBlock10Properties()
+    public void Block10_MatchesCapturedActorRootBytes()
     {
-        // 14 hex bytes from tail_v3_decode.txt: "09 00 00 00 00 C0 03 00 00 40 EE 87 EE C6"
-        // First 110 bits are the block[10] payload; last 2 bits belong to block[11].
-        byte[] hex = [0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40, 0xEE, 0x87, 0xEE, 0xC6];
-        const int payloadBits = 110;
+        // Verified block 10 (capture @4266..4372, 106 bits): [0][1] header,
+        // 2-byte SIP(88) = 0xB1 0x00 (byte 0 carries the continuation bit), then
+        // the 88-bit actor-root payload emitted verbatim from the capture.
+        string resDir = Path.Combine(AppContext.BaseDirectory, "Resources");
+        byte[] payload = File.ReadAllBytes(Path.Combine(resDir, "captured_pc_spawn_reassembled.bin"));
+        var r = new Ue5BitReader(payload, payload.Length * 8);
+        r.Position = 4266;
 
-        var r = new Ue5BitReader(hex, payloadBits);
-        var props = V3PayloadDecoder.DecodeRepLayoutStream(ref r, payloadBits);
+        Assert.Equal(0, r.ReadBit()); // isChannelActor=0
+        Assert.Equal(1, r.ReadBit()); // hasRep=1 -> [0][1]
+        Assert.Equal(0xB1, r.ReadUInt8()); // SIP(88) byte 0 (continuation set)
+        Assert.Equal(0x00, r.ReadUInt8()); // SIP(88) byte 1
 
-        System.Console.WriteLine($"--- decoded {props.Count} properties ---");
-        foreach (var (handle, type, sv) in props)
-        {
-            string val = type switch
-            {
-                PropType.NetGUID => $"NetGUID={sv.NetGuid}",
-                PropType.Bool => $"Bool={sv.Bool}",
-                PropType.FVector => $"FVector({sv.Vector.X}, {sv.Vector.Y}, {sv.Vector.Z})",
-                PropType.Float => $"Float={sv.Float}",
-                _ => $"({type})"
-            };
-            System.Console.WriteLine($"  handle={handle} type={type} {val}");
-        }
-        System.Console.WriteLine($"remaining bits: {r.RemainingBits}");
-        System.Console.WriteLine($"overflow: {r.Overflowed}");
-
-        // Block 10's payload contains handle 9 (AttachmentReplication, empty ByteArray) only.
-        // Remaining bits are padding; the decoder stops at handle=0 (terminator).
-        Assert.Single(props);
-        Assert.Equal(9u, props[0].handle);
-        Assert.Equal(PropType.ByteArray, props[0].type);
-        Assert.Empty(props[0].value.Bytes);
+        var payloadBytes = new byte[11];
+        for (int i = 0; i < payloadBytes.Length; i++)
+            payloadBytes[i] = r.ReadUInt8();
+        Assert.Equal("00-00-00-04-EE-9E-04-03-00-00-80", BitConverter.ToString(payloadBytes));
     }
 
     private static int FindV3Boundary(byte[] payload)
@@ -181,11 +149,11 @@ public class PcV3BlockGeneratorTests
         }
     }
 
-    private static (List<(bool IsActor, bool HasRep, int PayloadBits)> blocks, int remainingBits, bool overflow)
+    private static (List<(bool IsActor, bool HasRep, ulong SubIdx, int Stably, int BNew, int PayloadBits)> blocks, int remainingBits, bool overflow)
         WalkV3(byte[] v3, int v3Bits)
     {
         var r = new Ue5BitReader(v3, v3Bits);
-        var blocks = new List<(bool, bool, int)>();
+        var blocks = new List<(bool, bool, ulong, int, int, int)>();
         while (r.RemainingBits > 1 && !r.Overflowed)
         {
             int bhr = r.ReadBit();
@@ -193,31 +161,44 @@ public class PcV3BlockGeneratorTests
 
             if (bhr == 0 && bica == 0)
             {
-                // [0][0] dynamic sub-object (subGuid=0 is NOT a terminator in AoC's V3 variant)
-                ulong? subGuid = r.ReadSip();
-                if (subGuid == null)
+                // [0][0] dynamic sub-object: sub-path is either a small SIP subIdx
+                // (byte-level, verified) or a full 128-bit GUID (block 9).
+                int beforeSub = r.Position;
+                ulong subIdx = r.ReadSip() ?? 0;
+                if (subIdx > 65535)
                 {
-                    if (r.Overflowed) r.ClearOverflow();
-                    break;
+                    r.Position = beforeSub;
+                    var g = IntrepidNetGuid.Read(ref r);
+                    subIdx = g.ObjectId;
                 }
-                r.ReadBit(); // bStablyNamed (always present)
-                int bNew = r.ReadBit();
-                if (bNew == 1) r.ReadSip(); // classObjId
-                int bHasPayload = r.ReadBit();
+                int stably = r.ReadBit();
+                int bNew = 0;
                 int pb = 0;
-                if (bHasPayload == 1)
+                if (stably == 0)
                 {
-                    pb = (int)(r.ReadSip() ?? 0);
-                    if (pb > 0) r.ReadBits(pb);
+                    bNew = r.ReadBit();
+                    if (bNew == 1)
+                    {
+                        r.ReadSip(); // classType — verified: no hasPayload on bNew=1 path
+                    }
+                    else
+                    {
+                        int bHasPayload = r.ReadBit();
+                        if (bHasPayload == 1)
+                        {
+                            pb = (int)(r.ReadSip() ?? 0);
+                            if (pb > 0) r.ReadBits(pb);
+                        }
+                    }
                 }
-                blocks.Add((false, false, pb));
+                blocks.Add((false, false, subIdx, stably, bNew, pb));
             }
             else if (bhr == 1 && bica == 0)
             {
                 // [1][0] stably-named sub-object
                 r.ReadSip(); // subGuid
                 r.ReadBit(); // bStablyNamed
-                blocks.Add((false, true, 0));
+                blocks.Add((false, true, 0, 0, 0, 0));
             }
             else if (bhr == 0 && bica == 1)
             {
@@ -225,7 +206,7 @@ public class PcV3BlockGeneratorTests
                 ulong n = r.ReadSip() ?? 0;
                 if (n == 0) break;
                 r.ReadBits((int)n);
-                blocks.Add((true, false, (int)n));
+                blocks.Add((true, false, 0, 0, 0, (int)n));
             }
             else
             {
@@ -233,7 +214,7 @@ public class PcV3BlockGeneratorTests
                 ulong n = r.ReadSip() ?? 0;
                 int pb = (int)n;
                 if (pb > 0) r.ReadBits(pb);
-                blocks.Add((true, true, pb));
+                blocks.Add((true, true, 0, 0, 0, pb));
             }
         }
         return (blocks, r.RemainingBits, r.Overflowed);

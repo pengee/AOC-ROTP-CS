@@ -33,6 +33,8 @@
        reads them from Resources\ under AppContext.BaseDirectory (see wire-fidelity point 9). -->
   <ItemGroup>
     <None Include="Resources\captured_*.bin" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Full 29,010-packet S>C replay capture (AOC_SPAWN_REPLAY=1 path). -->
+    <None Include="Resources\replay_data.bin" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

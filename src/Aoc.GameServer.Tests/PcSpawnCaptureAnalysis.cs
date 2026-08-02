@@ -1,4 +1,4 @@
-using Aoc.GameServer.Protocol.Emit;
+﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Text;
@@ -50,20 +50,23 @@ public class PcSpawnCaptureAnalysis
 
                 if (bhr == 0) // [0][0] dynamic sub-object
                 {
-                    int bNew = r.ReadBit();
-                    sb.Append($" new={bNew}");
-                    if (bNew == 1)
+                    if (stably == 0)
                     {
-                        ulong cg = r.ReadSip() ?? 0;
-                        sb.Append($" classGuid={cg}");
-                    }
-                    int hasPayload = r.ReadBit();
-                    sb.Append($" hasPayload={hasPayload}");
-                    if (hasPayload == 1)
-                    {
-                        ulong pb = r.ReadSip() ?? 0;
-                        sb.Append($" payloadBits={pb}");
-                        DumpPayloadHex(ref r, sb, (int)pb);
+                        int bNew = r.ReadBit();
+                        sb.Append($" new={bNew}");
+                        if (bNew == 1)
+                        {
+                            ulong cg = r.ReadSip() ?? 0;
+                            sb.Append($" classGuid={cg}");
+                        }
+                        int hasPayload = r.ReadBit();
+                        sb.Append($" hasPayload={hasPayload}");
+                        if (hasPayload == 1)
+                        {
+                            ulong pb = r.ReadSip() ?? 0;
+                            sb.Append($" payloadBits={pb}");
+                            DumpPayloadHex(ref r, sb, (int)pb);
+                        }
                     }
                 }
             }
@@ -218,8 +221,8 @@ public class PcSpawnCaptureAnalysis
         if (bica == 0)
         {
             r.ReadSip(); // subGuid
-            r.ReadBit(); // bStablyNamed
-            if (bhr == 0)
+            int stablyBit = r.ReadBit();
+            if (bhr == 0 && stablyBit == 0)
             {
                 int bNew = r.ReadBit();
                 if (bNew != 0) r.ReadSip();
@@ -251,3 +254,5 @@ public class PcSpawnCaptureAnalysis
         return result;
     }
 }
+
+

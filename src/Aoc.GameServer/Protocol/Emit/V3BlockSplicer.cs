@@ -157,26 +157,30 @@ public static class V3BlockSplicer
             }
             else if (bhr == 0 && bica == 0) // Dynamic sub-object
             {
+                int beforeSub = r.Position;
                 ulong subGuid = r.ReadSip() ?? 0;
-                int stable = r.ReadBit();
-                int dyn = r.ReadBit();
-                if (dyn == 1)
+                if (subGuid > 65535)
                 {
-                    ulong classObjId = r.ReadSip() ?? 0;
-                    int bHasPayload = r.ReadBit();
-                    if (bHasPayload == 1)
-                    {
-                        ulong numBits = r.ReadSip() ?? 0;
-                        if (numBits > 0) r.ReadBits((int)numBits);
-                    }
+                    r.Position = beforeSub;
+                    IntrepidNetGuid.Read(ref r); // full 128-bit GUID sub-path (block 9)
                 }
-                else
+                int stable = r.ReadBit();
+                if (stable == 0)
                 {
-                    int bHasPayload = r.ReadBit();
-                    if (bHasPayload == 1)
+                    int dyn = r.ReadBit();
+                    if (dyn == 1)
                     {
-                        ulong numBits = r.ReadSip() ?? 0;
-                        if (numBits > 0) r.ReadBits((int)numBits);
+                        // Verified: bNew=1 path has classObjId but NO hasPayload field (block 9)
+                        r.ReadSip();
+                    }
+                    else
+                    {
+                        int bHasPayload = r.ReadBit();
+                        if (bHasPayload == 1)
+                        {
+                            ulong numBits = r.ReadSip() ?? 0;
+                            if (numBits > 0) r.ReadBits((int)numBits);
+                        }
                     }
                 }
             }
@@ -348,18 +352,31 @@ public static class V3BlockSplicer
             }
             else // bhr == 0 && bica == 0 -> dynamic / null sub-object
             {
-                r.ReadSip(); // subGuid
-                r.ReadBit(); // bStablyNamed
-                int dyn = r.ReadBit();
-                if (dyn == 1)
+                int beforeSub = r.Position;
+                ulong subIdx = r.ReadSip() ?? 0;
+                if (subIdx > 65535)
                 {
-                    r.ReadSip(); // classObjId
+                    r.Position = beforeSub;
+                    IntrepidNetGuid.Read(ref r); // full 128-bit GUID sub-path (block 9)
                 }
-                int bHasPayload = r.ReadBit();
-                if (bHasPayload == 1)
+                int stablyBit = r.ReadBit();
+                if (stablyBit == 0)
                 {
-                    ulong numBits = r.ReadSip() ?? 0;
-                    if (numBits > 0) r.ReadBits((int)numBits);
+                    int dyn = r.ReadBit();
+                    if (dyn == 1)
+                    {
+                        // Verified: bNew=1 path has classObjId but NO hasPayload field (block 9)
+                        r.ReadSip();
+                    }
+                    else
+                    {
+                        int bHasPayload = r.ReadBit();
+                        if (bHasPayload == 1)
+                        {
+                            ulong numBits = r.ReadSip() ?? 0;
+                            if (numBits > 0) r.ReadBits((int)numBits);
+                        }
+                    }
                 }
             }
 

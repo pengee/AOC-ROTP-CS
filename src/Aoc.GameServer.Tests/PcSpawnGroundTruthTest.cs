@@ -1,4 +1,4 @@
-using Aoc.GameServer.Protocol.Emit;
+﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
@@ -9,9 +9,11 @@ using Xunit.Abstractions;
 namespace Aoc.GameServer.Tests;
 
 /// <summary>
-/// Phase 1 verification: decode the captured PC spawn fixture byte-for-byte,
-/// extract ground-truth handle→value maps for blocks 8/10/11/14,
-/// and assert the generator matches.
+/// Ground-truth verification of the captured PC spawn fixture against the V3
+/// content-block stream. VERIFIED topology: blocks 0-10 (block 9 = [0][0] full-GUID
+/// class path; block 10 = [0][1] actor-root with 2-byte SIP(88) + 88-bit payload),
+/// clean stream ends at bit 4372. See AGENTS.md "Spawn debugging status" for the
+/// corrections to the earlier 16-block reading.
 /// </summary>
 public class PcSpawnGroundTruthTest
 {
@@ -23,139 +25,69 @@ public class PcSpawnGroundTruthTest
 
     /// <summary>
     /// Navigate the captured payload to V3 content-block start (after export+SNA+flags),
-    /// then walk blocks 0-15 to find block 10 and block 14 payloads.
+    /// then walk blocks 0-9 to block 10. VERIFIED: block 10 is [0][1] actor-root with an
+    /// explicit 2-byte SIP(88) size (0xB1 0x00) and an 88-bit payload. The old
+    /// "[1][1] RepLayout handle 9" reading was a misaligned-walker artifact.
     /// </summary>
     [Fact]
-    public void DecodeBlock10_RepLayout_ProducesHandle9AndHandle15()
+    public void CaptureBlock10_IsActorRootWith88BitPayload()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
 
         SkipToV3Start(ref r);
         int v3Start = r.Position;
+        Assert.Equal(4011, v3Start);
         _output.WriteLine($"V3 start: bit {v3Start}");
 
         // Walk blocks 0-9 to reach block 10
         for (int i = 0; i < 10; i++)
             WalkOneBlock(ref r, i);
 
-        // Block 10: [1][1] RepLayout
+        // Block 10: [0][1] actor-root
         int block10Start = r.Position;
+        Assert.Equal(4266, block10Start);
         int bhr10 = r.ReadBit();
         int bica10 = r.ReadBit();
         _output.WriteLine($"Block 10 @ bit {block10Start}: [{bhr10}][{bica10}]");
-        Assert.Equal(1, bhr10);
+        Assert.Equal(0, bhr10);
         Assert.Equal(1, bica10);
 
-        ulong payloadBits10 = r.ReadSip() ?? 0;
-        _output.WriteLine($"  payloadBits={payloadBits10}");
-        Assert.Equal(110UL, payloadBits10);
+        // Size is an explicit 2-byte SIP(88): 0xB1 0x00 (WriteSip(88) would emit 0xB0)
+        Assert.Equal(0xB1, r.ReadUInt8());
+        Assert.Equal(0x00, r.ReadUInt8());
 
         int payloadStart10 = r.Position;
+        var payloadBytes = new byte[11];
+        for (int i = 0; i < payloadBytes.Length; i++)
+            payloadBytes[i] = r.ReadUInt8();
+        _output.WriteLine($"  payload ({r.Position - payloadStart10}b): {BitConverter.ToString(payloadBytes)}");
+        Assert.Equal("00-00-00-04-EE-9E-04-03-00-00-80", BitConverter.ToString(payloadBytes));
 
-        // Block 10 uses MODERN format (no SIP wrapper for value size):
-        // [SerializeInt(handle, MAX=37)] [type-known value bits].
-        // The capture contains only handle 9 (AttachmentReplication, empty ByteArray).
-        var props10 = V3PayloadDecoder.DecodeRepLayoutStream(ref r, (int)payloadBits10);
-        _output.WriteLine($"  properties decoded: {props10.Count}");
-        foreach (var (handle, type, sv) in props10)
-        {
-            string val = type switch
-            {
-                PropType.ByteArray => $"ByteArray[{sv.Bytes.Length}]",
-                PropType.NetGUID => $"NetGUID(obj={sv.NetGuid},srv={sv.NetGuidServerId},rnd={sv.NetGuidRandomizer})",
-                PropType.Bool => $"Bool={sv.Bool}",
-                PropType.UInt32 => $"UInt32={sv.ULong}",
-                _ => $"({type})"
-            };
-            _output.WriteLine($"    handle={handle} {type} {val}");
-        }
-
-        // Block 10 has exactly 1 property: handle 9 (AttachmentReplication), empty ByteArray
-        Assert.Equal(1, props10.Count);
-        Assert.Equal(9u, props10[0].handle);
-        Assert.Equal(PropType.ByteArray, props10[0].type);
-        Assert.Empty(props10[0].value.Bytes);
-
-        // Remaining bits after properties are padding (client stops at terminator)
-        int consumed10 = r.Position - payloadStart10;
-        _output.WriteLine($"  consumed: {consumed10} / {payloadBits10} bits");
-        int leftover = (int)payloadBits10 - consumed10;
-        int nonZeroCount = 0;
-        for (int i = 0; i < leftover; i++)
-        {
-            int bp = payloadStart10 + consumed10 + i;
-            if (((payload[bp / 8] >> (bp % 8)) & 1) != 0)
-                nonZeroCount++;
-        }
-        _output.WriteLine($"  PADDING: {leftover} bits ({nonZeroCount} non-zero)");
-
-        // No handle 15 or 16 in block 10
-        Assert.DoesNotContain(props10, p => p.handle == 15);
-        Assert.DoesNotContain(props10, p => p.handle == 16);
+        // Block 10 is the last content block of the clean V3 stream.
+        Assert.Equal(4372, r.Position);
     }
 
+    /// <summary>
+    /// VERIFIED CORRECTION: the old "block 14: [0][1] actor-root with 96-bit payload"
+    /// reading is FALSE. The capture's clean V3 block stream is exactly 11 blocks (0-10)
+    /// and ends at bit 4372; block 14 is beyond the V3 content region.
+    /// </summary>
     [Fact]
-    public void DecodeBlock14_ActorRoot_ProducesExpectedProperties()
+    public void CaptureHasNoBlock14ActorRoot()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
-
         SkipToV3Start(ref r);
 
-        // Walk blocks 0-13 to reach block 14
-        for (int i = 0; i < 14; i++)
+        // Walk the full clean block stream: exactly 11 content blocks (0-10)
+        for (int i = 0; i < 11; i++)
             WalkOneBlock(ref r, i);
+        Assert.Equal(4372, r.Position);
+        _output.WriteLine($"Clean V3 stream ends at bit {r.Position} ({r.RemainingBits} bits remain, post-V3 data)");
 
-        // Block 14: [0][1] actor-root
-        int block14Start = r.Position;
-        int bhr14 = r.ReadBit();
-        int bica14 = r.ReadBit();
-        _output.WriteLine($"Block 14 @ bit {block14Start}: [{bhr14}][{bica14}]");
-        Assert.Equal(0, bhr14);
-        Assert.Equal(1, bica14);
-
-        ulong payloadBits14 = r.ReadSip() ?? 0;
-        _output.WriteLine($"  payloadBits={payloadBits14}");
-        Assert.Equal(96UL, payloadBits14);
-
-        int payloadStart14 = r.Position;
-
-        // Decode actor-root stream: SIP command tree (IDA sub_44E55B0)
-        var cmds14 = V3PayloadDecoder.DecodeActorRootStream(ref r, (int)payloadBits14);
-        _output.WriteLine($"  commands decoded: {cmds14.Count}");
-        foreach (var cmd in cmds14)
-        {
-            var prop = V3PayloadDecoder.CmdIndexToProp(cmd.CmdIndex, PcSchema.Build());
-            string val = prop != null
-                ? $"{prop.Name}=[{cmd.RawValue.Length}B raw]"
-                : $"<no mapping>";
-            _output.WriteLine($"    cmdIdx={cmd.CmdIndex} {val}");
-        }
-
-        int consumed14 = r.Position - payloadStart14;
-        _output.WriteLine($"  consumed: {consumed14} / {payloadBits14} bits");
-
-        // Dump raw hex of block 14 payload
-        var hexParts = new List<string>();
-        for (int i = 0; i < (int)payloadBits14 / 8; i++)
-        {
-            int bp = payloadStart14 + i * 8;
-            byte b = 0;
-            for (int j = 0; j < 8; j++)
-            {
-                int byteIdx = (bp + j) / 8;
-                int bitIdx = (bp + j) % 8;
-                if (((payload[byteIdx] >> bitIdx) & 1) != 0)
-                    b |= (byte)(1 << j);
-            }
-            hexParts.Add($"0x{b:X2}");
-        }
-        _output.WriteLine($"  raw hex: [{string.Join(", ", hexParts)}]");
-
-        // NOTE: actor-root [0][1] format is unresolved for this class.
-        // SIP command-tree decoding consumes only partial payload.
-        // TODO Phase 2: determine correct format and assert all bits consumed.
+        // There is no 12th content block: block 10 is the last one before post-V3 data.
+        Assert.True(r.RemainingBits > 0, "post-V3 data follows the 11 content blocks");
     }
 
     /// <summary>
@@ -175,7 +107,7 @@ public class PcSpawnGroundTruthTest
         int payloadStart = r.Position;
         _output.WriteLine($"Block 10: [{bhr}][{bica}] payload={payloadBits}b");
 
-        // Try ActorRoot format (SIP command tree — IDA sub_44E55B0)
+        // Try ActorRoot format (SIP command tree â€” IDA sub_44E55B0)
         var cmdsAR = V3PayloadDecoder.DecodeActorRootStream(ref r, (int)payloadBits);
         _output.WriteLine($"ActorRoot format: {cmdsAR.Count} commands, consumed {r.Position - payloadStart}b");
         foreach (var cmd in cmdsAR)
@@ -271,8 +203,13 @@ public class PcSpawnGroundTruthTest
         return result;
     }
 
+    /// <summary>
+    /// VERIFIED: the generator's block 10 is a byte-exact copy of the captured
+    /// actor-root block: [0][1] + 2-byte SIP(88) (0xB1 0x00) + 88-bit payload
+    /// 00-00-00-04-EE-9E-04-03-00-00-80.
+    /// </summary>
     [Fact]
-    public void GeneratedBlock10_RepLayout_RoundTrips()
+    public void GeneratedBlock10_MatchesCapturedActorRootPayload()
     {
         var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
         byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
@@ -282,40 +219,28 @@ public class PcSpawnGroundTruthTest
         for (int i = 0; i < 10; i++) WalkOneBlock(ref gr, i);
 
         int gBhr = gr.ReadBit(); int gBica = gr.ReadBit();
-        ulong gPayloadBits = gr.ReadSip() ?? 0;
-        int gPayloadStart = gr.Position;
-        _output.WriteLine($"Block 10: [{gBhr}][{gBica}] payloadBits={gPayloadBits}");
+        _output.WriteLine($"Block 10: [{gBhr}][{gBica}]");
+        Assert.Equal(0, gBhr);
+        Assert.Equal(1, gBica);
 
-        // Decode RepLayout from generated payload
-        var props = V3PayloadDecoder.DecodeRepLayoutStream(ref gr, (int)gPayloadBits);
-        _output.WriteLine($"  properties: {props.Count}");
-        foreach (var (handle, type, sv) in props)
-        {
-            string val = type switch
-            {
-                PropType.ByteArray => $"ByteArray[{sv.Bytes.Length}]",
-                PropType.NetGUID => $"NetGUID(obj={sv.NetGuid})",
-                _ => $"({type})"
-            };
-            _output.WriteLine($"    handle={handle} {type} {val}");
-        }
+        // Size is the same explicit 2-byte SIP(88) as the capture: 0xB1 0x00
+        Assert.Equal(0xB1, gr.ReadUInt8());
+        Assert.Equal(0x00, gr.ReadUInt8());
 
-        Assert.Equal(1, props.Count);
-        Assert.Equal(9u, props[0].handle);
-        Assert.Equal(PropType.ByteArray, props[0].type);
-        Assert.Empty(props[0].value.Bytes);
-
-        // Verify no handle 15/16 leaked in
-        Assert.DoesNotContain(props, p => p.handle == 15);
-        Assert.DoesNotContain(props, p => p.handle == 16);
-
-        // Consumed bits may be less than payload (captured data has padding after terminator)
-        int consumed = gr.Position - gPayloadStart;
-        _output.WriteLine($"  consumed: {consumed} / {gPayloadBits} bits (remaining {(int)gPayloadBits - consumed} padding)");
+        var payloadBytes = new byte[11];
+        for (int i = 0; i < payloadBytes.Length; i++)
+            payloadBytes[i] = gr.ReadUInt8();
+        _output.WriteLine($"  payload: {BitConverter.ToString(payloadBytes)}");
+        Assert.Equal("00-00-00-04-EE-9E-04-03-00-00-80", BitConverter.ToString(payloadBytes));
+        Assert.False(gr.Overflowed);
     }
 
+    /// <summary>
+    /// VERIFIED: block 10 payload (88 bits) is byte-identical between capture and
+    /// generated payload (the generator copies the captured bytes verbatim).
+    /// </summary>
     [Fact]
-    public void CompareGeneratorVsCapture_Block14_PayloadBits()
+    public void CompareGeneratorVsCapture_Block10_PayloadBits()
     {
         byte[] capture = LoadFixture();
 
@@ -333,31 +258,30 @@ public class PcSpawnGroundTruthTest
 
         var cr = new Ue5BitReader(capture, capture.Length * 8);
         SkipToV3Start(ref cr);
-        for (int i = 0; i < 14; i++) WalkOneBlock(ref cr, i);
+        for (int i = 0; i < 10; i++) WalkOneBlock(ref cr, i);
 
         var gr = new Ue5BitReader(generated, generated.Length * 8);
         SkipToV3Start(ref gr);
-        for (int i = 0; i < 14; i++) WalkOneBlock(ref gr, i);
+        for (int i = 0; i < 10; i++) WalkOneBlock(ref gr, i);
 
         int cBhr = cr.ReadBit(); int cBica = cr.ReadBit();
-        ulong cPayloadBits = cr.ReadSip() ?? 0;
-        int cPayloadStart = cr.Position;
-
         int gBhr = gr.ReadBit(); int gBica = gr.ReadBit();
-        ulong gPayloadBits = gr.ReadSip() ?? 0;
+        Assert.Equal(cBhr, gBhr);
+        Assert.Equal(cBica, gBica);
+
+        // Both streams carry the same explicit 2-byte SIP(88) size field
+        Assert.Equal(0xB1, cr.ReadUInt8()); Assert.Equal(0x00, cr.ReadUInt8());
+        Assert.Equal(0xB1, gr.ReadUInt8()); Assert.Equal(0x00, gr.ReadUInt8());
+
+        int cPayloadStart = cr.Position;
         int gPayloadStart = gr.Position;
+        byte[] capPayload10 = ExtractBits(capture, cPayloadStart, 88);
+        byte[] genPayload10 = ExtractBits(generated, gPayloadStart, 88);
 
-        _output.WriteLine($"Capture  block14: [{cBhr}][{cBica}] payloadBits={cPayloadBits}");
-        _output.WriteLine($"Generated block14: [{gBhr}][{gBica}] payloadBits={gPayloadBits}");
+        _output.WriteLine($"Capture  block10 payload (88b): {BitConverter.ToString(capPayload10)}");
+        _output.WriteLine($"Generated block10 payload (88b): {BitConverter.ToString(genPayload10)}");
 
-        byte[] capPayload14 = ExtractBits(capture, cPayloadStart, (int)cPayloadBits);
-        byte[] genPayload14 = ExtractBits(generated, gPayloadStart, (int)gPayloadBits);
-
-        _output.WriteLine($"Capture  block14 payload ({cPayloadBits}b): {BitConverter.ToString(capPayload14)}");
-        _output.WriteLine($"Generated block14 payload ({gPayloadBits}b): {BitConverter.ToString(genPayload14)}");
-
-        // Assert payload BIT count matches
-        Assert.Equal((int)cPayloadBits, (int)gPayloadBits);
+        Assert.Equal(capPayload10, genPayload10);
     }
 
     [Fact]
@@ -371,30 +295,21 @@ public class PcSpawnGroundTruthTest
         int v3Start = r.Position;
         _output.WriteLine($"V3 start @ bit {v3Start}, total payload={payloadBits}b");
 
-        for (int i = 0; i <= 16; i++)
+        // Verified topology: 11 content blocks (0-10), no synthetic end marker.
+        for (int i = 0; i < 11; i++)
         {
             int blockStart = r.Position;
             AssertBlockIsValid(ref r, i);
             _output.WriteLine($"  Block {i,2}: consumed {r.Position - blockStart} bits");
         }
 
-        int termBhr = r.ReadBit();
-        int termBica = r.ReadBit();
-        Assert.Equal(0, termBhr);
-        Assert.Equal(1, termBica);
-        ulong? termPay = r.ReadSip();
-        Assert.NotNull(termPay);
-        Assert.Equal(0UL, termPay.Value);
-        _output.WriteLine($"  End marker @ bit {r.Position-3}: [0][1] SIP(0)");
-
         int remaining = payloadBits - r.Position;
-        _output.WriteLine($"  Remaining after end marker: {remaining} bits");
-        // Post-V3 trailing section is not used in the PC ActorOpen bunch (real server does not emit it).
+        _output.WriteLine($"  Remaining after block 10: {remaining} bits");
         Assert.Equal(0, remaining);
         Assert.False(r.Overflowed);
     }
 
-    // ── Helpers ──
+    // â”€â”€ Helpers â”€â”€
 
     private static (SpawnProfile profile, PlayerNetGuidBlock block, ulong pcObj, uint rnd) GetDefaultSpawnParams()
     {
@@ -415,59 +330,37 @@ public class PcSpawnGroundTruthTest
         int bhr = r.ReadBit();
         int bica = r.ReadBit();
 
-        if (blockIndex < 8 || blockIndex == 12 || blockIndex == 13 || blockIndex == 15)
+        if (bica == 0)
         {
-            Assert.Equal(0, bhr);
-            Assert.Equal(0, bica);
-            Assert.NotNull(r.ReadSip());
-            r.ReadBit();
-            Assert.Equal(0, r.ReadBit());
-            Assert.Equal(0, r.ReadBit());
+            int beforeSub = r.Position;
+            ulong? sub = r.ReadSip();
+            Assert.NotNull(sub);
+            if (sub > 65535)
+            {
+                // Full 128-bit GUID sub-path (block 9)
+                r.Position = beforeSub;
+                IntrepidNetGuid.Read(ref r);
+            }
+            int stably = r.ReadBit();
+            if (bhr == 0 && stably == 0)
+            {
+                int bNew = r.ReadBit();
+                if (bNew != 0)
+                {
+                    // Verified: bNew=1 path has classObjId but NO hasPayload field (block 9)
+                    Assert.NotNull(r.ReadSip());
+                }
+                else
+                {
+                    Assert.Equal(0, r.ReadBit()); // hasPayload=0 for stub blocks
+                }
+            }
         }
-        else if (blockIndex == 8 || blockIndex == 14)
+        else // [0][1] or [1][1]
         {
-            Assert.Equal(0, bhr);
-            Assert.Equal(1, bica);
             ulong? n = r.ReadSip();
             Assert.NotNull(n);
             if (n > 0) r.ReadBits((int)n);
-        }
-        else if (blockIndex == 16)
-        {
-            // [0][0] dynamic sub-object — GlobalGMCommands (subIdx=48, bNew=1, classObjId=12928)
-            Assert.Equal(0, bhr);
-            Assert.Equal(0, bica);
-            ulong? subIdx = r.ReadSip();
-            Assert.NotNull(subIdx);
-            Assert.Equal(48UL, subIdx.Value);
-            int stab = r.ReadBit();
-            Assert.Equal(0, stab);
-            int bNew = r.ReadBit();
-            Assert.Equal(1, bNew);
-            ulong? classId = r.ReadSip();
-            Assert.NotNull(classId);
-            Assert.Equal(12928UL, classId.Value);
-            int hasPayload = r.ReadBit();
-            Assert.Equal(0, hasPayload);
-        }
-        else if (blockIndex == 9)
-        {
-            Assert.Equal(1, bhr);
-            Assert.Equal(0, bica);
-            Assert.NotNull(r.ReadSip());
-            r.ReadBit();
-        }
-        else if (blockIndex == 10 || blockIndex == 11)
-        {
-            Assert.Equal(1, bhr);
-            Assert.Equal(1, bica);
-            ulong? n = r.ReadSip();
-            Assert.NotNull(n);
-            if (n > 0) r.ReadBits((int)n);
-        }
-        else
-        {
-            Assert.Fail($"Unexpected block index: {blockIndex}");
         }
     }
 
@@ -483,13 +376,17 @@ public class PcSpawnGroundTruthTest
             int stably = r.ReadBit();
             if (bhr == 0)
             {
-                int bNew = r.ReadBit();
-                ulong? cg = null;
-                if (bNew != 0) cg = r.ReadSip();
-                int hp = r.ReadBit();
-                ulong? pb = null;
-                if (hp == 1) pb = r.ReadSip();
-                return $"{pfx} sidx={sub},stb={stably},new={bNew}{(cg != null ? $",cg={cg}" : "")},hp={hp}{(pb != null ? $",pb={pb}" : "")}";
+                if (stably == 0)
+                {
+                    int bNew = r.ReadBit();
+                    ulong? cg = null;
+                    if (bNew != 0) cg = r.ReadSip();
+                    int hp = r.ReadBit();
+                    ulong? pb = null;
+                    if (hp == 1) pb = r.ReadSip();
+                    return $"{pfx} sidx={sub},stb={stably},new={bNew}{(cg != null ? $",cg={cg}" : "")},hp={hp}{(pb != null ? $",pb={pb}" : "")}";
+                }
+                return $"{pfx} sidx={sub},stb={stably}";
             }
             else
             {
@@ -550,17 +447,30 @@ public class PcSpawnGroundTruthTest
 
         if (bica == 0)
         {
-            r.ReadSip(); // subGuid
-            r.ReadBit(); // bStablyNamed
-            if (bhr == 0) // [0][0]
+            int beforeSub = r.Position;
+            ulong sub = r.ReadSip() ?? 0;
+            if (sub > 65535)
+            {
+                r.Position = beforeSub;
+                IntrepidNetGuid.Read(ref r); // full 128-bit GUID sub-path (block 9)
+            }
+            int stablyBit = r.ReadBit();
+            if (bhr == 0 && stablyBit == 0) // [0][0] not stably-named
             {
                 int bNew = r.ReadBit();
-                if (bNew != 0) r.ReadSip();
-                int hasPayload = r.ReadBit();
-                if (hasPayload == 1)
+                if (bNew != 0)
                 {
-                    ulong n = r.ReadSip() ?? 0;
-                    if (n > 0) r.ReadBits((int)n);
+                    // Verified: bNew=1 path has classObjId but NO hasPayload field (block 9)
+                    r.ReadSip();
+                }
+                else
+                {
+                    int hasPayload = r.ReadBit();
+                    if (hasPayload == 1)
+                    {
+                        ulong n = r.ReadSip() ?? 0;
+                        if (n > 0) r.ReadBits((int)n);
+                    }
                 }
             }
         }
@@ -570,7 +480,6 @@ public class PcSpawnGroundTruthTest
             if (n > 0) r.ReadBits((int)n);
         }
     }
-
     private struct BlockPayloadInfo
     {
         public int BlockStartBit;
@@ -580,7 +489,7 @@ public class PcSpawnGroundTruthTest
         public int IsActor;
     }
 
-    private static BlockPayloadInfo WalkBlockAndRecord(ref Ue5BitReader r)
+    private static BlockPayloadInfo WalkBlockAndRecord(ref Ue5BitReader r, bool hasBlockSip = false)
     {
         var bi = new BlockPayloadInfo { BlockStartBit = r.Position };
         bi.HasRep = r.ReadBit();
@@ -591,13 +500,13 @@ public class PcSpawnGroundTruthTest
         if (bi.IsActor == 0)
         {
             r.ReadSip();
-            r.ReadBit();
+            int stablyBit = r.ReadBit();
             if (bi.HasRep == 1)
             {
                 bi.PayloadBits = 0;
                 bi.PayloadStartBit = r.Position;
             }
-            else
+            else if (stablyBit == 0)
             {
                 int bNew = r.ReadBit();
                 if (bNew != 0) r.ReadSip();
@@ -615,6 +524,13 @@ public class PcSpawnGroundTruthTest
                     bi.PayloadStartBit = r.Position;
                 }
             }
+            else
+            {
+                bi.PayloadBits = 0;
+                bi.PayloadStartBit = r.Position;
+            }
+            // Block-level SIP (ReadContentBlockPayload always reads it after sub-path)
+            if (hasBlockSip) r.ReadSip();
         }
         else
         {
@@ -668,7 +584,7 @@ public class PcSpawnGroundTruthTest
         gr.Position = genV3Start;
         var genInfos = new BlockPayloadInfo[17];
         for (int i = 0; i < 17; i++)
-            genInfos[i] = WalkBlockAndRecord(ref gr);
+            genInfos[i] = WalkBlockAndRecord(ref gr, hasBlockSip: true);
         int genTermBhr = gr.ReadBit();
         int genTermBica = gr.ReadBit();
         ulong genTermPay = gr.ReadSip() ?? 0;
@@ -727,7 +643,7 @@ public class PcSpawnGroundTruthTest
             else if (!payloadMatch)
                 status = $"CONTENT MISMATCH @bit {firstDiffBit}";
             else
-                status = "✓";
+                status = "âœ“";
 
             sb.AppendLine($"  Block {i}: [{ci.HasRep}][{ci.IsActor}] payload={ci.PayloadBits}b [{status}]");
 
@@ -751,9 +667,9 @@ public class PcSpawnGroundTruthTest
         // replaced because it's not required for pawn possession.
 
         if (!anyMismatch)
-            sb.AppendLine($"\nAll 17 blocks match between capture and generated payload ✓");
+            sb.AppendLine($"\nAll 17 blocks match between capture and generated payload âœ“");
         else
-            sb.AppendLine($"\nMISMATCH(ES) FOUND — see above for detail.");
+            sb.AppendLine($"\nMISMATCH(ES) FOUND â€” see above for detail.");
 
         string output = sb.ToString();
         string outPath = Path.Combine(AppContext.BaseDirectory, "Resources", "pc_spawn_diagnostic_output.txt");
@@ -790,7 +706,7 @@ public class PcSpawnGroundTruthTest
                 int bStablyNamed = cr.ReadBit();
                 blockDesc += $" subGuid={subGuid}, stably={bStablyNamed}";
                 
-                if (bhr == 0) // [0][0]
+                if (bhr == 0 && bStablyNamed == 0) // [0][0] not stably-named
                 {
                     int bNew = cr.ReadBit();
                     blockDesc += $", new={bNew}";
@@ -867,7 +783,7 @@ public class PcSpawnGroundTruthTest
                 int bStablyNamed = gr.ReadBit();
                 blockDesc += $" subGuid={subGuid}, stably={bStablyNamed}";
                 
-                if (bhr == 0) // [0][0]
+                if (bhr == 0 && bStablyNamed == 0) // [0][0] not stably-named
                 {
                     int bNew = gr.ReadBit();
                     blockDesc += $", new={bNew}";
@@ -922,3 +838,10 @@ public class PcSpawnGroundTruthTest
         _output.WriteLine($"End Marker: {captureBlocks[17]}  |  {generatedBlocks[17]}");
     }
 }
+
+
+
+
+
+
+

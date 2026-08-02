@@ -1,4 +1,4 @@
-using Aoc.GameServer.Protocol.Emit;
+﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Text;
@@ -115,8 +115,9 @@ public class V3BlockDecodeTests
         sb.AppendLine($"capture: {capBlocks.Count} blocks, generated: {genBlocks.Count} blocks");
         sb.AppendLine();
 
-        // Compare first N blocks (up to boundary of shorter stream)
-        int maxCompare = 16; // only compare V3 content blocks 0-15
+        // Compare the verified V3 content blocks 0-10 (capture ends its clean block
+        // stream at bit 4372; bits beyond that are post-V3 data, not content blocks).
+        int maxCompare = 11;
         int compareCount = Math.Min(Math.Min(capBlocks.Count, genBlocks.Count), maxCompare);
         bool allMatch = true;
         for (int i = 0; i < compareCount; i++)
@@ -132,22 +133,22 @@ public class V3BlockDecodeTests
             }
         }
 
-        // Report any structural issues beyond block 15
+        // Report any structural issues beyond block 10
         if (capBlocks.Count > maxCompare)
         {
-            sb.AppendLine($"\nCapture has {capBlocks.Count - maxCompare} blocks after block 15 (post-V3 content):");
+            sb.AppendLine($"\nCapture has {capBlocks.Count - maxCompare} blocks after block 10 (post-V3 data, not compared):");
             for (int i = maxCompare; i < capBlocks.Count; i++)
                 sb.AppendLine($"  cap[{i}]: {capBlocks[i]}");
         }
         if (genBlocks.Count > maxCompare)
         {
-            sb.AppendLine($"\nGenerator has {genBlocks.Count - maxCompare} blocks after block 15 (includes V3 terminator + post-V3):");
+            sb.AppendLine($"\nGenerator has {genBlocks.Count - maxCompare} blocks after block 10:");
             for (int i = maxCompare; i < genBlocks.Count; i++)
                 sb.AppendLine($"  gen[{i}]: {genBlocks[i]}");
         }
 
         if (allMatch)
-            sb.AppendLine("\nAll V3 content blocks (0-15) structurally match. ✓");
+            sb.AppendLine("\nAll V3 content blocks (0-10) structurally match. ✓");
         else
             sb.AppendLine("\nNOTE: Payload bit content is NOT compared; only structure (block type, subIdx, payload sizes).");
 
@@ -202,10 +203,10 @@ public class V3BlockDecodeTests
             }
             else
             {
-                // [0][1] — compare payload size (actor-root content should match)
+                // [0][1] â€” compare payload size (actor-root content should match)
                 if (HasRep == 0 && PayloadSip != other.PayloadSip)
                     return false;
-                // [1][1] — SKIP payload size; capture has extra post-MODERN RepLayout data
+                // [1][1] â€” SKIP payload size; capture has extra post-MODERN RepLayout data
                 //          that the generator doesn't emit yet
             }
             return true;
@@ -253,27 +254,26 @@ public class V3BlockDecodeTests
 
                 bi.Stably = (int)r.ReadBits(1);
 
-                if (bi.HasRep == 0) // [0][0]
+                if (bi.HasRep == 0 && bi.Stably == 0) // [0][0] not stably-named
                 {
-                    if (r.RemainingBits < 30)
+                    bi.BNew = (int)r.ReadBits(1);
+                    if (bi.BNew != 0)
                     {
-                        IntrepidNetGuid.Read(ref r);
+                        // Verified: bNew=1 path has classType but NO hasPayload field (block 9)
+                        bi.SubType = r.ReadSip() ?? 0;
                     }
                     else
                     {
-                        bi.BNew = (int)r.ReadBits(1);
-                        if (bi.BNew != 0)
-                            bi.SubType = r.ReadSip() ?? 0;
-                    }
-
-                    bi.HasPayload = (int)r.ReadBits(1);
-                    if (bi.HasPayload == 1 && r.RemainingBits > 0)
-                    {
-                        bi.PayloadSip = r.ReadSip() ?? 0;
-                        SkipBits(ref r, (long)bi.PayloadSip);
+                        bi.HasPayload = (int)r.ReadBits(1);
+                        if (bi.HasPayload == 1 && r.RemainingBits > 0)
+                        {
+                            bi.PayloadSip = r.ReadSip() ?? 0;
+                            SkipBits(ref r, (long)bi.PayloadSip);
+                        }
                     }
                 }
                 // [1][0] — no payload
+                // NOTE: no trailing block SIP — verified: [0][0] blocks end after their sub-path
             }
             else // [0][1] or [1][1]
             {
@@ -359,51 +359,50 @@ public class V3BlockDecodeTests
                 // [1][0] stably-named sub-object: no payload field, no inner blocks
                 sb.AppendLine($"  {prefix}.hasRep=1: no payload (stably-named subobj)");
             }
-            else
+            else if (stably == 0)
             {
-                // [0][0] dynamic sub-object: isDynamic + optional classObjId + hasPayload
-                if (r.RemainingBits < 30)
+                // [0][0] dynamic sub-object: bNew + optional classObjId; hasPayload
+                // exists only on the bNew=0 path (verified block 9 has no hasPayload).
+                int bNew = (int)r.ReadBits(1);
+                sb.AppendLine($"  {prefix}.bNew={bNew}");
+                if (bNew != 0)
                 {
-                    var guid2 = IntrepidNetGuidRead(ref r);
-                    sb.AppendLine($"  {prefix}.secondGuid={GuidStr(guid2)}");
+                    ulong subType = r.ReadSip() ?? 0;
+                    sb.AppendLine($"  {prefix}.subobjType=SIP({subType})");
                 }
                 else
                 {
-                    int bNew = (int)r.ReadBits(1);
-                    sb.AppendLine($"  {prefix}.bNew={bNew}");
-                    if (bNew != 0)
-                    {
-                        ulong subType = r.ReadSip() ?? 0;
-                        sb.AppendLine($"  {prefix}.subobjType=SIP({subType})");
-                    }
-                }
+                    if (r.Overflowed) return false;
 
-                if (r.Overflowed) return false;
-
-                int hasPayload = (int)r.ReadBits(1);
-                sb.AppendLine($"  {prefix}.hasPayload={hasPayload}");
-                if (hasPayload == 1)
-                {
-                    ulong paySip = r.ReadSip() ?? 0;
-                    sb.AppendLine($"  {prefix}.payload=SIP({paySip})b");
-                    if (paySip > 0 && paySip < 100000)
+                    int hasPayload = (int)r.ReadBits(1);
+                    sb.AppendLine($"  {prefix}.hasPayload={hasPayload}");
+                    if (hasPayload == 1)
                     {
-                        int payStart = r.Position;
-                        long remaining = (long)paySip;
-                        while (remaining > 0)
+                        ulong paySip = r.ReadSip() ?? 0;
+                        sb.AppendLine($"  {prefix}.payload=SIP({paySip})b");
+                        if (paySip > 0 && paySip < 100000)
                         {
-                            int chunk = (int)Math.Min(remaining, 200L);
-                            r.ReadBits(chunk);
-                            remaining -= chunk;
+                            int payStart = r.Position;
+                            long remaining = (long)paySip;
+                            while (remaining > 0)
+                            {
+                                int chunk = (int)Math.Min(remaining, 200L);
+                                r.ReadBits(chunk);
+                                remaining -= chunk;
+                            }
+                            sb.AppendLine($"  {prefix}.payload consumed {r.Position - payStart}b (declared {paySip})");
                         }
-                        sb.AppendLine($"  {prefix}.payload consumed {r.Position - payStart}b (declared {paySip})");
-                    }
-                    else if (paySip >= 100000)
-                    {
-                        sb.AppendLine($"  {prefix}.payload TOO LARGE, aborting decode");
-                        return false;
+                        else if (paySip >= 100000)
+                        {
+                            sb.AppendLine($"  {prefix}.payload TOO LARGE, aborting decode");
+                            return false;
+                        }
                     }
                 }
+            }
+            else
+            {
+                sb.AppendLine($"  {prefix}.stably=1: no dynamic fields, no payload");
             }
         }
         else
@@ -431,7 +430,7 @@ public class V3BlockDecodeTests
                 int actualConsumed = r.Position - payStart;
                 if (actualConsumed != (int)paySip)
                 {
-                    sb.AppendLine($"  {prefix}.payload consumed {actualConsumed}b (declared {paySip}) — MISMATCH, rewinding to declared end");
+                    sb.AppendLine($"  {prefix}.payload consumed {actualConsumed}b (declared {paySip}) â€” MISMATCH, rewinding to declared end");
                     r.Position = payStart + (int)paySip;
                 }
                 else

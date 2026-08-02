@@ -241,14 +241,14 @@ public class PcSpawnDecoderTests
             bi.BNew = r.ReadBit() == 1;
             if (bi.BNew)
                 bi.ClassObjId = r.ReadSip() ?? 0;
-        }
-        if (r.ReadBit() == 1) // hasPayload
-        {
-            bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
-            int before = r.Position;
-            if (bi.DeclaredBits > 0)
-                r.ReadBits(bi.DeclaredBits);
-            bi.ConsumedBits = r.Position - before;
+            if (r.ReadBit() == 1) // hasPayload
+            {
+                bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
+                int before = r.Position;
+                if (bi.DeclaredBits > 0)
+                    r.ReadBits(bi.DeclaredBits);
+                bi.ConsumedBits = r.Position - before;
+            }
         }
     }
 

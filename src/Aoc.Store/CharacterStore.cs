@@ -53,7 +53,7 @@ public sealed class CharacterStore : IEmulatorStore
             dbContext.Worlds.Add(new World
             {
                 WorldId = "aoc-emu-uswest0-local",
-                DisplayName = "[EMU] Local Server",
+                DisplayName = "[EMU] Ashes of Mismanagement",
                 Available = true,
             });
 

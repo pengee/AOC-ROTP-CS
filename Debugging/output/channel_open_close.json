@@ -1,0 +1,8217 @@
+[
+  {
+    "event_type": "open_complete",
+    "channel_index": 3,
+    "open_packet_first": 14289,
+    "open_packet_last": 14289,
+    "anchor": {
+      "ch_index": 3,
+      "ch_seq": 955,
+      "packet_id": 14289,
+      "frame": 786,
+      "timestamp": "2026-07-31T22:09:52.334Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 4,
+    "open_packet_first": 14291,
+    "open_packet_last": 14292,
+    "anchor": {
+      "ch_index": 4,
+      "ch_seq": 955,
+      "packet_id": 14292,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.921Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 5,
+    "open_packet_first": 14293,
+    "open_packet_last": 14294,
+    "anchor": {
+      "ch_index": 5,
+      "ch_seq": 955,
+      "packet_id": 14294,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.939Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 6,
+    "open_packet_first": 14295,
+    "open_packet_last": 14312,
+    "anchor": {
+      "ch_index": 6,
+      "ch_seq": 971,
+      "packet_id": 14312,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:54.941Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 7,
+    "open_packet_first": 14312,
+    "open_packet_last": 14313,
+    "anchor": {
+      "ch_index": 7,
+      "ch_seq": 955,
+      "packet_id": 14313,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.179Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 8,
+    "open_packet_first": 14314,
+    "open_packet_last": 14316,
+    "anchor": {
+      "ch_index": 8,
+      "ch_seq": 956,
+      "packet_id": 14316,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 9,
+    "open_packet_first": 14318,
+    "open_packet_last": 14320,
+    "anchor": {
+      "ch_index": 9,
+      "ch_seq": 956,
+      "packet_id": 14320,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.193Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 10,
+    "open_packet_first": 14320,
+    "open_packet_last": 14321,
+    "anchor": {
+      "ch_index": 10,
+      "ch_seq": 955,
+      "packet_id": 14321,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.195Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 11,
+    "open_packet_first": 14322,
+    "open_packet_last": 14323,
+    "anchor": {
+      "ch_index": 11,
+      "ch_seq": 955,
+      "packet_id": 14323,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.197Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 12,
+    "open_packet_first": 14324,
+    "open_packet_last": 14326,
+    "anchor": {
+      "ch_index": 12,
+      "ch_seq": 956,
+      "packet_id": 14326,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.198Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 13,
+    "open_packet_first": 14326,
+    "open_packet_last": 14328,
+    "anchor": {
+      "ch_index": 13,
+      "ch_seq": 956,
+      "packet_id": 14328,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.200Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 14,
+    "open_packet_first": 14329,
+    "open_packet_last": 14330,
+    "anchor": {
+      "ch_index": 14,
+      "ch_seq": 956,
+      "packet_id": 14330,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.205Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 15,
+    "open_packet_first": 14331,
+    "open_packet_last": 14332,
+    "anchor": {
+      "ch_index": 15,
+      "ch_seq": 955,
+      "packet_id": 14332,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.206Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 16,
+    "open_packet_first": 14333,
+    "open_packet_last": 14335,
+    "anchor": {
+      "ch_index": 16,
+      "ch_seq": 956,
+      "packet_id": 14335,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.221Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 17,
+    "open_packet_first": 14336,
+    "open_packet_last": 14337,
+    "anchor": {
+      "ch_index": 17,
+      "ch_seq": 955,
+      "packet_id": 14337,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.223Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 18,
+    "open_packet_first": 14338,
+    "open_packet_last": 14339,
+    "anchor": {
+      "ch_index": 18,
+      "ch_seq": 955,
+      "packet_id": 14339,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.224Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 19,
+    "open_packet_first": 14345,
+    "open_packet_last": 14349,
+    "anchor": {
+      "ch_index": 19,
+      "ch_seq": 958,
+      "packet_id": 14349,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.226Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 20,
+    "open_packet_first": 14365,
+    "open_packet_last": 14367,
+    "anchor": {
+      "ch_index": 20,
+      "ch_seq": 956,
+      "packet_id": 14367,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.266Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 21,
+    "open_packet_first": 14367,
+    "open_packet_last": 14368,
+    "anchor": {
+      "ch_index": 21,
+      "ch_seq": 955,
+      "packet_id": 14368,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.288Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 22,
+    "open_packet_first": 14369,
+    "open_packet_last": 14370,
+    "anchor": {
+      "ch_index": 22,
+      "ch_seq": 955,
+      "packet_id": 14370,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.290Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 23,
+    "open_packet_first": 14385,
+    "open_packet_last": 14386,
+    "anchor": {
+      "ch_index": 23,
+      "ch_seq": 955,
+      "packet_id": 14386,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.301Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 24,
+    "open_packet_first": 14387,
+    "open_packet_last": 14388,
+    "anchor": {
+      "ch_index": 24,
+      "ch_seq": 955,
+      "packet_id": 14388,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.301Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 25,
+    "open_packet_first": 14389,
+    "open_packet_last": 14389,
+    "anchor": {
+      "ch_index": 25,
+      "ch_seq": 955,
+      "packet_id": 14389,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.475Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 26,
+    "open_packet_first": 14390,
+    "open_packet_last": 14391,
+    "anchor": {
+      "ch_index": 26,
+      "ch_seq": 955,
+      "packet_id": 14391,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.476Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 27,
+    "open_packet_first": 14392,
+    "open_packet_last": 14393,
+    "anchor": {
+      "ch_index": 27,
+      "ch_seq": 955,
+      "packet_id": 14393,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.479Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 28,
+    "open_packet_first": 14394,
+    "open_packet_last": 14395,
+    "anchor": {
+      "ch_index": 28,
+      "ch_seq": 955,
+      "packet_id": 14395,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.479Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 29,
+    "open_packet_first": 14396,
+    "open_packet_last": 14397,
+    "anchor": {
+      "ch_index": 29,
+      "ch_seq": 955,
+      "packet_id": 14397,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.481Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 30,
+    "open_packet_first": 14398,
+    "open_packet_last": 14399,
+    "anchor": {
+      "ch_index": 30,
+      "ch_seq": 955,
+      "packet_id": 14399,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.485Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 31,
+    "open_packet_first": 14400,
+    "open_packet_last": 14402,
+    "anchor": {
+      "ch_index": 31,
+      "ch_seq": 956,
+      "packet_id": 14402,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.485Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 32,
+    "open_packet_first": 14403,
+    "open_packet_last": 14403,
+    "anchor": {
+      "ch_index": 32,
+      "ch_seq": 955,
+      "packet_id": 14403,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.486Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 33,
+    "open_packet_first": 14404,
+    "open_packet_last": 14406,
+    "anchor": {
+      "ch_index": 33,
+      "ch_seq": 956,
+      "packet_id": 14406,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.486Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 34,
+    "open_packet_first": 14407,
+    "open_packet_last": 14409,
+    "anchor": {
+      "ch_index": 34,
+      "ch_seq": 956,
+      "packet_id": 14409,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.495Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 35,
+    "open_packet_first": 14409,
+    "open_packet_last": 14410,
+    "anchor": {
+      "ch_index": 35,
+      "ch_seq": 955,
+      "packet_id": 14410,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.496Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 36,
+    "open_packet_first": 14411,
+    "open_packet_last": 14413,
+    "anchor": {
+      "ch_index": 36,
+      "ch_seq": 956,
+      "packet_id": 14413,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.500Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 37,
+    "open_packet_first": 14413,
+    "open_packet_last": 14415,
+    "anchor": {
+      "ch_index": 37,
+      "ch_seq": 956,
+      "packet_id": 14415,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.501Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 38,
+    "open_packet_first": 14415,
+    "open_packet_last": 14416,
+    "anchor": {
+      "ch_index": 38,
+      "ch_seq": 955,
+      "packet_id": 14416,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.506Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 39,
+    "open_packet_first": 14417,
+    "open_packet_last": 14419,
+    "anchor": {
+      "ch_index": 39,
+      "ch_seq": 956,
+      "packet_id": 14419,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.506Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 40,
+    "open_packet_first": 14420,
+    "open_packet_last": 14421,
+    "anchor": {
+      "ch_index": 40,
+      "ch_seq": 955,
+      "packet_id": 14421,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.510Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 41,
+    "open_packet_first": 14422,
+    "open_packet_last": 14423,
+    "anchor": {
+      "ch_index": 41,
+      "ch_seq": 955,
+      "packet_id": 14423,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.516Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 42,
+    "open_packet_first": 14424,
+    "open_packet_last": 14426,
+    "anchor": {
+      "ch_index": 42,
+      "ch_seq": 956,
+      "packet_id": 14426,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.516Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 43,
+    "open_packet_first": 14427,
+    "open_packet_last": 14428,
+    "anchor": {
+      "ch_index": 43,
+      "ch_seq": 955,
+      "packet_id": 14428,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.517Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 44,
+    "open_packet_first": 14429,
+    "open_packet_last": 14430,
+    "anchor": {
+      "ch_index": 44,
+      "ch_seq": 955,
+      "packet_id": 14430,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.517Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 45,
+    "open_packet_first": 14431,
+    "open_packet_last": 14432,
+    "anchor": {
+      "ch_index": 45,
+      "ch_seq": 956,
+      "packet_id": 14432,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.527Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 46,
+    "open_packet_first": 14433,
+    "open_packet_last": 14434,
+    "anchor": {
+      "ch_index": 46,
+      "ch_seq": 955,
+      "packet_id": 14434,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.527Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 47,
+    "open_packet_first": 14435,
+    "open_packet_last": 14436,
+    "anchor": {
+      "ch_index": 47,
+      "ch_seq": 955,
+      "packet_id": 14436,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.528Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 48,
+    "open_packet_first": 14437,
+    "open_packet_last": 14438,
+    "anchor": {
+      "ch_index": 48,
+      "ch_seq": 955,
+      "packet_id": 14438,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.537Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 49,
+    "open_packet_first": 14439,
+    "open_packet_last": 14442,
+    "anchor": {
+      "ch_index": 49,
+      "ch_seq": 957,
+      "packet_id": 14442,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.537Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 50,
+    "open_packet_first": 14442,
+    "open_packet_last": 14444,
+    "anchor": {
+      "ch_index": 50,
+      "ch_seq": 956,
+      "packet_id": 14444,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.538Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 51,
+    "open_packet_first": 14445,
+    "open_packet_last": 14446,
+    "anchor": {
+      "ch_index": 51,
+      "ch_seq": 955,
+      "packet_id": 14446,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.538Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 52,
+    "open_packet_first": 14447,
+    "open_packet_last": 14448,
+    "anchor": {
+      "ch_index": 52,
+      "ch_seq": 955,
+      "packet_id": 14448,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.547Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 53,
+    "open_packet_first": 14449,
+    "open_packet_last": 14451,
+    "anchor": {
+      "ch_index": 53,
+      "ch_seq": 956,
+      "packet_id": 14451,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.557Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 54,
+    "open_packet_first": 14452,
+    "open_packet_last": 14454,
+    "anchor": {
+      "ch_index": 54,
+      "ch_seq": 956,
+      "packet_id": 14454,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.158Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 55,
+    "open_packet_first": 14455,
+    "open_packet_last": 14456,
+    "anchor": {
+      "ch_index": 55,
+      "ch_seq": 955,
+      "packet_id": 14456,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.160Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 56,
+    "open_packet_first": 14457,
+    "open_packet_last": 14458,
+    "anchor": {
+      "ch_index": 56,
+      "ch_seq": 956,
+      "packet_id": 14458,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.162Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 57,
+    "open_packet_first": 14459,
+    "open_packet_last": 14460,
+    "anchor": {
+      "ch_index": 57,
+      "ch_seq": 955,
+      "packet_id": 14460,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.164Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 58,
+    "open_packet_first": 14461,
+    "open_packet_last": 14462,
+    "anchor": {
+      "ch_index": 58,
+      "ch_seq": 955,
+      "packet_id": 14462,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.169Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 59,
+    "open_packet_first": 14463,
+    "open_packet_last": 14464,
+    "anchor": {
+      "ch_index": 59,
+      "ch_seq": 955,
+      "packet_id": 14464,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.169Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 60,
+    "open_packet_first": 14465,
+    "open_packet_last": 14467,
+    "anchor": {
+      "ch_index": 60,
+      "ch_seq": 956,
+      "packet_id": 14467,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.170Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 61,
+    "open_packet_first": 14467,
+    "open_packet_last": 14468,
+    "anchor": {
+      "ch_index": 61,
+      "ch_seq": 955,
+      "packet_id": 14468,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.171Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 62,
+    "open_packet_first": 14469,
+    "open_packet_last": 14470,
+    "anchor": {
+      "ch_index": 62,
+      "ch_seq": 955,
+      "packet_id": 14470,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.179Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 63,
+    "open_packet_first": 14471,
+    "open_packet_last": 14473,
+    "anchor": {
+      "ch_index": 63,
+      "ch_seq": 956,
+      "packet_id": 14473,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.180Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 64,
+    "open_packet_first": 14474,
+    "open_packet_last": 14476,
+    "anchor": {
+      "ch_index": 64,
+      "ch_seq": 956,
+      "packet_id": 14476,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.180Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 65,
+    "open_packet_first": 14477,
+    "open_packet_last": 14478,
+    "anchor": {
+      "ch_index": 65,
+      "ch_seq": 955,
+      "packet_id": 14478,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.181Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 66,
+    "open_packet_first": 14479,
+    "open_packet_last": 14480,
+    "anchor": {
+      "ch_index": 66,
+      "ch_seq": 955,
+      "packet_id": 14480,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.190Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 67,
+    "open_packet_first": 14481,
+    "open_packet_last": 14482,
+    "anchor": {
+      "ch_index": 67,
+      "ch_seq": 955,
+      "packet_id": 14482,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 68,
+    "open_packet_first": 14483,
+    "open_packet_last": 14484,
+    "anchor": {
+      "ch_index": 68,
+      "ch_seq": 955,
+      "packet_id": 14484,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 69,
+    "open_packet_first": 14485,
+    "open_packet_last": 14486,
+    "anchor": {
+      "ch_index": 69,
+      "ch_seq": 955,
+      "packet_id": 14486,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 70,
+    "open_packet_first": 14487,
+    "open_packet_last": 14488,
+    "anchor": {
+      "ch_index": 70,
+      "ch_seq": 955,
+      "packet_id": 14488,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.201Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 71,
+    "open_packet_first": 14489,
+    "open_packet_last": 14492,
+    "anchor": {
+      "ch_index": 71,
+      "ch_seq": 957,
+      "packet_id": 14492,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.300Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 72,
+    "open_packet_first": 14492,
+    "open_packet_last": 14493,
+    "anchor": {
+      "ch_index": 72,
+      "ch_seq": 955,
+      "packet_id": 14493,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.303Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 73,
+    "open_packet_first": 14494,
+    "open_packet_last": 14495,
+    "anchor": {
+      "ch_index": 73,
+      "ch_seq": 955,
+      "packet_id": 14495,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.304Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 74,
+    "open_packet_first": 14496,
+    "open_packet_last": 14497,
+    "anchor": {
+      "ch_index": 74,
+      "ch_seq": 955,
+      "packet_id": 14497,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.305Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 75,
+    "open_packet_first": 14498,
+    "open_packet_last": 14499,
+    "anchor": {
+      "ch_index": 75,
+      "ch_seq": 955,
+      "packet_id": 14499,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.307Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 76,
+    "open_packet_first": 14500,
+    "open_packet_last": 14502,
+    "anchor": {
+      "ch_index": 76,
+      "ch_seq": 956,
+      "packet_id": 14502,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.389Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 77,
+    "open_packet_first": 14502,
+    "open_packet_last": 14503,
+    "anchor": {
+      "ch_index": 77,
+      "ch_seq": 955,
+      "packet_id": 14503,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.390Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 78,
+    "open_packet_first": 14504,
+    "open_packet_last": 14504,
+    "anchor": {
+      "ch_index": 78,
+      "ch_seq": 955,
+      "packet_id": 14504,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.391Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 79,
+    "open_packet_first": 14505,
+    "open_packet_last": 14505,
+    "anchor": {
+      "ch_index": 79,
+      "ch_seq": 955,
+      "packet_id": 14505,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.422Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 80,
+    "open_packet_first": 14506,
+    "open_packet_last": 14508,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 956,
+      "packet_id": 14508,
+      "frame": 794,
+      "timestamp": "2026-07-31T22:09:56.465Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 81,
+    "open_packet_first": 14509,
+    "open_packet_last": 14510,
+    "anchor": {
+      "ch_index": 81,
+      "ch_seq": 955,
+      "packet_id": 14510,
+      "frame": 795,
+      "timestamp": "2026-07-31T22:09:56.487Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 82,
+    "open_packet_first": 14511,
+    "open_packet_last": 14511,
+    "anchor": {
+      "ch_index": 82,
+      "ch_seq": 955,
+      "packet_id": 14511,
+      "frame": 796,
+      "timestamp": "2026-07-31T22:09:56.503Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 83,
+    "open_packet_first": 14512,
+    "open_packet_last": 14513,
+    "anchor": {
+      "ch_index": 83,
+      "ch_seq": 955,
+      "packet_id": 14513,
+      "frame": 798,
+      "timestamp": "2026-07-31T22:09:56.526Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 84,
+    "open_packet_first": 14514,
+    "open_packet_last": 14515,
+    "anchor": {
+      "ch_index": 84,
+      "ch_seq": 955,
+      "packet_id": 14515,
+      "frame": 800,
+      "timestamp": "2026-07-31T22:09:56.559Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 85,
+    "open_packet_first": 14516,
+    "open_packet_last": 14517,
+    "anchor": {
+      "ch_index": 85,
+      "ch_seq": 955,
+      "packet_id": 14517,
+      "frame": 802,
+      "timestamp": "2026-07-31T22:09:56.591Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 86,
+    "open_packet_first": 14518,
+    "open_packet_last": 14518,
+    "anchor": {
+      "ch_index": 86,
+      "ch_seq": 955,
+      "packet_id": 14518,
+      "frame": 803,
+      "timestamp": "2026-07-31T22:09:56.614Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 87,
+    "open_packet_first": 14519,
+    "open_packet_last": 14519,
+    "anchor": {
+      "ch_index": 87,
+      "ch_seq": 955,
+      "packet_id": 14519,
+      "frame": 803,
+      "timestamp": "2026-07-31T22:09:56.616Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 88,
+    "open_packet_first": 14520,
+    "open_packet_last": 14521,
+    "anchor": {
+      "ch_index": 88,
+      "ch_seq": 955,
+      "packet_id": 14521,
+      "frame": 805,
+      "timestamp": "2026-07-31T22:09:56.642Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 89,
+    "open_packet_first": 14522,
+    "open_packet_last": 14524,
+    "anchor": {
+      "ch_index": 89,
+      "ch_seq": 956,
+      "packet_id": 14524,
+      "frame": 808,
+      "timestamp": "2026-07-31T22:09:56.701Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 90,
+    "open_packet_first": 14525,
+    "open_packet_last": 14525,
+    "anchor": {
+      "ch_index": 90,
+      "ch_seq": 955,
+      "packet_id": 14525,
+      "frame": 808,
+      "timestamp": "2026-07-31T22:09:56.706Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 91,
+    "open_packet_first": 14526,
+    "open_packet_last": 14527,
+    "anchor": {
+      "ch_index": 91,
+      "ch_seq": 955,
+      "packet_id": 14527,
+      "frame": 810,
+      "timestamp": "2026-07-31T22:09:56.734Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 92,
+    "open_packet_first": 14528,
+    "open_packet_last": 14528,
+    "anchor": {
+      "ch_index": 92,
+      "ch_seq": 955,
+      "packet_id": 14528,
+      "frame": 811,
+      "timestamp": "2026-07-31T22:09:56.747Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 93,
+    "open_packet_first": 14529,
+    "open_packet_last": 14530,
+    "anchor": {
+      "ch_index": 93,
+      "ch_seq": 956,
+      "packet_id": 14530,
+      "frame": 813,
+      "timestamp": "2026-07-31T22:09:56.774Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 94,
+    "open_packet_first": 14531,
+    "open_packet_last": 14531,
+    "anchor": {
+      "ch_index": 94,
+      "ch_seq": 955,
+      "packet_id": 14531,
+      "frame": 815,
+      "timestamp": "2026-07-31T22:09:56.802Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 95,
+    "open_packet_first": 14532,
+    "open_packet_last": 14533,
+    "anchor": {
+      "ch_index": 95,
+      "ch_seq": 955,
+      "packet_id": 14533,
+      "frame": 817,
+      "timestamp": "2026-07-31T22:09:56.832Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 96,
+    "open_packet_first": 14534,
+    "open_packet_last": 14536,
+    "anchor": {
+      "ch_index": 96,
+      "ch_seq": 956,
+      "packet_id": 14536,
+      "frame": 820,
+      "timestamp": "2026-07-31T22:09:56.880Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 97,
+    "open_packet_first": 14537,
+    "open_packet_last": 14539,
+    "anchor": {
+      "ch_index": 97,
+      "ch_seq": 956,
+      "packet_id": 14539,
+      "frame": 823,
+      "timestamp": "2026-07-31T22:09:56.926Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 98,
+    "open_packet_first": 14539,
+    "open_packet_last": 14540,
+    "anchor": {
+      "ch_index": 98,
+      "ch_seq": 955,
+      "packet_id": 14540,
+      "frame": 823,
+      "timestamp": "2026-07-31T22:09:56.930Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 99,
+    "open_packet_first": 14540,
+    "open_packet_last": 14541,
+    "anchor": {
+      "ch_index": 99,
+      "ch_seq": 955,
+      "packet_id": 14541,
+      "frame": 825,
+      "timestamp": "2026-07-31T22:09:56.957Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 100,
+    "open_packet_first": 14542,
+    "open_packet_last": 14542,
+    "anchor": {
+      "ch_index": 100,
+      "ch_seq": 955,
+      "packet_id": 14542,
+      "frame": 826,
+      "timestamp": "2026-07-31T22:09:56.973Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 101,
+    "open_packet_first": 14544,
+    "open_packet_last": 14544,
+    "anchor": {
+      "ch_index": 101,
+      "ch_seq": 955,
+      "packet_id": 14544,
+      "frame": 828,
+      "timestamp": "2026-07-31T22:09:57.005Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 102,
+    "open_packet_first": 14545,
+    "open_packet_last": 14548,
+    "anchor": {
+      "ch_index": 102,
+      "ch_seq": 957,
+      "packet_id": 14548,
+      "frame": 832,
+      "timestamp": "2026-07-31T22:09:57.069Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 103,
+    "open_packet_first": 14548,
+    "open_packet_last": 14549,
+    "anchor": {
+      "ch_index": 103,
+      "ch_seq": 955,
+      "packet_id": 14549,
+      "frame": 832,
+      "timestamp": "2026-07-31T22:09:57.074Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 104,
+    "open_packet_first": 14550,
+    "open_packet_last": 14550,
+    "anchor": {
+      "ch_index": 104,
+      "ch_seq": 955,
+      "packet_id": 14550,
+      "frame": 833,
+      "timestamp": "2026-07-31T22:09:57.087Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 105,
+    "open_packet_first": 14551,
+    "open_packet_last": 14552,
+    "anchor": {
+      "ch_index": 105,
+      "ch_seq": 955,
+      "packet_id": 14552,
+      "frame": 835,
+      "timestamp": "2026-07-31T22:09:57.119Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 106,
+    "open_packet_first": 14553,
+    "open_packet_last": 14555,
+    "anchor": {
+      "ch_index": 106,
+      "ch_seq": 956,
+      "packet_id": 14555,
+      "frame": 838,
+      "timestamp": "2026-07-31T22:09:57.167Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 107,
+    "open_packet_first": 14556,
+    "open_packet_last": 14557,
+    "anchor": {
+      "ch_index": 107,
+      "ch_seq": 955,
+      "packet_id": 14557,
+      "frame": 839,
+      "timestamp": "2026-07-31T22:09:57.200Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 108,
+    "open_packet_first": 14558,
+    "open_packet_last": 14558,
+    "anchor": {
+      "ch_index": 108,
+      "ch_seq": 955,
+      "packet_id": 14558,
+      "frame": 840,
+      "timestamp": "2026-07-31T22:09:57.221Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 109,
+    "open_packet_first": 14559,
+    "open_packet_last": 14560,
+    "anchor": {
+      "ch_index": 109,
+      "ch_seq": 955,
+      "packet_id": 14560,
+      "frame": 842,
+      "timestamp": "2026-07-31T22:09:57.246Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 110,
+    "open_packet_first": 14561,
+    "open_packet_last": 14561,
+    "anchor": {
+      "ch_index": 110,
+      "ch_seq": 955,
+      "packet_id": 14561,
+      "frame": 843,
+      "timestamp": "2026-07-31T22:09:57.258Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 111,
+    "open_packet_first": 14562,
+    "open_packet_last": 14562,
+    "anchor": {
+      "ch_index": 111,
+      "ch_seq": 955,
+      "packet_id": 14562,
+      "frame": 845,
+      "timestamp": "2026-07-31T22:09:57.281Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 112,
+    "open_packet_first": 14563,
+    "open_packet_last": 14563,
+    "anchor": {
+      "ch_index": 112,
+      "ch_seq": 955,
+      "packet_id": 14563,
+      "frame": 846,
+      "timestamp": "2026-07-31T22:09:57.296Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 113,
+    "open_packet_first": 14566,
+    "open_packet_last": 14567,
+    "anchor": {
+      "ch_index": 113,
+      "ch_seq": 955,
+      "packet_id": 14567,
+      "frame": 850,
+      "timestamp": "2026-07-31T22:09:57.361Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 14568,
+    "open_packet_last": 14570,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 956,
+      "packet_id": 14570,
+      "frame": 853,
+      "timestamp": "2026-07-31T22:09:57.409Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 115,
+    "open_packet_first": 14570,
+    "open_packet_last": 14571,
+    "anchor": {
+      "ch_index": 115,
+      "ch_seq": 955,
+      "packet_id": 14571,
+      "frame": 853,
+      "timestamp": "2026-07-31T22:09:57.414Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 116,
+    "open_packet_first": 14572,
+    "open_packet_last": 14573,
+    "anchor": {
+      "ch_index": 116,
+      "ch_seq": 955,
+      "packet_id": 14573,
+      "frame": 855,
+      "timestamp": "2026-07-31T22:09:57.442Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 117,
+    "open_packet_first": 14574,
+    "open_packet_last": 14575,
+    "anchor": {
+      "ch_index": 117,
+      "ch_seq": 955,
+      "packet_id": 14575,
+      "frame": 857,
+      "timestamp": "2026-07-31T22:09:57.473Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 118,
+    "open_packet_first": 14576,
+    "open_packet_last": 14578,
+    "anchor": {
+      "ch_index": 118,
+      "ch_seq": 956,
+      "packet_id": 14578,
+      "frame": 860,
+      "timestamp": "2026-07-31T22:09:57.522Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 119,
+    "open_packet_first": 14579,
+    "open_packet_last": 14580,
+    "anchor": {
+      "ch_index": 119,
+      "ch_seq": 955,
+      "packet_id": 14580,
+      "frame": 862,
+      "timestamp": "2026-07-31T22:09:57.555Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 120,
+    "open_packet_first": 14581,
+    "open_packet_last": 14582,
+    "anchor": {
+      "ch_index": 120,
+      "ch_seq": 955,
+      "packet_id": 14582,
+      "frame": 864,
+      "timestamp": "2026-07-31T22:09:57.587Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 14583,
+    "open_packet_last": 14585,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 956,
+      "packet_id": 14585,
+      "frame": 867,
+      "timestamp": "2026-07-31T22:09:57.634Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 14586,
+    "open_packet_last": 14588,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 956,
+      "packet_id": 14588,
+      "frame": 870,
+      "timestamp": "2026-07-31T22:09:57.684Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 14588,
+    "open_packet_last": 14589,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 955,
+      "packet_id": 14589,
+      "frame": 871,
+      "timestamp": "2026-07-31T22:09:57.699Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 124,
+    "open_packet_first": 14591,
+    "open_packet_last": 14592,
+    "anchor": {
+      "ch_index": 124,
+      "ch_seq": 955,
+      "packet_id": 14592,
+      "frame": 874,
+      "timestamp": "2026-07-31T22:09:57.747Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 14593,
+    "open_packet_last": 14593,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 955,
+      "packet_id": 14593,
+      "frame": 875,
+      "timestamp": "2026-07-31T22:09:57.763Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 14594,
+    "open_packet_last": 14596,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 956,
+      "packet_id": 14596,
+      "frame": 878,
+      "timestamp": "2026-07-31T22:09:57.812Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 127,
+    "open_packet_first": 14597,
+    "open_packet_last": 14597,
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 955,
+      "packet_id": 14597,
+      "frame": 879,
+      "timestamp": "2026-07-31T22:09:57.828Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 128,
+    "open_packet_first": 14598,
+    "open_packet_last": 14598,
+    "anchor": {
+      "ch_index": 128,
+      "ch_seq": 955,
+      "packet_id": 14598,
+      "frame": 880,
+      "timestamp": "2026-07-31T22:09:57.844Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 129,
+    "open_packet_first": 14599,
+    "open_packet_last": 14599,
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 955,
+      "packet_id": 14599,
+      "frame": 881,
+      "timestamp": "2026-07-31T22:09:57.860Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 130,
+    "open_packet_first": 14599,
+    "open_packet_last": 14599,
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 955,
+      "packet_id": 14599,
+      "frame": 881,
+      "timestamp": "2026-07-31T22:09:57.861Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 131,
+    "open_packet_first": 14599,
+    "open_packet_last": 14599,
+    "anchor": {
+      "ch_index": 131,
+      "ch_seq": 955,
+      "packet_id": 14599,
+      "frame": 881,
+      "timestamp": "2026-07-31T22:09:57.866Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 132,
+    "open_packet_first": 14600,
+    "open_packet_last": 14601,
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 955,
+      "packet_id": 14601,
+      "frame": 883,
+      "timestamp": "2026-07-31T22:09:57.891Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 133,
+    "open_packet_first": 14602,
+    "open_packet_last": 14603,
+    "anchor": {
+      "ch_index": 133,
+      "ch_seq": 955,
+      "packet_id": 14603,
+      "frame": 884,
+      "timestamp": "2026-07-31T22:09:57.910Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 134,
+    "open_packet_first": 14604,
+    "open_packet_last": 14605,
+    "anchor": {
+      "ch_index": 134,
+      "ch_seq": 956,
+      "packet_id": 14605,
+      "frame": 886,
+      "timestamp": "2026-07-31T22:09:57.941Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 135,
+    "open_packet_first": 14606,
+    "open_packet_last": 14607,
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 955,
+      "packet_id": 14607,
+      "frame": 888,
+      "timestamp": "2026-07-31T22:09:57.972Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 136,
+    "open_packet_first": 14608,
+    "open_packet_last": 14608,
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 955,
+      "packet_id": 14608,
+      "frame": 889,
+      "timestamp": "2026-07-31T22:09:57.989Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 137,
+    "open_packet_first": 14608,
+    "open_packet_last": 14608,
+    "anchor": {
+      "ch_index": 137,
+      "ch_seq": 955,
+      "packet_id": 14608,
+      "frame": 889,
+      "timestamp": "2026-07-31T22:09:57.993Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 138,
+    "open_packet_first": 14609,
+    "open_packet_last": 14610,
+    "anchor": {
+      "ch_index": 138,
+      "ch_seq": 955,
+      "packet_id": 14610,
+      "frame": 891,
+      "timestamp": "2026-07-31T22:09:58.020Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 139,
+    "open_packet_first": 14611,
+    "open_packet_last": 14612,
+    "anchor": {
+      "ch_index": 139,
+      "ch_seq": 955,
+      "packet_id": 14612,
+      "frame": 893,
+      "timestamp": "2026-07-31T22:09:58.054Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 140,
+    "open_packet_first": 14613,
+    "open_packet_last": 14616,
+    "anchor": {
+      "ch_index": 140,
+      "ch_seq": 957,
+      "packet_id": 14616,
+      "frame": 897,
+      "timestamp": "2026-07-31T22:09:58.119Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 141,
+    "open_packet_first": 14616,
+    "open_packet_last": 14617,
+    "anchor": {
+      "ch_index": 141,
+      "ch_seq": 955,
+      "packet_id": 14617,
+      "frame": 898,
+      "timestamp": "2026-07-31T22:09:58.135Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 142,
+    "open_packet_first": 14618,
+    "open_packet_last": 14619,
+    "anchor": {
+      "ch_index": 142,
+      "ch_seq": 955,
+      "packet_id": 14619,
+      "frame": 900,
+      "timestamp": "2026-07-31T22:09:58.167Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 143,
+    "open_packet_first": 14620,
+    "open_packet_last": 14620,
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 955,
+      "packet_id": 14620,
+      "frame": 901,
+      "timestamp": "2026-07-31T22:09:58.183Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 144,
+    "open_packet_first": 14620,
+    "open_packet_last": 14621,
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 955,
+      "packet_id": 14621,
+      "frame": 902,
+      "timestamp": "2026-07-31T22:09:58.199Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 145,
+    "open_packet_first": 14621,
+    "open_packet_last": 14621,
+    "anchor": {
+      "ch_index": 145,
+      "ch_seq": 955,
+      "packet_id": 14621,
+      "frame": 902,
+      "timestamp": "2026-07-31T22:09:58.199Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 146,
+    "open_packet_first": 14621,
+    "open_packet_last": 14622,
+    "anchor": {
+      "ch_index": 146,
+      "ch_seq": 955,
+      "packet_id": 14622,
+      "frame": 903,
+      "timestamp": "2026-07-31T22:09:58.214Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 147,
+    "open_packet_first": 14623,
+    "open_packet_last": 14623,
+    "anchor": {
+      "ch_index": 147,
+      "ch_seq": 955,
+      "packet_id": 14623,
+      "frame": 904,
+      "timestamp": "2026-07-31T22:09:58.231Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 148,
+    "open_packet_first": 14623,
+    "open_packet_last": 14623,
+    "anchor": {
+      "ch_index": 148,
+      "ch_seq": 955,
+      "packet_id": 14623,
+      "frame": 904,
+      "timestamp": "2026-07-31T22:09:58.231Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 149,
+    "open_packet_first": 14623,
+    "open_packet_last": 14624,
+    "anchor": {
+      "ch_index": 149,
+      "ch_seq": 955,
+      "packet_id": 14624,
+      "frame": 904,
+      "timestamp": "2026-07-31T22:09:58.235Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 150,
+    "open_packet_first": 14624,
+    "open_packet_last": 14625,
+    "anchor": {
+      "ch_index": 150,
+      "ch_seq": 955,
+      "packet_id": 14625,
+      "frame": 906,
+      "timestamp": "2026-07-31T22:09:58.263Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 151,
+    "open_packet_first": 14626,
+    "open_packet_last": 14627,
+    "anchor": {
+      "ch_index": 151,
+      "ch_seq": 955,
+      "packet_id": 14627,
+      "frame": 907,
+      "timestamp": "2026-07-31T22:09:58.281Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 152,
+    "open_packet_first": 14628,
+    "open_packet_last": 14629,
+    "anchor": {
+      "ch_index": 152,
+      "ch_seq": 955,
+      "packet_id": 14629,
+      "frame": 909,
+      "timestamp": "2026-07-31T22:09:58.315Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 153,
+    "open_packet_first": 14630,
+    "open_packet_last": 14631,
+    "anchor": {
+      "ch_index": 153,
+      "ch_seq": 955,
+      "packet_id": 14631,
+      "frame": 911,
+      "timestamp": "2026-07-31T22:09:58.346Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 154,
+    "open_packet_first": 14632,
+    "open_packet_last": 14633,
+    "anchor": {
+      "ch_index": 154,
+      "ch_seq": 955,
+      "packet_id": 14633,
+      "frame": 913,
+      "timestamp": "2026-07-31T22:09:58.376Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 155,
+    "open_packet_first": 14634,
+    "open_packet_last": 14636,
+    "anchor": {
+      "ch_index": 155,
+      "ch_seq": 956,
+      "packet_id": 14636,
+      "frame": 916,
+      "timestamp": "2026-07-31T22:09:58.424Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 156,
+    "open_packet_first": 14637,
+    "open_packet_last": 14637,
+    "anchor": {
+      "ch_index": 156,
+      "ch_seq": 955,
+      "packet_id": 14637,
+      "frame": 917,
+      "timestamp": "2026-07-31T22:09:58.440Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 157,
+    "open_packet_first": 14637,
+    "open_packet_last": 14638,
+    "anchor": {
+      "ch_index": 157,
+      "ch_seq": 955,
+      "packet_id": 14638,
+      "frame": 918,
+      "timestamp": "2026-07-31T22:09:58.456Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 158,
+    "open_packet_first": 14639,
+    "open_packet_last": 14640,
+    "anchor": {
+      "ch_index": 158,
+      "ch_seq": 955,
+      "packet_id": 14640,
+      "frame": 920,
+      "timestamp": "2026-07-31T22:09:58.488Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 159,
+    "open_packet_first": 14641,
+    "open_packet_last": 14642,
+    "anchor": {
+      "ch_index": 159,
+      "ch_seq": 955,
+      "packet_id": 14642,
+      "frame": 922,
+      "timestamp": "2026-07-31T22:09:58.520Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 160,
+    "open_packet_first": 14643,
+    "open_packet_last": 14644,
+    "anchor": {
+      "ch_index": 160,
+      "ch_seq": 955,
+      "packet_id": 14644,
+      "frame": 924,
+      "timestamp": "2026-07-31T22:09:58.553Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 161,
+    "open_packet_first": 14646,
+    "open_packet_last": 14647,
+    "anchor": {
+      "ch_index": 161,
+      "ch_seq": 955,
+      "packet_id": 14647,
+      "frame": 927,
+      "timestamp": "2026-07-31T22:09:58.600Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 162,
+    "open_packet_first": 14648,
+    "open_packet_last": 14650,
+    "anchor": {
+      "ch_index": 162,
+      "ch_seq": 956,
+      "packet_id": 14650,
+      "frame": 930,
+      "timestamp": "2026-07-31T22:09:58.648Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 163,
+    "open_packet_first": 14650,
+    "open_packet_last": 14652,
+    "anchor": {
+      "ch_index": 163,
+      "ch_seq": 956,
+      "packet_id": 14652,
+      "frame": 932,
+      "timestamp": "2026-07-31T22:09:58.681Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 164,
+    "open_packet_first": 14653,
+    "open_packet_last": 14653,
+    "anchor": {
+      "ch_index": 164,
+      "ch_seq": 955,
+      "packet_id": 14653,
+      "frame": 933,
+      "timestamp": "2026-07-31T22:09:58.699Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 165,
+    "open_packet_first": 14653,
+    "open_packet_last": 14655,
+    "anchor": {
+      "ch_index": 165,
+      "ch_seq": 956,
+      "packet_id": 14655,
+      "frame": 935,
+      "timestamp": "2026-07-31T22:09:58.728Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 166,
+    "open_packet_first": 14655,
+    "open_packet_last": 14656,
+    "anchor": {
+      "ch_index": 166,
+      "ch_seq": 955,
+      "packet_id": 14656,
+      "frame": 936,
+      "timestamp": "2026-07-31T22:09:58.744Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 167,
+    "open_packet_first": 14657,
+    "open_packet_last": 14658,
+    "anchor": {
+      "ch_index": 167,
+      "ch_seq": 955,
+      "packet_id": 14658,
+      "frame": 938,
+      "timestamp": "2026-07-31T22:09:58.775Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 168,
+    "open_packet_first": 14658,
+    "open_packet_last": 14666,
+    "anchor": {
+      "ch_index": 168,
+      "ch_seq": 962,
+      "packet_id": 14666,
+      "frame": 946,
+      "timestamp": "2026-07-31T22:09:58.903Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 169,
+    "open_packet_first": 14666,
+    "open_packet_last": 14667,
+    "anchor": {
+      "ch_index": 169,
+      "ch_seq": 955,
+      "packet_id": 14667,
+      "frame": 946,
+      "timestamp": "2026-07-31T22:09:58.905Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 170,
+    "open_packet_first": 14668,
+    "open_packet_last": 14669,
+    "anchor": {
+      "ch_index": 170,
+      "ch_seq": 955,
+      "packet_id": 14669,
+      "frame": 948,
+      "timestamp": "2026-07-31T22:09:58.935Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 171,
+    "open_packet_first": 14670,
+    "open_packet_last": 14671,
+    "anchor": {
+      "ch_index": 171,
+      "ch_seq": 955,
+      "packet_id": 14671,
+      "frame": 950,
+      "timestamp": "2026-07-31T22:09:58.966Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 172,
+    "open_packet_first": 14672,
+    "open_packet_last": 14673,
+    "anchor": {
+      "ch_index": 172,
+      "ch_seq": 955,
+      "packet_id": 14673,
+      "frame": 952,
+      "timestamp": "2026-07-31T22:09:58.998Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 173,
+    "open_packet_first": 14674,
+    "open_packet_last": 14675,
+    "anchor": {
+      "ch_index": 173,
+      "ch_seq": 955,
+      "packet_id": 14675,
+      "frame": 954,
+      "timestamp": "2026-07-31T22:09:59.030Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 174,
+    "open_packet_first": 14676,
+    "open_packet_last": 14677,
+    "anchor": {
+      "ch_index": 174,
+      "ch_seq": 955,
+      "packet_id": 14677,
+      "frame": 956,
+      "timestamp": "2026-07-31T22:09:59.062Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 175,
+    "open_packet_first": 14678,
+    "open_packet_last": 14679,
+    "anchor": {
+      "ch_index": 175,
+      "ch_seq": 955,
+      "packet_id": 14679,
+      "frame": 958,
+      "timestamp": "2026-07-31T22:09:59.094Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 176,
+    "open_packet_first": 14679,
+    "open_packet_last": 14680,
+    "anchor": {
+      "ch_index": 176,
+      "ch_seq": 955,
+      "packet_id": 14680,
+      "frame": 959,
+      "timestamp": "2026-07-31T22:09:59.110Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 177,
+    "open_packet_first": 14681,
+    "open_packet_last": 14682,
+    "anchor": {
+      "ch_index": 177,
+      "ch_seq": 955,
+      "packet_id": 14682,
+      "frame": 961,
+      "timestamp": "2026-07-31T22:09:59.141Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 178,
+    "open_packet_first": 14684,
+    "open_packet_last": 14684,
+    "anchor": {
+      "ch_index": 178,
+      "ch_seq": 955,
+      "packet_id": 14684,
+      "frame": 963,
+      "timestamp": "2026-07-31T22:09:59.174Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 179,
+    "open_packet_first": 14685,
+    "open_packet_last": 14685,
+    "anchor": {
+      "ch_index": 179,
+      "ch_seq": 955,
+      "packet_id": 14685,
+      "frame": 964,
+      "timestamp": "2026-07-31T22:09:59.190Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 180,
+    "open_packet_first": 14685,
+    "open_packet_last": 14685,
+    "anchor": {
+      "ch_index": 180,
+      "ch_seq": 955,
+      "packet_id": 14685,
+      "frame": 964,
+      "timestamp": "2026-07-31T22:09:59.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 181,
+    "open_packet_first": 14686,
+    "open_packet_last": 14687,
+    "anchor": {
+      "ch_index": 181,
+      "ch_seq": 955,
+      "packet_id": 14687,
+      "frame": 966,
+      "timestamp": "2026-07-31T22:09:59.224Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 182,
+    "open_packet_first": 14688,
+    "open_packet_last": 14688,
+    "anchor": {
+      "ch_index": 182,
+      "ch_seq": 955,
+      "packet_id": 14688,
+      "frame": 967,
+      "timestamp": "2026-07-31T22:09:59.237Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 183,
+    "open_packet_first": 14689,
+    "open_packet_last": 14689,
+    "anchor": {
+      "ch_index": 183,
+      "ch_seq": 955,
+      "packet_id": 14689,
+      "frame": 968,
+      "timestamp": "2026-07-31T22:09:59.253Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 184,
+    "open_packet_first": 14690,
+    "open_packet_last": 14690,
+    "anchor": {
+      "ch_index": 184,
+      "ch_seq": 955,
+      "packet_id": 14690,
+      "frame": 969,
+      "timestamp": "2026-07-31T22:09:59.270Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 185,
+    "open_packet_first": 14690,
+    "open_packet_last": 14691,
+    "anchor": {
+      "ch_index": 185,
+      "ch_seq": 955,
+      "packet_id": 14691,
+      "frame": 970,
+      "timestamp": "2026-07-31T22:09:59.285Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 186,
+    "open_packet_first": 14692,
+    "open_packet_last": 14693,
+    "anchor": {
+      "ch_index": 186,
+      "ch_seq": 955,
+      "packet_id": 14693,
+      "frame": 972,
+      "timestamp": "2026-07-31T22:09:59.319Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 187,
+    "open_packet_first": 14694,
+    "open_packet_last": 14695,
+    "anchor": {
+      "ch_index": 187,
+      "ch_seq": 955,
+      "packet_id": 14695,
+      "frame": 973,
+      "timestamp": "2026-07-31T22:09:59.340Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 188,
+    "open_packet_first": 14696,
+    "open_packet_last": 14697,
+    "anchor": {
+      "ch_index": 188,
+      "ch_seq": 955,
+      "packet_id": 14697,
+      "frame": 976,
+      "timestamp": "2026-07-31T22:09:59.382Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 189,
+    "open_packet_first": 14698,
+    "open_packet_last": 14698,
+    "anchor": {
+      "ch_index": 189,
+      "ch_seq": 955,
+      "packet_id": 14698,
+      "frame": 977,
+      "timestamp": "2026-07-31T22:09:59.398Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 190,
+    "open_packet_first": 14698,
+    "open_packet_last": 14698,
+    "anchor": {
+      "ch_index": 190,
+      "ch_seq": 955,
+      "packet_id": 14698,
+      "frame": 977,
+      "timestamp": "2026-07-31T22:09:59.398Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 191,
+    "open_packet_first": 14698,
+    "open_packet_last": 14698,
+    "anchor": {
+      "ch_index": 191,
+      "ch_seq": 955,
+      "packet_id": 14698,
+      "frame": 977,
+      "timestamp": "2026-07-31T22:09:59.399Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 192,
+    "open_packet_first": 14699,
+    "open_packet_last": 14700,
+    "anchor": {
+      "ch_index": 192,
+      "ch_seq": 955,
+      "packet_id": 14700,
+      "frame": 979,
+      "timestamp": "2026-07-31T22:09:59.429Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 193,
+    "open_packet_first": 14701,
+    "open_packet_last": 14701,
+    "anchor": {
+      "ch_index": 193,
+      "ch_seq": 955,
+      "packet_id": 14701,
+      "frame": 980,
+      "timestamp": "2026-07-31T22:09:59.445Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 194,
+    "open_packet_first": 14701,
+    "open_packet_last": 14701,
+    "anchor": {
+      "ch_index": 194,
+      "ch_seq": 955,
+      "packet_id": 14701,
+      "frame": 980,
+      "timestamp": "2026-07-31T22:09:59.446Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 195,
+    "open_packet_first": 14701,
+    "open_packet_last": 14702,
+    "anchor": {
+      "ch_index": 195,
+      "ch_seq": 955,
+      "packet_id": 14702,
+      "frame": 981,
+      "timestamp": "2026-07-31T22:09:59.461Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 196,
+    "open_packet_first": 14703,
+    "open_packet_last": 14704,
+    "anchor": {
+      "ch_index": 196,
+      "ch_seq": 955,
+      "packet_id": 14704,
+      "frame": 983,
+      "timestamp": "2026-07-31T22:09:59.493Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 197,
+    "open_packet_first": 14705,
+    "open_packet_last": 14706,
+    "anchor": {
+      "ch_index": 197,
+      "ch_seq": 955,
+      "packet_id": 14706,
+      "frame": 985,
+      "timestamp": "2026-07-31T22:09:59.524Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 198,
+    "open_packet_first": 14707,
+    "open_packet_last": 14708,
+    "anchor": {
+      "ch_index": 198,
+      "ch_seq": 955,
+      "packet_id": 14708,
+      "frame": 987,
+      "timestamp": "2026-07-31T22:09:59.555Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 199,
+    "open_packet_first": 14709,
+    "open_packet_last": 14710,
+    "anchor": {
+      "ch_index": 199,
+      "ch_seq": 955,
+      "packet_id": 14710,
+      "frame": 989,
+      "timestamp": "2026-07-31T22:09:59.587Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 200,
+    "open_packet_first": 14710,
+    "open_packet_last": 14710,
+    "anchor": {
+      "ch_index": 200,
+      "ch_seq": 955,
+      "packet_id": 14710,
+      "frame": 989,
+      "timestamp": "2026-07-31T22:09:59.588Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 201,
+    "open_packet_first": 14711,
+    "open_packet_last": 14712,
+    "anchor": {
+      "ch_index": 201,
+      "ch_seq": 955,
+      "packet_id": 14712,
+      "frame": 991,
+      "timestamp": "2026-07-31T22:09:59.619Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 202,
+    "open_packet_first": 14713,
+    "open_packet_last": 14714,
+    "anchor": {
+      "ch_index": 202,
+      "ch_seq": 955,
+      "packet_id": 14714,
+      "frame": 993,
+      "timestamp": "2026-07-31T22:09:59.650Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 203,
+    "open_packet_first": 14715,
+    "open_packet_last": 14716,
+    "anchor": {
+      "ch_index": 203,
+      "ch_seq": 955,
+      "packet_id": 14716,
+      "frame": 995,
+      "timestamp": "2026-07-31T22:09:59.681Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 204,
+    "open_packet_first": 14717,
+    "open_packet_last": 14718,
+    "anchor": {
+      "ch_index": 204,
+      "ch_seq": 955,
+      "packet_id": 14718,
+      "frame": 996,
+      "timestamp": "2026-07-31T22:09:59.698Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 205,
+    "open_packet_first": 14719,
+    "open_packet_last": 14721,
+    "anchor": {
+      "ch_index": 205,
+      "ch_seq": 956,
+      "packet_id": 14721,
+      "frame": 999,
+      "timestamp": "2026-07-31T22:09:59.746Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 206,
+    "open_packet_first": 14721,
+    "open_packet_last": 14722,
+    "anchor": {
+      "ch_index": 206,
+      "ch_seq": 955,
+      "packet_id": 14722,
+      "frame": 0,
+      "timestamp": "2026-07-31T22:09:59.762Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 207,
+    "open_packet_first": 14723,
+    "open_packet_last": 14724,
+    "anchor": {
+      "ch_index": 207,
+      "ch_seq": 955,
+      "packet_id": 14724,
+      "frame": 2,
+      "timestamp": "2026-07-31T22:09:59.793Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 208,
+    "open_packet_first": 14725,
+    "open_packet_last": 14726,
+    "anchor": {
+      "ch_index": 208,
+      "ch_seq": 955,
+      "packet_id": 14726,
+      "frame": 4,
+      "timestamp": "2026-07-31T22:09:59.825Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 209,
+    "open_packet_first": 14727,
+    "open_packet_last": 14728,
+    "anchor": {
+      "ch_index": 209,
+      "ch_seq": 955,
+      "packet_id": 14728,
+      "frame": 6,
+      "timestamp": "2026-07-31T22:09:59.857Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 210,
+    "open_packet_first": 14729,
+    "open_packet_last": 14730,
+    "anchor": {
+      "ch_index": 210,
+      "ch_seq": 955,
+      "packet_id": 14730,
+      "frame": 8,
+      "timestamp": "2026-07-31T22:09:59.889Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 211,
+    "open_packet_first": 14731,
+    "open_packet_last": 14732,
+    "anchor": {
+      "ch_index": 211,
+      "ch_seq": 955,
+      "packet_id": 14732,
+      "frame": 10,
+      "timestamp": "2026-07-31T22:09:59.920Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 212,
+    "open_packet_first": 14733,
+    "open_packet_last": 14734,
+    "anchor": {
+      "ch_index": 212,
+      "ch_seq": 955,
+      "packet_id": 14734,
+      "frame": 12,
+      "timestamp": "2026-07-31T22:09:59.951Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 213,
+    "open_packet_first": 14735,
+    "open_packet_last": 14736,
+    "anchor": {
+      "ch_index": 213,
+      "ch_seq": 955,
+      "packet_id": 14736,
+      "frame": 14,
+      "timestamp": "2026-07-31T22:09:59.983Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 214,
+    "open_packet_first": 14737,
+    "open_packet_last": 14738,
+    "anchor": {
+      "ch_index": 214,
+      "ch_seq": 955,
+      "packet_id": 14738,
+      "frame": 16,
+      "timestamp": "2026-07-31T22:10:00.014Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 215,
+    "open_packet_first": 14739,
+    "open_packet_last": 14740,
+    "anchor": {
+      "ch_index": 215,
+      "ch_seq": 955,
+      "packet_id": 14740,
+      "frame": 18,
+      "timestamp": "2026-07-31T22:10:00.046Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 216,
+    "open_packet_first": 14741,
+    "open_packet_last": 14742,
+    "anchor": {
+      "ch_index": 216,
+      "ch_seq": 955,
+      "packet_id": 14742,
+      "frame": 20,
+      "timestamp": "2026-07-31T22:10:00.078Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 217,
+    "open_packet_first": 14743,
+    "open_packet_last": 14744,
+    "anchor": {
+      "ch_index": 217,
+      "ch_seq": 955,
+      "packet_id": 14744,
+      "frame": 22,
+      "timestamp": "2026-07-31T22:10:00.110Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 218,
+    "open_packet_first": 14745,
+    "open_packet_last": 14746,
+    "anchor": {
+      "ch_index": 218,
+      "ch_seq": 955,
+      "packet_id": 14746,
+      "frame": 24,
+      "timestamp": "2026-07-31T22:10:00.142Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 219,
+    "open_packet_first": 14746,
+    "open_packet_last": 14746,
+    "anchor": {
+      "ch_index": 219,
+      "ch_seq": 955,
+      "packet_id": 14746,
+      "frame": 24,
+      "timestamp": "2026-07-31T22:10:00.143Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 220,
+    "open_packet_first": 14746,
+    "open_packet_last": 14747,
+    "anchor": {
+      "ch_index": 220,
+      "ch_seq": 955,
+      "packet_id": 14747,
+      "frame": 25,
+      "timestamp": "2026-07-31T22:10:00.159Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 221,
+    "open_packet_first": 14747,
+    "open_packet_last": 14748,
+    "anchor": {
+      "ch_index": 221,
+      "ch_seq": 956,
+      "packet_id": 14748,
+      "frame": 26,
+      "timestamp": "2026-07-31T22:10:00.174Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 222,
+    "open_packet_first": 14749,
+    "open_packet_last": 14749,
+    "anchor": {
+      "ch_index": 222,
+      "ch_seq": 955,
+      "packet_id": 14749,
+      "frame": 27,
+      "timestamp": "2026-07-31T22:10:00.191Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 223,
+    "open_packet_first": 14749,
+    "open_packet_last": 14750,
+    "anchor": {
+      "ch_index": 223,
+      "ch_seq": 955,
+      "packet_id": 14750,
+      "frame": 28,
+      "timestamp": "2026-07-31T22:10:00.208Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 224,
+    "open_packet_first": 14750,
+    "open_packet_last": 14751,
+    "anchor": {
+      "ch_index": 224,
+      "ch_seq": 955,
+      "packet_id": 14751,
+      "frame": 29,
+      "timestamp": "2026-07-31T22:10:00.223Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 225,
+    "open_packet_first": 14752,
+    "open_packet_last": 14753,
+    "anchor": {
+      "ch_index": 225,
+      "ch_seq": 955,
+      "packet_id": 14753,
+      "frame": 31,
+      "timestamp": "2026-07-31T22:10:00.254Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 226,
+    "open_packet_first": 14754,
+    "open_packet_last": 14755,
+    "anchor": {
+      "ch_index": 226,
+      "ch_seq": 955,
+      "packet_id": 14755,
+      "frame": 32,
+      "timestamp": "2026-07-31T22:10:00.302Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 227,
+    "open_packet_first": 14756,
+    "open_packet_last": 14757,
+    "anchor": {
+      "ch_index": 227,
+      "ch_seq": 955,
+      "packet_id": 14757,
+      "frame": 32,
+      "timestamp": "2026-07-31T22:10:00.303Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 228,
+    "open_packet_first": 14758,
+    "open_packet_last": 14758,
+    "anchor": {
+      "ch_index": 228,
+      "ch_seq": 955,
+      "packet_id": 14758,
+      "frame": 32,
+      "timestamp": "2026-07-31T22:10:00.304Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 229,
+    "open_packet_first": 14759,
+    "open_packet_last": 14760,
+    "anchor": {
+      "ch_index": 229,
+      "ch_seq": 955,
+      "packet_id": 14760,
+      "frame": 36,
+      "timestamp": "2026-07-31T22:10:00.348Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 230,
+    "open_packet_first": 14761,
+    "open_packet_last": 14762,
+    "anchor": {
+      "ch_index": 230,
+      "ch_seq": 955,
+      "packet_id": 14762,
+      "frame": 38,
+      "timestamp": "2026-07-31T22:10:00.380Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 231,
+    "open_packet_first": 14763,
+    "open_packet_last": 14763,
+    "anchor": {
+      "ch_index": 231,
+      "ch_seq": 955,
+      "packet_id": 14763,
+      "frame": 38,
+      "timestamp": "2026-07-31T22:10:00.381Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 232,
+    "open_packet_first": 14763,
+    "open_packet_last": 14763,
+    "anchor": {
+      "ch_index": 232,
+      "ch_seq": 955,
+      "packet_id": 14763,
+      "frame": 38,
+      "timestamp": "2026-07-31T22:10:00.381Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 233,
+    "open_packet_first": 14763,
+    "open_packet_last": 14764,
+    "anchor": {
+      "ch_index": 233,
+      "ch_seq": 955,
+      "packet_id": 14764,
+      "frame": 39,
+      "timestamp": "2026-07-31T22:10:00.396Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 234,
+    "open_packet_first": 14764,
+    "open_packet_last": 14764,
+    "anchor": {
+      "ch_index": 234,
+      "ch_seq": 955,
+      "packet_id": 14764,
+      "frame": 39,
+      "timestamp": "2026-07-31T22:10:00.396Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 235,
+    "open_packet_first": 14764,
+    "open_packet_last": 14764,
+    "anchor": {
+      "ch_index": 235,
+      "ch_seq": 955,
+      "packet_id": 14764,
+      "frame": 39,
+      "timestamp": "2026-07-31T22:10:00.396Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 236,
+    "open_packet_first": 14764,
+    "open_packet_last": 14765,
+    "anchor": {
+      "ch_index": 236,
+      "ch_seq": 955,
+      "packet_id": 14765,
+      "frame": 40,
+      "timestamp": "2026-07-31T22:10:00.411Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 237,
+    "open_packet_first": 14766,
+    "open_packet_last": 14767,
+    "anchor": {
+      "ch_index": 237,
+      "ch_seq": 955,
+      "packet_id": 14767,
+      "frame": 43,
+      "timestamp": "2026-07-31T22:10:00.459Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 238,
+    "open_packet_first": 14767,
+    "open_packet_last": 14768,
+    "anchor": {
+      "ch_index": 238,
+      "ch_seq": 955,
+      "packet_id": 14768,
+      "frame": 43,
+      "timestamp": "2026-07-31T22:10:00.460Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 239,
+    "open_packet_first": 14768,
+    "open_packet_last": 14771,
+    "anchor": {
+      "ch_index": 239,
+      "ch_seq": 957,
+      "packet_id": 14771,
+      "frame": 46,
+      "timestamp": "2026-07-31T22:10:00.506Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 240,
+    "open_packet_first": 14771,
+    "open_packet_last": 14772,
+    "anchor": {
+      "ch_index": 240,
+      "ch_seq": 955,
+      "packet_id": 14772,
+      "frame": 47,
+      "timestamp": "2026-07-31T22:10:00.521Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 241,
+    "open_packet_first": 14773,
+    "open_packet_last": 14774,
+    "anchor": {
+      "ch_index": 241,
+      "ch_seq": 955,
+      "packet_id": 14774,
+      "frame": 49,
+      "timestamp": "2026-07-31T22:10:00.553Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 242,
+    "open_packet_first": 14775,
+    "open_packet_last": 14776,
+    "anchor": {
+      "ch_index": 242,
+      "ch_seq": 955,
+      "packet_id": 14776,
+      "frame": 51,
+      "timestamp": "2026-07-31T22:10:00.585Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 243,
+    "open_packet_first": 14777,
+    "open_packet_last": 14778,
+    "anchor": {
+      "ch_index": 243,
+      "ch_seq": 955,
+      "packet_id": 14778,
+      "frame": 53,
+      "timestamp": "2026-07-31T22:10:00.619Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 244,
+    "open_packet_first": 14779,
+    "open_packet_last": 14780,
+    "anchor": {
+      "ch_index": 244,
+      "ch_seq": 955,
+      "packet_id": 14780,
+      "frame": 55,
+      "timestamp": "2026-07-31T22:10:00.651Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 245,
+    "open_packet_first": 14781,
+    "open_packet_last": 14782,
+    "anchor": {
+      "ch_index": 245,
+      "ch_seq": 955,
+      "packet_id": 14782,
+      "frame": 57,
+      "timestamp": "2026-07-31T22:10:00.683Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 246,
+    "open_packet_first": 14783,
+    "open_packet_last": 14784,
+    "anchor": {
+      "ch_index": 246,
+      "ch_seq": 955,
+      "packet_id": 14784,
+      "frame": 59,
+      "timestamp": "2026-07-31T22:10:00.714Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 247,
+    "open_packet_first": 14785,
+    "open_packet_last": 14786,
+    "anchor": {
+      "ch_index": 247,
+      "ch_seq": 955,
+      "packet_id": 14786,
+      "frame": 61,
+      "timestamp": "2026-07-31T22:10:00.746Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 248,
+    "open_packet_first": 14787,
+    "open_packet_last": 14788,
+    "anchor": {
+      "ch_index": 248,
+      "ch_seq": 955,
+      "packet_id": 14788,
+      "frame": 63,
+      "timestamp": "2026-07-31T22:10:00.778Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 249,
+    "open_packet_first": 14789,
+    "open_packet_last": 14790,
+    "anchor": {
+      "ch_index": 249,
+      "ch_seq": 955,
+      "packet_id": 14790,
+      "frame": 65,
+      "timestamp": "2026-07-31T22:10:00.810Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 250,
+    "open_packet_first": 14791,
+    "open_packet_last": 14792,
+    "anchor": {
+      "ch_index": 250,
+      "ch_seq": 955,
+      "packet_id": 14792,
+      "frame": 67,
+      "timestamp": "2026-07-31T22:10:00.841Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 251,
+    "open_packet_first": 14793,
+    "open_packet_last": 14794,
+    "anchor": {
+      "ch_index": 251,
+      "ch_seq": 955,
+      "packet_id": 14794,
+      "frame": 69,
+      "timestamp": "2026-07-31T22:10:00.874Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 252,
+    "open_packet_first": 14795,
+    "open_packet_last": 14796,
+    "anchor": {
+      "ch_index": 252,
+      "ch_seq": 955,
+      "packet_id": 14796,
+      "frame": 71,
+      "timestamp": "2026-07-31T22:10:00.905Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 253,
+    "open_packet_first": 14797,
+    "open_packet_last": 14798,
+    "anchor": {
+      "ch_index": 253,
+      "ch_seq": 955,
+      "packet_id": 14798,
+      "frame": 73,
+      "timestamp": "2026-07-31T22:10:00.937Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 254,
+    "open_packet_first": 14799,
+    "open_packet_last": 14800,
+    "anchor": {
+      "ch_index": 254,
+      "ch_seq": 955,
+      "packet_id": 14800,
+      "frame": 75,
+      "timestamp": "2026-07-31T22:10:00.969Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 255,
+    "open_packet_first": 14801,
+    "open_packet_last": 14802,
+    "anchor": {
+      "ch_index": 255,
+      "ch_seq": 955,
+      "packet_id": 14802,
+      "frame": 77,
+      "timestamp": "2026-07-31T22:10:01.000Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 256,
+    "open_packet_first": 14803,
+    "open_packet_last": 14804,
+    "anchor": {
+      "ch_index": 256,
+      "ch_seq": 955,
+      "packet_id": 14804,
+      "frame": 79,
+      "timestamp": "2026-07-31T22:10:01.031Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 257,
+    "open_packet_first": 14805,
+    "open_packet_last": 14806,
+    "anchor": {
+      "ch_index": 257,
+      "ch_seq": 955,
+      "packet_id": 14806,
+      "frame": 81,
+      "timestamp": "2026-07-31T22:10:01.064Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 258,
+    "open_packet_first": 14807,
+    "open_packet_last": 14808,
+    "anchor": {
+      "ch_index": 258,
+      "ch_seq": 955,
+      "packet_id": 14808,
+      "frame": 83,
+      "timestamp": "2026-07-31T22:10:01.096Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 259,
+    "open_packet_first": 14809,
+    "open_packet_last": 14810,
+    "anchor": {
+      "ch_index": 259,
+      "ch_seq": 955,
+      "packet_id": 14810,
+      "frame": 84,
+      "timestamp": "2026-07-31T22:10:01.111Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 260,
+    "open_packet_first": 14811,
+    "open_packet_last": 14812,
+    "anchor": {
+      "ch_index": 260,
+      "ch_seq": 955,
+      "packet_id": 14812,
+      "frame": 86,
+      "timestamp": "2026-07-31T22:10:01.144Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 261,
+    "open_packet_first": 14813,
+    "open_packet_last": 14814,
+    "anchor": {
+      "ch_index": 261,
+      "ch_seq": 955,
+      "packet_id": 14814,
+      "frame": 88,
+      "timestamp": "2026-07-31T22:10:01.176Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 262,
+    "open_packet_first": 14815,
+    "open_packet_last": 14816,
+    "anchor": {
+      "ch_index": 262,
+      "ch_seq": 955,
+      "packet_id": 14816,
+      "frame": 90,
+      "timestamp": "2026-07-31T22:10:01.208Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 263,
+    "open_packet_first": 14817,
+    "open_packet_last": 14818,
+    "anchor": {
+      "ch_index": 263,
+      "ch_seq": 955,
+      "packet_id": 14818,
+      "frame": 92,
+      "timestamp": "2026-07-31T22:10:01.240Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 264,
+    "open_packet_first": 14819,
+    "open_packet_last": 14819,
+    "anchor": {
+      "ch_index": 264,
+      "ch_seq": 955,
+      "packet_id": 14819,
+      "frame": 93,
+      "timestamp": "2026-07-31T22:10:01.256Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 265,
+    "open_packet_first": 14819,
+    "open_packet_last": 14820,
+    "anchor": {
+      "ch_index": 265,
+      "ch_seq": 955,
+      "packet_id": 14820,
+      "frame": 94,
+      "timestamp": "2026-07-31T22:10:01.272Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 266,
+    "open_packet_first": 14821,
+    "open_packet_last": 14822,
+    "anchor": {
+      "ch_index": 266,
+      "ch_seq": 955,
+      "packet_id": 14822,
+      "frame": 96,
+      "timestamp": "2026-07-31T22:10:01.304Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 267,
+    "open_packet_first": 14822,
+    "open_packet_last": 14823,
+    "anchor": {
+      "ch_index": 267,
+      "ch_seq": 955,
+      "packet_id": 14823,
+      "frame": 97,
+      "timestamp": "2026-07-31T22:10:01.320Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 268,
+    "open_packet_first": 14823,
+    "open_packet_last": 14824,
+    "anchor": {
+      "ch_index": 268,
+      "ch_seq": 955,
+      "packet_id": 14824,
+      "frame": 98,
+      "timestamp": "2026-07-31T22:10:01.336Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 269,
+    "open_packet_first": 14825,
+    "open_packet_last": 14826,
+    "anchor": {
+      "ch_index": 269,
+      "ch_seq": 955,
+      "packet_id": 14826,
+      "frame": 100,
+      "timestamp": "2026-07-31T22:10:01.368Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 270,
+    "open_packet_first": 14827,
+    "open_packet_last": 14828,
+    "anchor": {
+      "ch_index": 270,
+      "ch_seq": 955,
+      "packet_id": 14828,
+      "frame": 102,
+      "timestamp": "2026-07-31T22:10:01.400Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 271,
+    "open_packet_first": 14829,
+    "open_packet_last": 14830,
+    "anchor": {
+      "ch_index": 271,
+      "ch_seq": 955,
+      "packet_id": 14830,
+      "frame": 104,
+      "timestamp": "2026-07-31T22:10:01.431Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 272,
+    "open_packet_first": 14831,
+    "open_packet_last": 14832,
+    "anchor": {
+      "ch_index": 272,
+      "ch_seq": 955,
+      "packet_id": 14832,
+      "frame": 106,
+      "timestamp": "2026-07-31T22:10:01.464Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 273,
+    "open_packet_first": 14833,
+    "open_packet_last": 14834,
+    "anchor": {
+      "ch_index": 273,
+      "ch_seq": 955,
+      "packet_id": 14834,
+      "frame": 108,
+      "timestamp": "2026-07-31T22:10:01.496Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 274,
+    "open_packet_first": 14835,
+    "open_packet_last": 14836,
+    "anchor": {
+      "ch_index": 274,
+      "ch_seq": 955,
+      "packet_id": 14836,
+      "frame": 110,
+      "timestamp": "2026-07-31T22:10:01.529Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 275,
+    "open_packet_first": 14836,
+    "open_packet_last": 14836,
+    "anchor": {
+      "ch_index": 275,
+      "ch_seq": 955,
+      "packet_id": 14836,
+      "frame": 110,
+      "timestamp": "2026-07-31T22:10:01.529Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 276,
+    "open_packet_first": 14837,
+    "open_packet_last": 14838,
+    "anchor": {
+      "ch_index": 276,
+      "ch_seq": 955,
+      "packet_id": 14838,
+      "frame": 112,
+      "timestamp": "2026-07-31T22:10:01.560Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 277,
+    "open_packet_first": 14839,
+    "open_packet_last": 14840,
+    "anchor": {
+      "ch_index": 277,
+      "ch_seq": 955,
+      "packet_id": 14840,
+      "frame": 114,
+      "timestamp": "2026-07-31T22:10:01.591Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 278,
+    "open_packet_first": 14841,
+    "open_packet_last": 14842,
+    "anchor": {
+      "ch_index": 278,
+      "ch_seq": 955,
+      "packet_id": 14842,
+      "frame": 116,
+      "timestamp": "2026-07-31T22:10:01.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 127,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 956,
+      "packet_id": 15934,
+      "frame": 129,
+      "timestamp": "2026-07-31T22:10:18.396Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 957,
+      "packet_id": 15936,
+      "frame": 131,
+      "timestamp": "2026-07-31T22:10:18.428Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 957,
+      "packet_id": 15937,
+      "frame": 132,
+      "timestamp": "2026-07-31T22:10:18.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 242,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 242,
+      "ch_seq": 956,
+      "packet_id": 15938,
+      "frame": 133,
+      "timestamp": "2026-07-31T22:10:18.461Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 957,
+      "packet_id": 15939,
+      "frame": 134,
+      "timestamp": "2026-07-31T22:10:18.477Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 230,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 230,
+      "ch_seq": 956,
+      "packet_id": 15940,
+      "frame": 135,
+      "timestamp": "2026-07-31T22:10:18.493Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 956,
+      "packet_id": 15940,
+      "frame": 135,
+      "timestamp": "2026-07-31T22:10:18.493Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 957,
+      "packet_id": 15941,
+      "frame": 136,
+      "timestamp": "2026-07-31T22:10:18.509Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 956,
+      "packet_id": 15942,
+      "frame": 137,
+      "timestamp": "2026-07-31T22:10:18.526Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 15989,
+    "open_packet_last": 15991,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 960,
+      "packet_id": 15991,
+      "frame": 184,
+      "timestamp": "2026-07-31T22:10:19.292Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 15991,
+    "open_packet_last": 15993,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 960,
+      "packet_id": 15993,
+      "frame": 186,
+      "timestamp": "2026-07-31T22:10:19.325Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 15994,
+    "open_packet_last": 15995,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 959,
+      "packet_id": 15995,
+      "frame": 188,
+      "timestamp": "2026-07-31T22:10:19.359Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 15995,
+    "open_packet_last": 15995,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 958,
+      "packet_id": 15995,
+      "frame": 188,
+      "timestamp": "2026-07-31T22:10:19.359Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16003,
+    "open_packet_last": 16003,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 958,
+      "packet_id": 16003,
+      "frame": 195,
+      "timestamp": "2026-07-31T22:10:19.473Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 16007,
+    "open_packet_last": 16008,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 959,
+      "packet_id": 16008,
+      "frame": 200,
+      "timestamp": "2026-07-31T22:10:19.555Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 127,
+    "open_packet_first": 16013,
+    "open_packet_last": 16013,
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 958,
+      "packet_id": 16013,
+      "frame": 205,
+      "timestamp": "2026-07-31T22:10:19.637Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 230,
+    "open_packet_first": 16023,
+    "open_packet_last": 16023,
+    "anchor": {
+      "ch_index": 230,
+      "ch_seq": 958,
+      "packet_id": 16023,
+      "frame": 213,
+      "timestamp": "2026-07-31T22:10:19.769Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 242,
+    "open_packet_first": 16028,
+    "open_packet_last": 16030,
+    "anchor": {
+      "ch_index": 242,
+      "ch_seq": 959,
+      "packet_id": 16030,
+      "frame": 220,
+      "timestamp": "2026-07-31T22:10:19.882Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 279,
+    "open_packet_first": 16036,
+    "open_packet_last": 16036,
+    "anchor": {
+      "ch_index": 279,
+      "ch_seq": 955,
+      "packet_id": 16036,
+      "frame": 226,
+      "timestamp": "2026-07-31T22:10:19.980Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 280,
+    "open_packet_first": 16040,
+    "open_packet_last": 16040,
+    "anchor": {
+      "ch_index": 280,
+      "ch_seq": 955,
+      "packet_id": 16040,
+      "frame": 229,
+      "timestamp": "2026-07-31T22:10:20.029Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 281,
+    "open_packet_first": 16042,
+    "open_packet_last": 16043,
+    "anchor": {
+      "ch_index": 281,
+      "ch_seq": 955,
+      "packet_id": 16043,
+      "frame": 232,
+      "timestamp": "2026-07-31T22:10:20.078Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 282,
+    "open_packet_first": 16047,
+    "open_packet_last": 16047,
+    "anchor": {
+      "ch_index": 282,
+      "ch_seq": 955,
+      "packet_id": 16047,
+      "frame": 236,
+      "timestamp": "2026-07-31T22:10:20.149Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 283,
+    "open_packet_first": 16047,
+    "open_packet_last": 16047,
+    "anchor": {
+      "ch_index": 283,
+      "ch_seq": 955,
+      "packet_id": 16047,
+      "frame": 236,
+      "timestamp": "2026-07-31T22:10:20.149Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 284,
+    "open_packet_first": 16051,
+    "open_packet_last": 16051,
+    "anchor": {
+      "ch_index": 284,
+      "ch_seq": 955,
+      "packet_id": 16051,
+      "frame": 240,
+      "timestamp": "2026-07-31T22:10:20.209Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 285,
+    "open_packet_first": 16051,
+    "open_packet_last": 16051,
+    "anchor": {
+      "ch_index": 285,
+      "ch_seq": 955,
+      "packet_id": 16051,
+      "frame": 240,
+      "timestamp": "2026-07-31T22:10:20.209Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 286,
+    "open_packet_first": 16053,
+    "open_packet_last": 16053,
+    "anchor": {
+      "ch_index": 286,
+      "ch_seq": 955,
+      "packet_id": 16053,
+      "frame": 242,
+      "timestamp": "2026-07-31T22:10:20.241Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 287,
+    "open_packet_first": 16053,
+    "open_packet_last": 16053,
+    "anchor": {
+      "ch_index": 287,
+      "ch_seq": 955,
+      "packet_id": 16053,
+      "frame": 242,
+      "timestamp": "2026-07-31T22:10:20.241Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 288,
+    "open_packet_first": 16054,
+    "open_packet_last": 16054,
+    "anchor": {
+      "ch_index": 288,
+      "ch_seq": 955,
+      "packet_id": 16054,
+      "frame": 243,
+      "timestamp": "2026-07-31T22:10:20.258Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 289,
+    "open_packet_first": 16054,
+    "open_packet_last": 16054,
+    "anchor": {
+      "ch_index": 289,
+      "ch_seq": 955,
+      "packet_id": 16054,
+      "frame": 243,
+      "timestamp": "2026-07-31T22:10:20.258Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 290,
+    "open_packet_first": 16054,
+    "open_packet_last": 16054,
+    "anchor": {
+      "ch_index": 290,
+      "ch_seq": 955,
+      "packet_id": 16054,
+      "frame": 243,
+      "timestamp": "2026-07-31T22:10:20.258Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 291,
+    "open_packet_first": 16054,
+    "open_packet_last": 16054,
+    "anchor": {
+      "ch_index": 291,
+      "ch_seq": 955,
+      "packet_id": 16054,
+      "frame": 243,
+      "timestamp": "2026-07-31T22:10:20.258Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 292,
+    "open_packet_first": 16055,
+    "open_packet_last": 16055,
+    "anchor": {
+      "ch_index": 292,
+      "ch_seq": 955,
+      "packet_id": 16055,
+      "frame": 244,
+      "timestamp": "2026-07-31T22:10:20.274Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 293,
+    "open_packet_first": 16064,
+    "open_packet_last": 16064,
+    "anchor": {
+      "ch_index": 293,
+      "ch_seq": 955,
+      "packet_id": 16064,
+      "frame": 252,
+      "timestamp": "2026-07-31T22:10:20.404Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 294,
+    "open_packet_first": 16065,
+    "open_packet_last": 16065,
+    "anchor": {
+      "ch_index": 294,
+      "ch_seq": 955,
+      "packet_id": 16065,
+      "frame": 253,
+      "timestamp": "2026-07-31T22:10:20.420Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 295,
+    "open_packet_first": 16065,
+    "open_packet_last": 16065,
+    "anchor": {
+      "ch_index": 295,
+      "ch_seq": 955,
+      "packet_id": 16065,
+      "frame": 253,
+      "timestamp": "2026-07-31T22:10:20.420Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 296,
+    "open_packet_first": 16065,
+    "open_packet_last": 16065,
+    "anchor": {
+      "ch_index": 296,
+      "ch_seq": 955,
+      "packet_id": 16065,
+      "frame": 253,
+      "timestamp": "2026-07-31T22:10:20.420Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 297,
+    "open_packet_first": 16065,
+    "open_packet_last": 16065,
+    "anchor": {
+      "ch_index": 297,
+      "ch_seq": 955,
+      "packet_id": 16065,
+      "frame": 253,
+      "timestamp": "2026-07-31T22:10:20.421Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 298,
+    "open_packet_first": 16069,
+    "open_packet_last": 16069,
+    "anchor": {
+      "ch_index": 298,
+      "ch_seq": 955,
+      "packet_id": 16069,
+      "frame": 257,
+      "timestamp": "2026-07-31T22:10:20.485Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 299,
+    "open_packet_first": 16070,
+    "open_packet_last": 16070,
+    "anchor": {
+      "ch_index": 299,
+      "ch_seq": 955,
+      "packet_id": 16070,
+      "frame": 258,
+      "timestamp": "2026-07-31T22:10:20.501Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 300,
+    "open_packet_first": 16070,
+    "open_packet_last": 16070,
+    "anchor": {
+      "ch_index": 300,
+      "ch_seq": 955,
+      "packet_id": 16070,
+      "frame": 258,
+      "timestamp": "2026-07-31T22:10:20.501Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 301,
+    "open_packet_first": 16071,
+    "open_packet_last": 16071,
+    "anchor": {
+      "ch_index": 301,
+      "ch_seq": 955,
+      "packet_id": 16071,
+      "frame": 259,
+      "timestamp": "2026-07-31T22:10:20.517Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 302,
+    "open_packet_first": 16074,
+    "open_packet_last": 16074,
+    "anchor": {
+      "ch_index": 302,
+      "ch_seq": 955,
+      "packet_id": 16074,
+      "frame": 262,
+      "timestamp": "2026-07-31T22:10:20.566Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 303,
+    "open_packet_first": 16074,
+    "open_packet_last": 16074,
+    "anchor": {
+      "ch_index": 303,
+      "ch_seq": 955,
+      "packet_id": 16074,
+      "frame": 262,
+      "timestamp": "2026-07-31T22:10:20.566Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 304,
+    "open_packet_first": 16075,
+    "open_packet_last": 16075,
+    "anchor": {
+      "ch_index": 304,
+      "ch_seq": 955,
+      "packet_id": 16075,
+      "frame": 263,
+      "timestamp": "2026-07-31T22:10:20.582Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 305,
+    "open_packet_first": 16081,
+    "open_packet_last": 16081,
+    "anchor": {
+      "ch_index": 305,
+      "ch_seq": 955,
+      "packet_id": 16081,
+      "frame": 269,
+      "timestamp": "2026-07-31T22:10:20.680Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 306,
+    "open_packet_first": 16081,
+    "open_packet_last": 16081,
+    "anchor": {
+      "ch_index": 306,
+      "ch_seq": 955,
+      "packet_id": 16081,
+      "frame": 269,
+      "timestamp": "2026-07-31T22:10:20.680Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 307,
+    "open_packet_first": 16083,
+    "open_packet_last": 16083,
+    "anchor": {
+      "ch_index": 307,
+      "ch_seq": 955,
+      "packet_id": 16083,
+      "frame": 271,
+      "timestamp": "2026-07-31T22:10:20.712Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 308,
+    "open_packet_first": 16083,
+    "open_packet_last": 16083,
+    "anchor": {
+      "ch_index": 308,
+      "ch_seq": 955,
+      "packet_id": 16083,
+      "frame": 271,
+      "timestamp": "2026-07-31T22:10:20.712Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 309,
+    "open_packet_first": 16084,
+    "open_packet_last": 16084,
+    "anchor": {
+      "ch_index": 309,
+      "ch_seq": 955,
+      "packet_id": 16084,
+      "frame": 272,
+      "timestamp": "2026-07-31T22:10:20.728Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 310,
+    "open_packet_first": 16085,
+    "open_packet_last": 16085,
+    "anchor": {
+      "ch_index": 310,
+      "ch_seq": 955,
+      "packet_id": 16085,
+      "frame": 273,
+      "timestamp": "2026-07-31T22:10:20.744Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 311,
+    "open_packet_first": 16088,
+    "open_packet_last": 16088,
+    "anchor": {
+      "ch_index": 311,
+      "ch_seq": 955,
+      "packet_id": 16088,
+      "frame": 275,
+      "timestamp": "2026-07-31T22:10:20.777Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 312,
+    "open_packet_first": 16088,
+    "open_packet_last": 16088,
+    "anchor": {
+      "ch_index": 312,
+      "ch_seq": 955,
+      "packet_id": 16088,
+      "frame": 275,
+      "timestamp": "2026-07-31T22:10:20.777Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 313,
+    "open_packet_first": 16089,
+    "open_packet_last": 16089,
+    "anchor": {
+      "ch_index": 313,
+      "ch_seq": 955,
+      "packet_id": 16089,
+      "frame": 276,
+      "timestamp": "2026-07-31T22:10:20.793Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 314,
+    "open_packet_first": 16089,
+    "open_packet_last": 16089,
+    "anchor": {
+      "ch_index": 314,
+      "ch_seq": 955,
+      "packet_id": 16089,
+      "frame": 276,
+      "timestamp": "2026-07-31T22:10:20.793Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 315,
+    "open_packet_first": 16089,
+    "open_packet_last": 16089,
+    "anchor": {
+      "ch_index": 315,
+      "ch_seq": 955,
+      "packet_id": 16089,
+      "frame": 276,
+      "timestamp": "2026-07-31T22:10:20.793Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 316,
+    "open_packet_first": 16094,
+    "open_packet_last": 16094,
+    "anchor": {
+      "ch_index": 316,
+      "ch_seq": 955,
+      "packet_id": 16094,
+      "frame": 281,
+      "timestamp": "2026-07-31T22:10:20.874Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 317,
+    "open_packet_first": 16095,
+    "open_packet_last": 16095,
+    "anchor": {
+      "ch_index": 317,
+      "ch_seq": 955,
+      "packet_id": 16095,
+      "frame": 282,
+      "timestamp": "2026-07-31T22:10:20.889Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 318,
+    "open_packet_first": 16096,
+    "open_packet_last": 16096,
+    "anchor": {
+      "ch_index": 318,
+      "ch_seq": 955,
+      "packet_id": 16096,
+      "frame": 283,
+      "timestamp": "2026-07-31T22:10:20.906Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 319,
+    "open_packet_first": 16097,
+    "open_packet_last": 16097,
+    "anchor": {
+      "ch_index": 319,
+      "ch_seq": 955,
+      "packet_id": 16097,
+      "frame": 284,
+      "timestamp": "2026-07-31T22:10:20.923Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 320,
+    "open_packet_first": 16097,
+    "open_packet_last": 16097,
+    "anchor": {
+      "ch_index": 320,
+      "ch_seq": 955,
+      "packet_id": 16097,
+      "frame": 284,
+      "timestamp": "2026-07-31T22:10:20.923Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 321,
+    "open_packet_first": 16097,
+    "open_packet_last": 16097,
+    "anchor": {
+      "ch_index": 321,
+      "ch_seq": 955,
+      "packet_id": 16097,
+      "frame": 284,
+      "timestamp": "2026-07-31T22:10:20.923Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 322,
+    "open_packet_first": 16097,
+    "open_packet_last": 16097,
+    "anchor": {
+      "ch_index": 322,
+      "ch_seq": 955,
+      "packet_id": 16097,
+      "frame": 284,
+      "timestamp": "2026-07-31T22:10:20.923Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 323,
+    "open_packet_first": 16098,
+    "open_packet_last": 16098,
+    "anchor": {
+      "ch_index": 323,
+      "ch_seq": 955,
+      "packet_id": 16098,
+      "frame": 285,
+      "timestamp": "2026-07-31T22:10:20.940Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 324,
+    "open_packet_first": 16100,
+    "open_packet_last": 16101,
+    "anchor": {
+      "ch_index": 324,
+      "ch_seq": 955,
+      "packet_id": 16101,
+      "frame": 288,
+      "timestamp": "2026-07-31T22:10:20.988Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 325,
+    "open_packet_first": 16101,
+    "open_packet_last": 16101,
+    "anchor": {
+      "ch_index": 325,
+      "ch_seq": 955,
+      "packet_id": 16101,
+      "frame": 288,
+      "timestamp": "2026-07-31T22:10:20.988Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 326,
+    "open_packet_first": 16101,
+    "open_packet_last": 16101,
+    "anchor": {
+      "ch_index": 326,
+      "ch_seq": 955,
+      "packet_id": 16101,
+      "frame": 288,
+      "timestamp": "2026-07-31T22:10:20.988Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 327,
+    "open_packet_first": 16101,
+    "open_packet_last": 16101,
+    "anchor": {
+      "ch_index": 327,
+      "ch_seq": 955,
+      "packet_id": 16101,
+      "frame": 288,
+      "timestamp": "2026-07-31T22:10:20.988Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 328,
+    "open_packet_first": 16103,
+    "open_packet_last": 16103,
+    "anchor": {
+      "ch_index": 328,
+      "ch_seq": 955,
+      "packet_id": 16103,
+      "frame": 290,
+      "timestamp": "2026-07-31T22:10:21.020Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 329,
+    "open_packet_first": 16110,
+    "open_packet_last": 16110,
+    "anchor": {
+      "ch_index": 329,
+      "ch_seq": 955,
+      "packet_id": 16110,
+      "frame": 297,
+      "timestamp": "2026-07-31T22:10:21.134Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 330,
+    "open_packet_first": 16110,
+    "open_packet_last": 16110,
+    "anchor": {
+      "ch_index": 330,
+      "ch_seq": 955,
+      "packet_id": 16110,
+      "frame": 297,
+      "timestamp": "2026-07-31T22:10:21.135Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 331,
+    "open_packet_first": 16111,
+    "open_packet_last": 16111,
+    "anchor": {
+      "ch_index": 331,
+      "ch_seq": 955,
+      "packet_id": 16111,
+      "frame": 297,
+      "timestamp": "2026-07-31T22:10:21.135Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 332,
+    "open_packet_first": 16112,
+    "open_packet_last": 16113,
+    "anchor": {
+      "ch_index": 332,
+      "ch_seq": 955,
+      "packet_id": 16113,
+      "frame": 299,
+      "timestamp": "2026-07-31T22:10:21.167Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 292,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 292,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 291,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 291,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 290,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 290,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 289,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 289,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 288,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 288,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 287,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 287,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 286,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 286,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 285,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 285,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 284,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 284,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 283,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 283,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 282,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 282,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 281,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 281,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 280,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 280,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 279,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 279,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 242,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 242,
+      "ch_seq": 960,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 230,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 230,
+      "ch_seq": 959,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 127,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 959,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 960,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 959,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 959,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 961,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 961,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 264,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 264,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.009Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 239,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 239,
+      "ch_seq": 958,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 238,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 238,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 236,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 236,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 223,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 223,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 221,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 221,
+      "ch_seq": 957,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 194,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 194,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 192,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 192,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 165,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 165,
+      "ch_seq": 957,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 156,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 156,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 145,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 145,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 132,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 956,
+      "packet_id": 16167,
+      "frame": 351,
+      "timestamp": "2026-07-31T22:10:22.010Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 296,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 296,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 295,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 295,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 293,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 293,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 960,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 224,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 224,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 220,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 220,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 219,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 219,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 193,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 193,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 189,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 189,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 147,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 147,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 144,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 143,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 136,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 130,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 956,
+      "packet_id": 16168,
+      "frame": 352,
+      "timestamp": "2026-07-31T22:10:22.024Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 333,
+    "open_packet_first": 16169,
+    "open_packet_last": 16169,
+    "anchor": {
+      "ch_index": 333,
+      "ch_seq": 955,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 304,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 304,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 303,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 303,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 302,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 302,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 301,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 301,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 300,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 300,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 299,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 299,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 298,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 298,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 297,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 297,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 294,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 294,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 277,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 277,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 267,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 267,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 235,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 235,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 233,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 233,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 231,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 231,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 191,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 191,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 180,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 180,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 178,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 178,
+      "ch_seq": 956,
+      "packet_id": 16169,
+      "frame": 353,
+      "timestamp": "2026-07-31T22:10:22.041Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 334,
+    "open_packet_first": 16170,
+    "open_packet_last": 16170,
+    "anchor": {
+      "ch_index": 334,
+      "ch_seq": 955,
+      "packet_id": 16170,
+      "frame": 354,
+      "timestamp": "2026-07-31T22:10:22.056Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 335,
+    "open_packet_first": 16170,
+    "open_packet_last": 16171,
+    "anchor": {
+      "ch_index": 335,
+      "ch_seq": 955,
+      "packet_id": 16171,
+      "frame": 355,
+      "timestamp": "2026-07-31T22:10:22.073Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 336,
+    "open_packet_first": 16172,
+    "open_packet_last": 16173,
+    "anchor": {
+      "ch_index": 336,
+      "ch_seq": 955,
+      "packet_id": 16173,
+      "frame": 357,
+      "timestamp": "2026-07-31T22:10:22.105Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 337,
+    "open_packet_first": 16174,
+    "open_packet_last": 16174,
+    "anchor": {
+      "ch_index": 337,
+      "ch_seq": 955,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 338,
+    "open_packet_first": 16174,
+    "open_packet_last": 16174,
+    "anchor": {
+      "ch_index": 338,
+      "ch_seq": 955,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 328,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 328,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 327,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 327,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 326,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 326,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 325,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 325,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 324,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 324,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 321,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 321,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 320,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 320,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 316,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 316,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 315,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 315,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 314,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 314,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 313,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 313,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 312,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 312,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 311,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 311,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 309,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 309,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 308,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 308,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 307,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 307,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 306,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 306,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 305,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 305,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 275,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 275,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 146,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 146,
+      "ch_seq": 956,
+      "packet_id": 16174,
+      "frame": 358,
+      "timestamp": "2026-07-31T22:10:22.121Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 339,
+    "open_packet_first": 16175,
+    "open_packet_last": 16175,
+    "anchor": {
+      "ch_index": 339,
+      "ch_seq": 955,
+      "packet_id": 16175,
+      "frame": 359,
+      "timestamp": "2026-07-31T22:10:22.137Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 340,
+    "open_packet_first": 16175,
+    "open_packet_last": 16175,
+    "anchor": {
+      "ch_index": 340,
+      "ch_seq": 955,
+      "packet_id": 16175,
+      "frame": 359,
+      "timestamp": "2026-07-31T22:10:22.138Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 341,
+    "open_packet_first": 16175,
+    "open_packet_last": 16176,
+    "anchor": {
+      "ch_index": 341,
+      "ch_seq": 955,
+      "packet_id": 16176,
+      "frame": 360,
+      "timestamp": "2026-07-31T22:10:22.153Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 342,
+    "open_packet_first": 16177,
+    "open_packet_last": 16177,
+    "anchor": {
+      "ch_index": 342,
+      "ch_seq": 955,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.170Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 343,
+    "open_packet_first": 16177,
+    "open_packet_last": 16177,
+    "anchor": {
+      "ch_index": 343,
+      "ch_seq": 955,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.174Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 332,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 332,
+      "ch_seq": 956,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.175Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 331,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 331,
+      "ch_seq": 956,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.175Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 330,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 330,
+      "ch_seq": 956,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.175Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 329,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 329,
+      "ch_seq": 956,
+      "packet_id": 16177,
+      "frame": 361,
+      "timestamp": "2026-07-31T22:10:22.175Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 323,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 323,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 322,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 322,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 319,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 319,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 318,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 318,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 317,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 317,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 310,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 310,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 190,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 190,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 148,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 148,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 129,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 956,
+      "packet_id": 16178,
+      "frame": 362,
+      "timestamp": "2026-07-31T22:10:22.186Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 344,
+    "open_packet_first": 16179,
+    "open_packet_last": 16179,
+    "anchor": {
+      "ch_index": 344,
+      "ch_seq": 955,
+      "packet_id": 16179,
+      "frame": 363,
+      "timestamp": "2026-07-31T22:10:22.203Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 345,
+    "open_packet_first": 16179,
+    "open_packet_last": 16179,
+    "anchor": {
+      "ch_index": 345,
+      "ch_seq": 955,
+      "packet_id": 16179,
+      "frame": 363,
+      "timestamp": "2026-07-31T22:10:22.203Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 346,
+    "open_packet_first": 16179,
+    "open_packet_last": 16179,
+    "anchor": {
+      "ch_index": 346,
+      "ch_seq": 955,
+      "packet_id": 16179,
+      "frame": 363,
+      "timestamp": "2026-07-31T22:10:22.203Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 347,
+    "open_packet_first": 16179,
+    "open_packet_last": 16179,
+    "anchor": {
+      "ch_index": 347,
+      "ch_seq": 955,
+      "packet_id": 16179,
+      "frame": 363,
+      "timestamp": "2026-07-31T22:10:22.203Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 348,
+    "open_packet_first": 16180,
+    "open_packet_last": 16180,
+    "anchor": {
+      "ch_index": 348,
+      "ch_seq": 955,
+      "packet_id": 16180,
+      "frame": 364,
+      "timestamp": "2026-07-31T22:10:22.219Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 349,
+    "open_packet_first": 16180,
+    "open_packet_last": 16181,
+    "anchor": {
+      "ch_index": 349,
+      "ch_seq": 955,
+      "packet_id": 16181,
+      "frame": 365,
+      "timestamp": "2026-07-31T22:10:22.235Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 350,
+    "open_packet_first": 16181,
+    "open_packet_last": 16182,
+    "anchor": {
+      "ch_index": 350,
+      "ch_seq": 955,
+      "packet_id": 16182,
+      "frame": 366,
+      "timestamp": "2026-07-31T22:10:22.251Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 351,
+    "open_packet_first": 16182,
+    "open_packet_last": 16182,
+    "anchor": {
+      "ch_index": 351,
+      "ch_seq": 955,
+      "packet_id": 16182,
+      "frame": 366,
+      "timestamp": "2026-07-31T22:10:22.251Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 352,
+    "open_packet_first": 16182,
+    "open_packet_last": 16182,
+    "anchor": {
+      "ch_index": 352,
+      "ch_seq": 955,
+      "packet_id": 16182,
+      "frame": 366,
+      "timestamp": "2026-07-31T22:10:22.251Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 353,
+    "open_packet_first": 16182,
+    "open_packet_last": 16182,
+    "anchor": {
+      "ch_index": 353,
+      "ch_seq": 955,
+      "packet_id": 16182,
+      "frame": 366,
+      "timestamp": "2026-07-31T22:10:22.251Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 354,
+    "open_packet_first": 16182,
+    "open_packet_last": 16183,
+    "anchor": {
+      "ch_index": 354,
+      "ch_seq": 955,
+      "packet_id": 16183,
+      "frame": 367,
+      "timestamp": "2026-07-31T22:10:22.268Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 234,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 234,
+      "ch_seq": 956,
+      "packet_id": 16183,
+      "frame": 367,
+      "timestamp": "2026-07-31T22:10:22.269Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 228,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 228,
+      "ch_seq": 956,
+      "packet_id": 16183,
+      "frame": 367,
+      "timestamp": "2026-07-31T22:10:22.269Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 355,
+    "open_packet_first": 16185,
+    "open_packet_last": 16185,
+    "anchor": {
+      "ch_index": 355,
+      "ch_seq": 955,
+      "packet_id": 16185,
+      "frame": 369,
+      "timestamp": "2026-07-31T22:10:22.300Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 356,
+    "open_packet_first": 16185,
+    "open_packet_last": 16185,
+    "anchor": {
+      "ch_index": 356,
+      "ch_seq": 955,
+      "packet_id": 16185,
+      "frame": 369,
+      "timestamp": "2026-07-31T22:10:22.300Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 357,
+    "open_packet_first": 16185,
+    "open_packet_last": 16185,
+    "anchor": {
+      "ch_index": 357,
+      "ch_seq": 955,
+      "packet_id": 16185,
+      "frame": 369,
+      "timestamp": "2026-07-31T22:10:22.300Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 358,
+    "open_packet_first": 16185,
+    "open_packet_last": 16185,
+    "anchor": {
+      "ch_index": 358,
+      "ch_seq": 955,
+      "packet_id": 16185,
+      "frame": 369,
+      "timestamp": "2026-07-31T22:10:22.300Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 359,
+    "open_packet_first": 16185,
+    "open_packet_last": 16185,
+    "anchor": {
+      "ch_index": 359,
+      "ch_seq": 955,
+      "packet_id": 16185,
+      "frame": 369,
+      "timestamp": "2026-07-31T22:10:22.301Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 360,
+    "open_packet_first": 16186,
+    "open_packet_last": 16186,
+    "anchor": {
+      "ch_index": 360,
+      "ch_seq": 955,
+      "packet_id": 16186,
+      "frame": 370,
+      "timestamp": "2026-07-31T22:10:22.317Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 361,
+    "open_packet_first": 16187,
+    "open_packet_last": 16187,
+    "anchor": {
+      "ch_index": 361,
+      "ch_seq": 955,
+      "packet_id": 16187,
+      "frame": 370,
+      "timestamp": "2026-07-31T22:10:22.318Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 352,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 352,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 347,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 347,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 346,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 346,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 345,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 345,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 344,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 344,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 341,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 341,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 339,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 339,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 338,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 338,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 337,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 337,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 336,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 336,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 335,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 335,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 334,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 334,
+      "ch_seq": 956,
+      "packet_id": 16188,
+      "frame": 371,
+      "timestamp": "2026-07-31T22:10:22.333Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 354,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 354,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 353,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 353,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 351,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 351,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 350,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 350,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 349,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 349,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 348,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 348,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 343,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 343,
+      "ch_seq": 956,
+      "packet_id": 16189,
+      "frame": 372,
+      "timestamp": "2026-07-31T22:10:22.349Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16190,
+    "open_packet_last": 16190,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 963,
+      "packet_id": 16190,
+      "frame": 373,
+      "timestamp": "2026-07-31T22:10:22.364Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16190,
+    "open_packet_last": 16190,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 963,
+      "packet_id": 16190,
+      "frame": 373,
+      "timestamp": "2026-07-31T22:10:22.365Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16190,
+    "open_packet_last": 16192,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 963,
+      "packet_id": 16192,
+      "frame": 375,
+      "timestamp": "2026-07-31T22:10:22.397Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16192,
+    "open_packet_last": 16192,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 961,
+      "packet_id": 16192,
+      "frame": 375,
+      "timestamp": "2026-07-31T22:10:22.403Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16192,
+    "open_packet_last": 16192,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 961,
+      "packet_id": 16192,
+      "frame": 375,
+      "timestamp": "2026-07-31T22:10:22.403Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 16193,
+    "open_packet_last": 16193,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 962,
+      "packet_id": 16193,
+      "frame": 376,
+      "timestamp": "2026-07-31T22:10:22.413Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 333,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 333,
+      "ch_seq": 956,
+      "packet_id": 16193,
+      "frame": 376,
+      "timestamp": "2026-07-31T22:10:22.413Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 127,
+    "open_packet_first": 16194,
+    "open_packet_last": 16194,
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 961,
+      "packet_id": 16194,
+      "frame": 377,
+      "timestamp": "2026-07-31T22:10:22.429Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 361,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 361,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 360,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 360,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 359,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 359,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 358,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 358,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 357,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 357,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 356,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 356,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 355,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 355,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 342,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 342,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 340,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 340,
+      "ch_seq": 956,
+      "packet_id": 16195,
+      "frame": 378,
+      "timestamp": "2026-07-31T22:10:22.445Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 129,
+    "open_packet_first": 16196,
+    "open_packet_last": 16196,
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 958,
+      "packet_id": 16196,
+      "frame": 379,
+      "timestamp": "2026-07-31T22:10:22.461Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 130,
+    "open_packet_first": 16197,
+    "open_packet_last": 16197,
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 958,
+      "packet_id": 16197,
+      "frame": 380,
+      "timestamp": "2026-07-31T22:10:22.478Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 132,
+    "open_packet_first": 16197,
+    "open_packet_last": 16198,
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 959,
+      "packet_id": 16198,
+      "frame": 381,
+      "timestamp": "2026-07-31T22:10:22.494Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 136,
+    "open_packet_first": 16199,
+    "open_packet_last": 16199,
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 958,
+      "packet_id": 16199,
+      "frame": 382,
+      "timestamp": "2026-07-31T22:10:22.510Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 143,
+    "open_packet_first": 16199,
+    "open_packet_last": 16199,
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 958,
+      "packet_id": 16199,
+      "frame": 382,
+      "timestamp": "2026-07-31T22:10:22.510Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 127,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 962,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 963,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 962,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 964,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 964,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 964,
+      "packet_id": 16200,
+      "frame": 383,
+      "timestamp": "2026-07-31T22:10:22.527Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 144,
+    "open_packet_first": 16201,
+    "open_packet_last": 16201,
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 958,
+      "packet_id": 16201,
+      "frame": 384,
+      "timestamp": "2026-07-31T22:10:22.542Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 145,
+    "open_packet_first": 16201,
+    "open_packet_last": 16201,
+    "anchor": {
+      "ch_index": 145,
+      "ch_seq": 958,
+      "packet_id": 16201,
+      "frame": 384,
+      "timestamp": "2026-07-31T22:10:22.543Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 146,
+    "open_packet_first": 16201,
+    "open_packet_last": 16201,
+    "anchor": {
+      "ch_index": 146,
+      "ch_seq": 958,
+      "packet_id": 16201,
+      "frame": 384,
+      "timestamp": "2026-07-31T22:10:22.543Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 147,
+    "open_packet_first": 16201,
+    "open_packet_last": 16201,
+    "anchor": {
+      "ch_index": 147,
+      "ch_seq": 958,
+      "packet_id": 16201,
+      "frame": 384,
+      "timestamp": "2026-07-31T22:10:22.543Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 148,
+    "open_packet_first": 16202,
+    "open_packet_last": 16202,
+    "anchor": {
+      "ch_index": 148,
+      "ch_seq": 958,
+      "packet_id": 16202,
+      "frame": 385,
+      "timestamp": "2026-07-31T22:10:22.559Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 156,
+    "open_packet_first": 16202,
+    "open_packet_last": 16202,
+    "anchor": {
+      "ch_index": 156,
+      "ch_seq": 958,
+      "packet_id": 16202,
+      "frame": 385,
+      "timestamp": "2026-07-31T22:10:22.559Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 165,
+    "open_packet_first": 16202,
+    "open_packet_last": 16202,
+    "anchor": {
+      "ch_index": 165,
+      "ch_seq": 959,
+      "packet_id": 16202,
+      "frame": 385,
+      "timestamp": "2026-07-31T22:10:22.559Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 129,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 959,
+      "packet_id": 16202,
+      "frame": 385,
+      "timestamp": "2026-07-31T22:10:22.559Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 178,
+    "open_packet_first": 16203,
+    "open_packet_last": 16203,
+    "anchor": {
+      "ch_index": 178,
+      "ch_seq": 958,
+      "packet_id": 16203,
+      "frame": 386,
+      "timestamp": "2026-07-31T22:10:22.575Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 180,
+    "open_packet_first": 16203,
+    "open_packet_last": 16203,
+    "anchor": {
+      "ch_index": 180,
+      "ch_seq": 958,
+      "packet_id": 16203,
+      "frame": 386,
+      "timestamp": "2026-07-31T22:10:22.575Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 189,
+    "open_packet_first": 16203,
+    "open_packet_last": 16203,
+    "anchor": {
+      "ch_index": 189,
+      "ch_seq": 958,
+      "packet_id": 16203,
+      "frame": 386,
+      "timestamp": "2026-07-31T22:10:22.575Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 962,
+      "packet_id": 16203,
+      "frame": 386,
+      "timestamp": "2026-07-31T22:10:22.576Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16204,
+    "open_packet_last": 16204,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 966,
+      "packet_id": 16204,
+      "frame": 387,
+      "timestamp": "2026-07-31T22:10:22.591Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 143,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 959,
+      "packet_id": 16204,
+      "frame": 387,
+      "timestamp": "2026-07-31T22:10:22.591Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 136,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 959,
+      "packet_id": 16204,
+      "frame": 387,
+      "timestamp": "2026-07-31T22:10:22.591Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 132,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 960,
+      "packet_id": 16204,
+      "frame": 387,
+      "timestamp": "2026-07-31T22:10:22.591Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 130,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 959,
+      "packet_id": 16204,
+      "frame": 387,
+      "timestamp": "2026-07-31T22:10:22.591Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16205,
+    "open_packet_last": 16205,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 966,
+      "packet_id": 16205,
+      "frame": 388,
+      "timestamp": "2026-07-31T22:10:22.607Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 189,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 189,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 180,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 180,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 178,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 178,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 165,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 165,
+      "ch_seq": 960,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 156,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 156,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 148,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 148,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 147,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 147,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 146,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 146,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 145,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 145,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 144,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 959,
+      "packet_id": 16206,
+      "frame": 389,
+      "timestamp": "2026-07-31T22:10:22.624Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 967,
+      "packet_id": 16207,
+      "frame": 390,
+      "timestamp": "2026-07-31T22:10:22.639Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16208,
+    "open_packet_last": 16210,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 967,
+      "packet_id": 16210,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.688Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16210,
+    "open_packet_last": 16210,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 964,
+      "packet_id": 16210,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.690Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16210,
+    "open_packet_last": 16210,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 964,
+      "packet_id": 16210,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.690Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 16210,
+    "open_packet_last": 16210,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 965,
+      "packet_id": 16210,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.690Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 127,
+    "open_packet_first": 16210,
+    "open_packet_last": 16211,
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 964,
+      "packet_id": 16211,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.691Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 967,
+      "packet_id": 16211,
+      "frame": 393,
+      "timestamp": "2026-07-31T22:10:22.691Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16213,
+    "open_packet_last": 16213,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 969,
+      "packet_id": 16213,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.737Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 129,
+    "open_packet_first": 16213,
+    "open_packet_last": 16213,
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 961,
+      "packet_id": 16213,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.738Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 130,
+    "open_packet_first": 16213,
+    "open_packet_last": 16213,
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 961,
+      "packet_id": 16213,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.738Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 132,
+    "open_packet_first": 16213,
+    "open_packet_last": 16213,
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 962,
+      "packet_id": 16213,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.738Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 136,
+    "open_packet_first": 16213,
+    "open_packet_last": 16213,
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 961,
+      "packet_id": 16213,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.738Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 143,
+    "open_packet_first": 16214,
+    "open_packet_last": 16214,
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 961,
+      "packet_id": 16214,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.738Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 144,
+    "open_packet_first": 16214,
+    "open_packet_last": 16214,
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 961,
+      "packet_id": 16214,
+      "frame": 396,
+      "timestamp": "2026-07-31T22:10:22.739Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 127,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 965,
+      "packet_id": 16215,
+      "frame": 397,
+      "timestamp": "2026-07-31T22:10:22.754Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 968,
+      "packet_id": 16215,
+      "frame": 397,
+      "timestamp": "2026-07-31T22:10:22.754Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 966,
+      "packet_id": 16216,
+      "frame": 398,
+      "timestamp": "2026-07-31T22:10:22.770Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 965,
+      "packet_id": 16216,
+      "frame": 398,
+      "timestamp": "2026-07-31T22:10:22.770Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 965,
+      "packet_id": 16216,
+      "frame": 398,
+      "timestamp": "2026-07-31T22:10:22.770Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16217,
+    "open_packet_last": 16217,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 969,
+      "packet_id": 16217,
+      "frame": 399,
+      "timestamp": "2026-07-31T22:10:22.786Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 144,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 144,
+      "ch_seq": 962,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.802Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 136,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 136,
+      "ch_seq": 962,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.802Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 132,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 132,
+      "ch_seq": 963,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.802Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 130,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 130,
+      "ch_seq": 962,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.803Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 129,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 129,
+      "ch_seq": 962,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.803Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 970,
+      "packet_id": 16218,
+      "frame": 400,
+      "timestamp": "2026-07-31T22:10:22.803Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16220,
+    "open_packet_last": 16222,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 971,
+      "packet_id": 16222,
+      "frame": 404,
+      "timestamp": "2026-07-31T22:10:22.866Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16222,
+    "open_packet_last": 16222,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 967,
+      "packet_id": 16222,
+      "frame": 404,
+      "timestamp": "2026-07-31T22:10:22.868Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 970,
+      "packet_id": 16222,
+      "frame": 404,
+      "timestamp": "2026-07-31T22:10:22.868Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 143,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 143,
+      "ch_seq": 962,
+      "packet_id": 16222,
+      "frame": 404,
+      "timestamp": "2026-07-31T22:10:22.868Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16224,
+    "open_packet_last": 16224,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 972,
+      "packet_id": 16224,
+      "frame": 406,
+      "timestamp": "2026-07-31T22:10:22.899Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16224,
+    "open_packet_last": 16224,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 967,
+      "packet_id": 16224,
+      "frame": 406,
+      "timestamp": "2026-07-31T22:10:22.899Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 16224,
+    "open_packet_last": 16224,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 968,
+      "packet_id": 16224,
+      "frame": 406,
+      "timestamp": "2026-07-31T22:10:22.900Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 127,
+    "open_packet_first": 16225,
+    "open_packet_last": 16225,
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 967,
+      "packet_id": 16225,
+      "frame": 407,
+      "timestamp": "2026-07-31T22:10:22.915Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 968,
+      "packet_id": 16227,
+      "frame": 409,
+      "timestamp": "2026-07-31T22:10:22.948Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 972,
+      "packet_id": 16227,
+      "frame": 409,
+      "timestamp": "2026-07-31T22:10:22.948Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 968,
+      "packet_id": 16228,
+      "frame": 410,
+      "timestamp": "2026-07-31T22:10:22.964Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 973,
+      "packet_id": 16228,
+      "frame": 410,
+      "timestamp": "2026-07-31T22:10:22.964Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 127,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 127,
+      "ch_seq": 968,
+      "packet_id": 16229,
+      "frame": 411,
+      "timestamp": "2026-07-31T22:10:22.981Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 969,
+      "packet_id": 16229,
+      "frame": 411,
+      "timestamp": "2026-07-31T22:10:22.981Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16230,
+    "open_packet_last": 16230,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 972,
+      "packet_id": 16230,
+      "frame": 412,
+      "timestamp": "2026-07-31T22:10:22.997Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16230,
+    "open_packet_last": 16230,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 974,
+      "packet_id": 16230,
+      "frame": 412,
+      "timestamp": "2026-07-31T22:10:22.998Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16231,
+    "open_packet_last": 16231,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 975,
+      "packet_id": 16231,
+      "frame": 413,
+      "timestamp": "2026-07-31T22:10:23.013Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16233,
+    "open_packet_last": 16233,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 970,
+      "packet_id": 16233,
+      "frame": 415,
+      "timestamp": "2026-07-31T22:10:23.045Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 975,
+      "packet_id": 16233,
+      "frame": 415,
+      "timestamp": "2026-07-31T22:10:23.045Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 973,
+      "packet_id": 16233,
+      "frame": 415,
+      "timestamp": "2026-07-31T22:10:23.046Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16235,
+    "open_packet_last": 16236,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 970,
+      "packet_id": 16236,
+      "frame": 418,
+      "timestamp": "2026-07-31T22:10:23.093Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 126,
+    "open_packet_first": 16237,
+    "open_packet_last": 16237,
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 971,
+      "packet_id": 16237,
+      "frame": 418,
+      "timestamp": "2026-07-31T22:10:23.096Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 976,
+      "packet_id": 16237,
+      "frame": 418,
+      "timestamp": "2026-07-31T22:10:23.096Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 971,
+      "packet_id": 16239,
+      "frame": 421,
+      "timestamp": "2026-07-31T22:10:23.141Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 126,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 126,
+      "ch_seq": 972,
+      "packet_id": 16240,
+      "frame": 422,
+      "timestamp": "2026-07-31T22:10:23.159Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 971,
+      "packet_id": 16240,
+      "frame": 422,
+      "timestamp": "2026-07-31T22:10:23.159Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16242,
+    "open_packet_last": 16243,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 978,
+      "packet_id": 16243,
+      "frame": 424,
+      "timestamp": "2026-07-31T22:10:23.190Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16244,
+    "open_packet_last": 16244,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 975,
+      "packet_id": 16244,
+      "frame": 425,
+      "timestamp": "2026-07-31T22:10:23.206Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16245,
+    "open_packet_last": 16245,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 977,
+      "packet_id": 16245,
+      "frame": 426,
+      "timestamp": "2026-07-31T22:10:23.222Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 976,
+      "packet_id": 16247,
+      "frame": 428,
+      "timestamp": "2026-07-31T22:10:23.255Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 979,
+      "packet_id": 16247,
+      "frame": 428,
+      "timestamp": "2026-07-31T22:10:23.256Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16249,
+    "open_packet_last": 16249,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 973,
+      "packet_id": 16249,
+      "frame": 430,
+      "timestamp": "2026-07-31T22:10:23.288Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16249,
+    "open_packet_last": 16249,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 973,
+      "packet_id": 16249,
+      "frame": 430,
+      "timestamp": "2026-07-31T22:10:23.288Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 978,
+      "packet_id": 16249,
+      "frame": 430,
+      "timestamp": "2026-07-31T22:10:23.289Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 974,
+      "packet_id": 16252,
+      "frame": 433,
+      "timestamp": "2026-07-31T22:10:23.335Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 974,
+      "packet_id": 16252,
+      "frame": 433,
+      "timestamp": "2026-07-31T22:10:23.335Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16253,
+    "open_packet_last": 16253,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 981,
+      "packet_id": 16253,
+      "frame": 434,
+      "timestamp": "2026-07-31T22:10:23.351Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16254,
+    "open_packet_last": 16254,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 978,
+      "packet_id": 16254,
+      "frame": 435,
+      "timestamp": "2026-07-31T22:10:23.368Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16254,
+    "open_packet_last": 16254,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 980,
+      "packet_id": 16254,
+      "frame": 435,
+      "timestamp": "2026-07-31T22:10:23.368Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 981,
+      "packet_id": 16257,
+      "frame": 438,
+      "timestamp": "2026-07-31T22:10:23.416Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 979,
+      "packet_id": 16257,
+      "frame": 438,
+      "timestamp": "2026-07-31T22:10:23.416Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 982,
+      "packet_id": 16257,
+      "frame": 438,
+      "timestamp": "2026-07-31T22:10:23.416Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16259,
+    "open_packet_last": 16259,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 976,
+      "packet_id": 16259,
+      "frame": 440,
+      "timestamp": "2026-07-31T22:10:23.449Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16259,
+    "open_packet_last": 16259,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 976,
+      "packet_id": 16259,
+      "frame": 440,
+      "timestamp": "2026-07-31T22:10:23.449Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16261,
+    "open_packet_last": 16261,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 984,
+      "packet_id": 16261,
+      "frame": 442,
+      "timestamp": "2026-07-31T22:10:23.481Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 977,
+      "packet_id": 16262,
+      "frame": 443,
+      "timestamp": "2026-07-31T22:10:23.497Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 977,
+      "packet_id": 16262,
+      "frame": 443,
+      "timestamp": "2026-07-31T22:10:23.497Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16264,
+    "open_packet_last": 16264,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 981,
+      "packet_id": 16264,
+      "frame": 445,
+      "timestamp": "2026-07-31T22:10:23.529Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16264,
+    "open_packet_last": 16264,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 983,
+      "packet_id": 16264,
+      "frame": 445,
+      "timestamp": "2026-07-31T22:10:23.530Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 985,
+      "packet_id": 16265,
+      "frame": 446,
+      "timestamp": "2026-07-31T22:10:23.546Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 984,
+      "packet_id": 16267,
+      "frame": 448,
+      "timestamp": "2026-07-31T22:10:23.578Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 982,
+      "packet_id": 16267,
+      "frame": 448,
+      "timestamp": "2026-07-31T22:10:23.578Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16269,
+    "open_packet_last": 16270,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 987,
+      "packet_id": 16270,
+      "frame": 450,
+      "timestamp": "2026-07-31T22:10:23.611Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 123,
+    "open_packet_first": 16271,
+    "open_packet_last": 16271,
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 979,
+      "packet_id": 16271,
+      "frame": 451,
+      "timestamp": "2026-07-31T22:10:23.626Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 125,
+    "open_packet_first": 16271,
+    "open_packet_last": 16271,
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 979,
+      "packet_id": 16271,
+      "frame": 451,
+      "timestamp": "2026-07-31T22:10:23.627Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 125,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 125,
+      "ch_seq": 980,
+      "packet_id": 16275,
+      "frame": 455,
+      "timestamp": "2026-07-31T22:10:23.691Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 123,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 123,
+      "ch_seq": 980,
+      "packet_id": 16275,
+      "frame": 455,
+      "timestamp": "2026-07-31T22:10:23.691Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 988,
+      "packet_id": 16275,
+      "frame": 455,
+      "timestamp": "2026-07-31T22:10:23.692Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16277,
+    "open_packet_last": 16277,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 984,
+      "packet_id": 16277,
+      "frame": 457,
+      "timestamp": "2026-07-31T22:10:23.724Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16277,
+    "open_packet_last": 16278,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 986,
+      "packet_id": 16278,
+      "frame": 458,
+      "timestamp": "2026-07-31T22:10:23.740Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 985,
+      "packet_id": 16280,
+      "frame": 460,
+      "timestamp": "2026-07-31T22:10:23.773Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 987,
+      "packet_id": 16281,
+      "frame": 461,
+      "timestamp": "2026-07-31T22:10:23.789Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16282,
+    "open_packet_last": 16282,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 990,
+      "packet_id": 16282,
+      "frame": 462,
+      "timestamp": "2026-07-31T22:10:23.805Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 121,
+    "open_packet_first": 16283,
+    "open_packet_last": 16283,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 987,
+      "packet_id": 16283,
+      "frame": 463,
+      "timestamp": "2026-07-31T22:10:23.821Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 991,
+      "packet_id": 16285,
+      "frame": 465,
+      "timestamp": "2026-07-31T22:10:23.854Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 121,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 988,
+      "packet_id": 16286,
+      "frame": 466,
+      "timestamp": "2026-07-31T22:10:23.872Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 122,
+    "open_packet_first": 16287,
+    "open_packet_last": 16287,
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 989,
+      "packet_id": 16287,
+      "frame": 467,
+      "timestamp": "2026-07-31T22:10:23.886Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 122,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 122,
+      "ch_seq": 990,
+      "packet_id": 16290,
+      "frame": 470,
+      "timestamp": "2026-07-31T22:10:23.935Z"
+    }
+  },
+  {
+    "event_type": "open_complete",
+    "channel_index": 114,
+    "open_packet_first": 16292,
+    "open_packet_last": 16292,
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 993,
+      "packet_id": 16292,
+      "frame": 472,
+      "timestamp": "2026-07-31T22:10:23.967Z"
+    }
+  },
+  {
+    "event_type": "close",
+    "channel_index": 114,
+    "reason": "Dormancy",
+    "anchor": {
+      "ch_index": 114,
+      "ch_seq": 994,
+      "packet_id": 16295,
+      "frame": 474,
+      "timestamp": "2026-07-31T22:10:23.999Z"
+    }
+  }
+]

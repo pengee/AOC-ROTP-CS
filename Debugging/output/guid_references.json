@@ -1,0 +1,706 @@
+[
+  {
+    "event_type": "remove",
+    "object_id": 3740,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147477849",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 54,
+      "ch_seq": 954,
+      "packet_id": 14452,
+      "frame": 788,
+      "timestamp": "2026-07-31T22:09:55.558Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 4470,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473684",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 71,
+      "ch_seq": 955,
+      "packet_id": 14490,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.201Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 554,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473701",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 71,
+      "ch_seq": 955,
+      "packet_id": 14490,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.201Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 978,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473710",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 71,
+      "ch_seq": 955,
+      "packet_id": 14490,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.201Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 962,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473727",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 71,
+      "ch_seq": 955,
+      "packet_id": 14490,
+      "frame": 789,
+      "timestamp": "2026-07-31T22:09:56.201Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3760,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473558",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 75,
+      "ch_seq": 955,
+      "packet_id": 14499,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.307Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3758,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473566",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 75,
+      "ch_seq": 955,
+      "packet_id": 14499,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.307Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3726,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476924",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 75,
+      "ch_seq": 955,
+      "packet_id": 14499,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.307Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3742,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476913",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 75,
+      "ch_seq": 955,
+      "packet_id": 14499,
+      "frame": 790,
+      "timestamp": "2026-07-31T22:09:56.307Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 958,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472667",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 78,
+      "ch_seq": 955,
+      "packet_id": 14504,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.391Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 10341556,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "ResourceContainers",
+    "obj_name": "ResourceStorageComponent_2147476835",
+    "offset": 0,
+    "anchor": {
+      "ch_index": 78,
+      "ch_seq": 955,
+      "packet_id": 14504,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.391Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 970,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476824",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 78,
+      "ch_seq": 955,
+      "packet_id": 14504,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.391Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3744,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476792",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 78,
+      "ch_seq": 955,
+      "packet_id": 14504,
+      "frame": 791,
+      "timestamp": "2026-07-31T22:09:56.391Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3722,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476760",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 954,
+      "packet_id": 14506,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.424Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 546,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476746",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 954,
+      "packet_id": 14506,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.424Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3724,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476713",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 954,
+      "packet_id": 14506,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.424Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 972,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476687",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 954,
+      "packet_id": 14506,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.424Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 964,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476664",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 954,
+      "packet_id": 14506,
+      "frame": 792,
+      "timestamp": "2026-07-31T22:09:56.424Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3746,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476654",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3756,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476646",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 974,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476631",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 552,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476600",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 980,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476590",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 956,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476582",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 544,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147476571",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 80,
+      "ch_seq": 955,
+      "packet_id": 14507,
+      "frame": 793,
+      "timestamp": "2026-07-31T22:09:56.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 556,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472531",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 81,
+      "ch_seq": 954,
+      "packet_id": 14509,
+      "frame": 794,
+      "timestamp": "2026-07-31T22:09:56.468Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 982,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473660",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 81,
+      "ch_seq": 954,
+      "packet_id": 14509,
+      "frame": 794,
+      "timestamp": "2026-07-31T22:09:56.468Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 976,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147473652",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 81,
+      "ch_seq": 954,
+      "packet_id": 14509,
+      "frame": 794,
+      "timestamp": "2026-07-31T22:09:56.468Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3748,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472418",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 83,
+      "ch_seq": 955,
+      "packet_id": 14513,
+      "frame": 798,
+      "timestamp": "2026-07-31T22:09:56.526Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3754,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472344",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 84,
+      "ch_seq": 955,
+      "packet_id": 14515,
+      "frame": 800,
+      "timestamp": "2026-07-31T22:09:56.559Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3750,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472272",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 85,
+      "ch_seq": 955,
+      "packet_id": 14517,
+      "frame": 802,
+      "timestamp": "2026-07-31T22:09:56.591Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 966,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472118",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 90,
+      "ch_seq": 955,
+      "packet_id": 14525,
+      "frame": 808,
+      "timestamp": "2026-07-31T22:09:56.706Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 968,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147472047",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 91,
+      "ch_seq": 955,
+      "packet_id": 14527,
+      "frame": 810,
+      "timestamp": "2026-07-31T22:09:56.734Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 960,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471788",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 99,
+      "ch_seq": 954,
+      "packet_id": 14540,
+      "frame": 823,
+      "timestamp": "2026-07-31T22:09:56.931Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 1312,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471637",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 103,
+      "ch_seq": 955,
+      "packet_id": 14549,
+      "frame": 832,
+      "timestamp": "2026-07-31T22:09:57.074Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 550,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471522",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 106,
+      "ch_seq": 956,
+      "packet_id": 14555,
+      "frame": 838,
+      "timestamp": "2026-07-31T22:09:57.167Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3738,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471239",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 115,
+      "ch_seq": 955,
+      "packet_id": 14571,
+      "frame": 853,
+      "timestamp": "2026-07-31T22:09:57.414Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3752,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471169",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 116,
+      "ch_seq": 955,
+      "packet_id": 14573,
+      "frame": 855,
+      "timestamp": "2026-07-31T22:09:57.442Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 548,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147471068",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 118,
+      "ch_seq": 956,
+      "packet_id": 14578,
+      "frame": 860,
+      "timestamp": "2026-07-31T22:09:57.522Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3728,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147470964",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 121,
+      "ch_seq": 956,
+      "packet_id": 14585,
+      "frame": 867,
+      "timestamp": "2026-07-31T22:09:57.634Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 3732,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147470506",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 163,
+      "ch_seq": 954,
+      "packet_id": 14650,
+      "frame": 930,
+      "timestamp": "2026-07-31T22:09:58.652Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 10341528,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "PlayerState",
+    "obj_name": "AoCPlayerStateBP_C_2147470226",
+    "offset": 880,
+    "anchor": {
+      "ch_index": 195,
+      "ch_seq": 954,
+      "packet_id": 14701,
+      "frame": 980,
+      "timestamp": "2026-07-31T22:09:59.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 10341528,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "PlayerState",
+    "obj_name": "AoCPlayerStateBP_C_2147470226",
+    "offset": 904,
+    "anchor": {
+      "ch_index": 195,
+      "ch_seq": 954,
+      "packet_id": 14701,
+      "frame": 980,
+      "timestamp": "2026-07-31T22:09:59.446Z"
+    }
+  },
+  {
+    "event_type": "remove",
+    "object_id": 282,
+    "server_id": 60,
+    "randomizer": 1860730596,
+    "prop_name": "AppearanceComponent",
+    "obj_name": "NPCAppearanceComponent_2147469645",
+    "offset": 576,
+    "anchor": {
+      "ch_index": 92,
+      "ch_seq": 0,
+      "packet_id": 14776,
+      "frame": 51,
+      "timestamp": "2026-07-31T22:10:00.587Z"
+    }
+  }
+]

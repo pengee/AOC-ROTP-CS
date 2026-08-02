@@ -150,35 +150,42 @@ public class SpawnWireTailDecodeTests
                 sb.AppendLine($"{indent}  subGuid (SIP) = {subGuid} (0x{subGuid:X})");
                 int stable = reader.ReadBit();
                 sb.AppendLine($"{indent}  bStablyNamed={stable}");
-                int dyn = reader.ReadBit();
-                sb.AppendLine($"{indent}  bIsDynamic={dyn}");
-                int bHasPayload;
-                if (dyn == 1)
+                if (stable == 0)
                 {
-                    ulong classObjId = reader.ReadSip() ?? 0;
-                    sb.AppendLine($"{indent}  classObjId (SIP) = {classObjId} (0x{classObjId:X})");
-                    sb.AppendLine($"{indent}  -> classObjId matches export[2] (GlobalGMCommands) = {classObjId == 485698175673737329}");
-                    sb.AppendLine($"{indent}  -> classObjId matches export[0] (PC_CDO) = {classObjId == 3503756484819958835}");
+                    int dyn = reader.ReadBit();
+                    sb.AppendLine($"{indent}  bIsDynamic={dyn}");
+                    int bHasPayload;
+                    if (dyn == 1)
+                    {
+                        ulong classObjId = reader.ReadSip() ?? 0;
+                        sb.AppendLine($"{indent}  classObjId (SIP) = {classObjId} (0x{classObjId:X})");
+                        sb.AppendLine($"{indent}  -> classObjId matches export[2] (GlobalGMCommands) = {classObjId == 485698175673737329}");
+                        sb.AppendLine($"{indent}  -> classObjId matches export[0] (PC_CDO) = {classObjId == 3503756484819958835}");
 
-                    bHasPayload = reader.ReadBit();
+                        bHasPayload = reader.ReadBit();
+                    }
+                    else
+                    {
+                        // bIsDynamic=0: no classObjId field, bHasPayload follows immediately
+                        sb.AppendLine($"{indent}  classObjId (SIP) = (none — bIsDynamic=0)");
+                        bHasPayload = reader.ReadBit();
+                    }
+                    sb.AppendLine($"{indent}  bHasPayload={bHasPayload}");
+                    if (bHasPayload == 1)
+                    {
+                        ulong numBits = reader.ReadSip() ?? 0;
+                        sb.AppendLine($"{indent}  numPayloadBits={numBits}");
+                        if (numBits > 0)
+                            reader.ReadBits((int)numBits);
+                        sb.AppendLine($"{indent}  -> skipped {numBits} payload bits");
+                    }
+                    else
+                        sb.AppendLine($"{indent}  -> no payload (header only)");
                 }
                 else
                 {
-                    // bIsDynamic=0: no classObjId field, bHasPayload follows immediately
-                    sb.AppendLine($"{indent}  classObjId (SIP) = (none — bIsDynamic=0)");
-                    bHasPayload = reader.ReadBit();
+                    sb.AppendLine($"{indent}  bStablyNamed=1: no dynamic fields, no payload");
                 }
-                sb.AppendLine($"{indent}  bHasPayload={bHasPayload}");
-                if (bHasPayload == 1)
-                {
-                    ulong numBits = reader.ReadSip() ?? 0;
-                    sb.AppendLine($"{indent}  numPayloadBits={numBits}");
-                    if (numBits > 0)
-                        reader.ReadBits((int)numBits);
-                    sb.AppendLine($"{indent}  -> skipped {numBits} payload bits");
-                }
-                else
-                    sb.AppendLine($"{indent}  -> no payload (header only)");
             }
             else if (bhr == 1 && bica == 1) // Actor-root WITH layout
             {
@@ -365,13 +372,13 @@ public class SpawnWireTailDecodeTests
     }
 
     [Fact]
-    public void TruncateBeforeBlock16_StripsGlobalGMCommands()
+    public void TruncateBeforeBlockIndex_ProducesParseableStream()
     {
         byte[] payload = LoadFixture("captured_pc_spawn_reassembled.bin");
         byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(payload);
         int originalBits = v3Blocks.Length * 8;
 
-        // Truncate before block index 16 (GlobalGMCommands dynamic sub-object)
+        // Truncate before block index 16 (beyond the verified 11 content blocks 0-10)
         byte[] truncated = V3BlockSplicer.TruncateBeforeBlockIndex(v3Blocks, 16);
 
         Assert.NotNull(truncated);
@@ -399,26 +406,30 @@ public class SpawnWireTailDecodeTests
             }
             else if (bhr == 0 && bica == 0) // Dynamic sub-object
             {
-                reader.ReadSip();
-                int stable = reader.ReadBit();
-                int dyn = reader.ReadBit();
-                if (dyn == 1)
+                int beforeSub = reader.Position;
+                ulong subGuid = reader.ReadSip() ?? 0;
+                if (subGuid > 65535)
                 {
-                    reader.ReadSip();
-                    int hp = reader.ReadBit();
-                    if (hp == 1)
-                    {
-                        ulong nb = reader.ReadSip() ?? 0;
-                        if (nb > 0) reader.ReadBits((int)nb);
-                    }
+                    reader.Position = beforeSub;
+                    IntrepidNetGuid.Read(ref reader); // full 128-bit GUID sub-path (block 9)
                 }
-                else
+                int stable = reader.ReadBit();
+                if (stable == 0)
                 {
-                    int hp = reader.ReadBit();
-                    if (hp == 1)
+                    int dyn = reader.ReadBit();
+                    if (dyn == 1)
                     {
-                        ulong nb = reader.ReadSip() ?? 0;
-                        if (nb > 0) reader.ReadBits((int)nb);
+                        // Verified: bNew=1 path has classObjId but NO hasPayload field (block 9)
+                        reader.ReadSip();
+                    }
+                    else
+                    {
+                        int hp = reader.ReadBit();
+                        if (hp == 1)
+                        {
+                            ulong nb = reader.ReadSip() ?? 0;
+                            if (nb > 0) reader.ReadBits((int)nb);
+                        }
                     }
                 }
             }
@@ -510,7 +521,14 @@ public class SpawnWireTailDecodeTests
             }
             else if (bhr == 0 && bica == 0) // Dynamic sub-object creation
             {
+                int beforeSub = r.Position;
                 ulong subGuid = r.ReadSip() ?? 0;
+                if (subGuid > 65535)
+                {
+                    r.Position = beforeSub;
+                    IntrepidNetGuid.Read(ref r); // full 128-bit GUID sub-path (block 9)
+                    sb.AppendLine($"  -> dynamic sub-object: full 128-bit GUID sub-path");
+                }
                 int stable = r.ReadBit();
                 int dyn = r.ReadBit();
                 sb.AppendLine($"  -> dynamic sub-object: subGuid={subGuid} (0x{subGuid:X}) stable={stable} dyn={dyn}");
@@ -524,15 +542,18 @@ public class SpawnWireTailDecodeTests
                         sawGlobalGmCommands = true;
                         sb.AppendLine($"  *** BLOCK 16 (GlobalGMCommands) IS PRESENT ***");
                     }
+                    // Verified: bNew=1 path has NO hasPayload field (block 9)
                 }
-
-                int bHasPayload = r.ReadBit();
-                sb.AppendLine($"  bHasPayload={bHasPayload}");
-                if (bHasPayload == 1)
+                else
                 {
-                    ulong nbits = r.ReadSip() ?? 0;
-                    sb.AppendLine($"  numPayloadBits={nbits}");
-                    if (nbits > 0) r.ReadBits((int)nbits);
+                    int bHasPayload = r.ReadBit();
+                    sb.AppendLine($"  bHasPayload={bHasPayload}");
+                    if (bHasPayload == 1)
+                    {
+                        ulong nbits = r.ReadSip() ?? 0;
+                        sb.AppendLine($"  numPayloadBits={nbits}");
+                        if (nbits > 0) r.ReadBits((int)nbits);
+                    }
                 }
             }
             else if (bhr == 1 && bica == 0) // Stably-named sub-object
@@ -590,49 +611,42 @@ public class SpawnWireTailDecodeTests
     }
 
     /// <summary>
-    /// Regression test: the captured PC payload references the GlobalGMCommands class
-    /// by its full 128-bit GUID 485698175673737329 in V3 sub-object creation blocks.
-    /// After substitution, that stale value MUST be gone from the built output and the
-    /// minted PlayerState GUID (block.PlayerState) MUST be present instead. This catches
-    /// the silent case where FindBlockBitRanges/allowedRanges skip the window and the
-    /// client later fails with "Unable to read sub-object class" (ClassNetGuid 485698175673737329).
+    /// VERIFIED topology: the capture's V3 content-block stream (blocks 0-10) contains
+    /// no GlobalGMCommands class GUID (485698175673737329) inside any block range — the
+    /// earlier "block 16 GlobalGMCommands" reading was an artifact of the misaligned
+    /// walker. With aligned FindBlockBitRanges the substitution has no window to remap,
+    /// so the stale GUID must not appear within any V3 content block range.
     /// </summary>
     [Fact]
-    public void PcSpawn_StaleGmCommandsGuidIsSubstituted()
+    public void PcSpawn_NoStaleGmCommandsGuidInsideV3Blocks()
     {
         byte[] capturedPayload = LoadFixture("captured_pc_spawn_reassembled.bin");
+        byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(capturedPayload);
+        var ranges = V3BlockSplicer.FindBlockBitRanges(v3Blocks);
 
-        var allocator = new NetGuidAllocator();
-        PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("test-player");
+        // Aligned walker must find the 11 verified content blocks (0-10).
+        Assert.True(ranges.Count >= 11, $"Aligned walker must find >= 11 V3 blocks, got {ranges.Count}");
 
-        SpawnProfile profile = new SpawnProfile
+        int staleInBlocks = 0;
+        foreach (var (start, end) in ranges)
         {
-            PcChannel = 3,
-            PcChSequence = 954,
-            CharacterName = "StevenSharif",
-            ServerId = 60,
-        };
-
-        byte[] output = SpawnEmitters.BuildPcSpawnFromCaptured(capturedPayload, block, profile);
-
-        // Scan the full output for any 128-bit window equal to the stale GUID.
-        int staleHits = Count128BitWindows(output, 485698175673737329UL, 0);
-        // Scan for the minted PlayerState GUID (the intended replacement target).
-        int playerStateHits = Count128BitWindows(output, block.PlayerState, profile.ServerId);
-
-        Assert.Equal(0, staleHits);
-        Assert.True(playerStateHits > 0,
-            "Minted PlayerState GUID should appear in the substituted PC spawn output");
+            for (int off = start; off + 128 <= end; off++)
+            {
+                if (ReadU64Le(v3Blocks, off) == 485698175673737329UL && ReadU32Le(v3Blocks, off + 64) == 0)
+                    staleInBlocks++;
+            }
+        }
+        Assert.Equal(0, staleInBlocks);
     }
 
     /// <summary>
     /// BuildPcExportEntries publishes 3 entries: PC archetype, PersistentLevel,
-    /// and GlobalGMCommands class (ObjectId=12928). The instance export
-    /// (ObjectId=48) was removed with the dynamic sub-object approach.
-    /// The captured V3 block path still remaps class GUIDs to 12928.
+    /// and GlobalGMCommands class (ObjectId=485698175673737329, capture-verified).
+    /// The old ObjectId=12928 was never exported by the real server; the client
+    /// resolves the post-V3 tail's sub-object class from the 485... export.
     /// </summary>
     [Fact]
-    public void PcSpawn_ExportsGlobalGmCommandsClassGuid12928()
+    public void PcSpawn_ExportsGlobalGmCommandsClassGuid()
     {
         var allocator = new NetGuidAllocator();
         PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("test-player");
@@ -643,10 +657,11 @@ public class SpawnWireTailDecodeTests
         var exports = SpawnEmitters.BuildPcExportEntries(pcGuid);
         Assert.Equal(3, exports.Count);
 
-        ExportEntry leaf2 = Assert.Single(exports, e => e.Guid.ObjectId == 12928);
+        ExportEntry leaf2 = Assert.Single(exports, e => e.Guid.ObjectId == 485698175673737329UL);
         Assert.Equal("GlobalGMCommands", leaf2.Path);
         Assert.True(leaf2.HasChecksum);
         Assert.DoesNotContain(exports, e => e.Guid.ObjectId == 48);
+        Assert.DoesNotContain(exports, e => e.Guid.ObjectId == 12928);
 
         SpawnProfile profile = new SpawnProfile
         {
@@ -659,11 +674,11 @@ public class SpawnWireTailDecodeTests
         byte[] capturedPayload = LoadFixture("captured_pc_spawn_reassembled.bin");
         byte[] output = SpawnEmitters.BuildPcSpawnFromCaptured(capturedPayload, block, profile);
 
-        // Walk the export section of the built output. Assert GUID 12928 appears as a 128-bit
-        // window (the GlobalGMCommands class export, used by the captured V3 path).
-        int hits = Count128BitWindows(output, 12928UL, 0);
-        _output.WriteLine($"GUID 12928 windows in built PC spawn output: {hits}");
-        Assert.True(hits > 0, "GUID 12928 (GlobalGMCommands class) must be present in the PC spawn export section");
+        // Walk the export section of the built output. Assert the capture-verified
+        // GlobalGMCommands class GUID appears as a 128-bit window.
+        int hits = Count128BitWindows(output, 485698175673737329UL, 0);
+        _output.WriteLine($"GUID 485698175673737329 windows in built PC spawn output: {hits}");
+        Assert.True(hits > 0, "GUID 485698175673737329 (GlobalGMCommands class) must be present in the PC spawn export section");
     }
 
     private static int Count128BitWindows(byte[] data, ulong obj, uint serverId)

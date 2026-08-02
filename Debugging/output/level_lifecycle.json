@@ -1,0 +1,3170 @@
+[
+  {
+    "event_type": "teardown",
+    "level_name": "/Game/Levels/Character_Login/Character_Lobby",
+    "details": "BeginTearingDown for /Game/Levels/Character_Login/Character_Lobby",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Character_Lobby",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "load",
+    "level_name": "/Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master",
+    "details": "Bringing World /Game/Levels/Verra_World_Master/Verra_World_Master.Verra_World_Master up for play (max tick rate 60) at 2026.07.31-15.09.51",
+    "anchor": {
+      "ch_index": 0,
+      "ch_seq": 955,
+      "packet_id": 14266,
+      "frame": 769,
+      "timestamp": "2026-07-31T22:09:48.636Z"
+    }
+  },
+  {
+    "event_type": "teardown",
+    "level_name": "/Game/Levels/Verra_World_Master/Verra_World_Master",
+    "details": "BeginTearingDown for /Game/Levels/Verra_World_Master/Verra_World_Master",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  },
+  {
+    "event_type": "cleanup",
+    "level_name": "Verra_World_Master",
+    "details": "bSessionEnded=true, bCleanupResources=true",
+    "anchor": {
+      "ch_index": 135,
+      "ch_seq": 0,
+      "packet_id": 16598,
+      "frame": 765,
+      "timestamp": "2026-07-31T22:10:28.722Z"
+    }
+  }
+]

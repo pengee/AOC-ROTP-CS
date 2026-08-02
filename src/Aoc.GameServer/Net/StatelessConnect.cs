@@ -22,6 +22,17 @@ public sealed class StatelessConnect
     // preserve the 94-byte extension block the client expects; treat as inert placeholder.
     // TODO: extract real Lyneth/Joeva coords from the MITM capture.
     public static readonly Vector3 TestSpawnLocation = new(-6777622f, 7166111f, 3000000f);
+
+    // Replay-mode initial sequence override (Fix #36b / game_server.h:3191-3288).
+    // When set, cookie[0:2] = this value in BOTH the Challenge and the Ack, so the
+    // client's InitialPacketSequence (ServerSeq) and InReliable[ch] base match the
+    // captured session. The capture was made with initial_seq=14265 →
+    // in_reliable_base = 14265 & 0xFFF = 1977; every channel-open bunch in the
+    // replay carries ChSequence=1978. If the HMAC cookie produced a different base,
+    // the client queues all open bunches as out-of-order and no actors spawn.
+    // Only the server initial seq is overridden; the client's own seq stays from
+    // cookie[2:3], exactly like the C++ handle_response.
+    public ushort? ReplayInitialSeqOverride { get; set; }
     
     // HandshakeCrypto instance for HMAC-SHA1 cookie generation.
     private readonly HandshakeCrypto _crypto;
@@ -63,6 +74,17 @@ public sealed class StatelessConnect
         clientSession.ServerSentCount++;
 
         byte[] cookie = _crypto.GenerateCookie(clientSession.ChallengeTimestamp, clientKey);
+
+        // Fix #36b: in replay mode, patch cookie[0:2] = replay initial_seq.
+        // Real AoC server sends the same cookie in both Challenge and Ack.
+        // UE5/AoC client reads InitialPacketSequence from cookie[0:2] of the
+        // Ack (and/or Challenge).  Patching here ensures both packets carry
+        // the correct value so client InReliable[ch] = initial_seq & 0xFFF.
+        if (ReplayInitialSeqOverride is { } replaySeq)
+        {
+            cookie[0] = (byte)(replaySeq & 0xFF);
+            cookie[1] = (byte)((replaySeq >> 8) & 0xFF);
+        }
         cookie.CopyTo(clientSession.ChallengeCookie, 0);
 
         if (clientSession.HasCustomExt)
@@ -84,7 +106,13 @@ public sealed class StatelessConnect
         // GameServer already compared pkt.Cookie == cs.ChallengeCookie before calling.
         byte[] ackCookie = (byte[]) clientSession.ChallengeCookie.Clone();
 
-        ushort rawServerSeq = (ushort) ((ackCookie[0]) | (ackCookie[1] << 8));
+        // Fix #36: in replay mode, override the server initial sequence to match
+        // the captured session (the ackCookie already carries it from the patched
+        // Challenge, but re-deriving here keeps the two paths in lockstep and
+        // documents the invariant).  See ReplayInitialSeqOverride.
+        ushort rawServerSeq = ReplayInitialSeqOverride is { } replaySeq
+            ? replaySeq
+            : (ushort) ((ackCookie[0]) | (ackCookie[1] << 8));
         ushort rawClientSeq = (ushort) ((ackCookie[2]) | (ackCookie[3] << 8));
 
         clientSession.ServerSentCount++;

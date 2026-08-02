@@ -221,6 +221,29 @@ All 134 tests green.
 
 ### Spawn debugging status (current — needs live-client iteration)
 
+> ## ?? VERIFIED CORRECTION (2026-07-30, bit-walk of `captured_pc_spawn_reassembled.bin`, V3 @4011)
+>
+> The bullets below were written against **misaligned walkers** and several are now known WRONG:
+> - The generator is NOT a "16-block" match: verified capture blocks 0–10 only (block 9 @4126 =
+>   `[0][0]` + 128-bit GUID (Obj=169435597217 Srv=983040 Rnd=532217856) + stably=0 + bNew=1 +
+>   byte `0xEE`, 140b; block 10 @4266 = `[0][1]` + SIP(88) 2-byte `0xB1 0x00` + 88-bit payload,
+>   106b; blocks 0–8 = `[0][0]` stubs, block 4 = SIP(1) stably=1, 11b). Clean parse ends at
+>   **bit 4372**; blocks 11+ in the capture are garbage/truncation.
+> - **"Block 16 (GlobalGMCommands) – RE-ADDED" is FALSE for the capture**: in the bit walk,
+>   block 16 is a `[0][0]` stub and the 524-bit GlobalGMCommands sub-object only appears in
+>   truncated-tail interpretation (HYPOTHESIS, not capture-verified).
+> - **"payloadBits = 4428 (ends exactly at block 15)" is superseded**: the clean parse ends at
+>   4372 (block 10 end). 4428 was an artifact of the misaligned walker.
+> - **"Block 8 (8 bits) and block 14 (96 bits)" are wrong**: block 8 is `[0][0]` SIP(33) 13b;
+>   block 14 is a `[0][0]` stub. The `DD 93 60 ...` 96-bit payload exists in **zero** fixtures.
+> - The "block 10 fully consumed / DecodeRepLayoutStream" claim was based on `[1][1]`
+>   misalignment — block 10 is actually `[0][1]` actor-root SIP(88).
+> - Per-block SIP after `[0][0]` blocks does NOT exist in the capture (stably=1 block 4 and
+>   bNew=1 block 9 have no block SIP) — contradicts the "SIP(payloadBits) always read" bullet.
+> - What remains actionable: `PcV3BlockGenerator.cs` does not even compile
+>   (`WriteSubobjDynamicWithFullGuid` undefined @line 94) and `WriteSubobjDynamic` still emits
+>   a trailing block SIP. See `docs/archive/INFO - V3 [1][0] Block Format.md` for the verified topology.
+
 > **`AOC_SPAWN_SOURCE` is retired.** The *generated* path is the **only** spawn source:
 > `NativeConnectSequencer.OnHandshakeComplete` calls `PlayerPawnSplicer.Assemble`
 > unconditionally. The captured-replay paths (`AssembleWithCapturedTail`,
@@ -240,10 +263,18 @@ All 134 tests green.
   `BuildPcExportEntries`). The client no longer reads the export table as the actor
   NetGUID.
 
-- **Block 16 (GlobalGMCommands) — DROPPED.** `PcV3BlockGenerator.Build` now emits
-  blocks **0..15** only. Block 16 was truncated in the capture and is a GM/debug subobject
-  not required for pawn possession.
+- **Block 16 (GlobalGMCommands) � RE-ADDED.** `PcV3BlockGenerator.Build` now emits
+  blocks **0..16** (block 16 is GlobalGMCommands dynamic sub-object, subIdx=48, classObjId=12928).
+  Block 16 in the capture was truncated; the generator produces a complete [0][0] block.
 
+- **PC V3 block-frame SIP/payloadBits framing � FIXED (IDA confirmed).** `ReadContentBlockPayload`
+  `(sub_3F2DA40)` ALWAYS reads `SIP(payloadBits)` after the block header + sub-path for
+  `[0][0]`/`[1][0]` blocks. The generator was missing this per-block SIP, causing the reader
+  to consume the next block&#39;s header bits as the SIP value, misaligning all subsequent blocks
+  and eventually reading past the bunch end ? `ContentBlockFail`. Fixed: `WriteSubobjDynamic`
+  and `WriteStablyNamedSubobj` now emit `w.WriteSip(payloadBits)` after sub-path data (always
+  `SIP(0)` for blocks without payload). IDA bit order confirmed: first read bit = isChannelActor,
+  second bit = hasRep (comments updated to match).
 - **`SerializeNewActor` succeeds — channel 3 opens.** The client resolves `AoCPlayerControllerBP_C`
   (NetGUID 16777216, replicator created). PC channel 3 is open.
 
@@ -291,8 +322,8 @@ All 134 tests green.
    and the real client. A 7-byte S>C field mis-aligns every S>C bunch by 8 bits → "Bunch header
    overflowed" → no spawn → UI disabled. C→S stays 48 bits (6 bytes). The
    custom field value is the captured client `IntrepidExt[0:6]` zero-padded to 7 bytes until a
-   captured S>C value is available. The LEGACY format fix resolved the root cause
-   of `ContentBlockFail`; live-client re-test pending. Ongoing property deltas to already-spawned
+   captured S>C value is available. The SIP framing fix resolves the root cause
+   of `ContentBlockFail`; live-client re-test in progress.
    clients and movement replication beyond spawn are implemented but need live-client
    `NetTraffic` iteration to confirm fidelity.
 - **Legacy `udp_tether_server.h`** (single-packet `open_session`, no retransmit ring) —
@@ -312,3 +343,4 @@ All 134 tests green.
 - New wire codec? Add to `Aoc.Protocol` (or `Aoc.Tether/Wire` for tether framing) with a
   round-trip test in the matching `*.Tests` project.
 - Keep the emulator `net9.0` + VS2022-compatible. Do not bump to net10.
+

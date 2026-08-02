@@ -1,16 +1,20 @@
-using Aoc.GameServer.Protocol.Schema;
-using Aoc.GameServer.Wire;
+﻿using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
 public static class PcV3BlockGenerator
 {
-    private const bool UseCapturedBlock10 = true;
-    public static byte[] Build(
-        ulong pcObjId, uint pcServerId, uint pcRandomizer,
-        SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits)
+    public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, string? verbatimCapturePath = null)
     {
+        // DIAGNOSTIC: when verbatimCapturePath is set, the V3 content-block region is
+        // copied bit-for-bit from the captured fixture (bits 4011..NB of
+        // captured_pc_spawn_reassembled.bin) instead of being synthetically emitted.
+        // The real client consumed our synthetic 11-block stream (4372 bits) and then
+        // failed with ReadContentBlockPayload FAILED — this mode sends the exact bytes
+        // the real server sent to decide whether the capture tail (blocks 11-25) or a
+        // different block grammar is required. Gate: AOC_SPAWN_V3_VERBATIM=1 in
+        // PlayerPawnSplicer.Assemble.
         FIntrepidNetworkGUID pcGuid = new()
         {
             ObjectId = pcObjId,
@@ -39,7 +43,14 @@ public static class PcV3BlockGenerator
             PackageMapExporter.WriteExportSection(payload, exports.ToArray());
         ActorBuilder.WriteSerializeNewActor(payload, runtime);
 
-        WriteV3Blocks(payload, block, profile);
+        if (verbatimCapturePath != null)
+        {
+            AppendCaptureV3Region(payload, verbatimCapturePath);
+        }
+        else
+        {
+            WriteV3Blocks(payload, block, profile);
+        }
         // Post-V3 RepLayout is written as raw trailing bits after V3 end marker in WriteV3Blocks
 
         payloadBits = payload.BitPosition;
@@ -73,9 +84,25 @@ public static class PcV3BlockGenerator
         return writer.ToArray();
     }
 
+
+    /// <summary>
+    /// Verbatim diagnostic mode: append the captured V3 content-block region
+    /// (bits 4011..4864 of captured_pc_spawn_reassembled.bin — the exact bytes the
+    /// real server sent) instead of the synthetic 11-block stream. Lets the live
+    /// client decide whether the capture's full block sequence (incl. tail blocks
+    /// 11-25) is what its ReadContentBlockPayload expects.
+    /// </summary>
+    private static void AppendCaptureV3Region(Ue5BitWriter payload, string fixturePath)
+    {
+        byte[] fixture = File.ReadAllBytes(fixturePath);
+        const int v3StartBit = 4011; // verified: capture exports+SNA = 4011 bits, NB = 4864
+        int totalBits = fixture.Length * 8;
+        for (int i = v3StartBit; i < totalBits; i++)
+            payload.WriteBit((fixture[i >> 3] >> (i & 7)) & 1);
+    }
     private static void WriteV3Blocks(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
     {
-        // Blocks 0-7: [0][0] dynamic sub-object stubs (matching capture topology)
+        // Blocks 0-7: [0][0] dynamic sub-object stubs (verified capture @4011..4126)
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
@@ -85,129 +112,96 @@ public static class PcV3BlockGenerator
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
 
-        // Block 8: [0][1] actor-root with SIP(8) payload = 0x08
-        WriteActorRootBlock(w, payloadBits: 8, payloadBytes: [0x08]);
+        // Block 8: [0][0] subIdx=33 stably=0 bNew=0 hasPayload=0 (verified capture @4113..4126)
+        WriteSubobjDynamic(w, subIdx: 33, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
 
-        // Block 9: [1][0] stably-named sub-object (subGuid=4873, matches capture: stably=false)
-        WriteStablyNamedSubobj(w, subGuid: 4873, stably: false);
+        // Block 9: [0][0] full 128-bit GUID + stably=0 + bNew=1 + classType=119 (0xEE),
+        // 140 bits total (verified capture @4126..4266). The bNew=1 path has NO
+        // hasPayload field and NO trailing block SIP.
+        // Uses the captured session's class GUID: Obj=169435597217 Srv=983040 Rnd=532217856
+        // TODO: resolve classType=119 to proper exported class GUID for dynamic sessions
+        WriteSubobjDynamicWithFullGuid(w,
+            objId: 169435597217UL, serverId: 983040, randomizer: 532217856,
+            classType: 119);
 
-        // Block 10: [1][1] RepLayout — AttachmentReplication (handle 9, empty ByteArray)
-        w.WriteBit(1); // hasRep=1
-        w.WriteBit(1); // bIsActor=1
-        if (UseCapturedBlock10)
-        {
-            // Toggle: captured 110-bit payload (proven to pass block-level parsing)
-            // TODO: replace with dynamic generator once trailing 90 bits are understood
-            w.WriteSip(110); // payloadBits=110
-            byte[] b10 = [0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40, 0xEE, 0x87, 0xEE, 0x06];
-            for (int i = 0; i < 110; i++)
-                w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
-        }
-        else
-        {
-            var props = PcSchema.Build().RootProperties;
-            Ue5BitWriter b10 = new(64);
-            b10.WriteSerializeInt(9, 37); // handle 9 = AttachmentReplication
-            var prop9 = props.First(p => p.Handle == 9);
-            ActorBuilder.EmitProperty(prop9, SchemaValue.GetByteArray([]), b10);
-            b10.WriteSerializeInt(0, 37); // handle 0 = terminator
-            int block10Bits = b10.BitPosition;
-            w.WriteSip((uint)block10Bits);
-            for (int i = 0; i < block10Bits; i++)
-                w.WriteBit((b10.RawBytes[i >> 3] >> (i & 7)) & 1);
-        }
-
-
-        // Block 11: [1][1] single-bit boolean init (matching capture: 1 bit, value=0)
-        WriteBoolInitBlock(w, bitValue: 0);
-
-        // Block 12-13: [0][0] stubs (matching capture)
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-
-        // Block 14: [0][1] actor-root content payload=96 (matching capture)
-        WriteActorRootBlock(w, payloadBits: 96, payloadBytes:
-        [
-            0xDD, 0x93, 0x60, 0x00, 0x00, 0x00, 0xB0, 0x82,
-            0x68, 0x91, 0x20, 0x00,
-        ]);
-
-        // Block 15: [0][0] stub (matching capture)
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-
-        // Block 16: [0][0] dynamic sub-object — GlobalGMCommands (classObjId=12928, subGuid=48)
-        WriteSubobjDynamic(w, subIdx: 48, stably: false, bNew: true, classGuid: 12928, hasPayload: false, payloadBits: 0);
-
-        // End of V3 content block stream: [0][1] actor-root with zero payload
+        // Block 10: [0][1] actor-root with 88-bit payload (verified capture @4266..4372, 106b).
+        // Size field is the captured 2-byte SIP(88): 0xB1 0x00 (byte 0 has the continuation
+        // bit set). NOTE: Ue5BitWriter.WriteSip(88) would emit a single byte 0xB0 — the
+        // capture uses the 2-byte form, so the size is written explicitly to stay byte-faithful.
+        // Payload is an actor-root command stream (Phase 2: sub_44E55B0 SIP decoder).
         w.WriteBit(0); // isChannelActor=0
-        w.WriteBit(1); // second_bit=1 → actor replicator
-        w.WriteSip(0); // numPayloadBits=0
+        w.WriteBit(1); // hasRep=1 -> actor-root (no vtable[832])
+        w.WriteUInt8(0xB1);
+        w.WriteUInt8(0x00);
+        byte[] b10 = [0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80];
+        for (int i = 0; i < 88; i++)
+            w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
 
-        // Post-V3 RepLayout: raw trailing bits AFTER the V3 block stream (not inside a block).
-        // Format: [SerializeInt(handle, MAX≈193)] [SIP(NumPayloadBits)] [value bits]
-        // MAX = chunk[0] + 1 + chunk[10] = 0 + 1 + ~192 ≈ 193 for the PC's first chunk.
+        // V3 content-block stream ends here. The capture has no end marker after block 10
+        // (bits @4372+ are post-V3 data, not part of the clean block stream).
     }
 
     private static void WriteSubobjDynamic(Ue5BitWriter w, ulong subIdx,
         bool stably, bool bNew, ulong classGuid, bool hasPayload, int payloadBits)
     {
-        w.WriteBit(0); // bHasRepLayout
-        w.WriteBit(0); // bIsChannelActor
-        w.WriteSip(subIdx);
+        w.WriteBit(0); // isChannelActor=0 (IDA bit 0)
+        w.WriteBit(0); // hasRep=0 (IDA bit 1) → vtable[832] reads sub-path
+        WriteSipByte(w, subIdx);
         w.WriteBit(stably ? 1 : 0);
-        w.WriteBit(bNew ? 1 : 0);
-        if (bNew)
-            w.WriteSip(classGuid);
-        w.WriteBit(hasPayload ? 1 : 0);
-        if (hasPayload)
+        if (!stably)
         {
-            w.WriteSip((uint)payloadBits);
-            for (int i = 0; i < payloadBits; i++)
-                w.WriteBit(0);
-        }
-    }
-
-    private static void WriteActorRootBlock(Ue5BitWriter w, int payloadBits, byte[]? payloadBytes = null)
-    {
-        w.WriteBit(0); // hasRep=0
-        w.WriteBit(1); // bIsActor=1
-        w.WriteSip((uint)payloadBits);
-        if (payloadBytes != null)
-        {
-            for (int i = 0; i < payloadBits; i++)
+            w.WriteBit(bNew ? 1 : 0);
+            if (bNew)
             {
-                int bit = (payloadBytes[i >> 3] >> (i & 7)) & 1;
-                w.WriteBit(bit);
+                // Verified capture: the bNew=1 path has NO hasPayload field (block 9).
+                WriteSipByte(w, classGuid);
+            }
+            else
+            {
+                w.WriteBit(hasPayload ? 1 : 0);
+                if (hasPayload)
+                {
+                    WriteSipByte(w, (uint)payloadBits);
+                    for (int i = 0; i < payloadBits; i++)
+                        w.WriteBit(0);
+                }
             }
         }
-        else
-        {
-            for (int i = 0; i < payloadBits; i++)
-                w.WriteBit(0);
-        }
+        // NOTE: no trailing block SIP — verified: [0][0] blocks end after their sub-path.
     }
 
-    private static void WriteStablyNamedSubobj(Ue5BitWriter w, ulong subGuid, bool stably)
+    private static void WriteSubobjDynamicWithFullGuid(Ue5BitWriter w, ulong objId, uint serverId, uint randomizer, ulong classType)
     {
-        w.WriteBit(1); // bHasRepLayout
-        w.WriteBit(0); // bIsChannelActor
-        w.WriteSip(subGuid);
-        w.WriteBit(stably ? 1 : 0);
+        // [0][0] dynamic sub-object with a full 128-bit FIntrepidNetworkGUID instead of a
+        // small SIP sub-path (verified capture block 9: 2 + 128 + 1 + 1 + 8 = 140 bits).
+        w.WriteBit(0); // isChannelActor=0
+        w.WriteBit(0); // hasRep=0
+        IntrepidNetGuid.Write(w, new FIntrepidNetworkGUID
+        {
+            ObjectId = objId,
+            ServerId = serverId,
+            Randomizer = randomizer,
+        });
+        w.WriteBit(0); // stably=0
+        w.WriteBit(1); // bNew=1
+        WriteSipByte(w, classType); // 119 -> 0xEE, matches capture
+        // No hasPayload on the bNew=1 path (verified); no trailing block SIP.
     }
 
     /// <summary>
-    /// Write Post-V3 RepLayout as raw bits after the V3 block stream.
-    /// Format: [SerializeInt(handle, MAX≈193)] [SIP(NumPayloadBits)] [value bits]
-    /// MAX matches the PC's first chunk: startHandle=0 + 1 + numHandles≈192 = 193.
+    /// Capture-verified byte-level SIP used by the V3 block stream: 7 value bits per
+    /// byte (bits 1-7), continuation bit = bit 0. Small values (&lt; 128) emit exactly
+    /// one byte: subIdx 0 -> 0x00, 1 -> 0x02, 33 -> 0x42, 63 -> 0x7E, classType 119 -> 0xEE.
+    /// This matches the capture — NOT Ue5BitWriter.WriteSip (which is bit-packed).
     /// </summary>
-
-
-    private static void WriteBoolInitBlock(Ue5BitWriter w, int bitValue)
+    private static void WriteSipByte(Ue5BitWriter w, ulong value)
     {
-        w.WriteBit(1); // hasRep=1
-        w.WriteBit(1); // bIsActor=1
-        w.WriteSip(1); // payload size = 1 bit
-        w.WriteBit(bitValue);
+        while (value > 0x7F)
+        {
+            w.WriteUInt8((byte)(((value & 0x7F) << 1) | 1));
+            value >>= 7;
+        }
+        w.WriteUInt8((byte)(value << 1));
     }
 
     private static FIntrepidNetworkGUID GetGuid(ulong objectId, SpawnProfile profile, ulong overrideRnd = 0)
@@ -221,6 +215,8 @@ public static class PcV3BlockGenerator
     }
 
 }
+
+
 
 
 

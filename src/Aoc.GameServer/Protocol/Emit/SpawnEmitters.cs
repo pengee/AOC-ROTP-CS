@@ -54,10 +54,10 @@ public static class SpawnEmitters
     /// Build the PackageMap export entries for the PC ActorOpen:
     ///   [0] Default__AoCPlayerControllerBP_C → /Game/.../AoCPlayerControllerBP
     ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
-    ///   [2] GlobalGMCommands class (ObjectId 12928)
-    ///   [3] GlobalGMCommands instance (ObjectId 48) — V3 block 16 sub-object instance GUID,
-    ///       whose outer is the PC actor instance (<paramref name="pcGuid"/>), matching the
-    ///       captured BackpackComponent instance-export template (instance 0x07 / outer 0x06).
+    ///   [2] GlobalGMCommands class (ObjectId 485698175673737329) — capture-verified;
+    ///       the client resolves the post-V3 tail's sub-object class from THIS export.
+    ///       (The old 12928 id was never exported by the real server and made
+    ///       ReadContentBlockHeader fail with "Unable to read sub-object class".)
     /// </summary>
     /// <param name="pcGuid">The PC actor's full minted NetGUID (ObjectId + ServerId + Randomizer).
     /// The outer of the GMCommands instance MUST use this exact 128-bit value, or the client
@@ -79,7 +79,7 @@ public static class SpawnEmitters
         leaf1.Outer.HasChecksum = true;
         leaf1.Outer.Outer!.HasChecksum = true;
 
-        ExportEntry leaf2 = ExportEntry.Asset(12928UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
+        ExportEntry leaf2 = ExportEntry.Asset(485698175673737329UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
         ExportEntry outer2 = ExportEntry.Asset(158953490572197689UL, AssetStrings.AssetPaths.GameSystemsPlugins, 0, noLoad: false);
         leaf2.Outer = outer2;
         leaf2.HasChecksum = true;

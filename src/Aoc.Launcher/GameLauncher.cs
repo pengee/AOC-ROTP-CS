@@ -55,20 +55,20 @@ public sealed class GameLauncher
 
             LogEvents[] logEvents = LauncherConfig.GetAllEvents();
 
-            // block all non-verbose entries
+            // set logging state
             foreach (LogEvents logEvent in logEvents)
             {
-                if(LauncherConfig.VerboseLogSettings.ContainsKey(logEvent)) { continue; }
-                outputFile.WriteLine($"{logEvent}={LogLevels.None}");
-            }
-            
-            Console.Error.WriteLine($"Applying Log Setting : {logEvents.Length} Events Disabled");
-            
-            // add all verbose entries
-            foreach (KeyValuePair<LogEvents, LogLevels> setting in LauncherConfig.VerboseLogSettings)
-            {
-                Console.Error.WriteLine($"Applying Log Setting {setting.Key} = {setting.Value}");
-                outputFile.WriteLine($"{setting.Key}={setting.Value}");
+                if (_config.EnableTargetedLogging)
+                {
+                    outputFile.WriteLine(
+                        LauncherConfig.TargetedLogSettings.TryGetValue(logEvent, out LogLevels logSetting)
+                            ? $"{logEvent}={logSetting}"
+                            : $"{logEvent}={LogLevels.None}");
+                }
+                else if (_config.EnableVerboseLogging)
+                {
+                    outputFile.WriteLine($"{logEvent}={LogLevels.VeryVerbose}");
+                }
             }
         }
         
