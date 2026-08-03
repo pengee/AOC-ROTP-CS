@@ -39,9 +39,44 @@ public ref struct Ue5BitReader
     
     // Save the current position and overflow state for later rollback.
     public Snapshot Save() => new(_pos, _overflowed);
-    
+
     // Restore the reader to a previously saved snapshot position and overflow state.
     public void Restore(Snapshot s) { _pos = s.Pos; _overflowed = s.Overflowed; }
+
+    // --- Bunch-level tracking ---
+
+    // Absolute end position of the current bunch in the buffer.
+    // Defaults to int.MaxValue (unlimited) — set via SetBunchEnd for bunch-aware parsing.
+    private int _bunchEnd;
+
+    // True when SetBunchEnd has been called — enables bunch-aware loop termination.
+    private bool _bunchEndSet;
+
+    /// <summary>
+    /// True if SetBunchEnd has been called. Used by callers to choose
+    /// bunch-aware vs buffer-aware loop termination.
+    /// </summary>
+    public bool BunchEndSet => _bunchEndSet;
+
+    /// <summary>
+    /// Set the absolute bit position where the current bunch ends.
+    /// When set, ReadBits/ReadSip/etc. will not consume beyond the bunch boundary.
+    /// </summary>
+    public void SetBunchEnd(int bunchEnd) { _bunchEnd = bunchEnd; _bunchEndSet = true; }
+
+    /// <summary>
+    /// The number of bits remaining within the current bunch.
+    /// Uses the minimum of bunch-level and buffer-level remaining bits.
+    /// </summary>
+    public int RemainingBunchBits
+    {
+        get
+        {
+            if (!_bunchEndSet) return RemainingBits;
+            int bunchRemaining = _bunchEnd - _pos;
+            return bunchRemaining > 0 ? bunchRemaining : 0;
+        }
+    }
 
     // Create a reader over the full byte buffer (all bits are effective).
     public Ue5BitReader(ReadOnlySpan<byte> data) : this(data, data.Length * 8) { }
@@ -57,6 +92,7 @@ public ref struct Ue5BitReader
         _data = data;
         _effectiveBits = effectiveBits;
         _pos = 0;
+        _bunchEnd = int.MaxValue;
     }
 
     // The current bit position within the buffer. Can be set to seek forward or backward.
@@ -76,12 +112,20 @@ public ref struct Ue5BitReader
 
     /// <summary>
     /// Read n bits LSB-first from the buffer. Returns 0 and sets Overflowed if out of range.
+    /// Respects the bunch boundary if SetBunchBits has been called.
     /// </summary>
     /// <param name="bitCount">The number of bits to read (must be positive).</param>
     /// <returns>The read value as a ulong, or 0 on overflow.</returns>
     public ulong ReadBits(int bitCount)
     {
         if (bitCount <= 0) { return 0; }
+
+        // Enforce bunch boundary if set
+        if (_bunchEnd > 0 && _pos + bitCount > _bunchEnd)
+        {
+            _overflowed = true;
+            return 0;
+        }
 
         if (_pos + bitCount > _effectiveBits)
         {

@@ -3,6 +3,7 @@ using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
+[Obsolete("Superseded by Aoc.Protocol.Replication.{ContentBlockReader,ActorRootReader}. Removal deferred to Phase 2.")]
 public static class V3PayloadDecoder
 {
     /// <summary>

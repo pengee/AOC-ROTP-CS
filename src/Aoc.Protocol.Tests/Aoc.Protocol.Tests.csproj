@@ -22,4 +22,8 @@
     <ProjectReference Include="..\Aoc.Protocol\Aoc.Protocol.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Resources\*.bin" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
