@@ -1,8 +1,30 @@
-Type,Address,Module/Label/Exception,State,Disassembly,Hits,Summary
-,00007FF676E3DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",2,"breakif(0), log(""=== RCP entry ==="")"
-,00007FF676E3DB60,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[rbx+29],2",2,"breakif(0), log(""Block: payload_bits={[rsp+0x24]} bIsChannelActor={rbx+0x29}"")"
-,00007FF676E3DC60,aocclient-win64-shipping.exe,Enabled,"mov qword ptr ss:[rsp+8],rbx",2,"breakif(0), log(""RPC entry"")"
-,00007FF676E3DD4C,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[r12+29],2",0,"breakif(0), log(""Handle: {r15}"")"
-,00007FF676E3E016,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[r12+29],2",2,"breakif(0), log(""Handle2: {[rbp+0x77]}"")"
-,00007FF676E3E1F1,aocclient-win64-shipping.exe,Enabled,"test byte ptr ds:[rbx],2",2,"breakif(0), log(""SIP_subpayload: {rbp-0x41}"")"
-,00007FF6773F4A40,aocclient-win64-shipping.exe,Enabled,push rbp,2,"breakif(0), log(""=== ActorRootPreInit ==="")"
+# x64dbg log breakpoints — V3 content-block parse verification (verified 2026-08-03)
+#
+# All addresses are RVAs (image base 0x140000000). At runtime, rebase:
+#   runtime_addr = runtime_base + rva
+# Last verified session base: 0x00007FF758760000. All breakpoints are log-only
+# (condition "0" = breakif(0)) so the client runs uninterrupted during capture.
+#
+# FBitReader layout (confirmed by decompile + runtime capture):
+#   buf @ +0x90, TotalBits @ +0xA0, Pos @ +0xA8  (all 64-bit qwords)
+#   flags byte @ +0x29, bit 0x02 = error
+#
+# Argument mappings (from IDA decompile + disassembly — the reader is NOT always rcx):
+#   ReadContentBlockPayload  (0x3F2DA40): reader = a2 = rdx
+#   ReadFieldHeaderAndPayload(0x3F2DC60): reader = a5 = 5th stack arg, loaded to r12 at 0x3F2DC99
+#   ApplyContentBlock        (0x3F2F820): reader = a2 = rdx (sub-reader built by RCP)
+#   RepLayoutWalk            (0x44E6570):  a2 = idx/cnt struct, 32-BIT fields @ +0x18/+0x1C
+#
+# Deleted breakpoints (with reason):
+#   0x3F2DAFB  "CreateSubReader" — was inside the ERROR path (sub_3F174A0(v18,90)); 0 hits = clean parse
+#   0x3F2DC60  entry "RPC entry" — logged reader via rcx; reader is the 5th stack arg. Moved to 0x3F2DC9D.
+#   0x3F2DB60/0x3F2DD4C/0x3F2E016/0x3F2E1F1  — old-session logs (payload_bits={[rsp+0x24]}, Handle, Handle2, SIP_subpayload)
+#   0x3F4A40   "ActorRootPreInit" — kept only as reference; not in the verified parse set
+#
+Type,Address(RVA),Module,State,Disassembly,Hits,Summary
+,0x3F2DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== RCP (entry) === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} buf={p:[rdx+0x90]}"")"
+,0x3F2DC35,aocclient-win64-shipping.exe,Enabled,"call sub_14F5CB0",0,"breakif(0), log(""=== Block payload === numBits={d:r8d} reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]}"")"
+,0x3F2DC9D,aocclient-win64-shipping.exe,Enabled,"mov rax,[r12+0xA0]",0,"breakif(0), log(""=== FieldHeader (a5=reader) === pos={d:[r12+0xA8]} total={d:[r12+0xA0]} obj={p:r13}"")"
+,0x3F2F820,aocclient-win64-shipping.exe,Enabled,"mov r15,rcx",0,"breakif(0), log(""=== ApplyContentBlock === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} err={d:byte:[rdx+0x29]}"")"
+,0x0991C93,aocclient-win64-shipping.exe,Enabled,"nop",0,"breakif(0), log(""HDR Ch={d:r8d} Seq={d:r9d} Pos={d:[r12+0xA8]}"")"
+,0x44E6570,aocclient-win64-shipping.exe,Enabled,"mov r15,rdx",0,"breakif(0), log(""=== RepLayoutWalk === idx={d:dword:[rdx+0x18]} cnt={d:dword:[rdx+0x1C]} node={p:rcx}"")"

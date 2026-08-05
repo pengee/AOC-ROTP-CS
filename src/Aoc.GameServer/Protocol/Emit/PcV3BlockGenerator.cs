@@ -1,11 +1,12 @@
-﻿using Aoc.GameServer.Wire;
+﻿using Aoc.GameServer.Replay;
+using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
 public static class PcV3BlockGenerator
 {
-    public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, string? verbatimCapturePath = null)
+    public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, string? verbatimCapturePath = null, Action<V3BlockDumpRecord>? blockDump = null)
     {
         // DIAGNOSTIC: when verbatimCapturePath is set, the V3 content-block region is
         // copied bit-for-bit from the captured fixture (bits 4011..NB of
@@ -49,7 +50,7 @@ public static class PcV3BlockGenerator
         }
         else
         {
-            WriteV3Blocks(payload, block, profile);
+            WriteV3Blocks(payload, block, profile, blockDump);
         }
         // Post-V3 RepLayout is written as raw trailing bits after V3 end marker in WriteV3Blocks
 
@@ -100,42 +101,76 @@ public static class PcV3BlockGenerator
         for (int i = v3StartBit; i < totalBits; i++)
             payload.WriteBit((fixture[i >> 3] >> (i & 7)) & 1);
     }
-    private static void WriteV3Blocks(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile)
+    private static void WriteV3Blocks(Ue5BitWriter w, PlayerNetGuidBlock block, SpawnProfile profile, Action<V3BlockDumpRecord>? dump)
     {
+        // Optional dump sink (AOC_SPAWN_V3_DUMP): one record per emitted block, with
+        // StartBit/ConsumedBits in the pc payload bit space and the payload bits that
+        // ContentBlockReader would capture back for the same block. The synthetic
+        // stream emits NO trailing block SIP on [0][0] blocks — PayloadBits is 0 there,
+        // which is exactly the divergence the replay diff surfaces.
+        int index = 0;
+        int start;
+        void Done(int payloadBits, string type, int payloadStartBit) =>
+            dump?.Invoke(new V3BlockDumpRecord(index++, 0, start, w.BitPosition - start, payloadBits, type,
+                payloadBits > 0 ? V3BlockDump.HexBits(w.RawBytes, payloadStartBit, payloadBits) : ""));
+
         // Blocks 0-7: [0][0] dynamic sub-object stubs (verified capture @4011..4126)
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 63, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 1, stably: true, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
 
         // Block 8: [0][0] subIdx=33 stably=0 bNew=0 hasPayload=0 (verified capture @4113..4126)
+        start = w.BitPosition;
         WriteSubobjDynamic(w, subIdx: 33, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
+        Done(0, "DynamicSubObject", start);
 
         // Block 9: [0][0] full 128-bit GUID + stably=0 + bNew=1 + classType=119 (0xEE),
         // 140 bits total (verified capture @4126..4266). The bNew=1 path has NO
         // hasPayload field and NO trailing block SIP.
         // Uses the captured session's class GUID: Obj=169435597217 Srv=983040 Rnd=532217856
         // TODO: resolve classType=119 to proper exported class GUID for dynamic sessions
+        start = w.BitPosition;
         WriteSubobjDynamicWithFullGuid(w,
             objId: 169435597217UL, serverId: 983040, randomizer: 532217856,
             classType: 119);
+        Done(0, "DynamicSubObject", start);
 
         // Block 10: [0][1] actor-root with 88-bit payload (verified capture @4266..4372, 106b).
         // Size field is the captured 2-byte SIP(88): 0xB1 0x00 (byte 0 has the continuation
         // bit set). NOTE: Ue5BitWriter.WriteSip(88) would emit a single byte 0xB0 — the
         // capture uses the 2-byte form, so the size is written explicitly to stay byte-faithful.
         // Payload is an actor-root command stream (Phase 2: sub_44E55B0 SIP decoder).
+        start = w.BitPosition;
         w.WriteBit(0); // isChannelActor=0
         w.WriteBit(1); // hasRep=1 -> actor-root (no vtable[832])
         w.WriteUInt8(0xB1);
         w.WriteUInt8(0x00);
+        int payloadStart = w.BitPosition;
         byte[] b10 = [0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80];
         for (int i = 0; i < 88; i++)
             w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
+        Done(88, "ActorRootNoRepLayout", payloadStart);
 
         // V3 content-block stream ends here. The capture has no end marker after block 10
         // (bits @4372+ are post-V3 data, not part of the clean block stream).

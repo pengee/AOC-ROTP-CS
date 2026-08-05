@@ -142,6 +142,65 @@ public class ContentBlockReaderTests
         }
     }
 
+    /// <summary>
+    /// Verify that ReadBlock(capturePayload: true) captures the raw payload bytes of
+    /// the fixture's actor-root block 10 — the 88 bits written as
+    /// 00 00 00 04 EE 9E 04 03 00 00 80 — and reports PayloadBits == 88.
+    /// </summary>
+    [Fact]
+    public void ReadBlocks_CapturesActorRootPayloadBytes()
+    {
+        byte[] payload = LoadFixture();
+        var r = new Ue5BitReader(payload, payload.Length * 8);
+
+        SkipToV3Start(ref r);
+        r.SetBunchEnd(4372);
+
+        ContentBlockReader.ContentBlock? last = null;
+        while (true)
+        {
+            var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
+            if (block is null) break;
+            last = block;
+        }
+
+        // Block 10 (the last block in the fixture)
+        Assert.NotNull(last);
+        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, last.Value.Type);
+        Assert.Equal(88, last.Value.PayloadBits);
+        Assert.NotNull(last.Value.PayloadBytes);
+        byte[] expected = [0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80];
+        Assert.Equal(expected, last.Value.PayloadBytes);
+    }
+
+    /// <summary>
+    /// Verify that ReadBlock(capturePayload: true) captures payload bytes for a
+    /// [0][0] dynamic sub-object with hasPayload=1 (the SIP(payloadBits)+bits path).
+    /// </summary>
+    [Fact]
+    public void ReadBlock_CapturesDynamicSubObjectPayloadBytes()
+    {
+        Ue5BitWriter w = new(64);
+        w.WriteBits(0b00, 2);   // [0][0] header: isChannelActor=0, hasRep=0
+        w.WriteSip(5);          // sub-guid index 5
+        w.WriteBit(0);          // stably=0
+        w.WriteBit(0);          // bNew=0
+        w.WriteBit(1);          // hasPayload=1
+        w.WriteSip(16);         // payloadBits=16
+        byte[] payload = [0xAB, 0xCD];
+        for (int i = 0; i < 16; i++)
+            w.WriteBit((payload[i >> 3] >> (i & 7)) & 1);
+
+        var r = new Ue5BitReader(w.ToArray());
+        var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
+
+        Assert.NotNull(block);
+        Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, block.Value.Type);
+        Assert.Equal(16, block.Value.PayloadBits);
+        Assert.NotNull(block.Value.PayloadBytes);
+        Assert.Equal(payload, block.Value.PayloadBytes);
+    }
+
     // ─── Helpers ───
 
     private static void SkipToV3Start(ref Ue5BitReader r)

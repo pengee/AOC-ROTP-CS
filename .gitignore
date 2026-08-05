@@ -7,6 +7,7 @@
 *.bin
 [Cc]lient[Ll]ogs/
 [Dd]ocs/
+[Dd]ebugging/[Oo]utput/
 _tmp*/
 
 # User-specific files

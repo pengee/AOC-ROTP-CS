@@ -252,6 +252,42 @@ All 134 tests green.
 > unset/default emits 4 bunches `{PC, Pawn, PlayerState, Possession}`;
 > `AOC_SPAWN_MINIMAL=0` emits all 5 (adds NameUpdate).
 
+### NetGUID exports wire format (RESOLVED 2026-08-04) - Phase 0E complete
+
+The S->C NetGUID export section is fully resolved via IDA decompile
+(`sub_427E810` ReceiveNetGUIDBunch, `sub_42740F0` InternalLoadObject). Plain grammar,
+no shift: `gate(1) + count(int32 LE)` then per-entry `GUID(128) + flags(1B)`; if
+`flags&1` (hasPath): `[recursive outer entry] + FString` (int32 len incl NUL; ANSI or
+wide byte-swapped) and only then, if `flags&4`, a `uint32` checksum. A null GUID
+(low-64 == 0) ends an entry after exactly 128 bits. All 15 oracle chains validate
+`consumed == BunchDataBits == trace BitPos` (`Debugging/output/probe_exports12.py`).
+Overturns the prior "<<1" shift theory and the "411-bit field mask" model; the
+export count is int32, not uint16 (uint16 applies only to MustBeMappedGUIDs). Full
+grammar: `docs/Consolidated/NetGUID_Exports_Wire_Format.md`.
+
+Phase 1 pending: `BunchFramingWalker` ChName gate -> `reliable||open`; stream-start
+correction `bsb - (hpkt ? 0 : 1 + 8*hsrv)`; `PartialReassembler` exports-stripping.
+
+### Live content-block parse verification (2026-08-03, runtime - resolves the block-SIP contradiction)
+
+Six x64dbg log-only breakpoints were validated against the live `AOCClient-Win64-Shipping.exe`
+parser during a replay-mode capture. Full detail: `Debugging/x64_breakpoints.csv`,
+`Debugging/analysis_v3_blocks.md`, `docs/Consolidated/TRACE - ReadSubObject Registration.md` (section 7).
+
+- **15,685 / 15,685 content-block batches closed exactly to the bit** (header + SIP NumPayloadBits
+  + payload == batch TotalBits for every batch; e.g. a 7094-bit batch ends at exactly 7094).
+- **Every `[0x]` block reads `SIP(NumPayloadBits)` then carves a payload sub-reader** -
+  `ApplyContentBlock.total == NumPayloadBits` on every block; `ReadFieldHeaderAndPayload` consumes
+  pos 0->total. `[01]` header = 2 + 8/16 SIP bits; `[00]` header = 2 + variable sub-object fields +
+  8/16 SIP bits. **This confirms the "ALWAYS reads SIP(payloadBits)" IDA bullet below and supersedes
+  the "no block SIP" claim inside the 2026-07-30 VERIFIED CORRECTION block above** - the generator's
+  `WriteSip(payloadBits)` (SIP(0) for empty blocks) is correct.
+- **No parse errors** across the capture (FBitReader error byte +0x29 bit 0x02 never set).
+- FBitReader fields: `buf@+0x90, total@+0xA0, pos@+0xA8` (64-bit). The reader is **not always `rcx`**:
+  `rdx` for `ReadContentBlockPayload`/`ProcessContentBlock`; 5th stack arg for
+  `ReadFieldHeaderAndPayload`; `ActorRootMainLoop` = recursive RepLayout walk (32-bit idx/cnt @ a2+0x18/0x1C).
+- Open item: the vtable[832] / GlobalGMCommands "SubObj: Null" root cause is still untraced (TRACE doc section 7).
+
 - **PC V3 bit-length framing — FIXED.** `PcV3BlockGenerator.Build` no longer appends a
   synthetic V3 end marker and returns exact `out int payloadBits`; `BuildBunch` declares
   `bunchDataBits = (uint)payloadBits`. Verified: `payloadBits = 4428` (ends exactly at
@@ -306,7 +342,23 @@ All 134 tests green.
 
 - **Phase B (delta updates):** `ActorState` + `PropertyEmitter` implemented, per-channel
   flush policy active (reliable channels emit, unreliable discard). Not yet tested
-  end-to-end.
+  end-to-end.- **V3 per-block dump + client diff - added (2026-08-03).** `V3BlockDump` walks each replay
+  content region with `ContentBlockReader` (capturePayload) and writes one CSV record per
+  block; `Debugging/diff_v3_blocks.py` diffs it against the RCP trace. Gated by
+  `AOC_SPAWN_V3_DUMP`; outputs land in `Debugging/output/` (never %TEMP%). Offline re-gen
+  without restarting a running server:
+  `AOC_SPAWN_V3_DIFF_REPLAY=1 dotnet test src/Aoc.GameServer.Tests/... --filter DumpReplayContentBlocks`.
+- **First-run finding: content regions are NOT packet `BunchBits` windows.** The client logged
+  18,221 blocks in 15,685 regions (dominant `(consumed=31, numBits=21)` x13,247; all regions
+  close exactly). Replay packets carry ~843-bit windows hosting MANY channel bunches (trace
+  Seq=954 spans 6 channels). Walking the whole window over-parses to 182k phantom records with
+  28k MALFORMED stops; the walker still reproduces 55/294 client shapes (incl. 363x of the
+  dominant (31,21)) - so the block grammar is correct and content-region extraction from the
+  channel-bunch framing is the missing piece. `ReadBitsToBytes` now refuses payloads larger
+  than the region's remaining bits (previously pre-allocated ~256MB/block on garbage SIP ->
+  10+GB RSS / OOM). Full detail: `Debugging/v3_block_dump.md`.
+
+
 
 ## What is NOT done / out of scope
 

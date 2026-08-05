@@ -175,6 +175,9 @@ public static class ReplayLoop
             try
             {
                 transport.Send(session.RemoteEndpoint, packet);
+                // Dump the content blocks we just replayed, in the order the client
+                // parsed them (no-op unless AOC_SPAWN_V3_DUMP is set).
+                V3BlockDump.WriteReplay(rpkt);
                 // Advance out_seq ONLY on successful build (the send itself is
                 // best-effort UDP; the C++ advances before send_to_client).
                 session.OutSeq = (ushort)((session.OutSeq + 1) & GamePacketConstants.SeqMask);
@@ -200,6 +203,9 @@ public static class ReplayLoop
         Console.Error.WriteLine("[Replay] ========================================");
         Console.Error.WriteLine($"[Replay]  REPLAY COMPLETE (sent {sentCount}, skipped {skipCount}, errors {errorCount})");
         Console.Error.WriteLine("[Replay] ========================================");
+
+        // Flush + close the content-block dump once the replay stream ends.
+        V3BlockDump.Close();
 
         // ── Post-replay keepalive loop ────────────────────────────────
         // After the replay finishes the world state is frozen but the client is
