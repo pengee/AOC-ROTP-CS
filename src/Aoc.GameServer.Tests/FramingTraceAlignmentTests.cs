@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Wire;
 using Xunit;
 
 namespace Aoc.GameServer.Tests;
@@ -184,6 +185,10 @@ public sealed class FramingTraceAlignmentTests
         sw.WriteLine($"per-packet bunch histogram : {string.Join(", ", hist.OrderBy(k => k.Key).Select(k => $"{k.Key}->{k.Value}"))}");
         sw.WriteLine($"aligned region-content matches: {n - mismatches.Count}/{n}");
         sw.WriteLine($"FIRST divergence region idx : {firstDiv}");
+
+        sw.WriteLine($"per-channel emu regions     : {string.Join(", ", regions.GroupBy(r => r.Channel).OrderBy(g => g.Key).Select(g => $"ch{g.Key}->{g.Count()}"))}");
+        int nonActor = regions.Count(r => r.Channel < 3);
+        sw.WriteLine($"emu regions on ch0/1/2 (Control/Voice/DataStream): {nonActor}  (client never RCP-walks these)");
 
         sw.WriteLine();
         sw.WriteLine("--- first 24 regions side-by-side (emu ContentBits vs client total) ---");
@@ -371,6 +376,116 @@ public sealed class FramingTraceAlignmentTests
         report.Close();
 
         Assert.True(true);
+    }
+
+    /// <summary>
+    /// Trace the NetGUID export strip on real export-bearing chunks: dump the walker
+    /// output for the packets around the ch3 spawn chain (indices 18-26) and, for each
+    /// export chunk, replicate the strip grammar with per-step tracing so we can see
+    /// exactly where (if anywhere) the production StripExportSection would bail.
+    /// </summary>
+    [Fact]
+    public void ExportsStrip_DiagnosticWritesReport()
+    {
+        ReplayData replay = LoadFixture();
+        var report = new StreamWriter(Path.Combine(RepoRoot, "Debugging", "output", "exports_strip_diag.txt"));
+        report.WriteLine("=== exports strip diagnostic (packets 18..26) ===");
+
+        int pktIdx = 0;
+        foreach (ReplayPacket rpkt in replay.Packets)
+        {
+            if (pktIdx > 26) break;
+            if (pktIdx < 18) { pktIdx++; continue; }
+            var chunks = BunchFramingWalker.FramePacket(rpkt);
+            report.WriteLine($"\npkt[{pktIdx}] origSeq={rpkt.OriginalSeq} bsb={rpkt.BunchStartBit} bits={rpkt.BunchBits} " +
+                $"hpkt={rpkt.HasPktInfo} hsrv={rpkt.HasSrvFrame} chunks={chunks.Count}");
+            foreach (var c in chunks)
+            {
+                report.WriteLine($"  chunk ch={c.Channel} seq={c.ChSeq} rel={c.IsReliable} part={c.IsPartial} " +
+                    $"init={c.PartialInitial} fin={c.PartialFinal} exp={c.HasExports} " +
+                    $"start={c.ContentStartBit} bdb={c.ContentBitCount}");
+                if (!c.HasExports) continue;
+                int stripped = TraceStrip(report, rpkt.Raw, c.ContentStartBit, c.ContentBitCount);
+                report.WriteLine($"  -> strip result: {stripped} (remaining {c.ContentBitCount - stripped})");
+            }
+            pktIdx++;
+        }
+        report.Flush();
+        report.Close();
+
+        Assert.True(true);
+    }
+
+    /// <summary>Mirror of StripExportSection with step tracing. Returns strip length (0 = bail).</summary>
+    private static int TraceStrip(StreamWriter w, byte[] raw, int startBit, int totalBits)
+    {
+        byte[] content = new byte[(totalBits + 7) / 8];
+        for (int i = 0; i < totalBits; i++)
+        {
+            int bit = (raw[(startBit + i) >> 3] >> ((startBit + i) & 7)) & 1;
+            if (bit != 0) content[i >> 3] |= (byte)(1 << (i & 7));
+        }
+        w.WriteLine($"    content[0..64]: {Convert.ToHexString(content.Take(64).ToArray())}");
+        var r = new Ue5BitReader(content, totalBits);
+
+        int gate = r.ReadBit();
+        w.WriteLine($"    gate={gate}");
+        if (gate == 1) return 0;
+        uint count = r.ReadUInt32();
+        w.WriteLine($"    count={count}  pos={r.Position}");
+        if (count == 0 || count > 1000) return 0;
+
+        for (uint i = 0; i < count; i++)
+        {
+            w.Write($"    entry{i} pos={r.Position}");
+            if (!TraceEntry(w, ref r, 0))
+            {
+                w.WriteLine($" -> BAIL at entry{i} (pos={r.Position}, remaining={r.RemainingBits})");
+                return 0;
+            }
+            w.WriteLine();
+        }
+        w.WriteLine($"    done pos={r.Position} / {totalBits} remaining={totalBits - r.Position}");
+        return r.Position;
+    }
+
+    private static bool TraceEntry(StreamWriter w, ref Ue5BitReader r, int depth)
+    {
+        if (r.RemainingBits < 128) return false;
+        ulong lo = r.ReadUInt64();
+        ulong hi = r.ReadUInt64();
+        if (lo == 0)
+        {
+            w.Write($" NULL-guid@{r.Position - 128}");
+            return true;
+        }
+        if (r.RemainingBits < 8) return false;
+        byte flags = r.ReadUInt8();
+        w.Write($" guid={lo:X16}{hi:X16} flags={flags}");
+        if ((flags & 1) == 0) return true;
+        if (!TraceEntry(w, ref r, depth + 1)) return false;
+        if (r.RemainingBits < 32) return false;
+        int len = unchecked((int)r.ReadUInt32());
+        w.Write($" pathLen={len}");
+        if (len == 0) { /* empty */ }
+        else if (len > 0 && len < 0x100000)
+        {
+            if (r.RemainingBits < len * 8) return false;
+            r.Position += len * 8;
+        }
+        else if (len < 0 && len > -0x100000)
+        {
+            if (r.RemainingBits < -len * 16) return false;
+            r.Position += -len * 16;
+        }
+        else return false;
+        if ((flags & 4) != 0)
+        {
+            if (r.RemainingBits < 32) return false;
+            r.Position += 32;
+            w.Write(" cks");
+        }
+        return true;
     }
 
     /// <summary>

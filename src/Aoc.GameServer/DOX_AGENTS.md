@@ -48,6 +48,7 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
     load before sending spawn bunches (avoids racing level-streaming; timing was not the original root cause).
 12. **`IsControl` stays `true` on spawn bunches** — see point 8. The only `bControl = 0` bunches in the spawn
     sequence are the NMT control-channel bunches (point 6).
+13. **FNetBunch DataStartBit must be set AFTER reading BunchDataBits.** The BunchDataBits SIP read itself advances the reader position. Setting DataStartBit before the SIP read captures a stale offset -> content window starts too early, mis-aligning all block walks. PacketParser.cs line 182: bunch.DataStartBit = reader.Position (after BunchDataBits read at line 174).
 
 
 ## Work Guidance

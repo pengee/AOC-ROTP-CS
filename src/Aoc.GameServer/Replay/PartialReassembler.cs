@@ -1,3 +1,5 @@
+using Aoc.Protocol.Wire;
+
 namespace Aoc.GameServer.Replay;
 
 /// <summary>
@@ -50,6 +52,28 @@ public sealed class PartialReassembler
     {
         byte[] content = new byte[(chunk.ContentBitCount + 7) / 8];
         CopyBitRange(raw, chunk.ContentStartBit, chunk.ContentBitCount, content, 0);
+        int contentBits = chunk.ContentBitCount;
+
+        // Strip per-bunch NetGUID export section (consumed by ReceiveNetGUIDBunch
+        // before the client walks the bunch content). Proven grammar (Phase 0E):
+        //   gate(1) + count(int32) + per-entry: GUID(128) + optional outer+path+checksum.
+        if (chunk.HasExports)
+        {
+            int stripped = StripExportSection(content, 0, contentBits);
+            if (stripped > 0)
+            {
+                int remaining = contentBits - stripped;
+                if (remaining > 0 && (stripped & 7) == 0)
+                {
+                    // Byte-aligned strip: shift the buffer to remove prefix bytes.
+                    int byteOff = stripped >> 3;
+                    byte[] trimmed = new byte[(remaining + 7) / 8];
+                    Buffer.BlockCopy(content, byteOff, trimmed, 0, trimmed.Length);
+                    content = trimmed;
+                }
+                contentBits = remaining;
+            }
+        }
 
         if (!chunk.IsPartial)
         {
@@ -57,19 +81,22 @@ public sealed class PartialReassembler
             // protocol violation at this point — drop it rather than merge wrongly.
             if (_partials.Remove(chunk.Channel)) DropCount++;
             _openSeq.Remove(chunk.Channel);
-            Emit(content, chunk.ContentBitCount, chunk.Channel, chunk.ChSeq);
+            // 0/1-bit region (e.g. a pure-export bunch whose content was fully stripped):
+            // produces no content blocks client-side — skip the phantom region so the
+            // region index stays aligned with the client (mirrors the partial branch guard).
+            if (contentBits >= 2) Emit(content, contentBits, chunk.Channel, chunk.ChSeq);
             return;
         }
 
         if (chunk.PartialInitial || !_partials.TryGetValue(chunk.Channel, out var acc))
         {
             // Start (or restart) a chain for this channel.
-            _partials[chunk.Channel] = new List<(byte[], int)> { (content, chunk.ContentBitCount) };
+            _partials[chunk.Channel] = new List<(byte[], int)> { (content, contentBits) };
             _openSeq[chunk.Channel] = chunk.ChSeq;
         }
         else
         {
-            acc.Add((content, chunk.ContentBitCount));
+            acc.Add((content, contentBits));
         }
 
         if (!chunk.PartialFinal) return;
@@ -130,5 +157,77 @@ public sealed class PartialReassembler
                 dst[dstBit >> 3] |= (byte)(1 << (dstBit & 7));
             }
         }
+    }
+
+    /// <summary>
+    /// Parse and return the bit-length of the NetGUID export section at the start of a
+    /// bunch's content. Returns 0 if parsing fails (conservative: keep all bits).
+    /// Grammar (proven bit-exact on the capture, IDA sub_427E810 + sub_42740F0; ch3
+    /// seq954 consumes exactly 3545 bits and seq956 exactly 873 — the whole BunchDataBits
+    /// of a 100%-exports chunk):
+    ///   gate(1) + count(int32) + per-entry:
+    ///     guid(128); guid==0 → entry ends (NULL, no flags read);
+    ///     flags(8); flags&1 (hasPath) → recursive outer entry, then FString path,
+    ///     then (flags&4 → int32 checksum).
+    /// All reads are bit-oriented from the content start; the 1-bit gate makes every raw
+    /// field appear shifted left by one (count 0x02 reads as 1, etc.).
+    /// </summary>
+    private static int StripExportSection(byte[] buf, int startBit, int totalBits)
+    {
+        var r = new Ue5BitReader(buf, totalBits);
+        r.Position = startBit;
+
+        if (r.ReadBit() == 1) return 0; // bHasRepLayoutExport — not seen in captures; keep all bits
+        uint count = r.ReadUInt32();    // 32 bits from bit 1 (value = rawDword >> 1)
+        if (count == 0 || count > 1000 || r.Overflowed) return 0;
+
+        for (uint i = 0; i < count; i++)
+        {
+            if (!ReadExportEntry(ref r, 0)) return 0;
+        }
+        return r.Overflowed ? 0 : (r.Position - startBit);
+    }
+
+    /// <summary>
+    /// One export entry, mirroring IDA sub_42740F0. Returns false (no strip) if the
+    /// remaining bits cannot satisfy the entry's fixed fields.
+    /// <c>Ue5BitReader</c> is a ref struct — it MUST be passed by ref so the recursive
+    /// outer-entry reads advance the caller's position (passing by value would re-read
+    /// from the stale position and corrupt the parse).
+    /// </summary>
+    private static bool ReadExportEntry(ref Ue5BitReader r, int depth)
+    {
+        if (depth > 16 || r.RemainingBits < 128) return false;
+        ulong low64 = r.ReadUInt64();
+        ulong high64 = r.ReadUInt64();  // full 128-bit GUID consumed
+        if (low64 == 0) return true;    // NULL guid — entry ends, no flags/path/checksum
+        if (r.RemainingBits < 8) return false;
+        byte flags = r.ReadUInt8();
+        if ((flags & 1) == 0) return true; // no path — entry ends after guid+flags
+        // hasPath: the outer entry is a full recursive entry (read entirely — including
+        // its own outer chain, path and checksum) BEFORE this entry's own path.
+        if (!ReadExportEntry(ref r, depth + 1)) return false;
+        if (!SkipFString(ref r)) return false;
+        if ((flags & 4) != 0)
+        {
+            if (r.RemainingBits < 32) return false;
+            r.Position += 32; // checksum uint32
+        }
+        return true;
+    }
+
+    /// <summary>Skip one FString (int32 length; positive ANSI incl. NUL, negative UTF-16).</summary>
+    private static bool SkipFString(ref Ue5BitReader r)
+    {
+        if (r.RemainingBits < 32) return false;
+        int len = unchecked((int)r.ReadUInt32());
+        if (len == 0) return true;
+        long bits;
+        if (len > 0 && len < 0x100000) bits = (long)len * 8;             // ANSI
+        else if (len < 0 && len > -0x100000) bits = (long)(-len) * 16;   // UTF-16
+        else return false;
+        if (r.RemainingBits < bits) return false;
+        r.Position += (int)bits;
+        return true;
     }
 }

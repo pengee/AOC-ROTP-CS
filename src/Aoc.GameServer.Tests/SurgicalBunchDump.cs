@@ -83,10 +83,11 @@ public sealed class SurgicalBunchDump
         // Context hex: 16 bytes before the window start (packet header tail) + first
         // 16 window bytes, so offset hypotheses around BunchStartBit can be tested.
         int ctxStart = Math.Max(0, rpkt.BunchStartBit / 8 - 16);
+        int ctxEnd = Math.Min(rpkt.Raw.Length, rpkt.BunchStartBit / 8 + 16);
         var ctx = new StringBuilder();
-        for (int i = ctxStart; i < rpkt.BunchStartBit / 8 + 16; i++)
+        for (int i = ctxStart; i < ctxEnd; i++)
             ctx.Append(rpkt.Raw[i].ToString("x2"));
-        sw.WriteLine($"  context hex (byte {ctxStart}..{rpkt.BunchStartBit / 8 + 15}, '|' = BunchStartBit/8): {ctx}");
+        sw.WriteLine($"  context hex (byte {ctxStart}..{ctxEnd - 1}, '|' = BunchStartBit/8): {ctx}");
 
         sw.WriteLine("walker decode:");
         var chunks = BunchFramingWalker.FramePacket(rpkt);
