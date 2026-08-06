@@ -1,0 +1,136 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Aoc.GameServer.Replay;
+
+/// <summary>
+/// Structured per-channel JSON emitter (Phase 2d). Mirrors the channel_open_schema.json
+/// shape: a top-level object keyed by channel index, each value carrying
+/// ch_index/type/actor_class/actor_path/net_guid/destroyed/open_close/fixture_bunches/blocks.
+/// Not byte-equal to the schema fixture — the fixture's events/anchor/rpcs fields come
+/// from AOC.log correlation (Phase 3); this is the emulator-side structured record.
+///
+/// The full replay run (FullReplayReader) feeds one <see cref="ChannelRecord"/> per channel
+/// (accumulated in stream order), then <see cref="Finish"/> serializes to
+/// Debugging/output/replay_full.json (System.Text.Json, BCL only).
+/// </summary>
+public sealed class ReplayJsonEmitter
+{
+    private readonly Dictionary<int, ChannelRecord> _channels = new();
+
+    /// <summary>Number of channels recorded so far (verification metric: ≈359 target).</summary>
+    public int ChannelCount => _channels.Count;
+
+    /// <summary>Record one channel's accumulated lifecycle + bunches + blocks.</summary>
+    public void EmitChannel(ChannelRecord channel) => _channels[channel.ChIndex] = channel;
+
+    /// <summary>
+    /// Serialize all recorded channels to <paramref name="path"/> (default
+    /// Debugging/output/replay_full.json via repo-root walk) and return the path written.
+    /// </summary>
+    public string Finish(string? path = null)
+    {
+        path ??= ResolveRepoOutput("replay_full.json");
+
+        var root = new Dictionary<string, ChannelDto>();
+        foreach ((int ch, ChannelRecord rec) in _channels.OrderBy(kv => kv.Key))
+        {
+            root[ch.ToString()] = ChannelDto.From(rec);
+        }
+
+        string json = JsonSerializer.Serialize(root, new JsonSerializerOptions
+        {
+            WriteIndented = true,
+        });
+        
+        File.WriteAllText(path, json);
+        
+        return path;
+    }
+
+    // ─── JSON DTOs (snake_case keys matching the schema fixture) ───
+
+    private sealed record ChannelDto(
+        [property: JsonPropertyName("ch_index")] int ChIndex,
+        [property: JsonPropertyName("type")] string Type,
+        [property: JsonPropertyName("actor_class")] string? ActorClass,
+        [property: JsonPropertyName("actor_path")] string? ActorPath,
+        [property: JsonPropertyName("net_guid")] string? NetGuid,
+        [property: JsonPropertyName("destroyed")] bool Destroyed,
+        [property: JsonPropertyName("open_close")] List<OpenCloseDto> OpenClose,
+        [property: JsonPropertyName("fixture_bunches")] List<BunchDto> FixtureBunches,
+        [property: JsonPropertyName("blocks")] List<BlockDto> Blocks)
+    {
+        public static ChannelDto From(ChannelRecord r) => new(
+            r.ChIndex, r.Type, r.ActorClass, r.ActorPath, r.NetGuid, r.Destroyed,
+            r.OpenClose.Select(OpenCloseDto.From).ToList(),
+            r.Bunches.Select(BunchDto.From).ToList(),
+            r.Blocks.Select(BlockDto.From).ToList());
+    }
+
+    private sealed record OpenCloseDto(
+        [property: JsonPropertyName("event_type")] string EventType,
+        [property: JsonPropertyName("channel_index")] int ChannelIndex,
+        [property: JsonPropertyName("ch_seq")] int ChSeq,
+        [property: JsonPropertyName("packet_seq")] ushort PacketSeq)
+    {
+        public static OpenCloseDto From(OpenCloseRecord r) => new(r.EventType, r.ChannelIndex, r.ChSeq, r.PacketSeq);
+    }
+
+    private sealed record BunchDto(
+        [property: JsonPropertyName("fixture_pkt_idx")] int FixturePktIdx,
+        [property: JsonPropertyName("fixture_seq")] ushort FixtureSeq,
+        [property: JsonPropertyName("bunch_idx")] int BunchIdx,
+        [property: JsonPropertyName("kind")] string Kind,
+        [property: JsonPropertyName("bits")] int Bits,
+        [property: JsonPropertyName("ch_seq")] int ChSeq)
+    {
+        public static BunchDto From(BunchRecord r) => new(r.FixturePktIdx, r.FixtureSeq, r.BunchIdx, r.Kind, r.Bits, r.ChSeq);
+    }
+
+    private sealed record BlockDto(
+        [property: JsonPropertyName("index")] int Index,
+        [property: JsonPropertyName("type")] string Type,
+        [property: JsonPropertyName("sub_guid")] string SubGuid,
+        [property: JsonPropertyName("payload_bits")] int PayloadBits,
+        [property: JsonPropertyName("properties")] List<PropertyDto>? Properties)
+    {
+        public static BlockDto From(ContentBlockRecord r) => new(
+            r.Index, r.Type, r.SubGuid, r.PayloadBits,
+            r.Properties?.Select(PropertyDto.From).ToList());
+    }
+
+    private sealed record PropertyDto(
+        [property: JsonPropertyName("cmd_index")] uint CmdIndex,
+        [property: JsonPropertyName("element_count")] uint ElementCount,
+        [property: JsonPropertyName("value_bits")] int ValueBits,
+        [property: JsonPropertyName("bits_consumed")] int BitsConsumed,
+        [property: JsonPropertyName("nested")] List<PropertyDto>? Nested)
+    {
+        public static PropertyDto From(PropertyRecord r) => new(
+            r.CmdIndex, r.ElementCount, r.ValueBits, r.BitsConsumed,
+            r.Nested?.Select(From).ToList());
+    }
+
+    /// <summary>
+    /// Resolve output into the repo's Debugging/output directory (anchors on
+    /// AOC-ROTP-CS.sln, walking up from the current directory then the assembly base
+    /// directory; falls back to %TEMP% if the repo cannot be located).
+    /// </summary>
+    private static string ResolveRepoOutput(string fileName)
+    {
+        foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+            {
+                if (!File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln"))) { continue; }
+                
+                string outDir = Path.Combine(d.FullName, "Debugging", "output");
+                Directory.CreateDirectory(outDir);
+                return Path.Combine(outDir, fileName);
+            }
+        }
+        
+        return Path.Combine(Path.GetTempPath(), fileName);
+    }
+}

@@ -43,6 +43,18 @@ public static class V3BlockDump
 {
     public static bool Enabled => IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP"));
 
+    /// <summary>
+    /// True when the dump is being produced for the offline replay diff (Phase 2f): the
+    /// region index in each record must align with the client's actor-walk order, so
+    /// ch0/1/2 (Control/Voice/DataStream) regions — which the client never RCP-walks — are
+    /// filtered out by the reassembler. Live server-side dumps without the diff env keep
+    /// unfiltered stream order (legacy behavior); FramingTraceAlignmentTests builds its own
+    /// reassembler with the default off and is untouched either way.
+    /// </summary>
+    public static bool FilterNonActorChannels =>
+        IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DIFF_REPLAY"))
+        || IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP"));
+
     public static string ReplayFilePath =>
         Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP_FILE")
         ?? ResolveRepoOutput("aoc_v3_block_dump.csv");
@@ -155,7 +167,7 @@ public static class V3BlockDump
         EnsureReplayOpen();
         lock (Gate)
         {
-            _reassembler ??= new PartialReassembler(OnRegion);
+            _reassembler ??= new PartialReassembler(OnRegion, filterNonActorChannels: FilterNonActorChannels);
             _currentPacketSeq = rpkt.OriginalSeq;
             foreach (BunchChunk chunk in BunchFramingWalker.FramePacket(rpkt))
             {

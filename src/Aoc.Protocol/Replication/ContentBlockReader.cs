@@ -116,7 +116,14 @@ public static class ContentBlockReader
     /// <param name="reader">The bit reader positioned at the block header.</param>
     /// <param name="capturePayload">When true, captures the raw payload bytes into
     /// <see cref="ContentBlock.PayloadBytes"/>. Default false keeps existing callers fast.</param>
-    public static ContentBlock? ReadBlock(ref Ue5BitReader reader, bool capturePayload = false)
+    /// <param name="tracker">Optional per-channel NetGUID export history (Phase 2b).
+    /// When present, small SIP sub-object references are resolved as export indexes and
+    /// new-object full GUIDs are registered into it. Null keeps the legacy flat
+    /// small-ObjectId interpretation (fixture-validated Phase 1 behavior).</param>
+    /// <param name="channel">The channel this block's bunch belongs to; required for
+    /// tracker lookups (per-channel export history). Ignored when <paramref name="tracker"/>
+    /// is null.</param>
+    public static ContentBlock? ReadBlock(ref Ue5BitReader reader, bool capturePayload = false, NetGuidExportTracker? tracker = null, int channel = 0)
     {
         // Use bunch-level boundary if set (SetBunchEnd), otherwise buffer-level.
         int remaining = reader.BunchEndSet ? reader.RemainingBunchBits : reader.RemainingBits;
@@ -140,28 +147,22 @@ public static class ContentBlockReader
         {
             // Second bit = 1: actor-root (IDA line 197-198: return actor replicator)
             // No sub-guid read — the actor IS the channel actor.
-            if (bIsChannelActor == 0)
-            {
-                block.Type = BlockType.ActorRootNoRepLayout;
-            }
-            else
-            {
-                block.Type = BlockType.ActorRootRepLayout;
-            }
+            block.Type = bIsChannelActor == 0 ? BlockType.ActorRootNoRepLayout : BlockType.ActorRootRepLayout;
+
             ReadActorRootPayload(ref reader, ref block, capturePayload);
         }
         else if (bIsChannelActor == 0)
         {
             // [0][0] Dynamic sub-object: reads NetGUID via vtable[832]
             block.Type = BlockType.DynamicSubObject;
-            ReadDynamicSubObject(ref reader, ref block, capturePayload);
+            ReadDynamicSubObject(ref reader, ref block, capturePayload, tracker, channel);
         }
         else
         {
             // [1][0] Stably-named sub-object: reads NetGUID via vtable[832],
             // same path as [0][0] but first bit affects downstream class resolution.
             block.Type = BlockType.StablyNamedSubObject;
-            ReadDynamicSubObject(ref reader, ref block, capturePayload);
+            ReadDynamicSubObject(ref reader, ref block, capturePayload, tracker, channel);
         }
 
         block.ConsumedBits = reader.Position - startBit;
@@ -184,39 +185,42 @@ public static class ContentBlockReader
     /// Key: when bNew=1, ReadContentBlockPayload creates a 0-bit sub-reader
     /// (no SIP read). When bNew=0, the hasPayload bit gates payload reading.
     /// </summary>
-    private static void ReadDynamicSubObject(
-        ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload)
+    private static void ReadDynamicSubObject(ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload, NetGuidExportTracker? tracker = null, int channel = 0)
     {
-        // Sub-object GUID: variable length.
-        // Read as SIP first; if value > 65535, it's a 128-bit full GUID.
-        block.SubGuid = ReadSubGuid(ref reader);
+        // Sub-object GUID: variable length. Resolved against the export history when a
+        // tracker is present (small SIP = export index), else the legacy heuristic.
+        block.SubGuid = ReadSubGuid(ref reader, tracker, channel);
 
         // bStablyNamed
         block.StablyNamed = reader.ReadBit() == 1;
 
-        if (!block.StablyNamed)
-        {
-            // bNew
-            block.BNew = reader.ReadBit() == 1;
+        if (block.StablyNamed) { return; }
+        
+        // bNew
+        block.BNew = reader.ReadBit() == 1;
 
-            if (block.BNew)
+        if (block.BNew)
+        {
+            // classByte: 1 byte — no hasPayload bit, no payload SIP
+            block.ClassObjId = reader.ReadUInt8();
+        }
+        else
+        {
+            // hasPayload: gates payload reading
+            bool hasPayload = reader.ReadBit() == 1;
+            if (!hasPayload) { return; }
+            
+            block.PayloadBits = (int)(reader.ReadSip() ?? 0);
+            
+            if (block.PayloadBits <= 0) { return; }
+
+            if (capturePayload)
             {
-                // classByte: 1 byte — no hasPayload bit, no payload SIP
-                block.ClassObjId = reader.ReadUInt8();
+                block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
             }
             else
             {
-                // hasPayload: gates payload reading
-                bool hasPayload = reader.ReadBit() == 1;
-                if (hasPayload)
-                {
-                    block.PayloadBits = (int)(reader.ReadSip() ?? 0);
-                    if (block.PayloadBits > 0)
-                    {
-                        if (capturePayload) block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
-                        else reader.ReadBits(block.PayloadBits);
-                    }
-                }
+                reader.ReadBits(block.PayloadBits);
             }
         }
     }
@@ -228,8 +232,7 @@ public static class ContentBlockReader
     ///   sub-guid (variable length: SIP index or 128-bit GUID)
     ///   bStablyNamed = 1 (implicit)
     /// </summary>
-    private static void ReadStablyNamedSubObject(
-        ref Ue5BitReader reader, ref ContentBlock block)
+    private static void ReadStablyNamedSubObject(ref Ue5BitReader reader, ref ContentBlock block)
     {
         block.SubGuid = ReadSubGuid(ref reader);
         block.StablyNamed = true;
@@ -242,15 +245,19 @@ public static class ContentBlockReader
     ///   payloadBits (SIP)
     ///   payload bits
     /// </summary>
-    private static void ReadActorRootPayload(
-        ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload)
+    private static void ReadActorRootPayload(ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload)
     {
         // payloadBits (SIP)
         block.PayloadBits = (int)(reader.ReadSip() ?? 0);
-        if (block.PayloadBits > 0)
+        if (block.PayloadBits <= 0) { return; }
+
+        if (capturePayload)
         {
-            if (capturePayload) block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
-            else reader.ReadBits(block.PayloadBits);
+            block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
+        }
+        else
+        {
+            reader.ReadBits(block.PayloadBits);
         }
     }
 
@@ -273,45 +280,71 @@ public static class ContentBlockReader
         {
             return Array.Empty<byte>();
         }
+        
         byte[] bytes = new byte[(bitCount + 7) / 8];
+        
         for (int i = 0; i < bitCount; i++)
         {
             if ((reader.ReadBit() & 1) != 0)
+            {
                 bytes[i >> 3] |= (byte)(1 << (i & 7));
+            }
         }
+        
         return bytes;
     }
 
     /// <summary>
     /// Read sub-object GUID: variable-length SIP for known objects, 128-bit for new objects.
     ///
-    /// Heuristic: read variable-length SIP first. If the decoded value &gt; 65535,
-    /// it cannot be a valid SIP index (which fits in 16 bits), so rewind and
-    /// read a full 128-bit GUID instead. For small SIP values (all known objects
-    /// in the capture fixture), the SIP value IS the sub-guid index.
+    /// Decision rule (Phase 2b, replaces the bare &gt;65535 heuristic — the client's true
+    /// discriminator is stateful export history, not the raw SIP size):
+    ///   v = peeked SIP value
+    ///   v &lt;= 65535 && tracker != null && tracker.TryGetByIndex(channel, v, out known)
+    ///       → known                                    // exported GUID resolved by index
+    ///   v &gt; 65535
+    ///       → rewind, read full 128-bit GUID, register it in the tracker, return it
+    ///   else
+    ///       → new NetworkGuid { ObjectId = v }          // flat small ObjectId (unchanged)
     ///
-    /// NOTE (Phase 1, fixture-validated): this &gt;65535 post-read discriminator is a
-    /// heuristic that holds for the captured PC spawn fixture (block 9's full GUID
-    /// misreads as SIP 311888 &gt; 65535). It is NOT the client's true discriminator,
-    /// which is stateful (the connection's export history tells the reader whether a
-    /// sub-object GUID has been seen before). Replacing this heuristic with the
-    /// stateful export-history lookup is deferred to Phase 2. It is NOT valid to
-    /// infer a sub-object exists from a large SIP value alone.
+    /// Without a tracker (null) the legacy Phase 1 behavior is preserved: small SIP values
+    /// stay flat ObjectIds, only values &gt; 65535 take the full-GUID path. The index base
+    /// (0 vs 1) and the 65535 bound are tunables here for oracle tuning against the
+    /// malformed-count and region-count metrics (noted in PLAN Phase 2b).
+    ///
+    /// NOTE (Phase 1, fixture-validated): the &gt;65535 discriminator holds for the captured
+    /// PC spawn fixture (block 9's full GUID misreads as SIP 311888 &gt; 65535). It is NOT
+    /// valid to infer a sub-object exists from a large SIP value alone.
     ///
     /// The caller SHOULD set bunch end via reader.SetBunchEnd() to prevent
     /// reads beyond the V3 content-block region.
     /// </summary>
-    private static NetworkGuid ReadSubGuid(ref Ue5BitReader reader)
+    private static NetworkGuid ReadSubGuid(ref Ue5BitReader reader, NetGuidExportTracker? tracker = null, int channel = 0)
     {
-        var snapshot = reader.Save();
+        Ue5BitReader.Snapshot snapshot = reader.Save();
         ulong sub = reader.ReadSip() ?? 0;
-        if (sub > 65535)
+
+        switch (sub)
         {
-            // Likely a 128-bit GUID misread as SIP — rewind and read full GUID
-            reader.Restore(snapshot);
-            return ReadFullGuid(ref reader);
+            // Exported GUID by index: a small SIP value matching an entry in this channel's
+            // export history resolves to the full GUID the client registered for it.
+            case <= 65535 when tracker is not null && tracker.TryGetByIndex(channel, (uint)sub, out NetworkGuid known):
+                return known;
+            case > 65535:
+            {
+                // Likely a 128-bit GUID misread as SIP — rewind and read full GUID. A new
+                // object's full GUID is registered into the export history, as the client
+                // does when it first receives the object.
+                reader.Restore(snapshot);
+                NetworkGuid g = ReadFullGuid(ref reader);
+                tracker?.RegisterGuid(channel, g);
+                return g;
+            }
+            default:
+                // Flat small ObjectId: a known object referenced by its bare index without an
+                // export entry for it on this channel (or no tracker in play at all).
+                return new NetworkGuid { ObjectId = sub };
         }
-        return new NetworkGuid { ObjectId = sub };
     }
 
     /// <summary>

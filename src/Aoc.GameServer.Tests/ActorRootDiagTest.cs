@@ -1,6 +1,6 @@
-﻿using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Protocol.Schema;
+﻿using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Tests;
@@ -34,9 +34,9 @@ public class ActorRootDiagTest
             if (r.ReadBit() != 0) rawBytes[i >> 3] |= (byte)(1 << (i & 7));
         sb.AppendLine($"  raw payload: {BitConverter.ToString(rawBytes)}");
 
-        // LSB SIP command tree
+        // Actor-root SIP command tree (IDA sub_1444E55B0 / ReceiveProperties_r)
         var sub = new Ue5BitReader(rawBytes, payBits);
-        var cmdsLSB = V3PayloadDecoder.DecodeActorRootStream(ref sub, payBits);
+        var cmdsLSB = ActorRootReader.Decode(ref sub);
         sb.AppendLine($"  LSB (ReadSip): {cmdsLSB.Count} cmds, consumed {sub.Position}/{payBits}b");
         foreach (var c in cmdsLSB)
             sb.AppendLine($"    cmdIdx={c.CmdIndex} [{c.RawValue.Length}B]");
@@ -55,7 +55,7 @@ public class ActorRootDiagTest
             byte[] val = new byte[((int)valBits.Value + 7) / 8];
             for (int i = 0; i < (int)valBits.Value && !sub2.Overflowed; i++)
                 if (sub2.ReadBit() != 0) val[i >> 3] |= (byte)(1 << (i & 7));
-            var prop = V3PayloadDecoder.CmdIndexToProp(idx, PcSchema.Build());
+            var prop = CmdIndexToProp(idx, PcSchema.Build());
             string name = prop?.Name ?? $"?{idx}";
             sb.AppendLine($"  MSB cmd: idx={idx} {name} valBits={valBits} val=[{val.Length}B]");
             count++;
@@ -70,8 +70,8 @@ public class ActorRootDiagTest
     [Xunit.Fact]
     public void DiagDecodeActorRoot_Block10_V2()
     {
-        // Diagnostic over the verified block-10 actor-root payload: compare the
-        // SerializeInt (V2) and SIP-cmdIndex (Mapped) decoders for Phase 2 work.
+        // Diagnostic over the verified block-10 actor-root payload: decode via the
+        // canonical ActorRootReader SIP command tree for Phase 2 work.
         var sb = new System.Text.StringBuilder();
         byte[] payload = LoadFixture();
         var schema = PcSchema.Build();
@@ -93,28 +93,24 @@ public class ActorRootDiagTest
         sb.AppendLine($"  raw payload: {BitConverter.ToString(rawPayload)}");
         r.Position = payStart;
 
-        var snap = r.Save();
-        var (v2e, v2c) = V3PayloadDecoder.DecodeActorRootStreamV2(ref r, payBits, schema);
-        sb.AppendLine($"  V2 (SerializeInt): {v2e.Count} entries, consumed {v2c}/{payBits}b, leftover={payBits - v2c}b");
-        foreach (var e in v2e)
+        var cmds = ActorRootReader.Decode(ref r);
+        sb.AppendLine($"  ActorRoot (SIP cmdIndex): {cmds.Count} cmds, consumed {r.Position - payStart}/{payBits}b");
+        foreach (var c in cmds)
         {
-            var p = schema.FindByHandle(e.handle);
-            string n = p?.Name ?? $"?h{e.handle}";
-            sb.AppendLine($"    h={e.handle,2} {n,-30} skip={e.skipBits,3}b hex=[{BitConverter.ToString(e.rawValue)}]");
-        }
-
-        r.Restore(snap);
-        var old = V3PayloadDecoder.DecodeActorRootStreamMapped(ref r, payBits, schema);
-        sb.AppendLine($"  Old (SIP cmdIndex): {old.Count} cmds");
-        foreach (var c in old)
-        {
-            string n = c.prop?.Name ?? $"?idx={c.cmdIndex}";
-            sb.AppendLine($"    idx={c.cmdIndex,2} {n,-30} val=[{c.rawValue.Length}B] hex=[{BitConverter.ToString(c.rawValue)}]");
+            string n = CmdIndexToProp(c.CmdIndex, schema)?.Name ?? $"?idx={c.CmdIndex}";
+            sb.AppendLine($"    idx={c.CmdIndex,2} {n,-30} val=[{c.RawValue.Length}B] hex=[{BitConverter.ToString(c.RawValue)}]");
         }
 
         string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "actor_root_diag_v2.txt");
         System.IO.File.WriteAllText(path, sb.ToString());
         Console.Error.WriteLine($"[ActorRootDiag] wrote {path}\n{sb}");
+    }
+
+    private static PropertySchema? CmdIndexToProp(uint cmdIndex, ActorSchema schema)
+    {
+        if (cmdIndex < (uint)schema.RootProperties.Count)
+            return schema.RootProperties[(int)cmdIndex];
+        return null;
     }
 
     private static void SkipToV3Start(ref Ue5BitReader r)

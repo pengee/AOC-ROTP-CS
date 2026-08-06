@@ -1,7 +1,7 @@
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Xunit;
 using Xunit.Abstractions;
@@ -219,9 +219,13 @@ public class SpawnWireTailDecodeTests
         string indent = new string(' ', depth * 2);
         int start = reader.Position;
         int propIdx = 0;
-        // Use V3PayloadDecoder SIP command-tree parser (IDA sub_44E55B0)
-        var props = Aoc.GameServer.Protocol.Emit.V3PayloadDecoder.DecodeActorRootStream(
-            ref reader, (int)totalBits);
+        // Actor-root SIP command-tree decoder (IDA sub_1444E55B0 / ReceiveProperties_r),
+        // bounded to the payload via sub-reader, like FullReplayReader.
+        byte[] payBytes = new byte[((int)totalBits + 7) / 8];
+        for (int i = 0; i < (int)totalBits; i++)
+            if (reader.ReadBit() != 0) payBytes[i >> 3] |= (byte)(1 << (i & 7));
+        var sub = new Ue5BitReader(payBytes, (int)totalBits);
+        var props = ActorRootReader.Decode(ref sub);
         foreach (var cmd in props)
         {
             int propStart = reader.Position;
@@ -229,7 +233,7 @@ public class SpawnWireTailDecodeTests
             sb.AppendLine($"{indent}  cmd[{propIdx}] idx={cmd.CmdIndex} val=[{cmd.RawValue.Length}B] remaining={remaining}b");
             propIdx++;
         }
-        // If V3PayloadDecoder read nothing (unknown format), fall through to raw dump
+        // If ActorRootReader read nothing (unknown format), fall through to raw dump
         if (props.Count == 0)
         {
             while (reader.Position - start < (int)totalBits - 32 && !reader.Overflowed && propIdx < 30)
@@ -288,27 +292,17 @@ public class SpawnWireTailDecodeTests
             }
             sb.AppendLine($"{indent}  hex ({bytes}B): {string.Join(" ", hexParts)}");
 
-            // Decode as RepLayout property stream (MODERN format: SerializeInt handle + type-known values)
+            // Decode as RepLayout property-change stream (ReadPropertyChangeHeader handles)
             var innerReader = new Ue5BitReader(payload, payload.Length * 8);
             innerReader.Position = startPos;
             string innerIndent = new string(' ', (depth + 1) * 2);
-            var props = V3PayloadDecoder.DecodeRepLayoutStream(
-                ref innerReader, (int)numBits);
+            var props = ActorRootReader.DecodeProperties(
+                ref innerReader, 37, bunchEnd: startPos + (int)numBits);
             if (props.Count > 0)
             {
                 sb.AppendLine($"{innerIndent}  RepLayout properties decoded ({props.Count}):");
-                foreach (var (handle, type, sv) in props)
-                {
-                    string val = type switch
-                    {
-                        PropType.NetGUID => $"NetGUID={sv.NetGuid}",
-                        PropType.Bool => $"Bool={sv.Bool}",
-                        PropType.FVector => $"FVector({sv.Vector.X}, {sv.Vector.Y}, {sv.Vector.Z})",
-                        PropType.Float => $"Float={sv.Float}",
-                        _ => $"({type})"
-                    };
-                    sb.AppendLine($"{innerIndent}    handle={handle} type={type} {val}");
-                }
+                foreach (var p in props)
+                    sb.AppendLine($"{innerIndent}    handle={p.Handle} payload={p.PayloadBits}b hex=[{Convert.ToHexString(p.RawValue)}]");
             }
             else
             {

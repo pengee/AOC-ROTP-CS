@@ -61,5 +61,8 @@
 
         // Returns true if this bunch is complete (not partial, or both initial and final).
         public bool IsCompleteBunch() => !IsPartial || (PartialInitial && PartialFinal);
+
+        // Semantic classification derived from the header flags (BunchTypeClassifier).
+        public BunchType Kind => BunchTypeClassifier.Classify(this);
     }
 }

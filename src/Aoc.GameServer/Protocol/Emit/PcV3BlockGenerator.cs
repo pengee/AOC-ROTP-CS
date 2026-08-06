@@ -160,7 +160,8 @@ public static class PcV3BlockGenerator
         // Size field is the captured 2-byte SIP(88): 0xB1 0x00 (byte 0 has the continuation
         // bit set). NOTE: Ue5BitWriter.WriteSip(88) would emit a single byte 0xB0 — the
         // capture uses the 2-byte form, so the size is written explicitly to stay byte-faithful.
-        // Payload is an actor-root command stream (Phase 2: sub_44E55B0 SIP decoder).
+        // Payload is an actor-root command stream; the SIP decoder is
+        // Aoc.Protocol.Replication.ActorRootReader.Decode (IDA sub_1444E55B0).
         start = w.BitPosition;
         w.WriteBit(0); // isChannelActor=0
         w.WriteBit(1); // hasRep=1 -> actor-root (no vtable[832])

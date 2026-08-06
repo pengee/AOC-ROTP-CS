@@ -56,10 +56,12 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
 - Tests use captured `.bin` fixtures in `Aoc.GameServer.Tests/Resources/` for comparison.
 - `GameServerHostTests` drives a real UDP handshake and asserts 5 spawn game-packets received.
 - **LEGACY format (`[1][1]`) is generated, not spliced.** `WriteRepLayoutBlock` emits
-  `[SerializeInt(handle, 37)] [SIP(payloadBits)] [value]` matching IDA `sub_3F2DC60`.
+  `[SerializeInt(handle, 37)] [SIP(payloadBits)] [value]` matching IDA `sub_143F2DC60`
+  (reader port: `ActorRootReader.DecodeProperties`).
   No captured fixtures are used for RepLayout content.
-- **Actor-root format (`[0][1]`) is still pending (Phase 2).** `DecodeActorRootStream` and
-  `WriteActorRootBlock` need the SIP command-tree decoder (see `docs/PLAN - Player Spawning - Revised.md`).
+- **Actor-root format (`[0][1]`) — implemented (Phase 2).** The SIP command-tree decoder is
+  `ActorRootReader.Decode` (`Aoc.Protocol/Replication`, IDA `sub_1444E55B0` /
+  ReceiveProperties_r). See `docs/PLAN - Server_Client Grammar Parity - Phase 2 Revised.md`.
 - `SerializeNewActor` succeeds, channel 3 opens. See
   `AGENTS.md` (repo root) → "Spawn debugging status" for current investigation.
 

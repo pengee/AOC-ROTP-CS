@@ -1,5 +1,6 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using System.Text;
 using Xunit;
@@ -141,14 +142,14 @@ public class PcSpawnCaptureAnalysis
         _output.WriteLine($"Capture  payload ({cPay}b): {BitConverter.ToString(capPayload)}");
         _output.WriteLine($"Generated payload ({gPay}b): {BitConverter.ToString(genPayload)}");
 
-        // Try LEGACY decode on both
-        V3PayloadDecoder.DecodeRepLayoutStream(ref cr, (int)cPay);
+        // Try property-change decode on both (bounded to each payload)
+        ActorRootReader.DecodeProperties(ref cr, 37, bunchEnd: cPayloadStart + (int)cPay);
         int capLegacyConsumed = cr.Position - cPayloadStart;
 
-        V3PayloadDecoder.DecodeRepLayoutStream(ref gr, (int)gPay);
+        ActorRootReader.DecodeProperties(ref gr, 37, bunchEnd: gPayloadStart + (int)gPay);
         int genLegacyConsumed = gr.Position - gPayloadStart;
 
-        _output.WriteLine($"LEGACY decode: capture consumed {capLegacyConsumed}/{cPay}, gen consumed {genLegacyConsumed}/{gPay}");
+        _output.WriteLine($"PropertyChange decode: capture consumed {capLegacyConsumed}/{cPay}, gen consumed {genLegacyConsumed}/{gPay}");
 
         // Show capture's leftover bits in LEGACY
         int capLeftover = (int)cPay - capLegacyConsumed;

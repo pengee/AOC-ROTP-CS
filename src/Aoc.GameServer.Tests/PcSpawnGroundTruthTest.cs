@@ -1,6 +1,7 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using System.Text;
 using Xunit;
@@ -107,22 +108,22 @@ public class PcSpawnGroundTruthTest
         int payloadStart = r.Position;
         _output.WriteLine($"Block 10: [{bhr}][{bica}] payload={payloadBits}b");
 
-        // Try ActorRoot format (SIP command tree â€” IDA sub_44E55B0)
-        var cmdsAR = V3PayloadDecoder.DecodeActorRootStream(ref r, (int)payloadBits);
+        // Try ActorRoot format (SIP command tree — IDA sub_1444E55B0 / ReceiveProperties_r)
+        var cmdsAR = ActorRootReader.Decode(ref r);
         _output.WriteLine($"ActorRoot format: {cmdsAR.Count} commands, consumed {r.Position - payloadStart}b");
         foreach (var cmd in cmdsAR)
         {
-            var prop = V3PayloadDecoder.CmdIndexToProp(cmd.CmdIndex, PcSchema.Build());
+            var prop = CmdIndexToProp(cmd.CmdIndex, PcSchema.Build());
             string name = prop?.Name ?? "<no mapping>";
             _output.WriteLine($"  cmdIdx={cmd.CmdIndex} {name} [{cmd.RawValue.Length}B]");
         }
 
-        // Try RepLayout format (SerializeInt handles) - already tested above
+        // Try RepLayout format (property-change headers) - already tested above
         r.Position = payloadStart;
-        var propsRL = V3PayloadDecoder.DecodeRepLayoutStream(ref r, (int)payloadBits);
+        var propsRL = ActorRootReader.DecodeProperties(ref r, 37, bunchEnd: payloadStart + (int)payloadBits);
         _output.WriteLine($"RepLayout format: {propsRL.Count} properties, consumed {r.Position - payloadStart}b");
-        foreach (var (handle, type, sv) in propsRL)
-            _output.WriteLine($"  handle={handle} {type}");
+        foreach (var p in propsRL)
+            _output.WriteLine($"  handle={p.Handle} payload={p.PayloadBits}b");
 
         // Also try DecodePropStream format (SerializeInt handles + SIP ByteArray)
         r.Position = payloadStart;
@@ -411,6 +412,13 @@ public class PcSpawnGroundTruthTest
                 result[i >> 3] |= (byte)(1 << (i & 7));
         }
         return result;
+    }
+
+    private static PropertySchema? CmdIndexToProp(uint cmdIndex, ActorSchema schema)
+    {
+        if (cmdIndex < (uint)schema.RootProperties.Count)
+            return schema.RootProperties[(int)cmdIndex];
+        return null;
     }
 
     private static void SkipToV3Start(ref Ue5BitReader r)

@@ -47,8 +47,8 @@ code was intentionally **not** ported.)
 ## Build & test
 
 ```bash
-dotnet build AOC-ROTP-CS.sln          # Build succeeded, 0 warnings/0 errors
-dotnet test  AOC-ROTP-CS.sln          # 134 tests pass
+dotnet build src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests   # 0 errors (3 pre-existing warnings)
+dotnet test  src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests   # 250 tests pass (114 + 136)
 ```
 
 > If you only have the .NET 10 runtime installed (e.g. this dev box), run tests with
@@ -139,10 +139,11 @@ AOC-ROTP-CS.slnx           XML solution (alternative)
 Directory.Build.props      disables Roslyn shared compilation (see AGENTS.md)
 src/
   Aoc.Contracts/           gRPC stubs generated from proto/*.proto
-  Aoc.Protocol/            wire format + crypto + handshake (no I/O)
-    Wire/                  Ue5BitReader/Writer, PacketParser, ParsedPacket
+  Aoc.Protocol/            wire format + crypto + handshake + replication grammar (no I/O)
+    Wire/                  Ue5BitReader/Writer, PacketParser, ParsedPacket, BunchType
     Crypto/                HandshakeCrypto (HMAC-SHA1 stateless-connect)
     Handshake/             HandshakePacket build/parse
+    Replication/           ActorRootReader (SIP command-tree), ContentBlockReader, NetGuidExportTracker
    Aoc.Services/            emulator logic + gRPC service wrappers
      Auth/  Launcher/  Tether/  XClient/
    Aoc.Tether/              real UDP ARQ tether transport
@@ -158,16 +159,23 @@ src/
     *Tests/                  xUnit test projects
 ```
 
-## Tests (134)
+## Tests (315)
 
-- `Aoc.Protocol.Tests` (30): bit primitives, packet parser round-trips, handshake crypto/packet.
-- `Aoc.Services.Tests` (35): auth, launcher, tether auth-tags, xclient + store integration.
-- `Aoc.Tether.Tests` (19): header/varint/message codecs, protocol state machine, real-socket UDP.
-- `Aoc.GameServer.Tests` (40): game-packet framing + handshake, NMT, NetGUID/package-map,
-  actor spawn emitters + captured RepLayout-tail splice, world-sim (EventBus/registry/
+Verified green on this box (run per project — full `AOC-ROTP-CS.sln` test is blocked by the
+Aoc.Server DLL lock):
+
+- `Aoc.Protocol.Tests` (114): bit primitives, packet parser round-trips, handshake crypto/packet,
+  bunch-type classifier, NetGUID export tracker, content-block reader.
+- `Aoc.GameServer.Tests` (136): game-packet framing + handshake, NMT, NetGUID/package-map,
+  actor spawn emitters + actor-root decoding (Phase 2), world-sim (EventBus/registry/
   BroadcastManager), spawn-name resolution from store, and a real-UDP host test asserting
   the 5 spawn packets are delivered.
-- `Aoc.Server.Tests` (3): end-to-end gRPC via `WebApplicationFactory<Program>`.
+
+Counted by test attribute, not run:
+
+- `Aoc.Services.Tests` (35): auth, launcher, tether auth-tags, xclient + store integration.
+- `Aoc.Tether.Tests` (19): header/varint/message codecs, protocol state machine, real-socket UDP.
+- `Aoc.Server.Tests` (4): end-to-end gRPC via `WebApplicationFactory<Program>`.
 - `Aoc.Store.Tests` (7): CRUD on Character/World/Selection, token lookup, concurrent store access.
 
 ## Implementation notes

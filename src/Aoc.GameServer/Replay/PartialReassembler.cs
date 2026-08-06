@@ -1,3 +1,4 @@
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Replay;
@@ -31,6 +32,8 @@ public readonly record struct CompletedRegion(
 public sealed class PartialReassembler
 {
     private readonly Action<CompletedRegion> _onRegion;
+    private readonly bool _filterNonActorChannels;
+    private readonly Action<int, ContentBlockReader.NetworkGuid>? _onExport;
 
     // Per-channel pending partial chain: ordered (content bytes, bit count) pieces.
     private readonly Dictionary<int, List<(byte[] Bytes, int Bits)>> _partials = new();
@@ -45,7 +48,29 @@ public sealed class PartialReassembler
     /// <summary>Monotonic region counter assigned on completion (stream order).</summary>
     public int RegionIndexCounter { get; private set; }
 
-    public PartialReassembler(Action<CompletedRegion> onRegion) => _onRegion = onRegion;
+    /// <param name="onRegion">Invoked for every completed content region in stream order.</param>
+    /// <param name="filterNonActorChannels">
+    /// When true, regions on channels 0–2 (Control/Voice/DataStream) are skipped BEFORE a
+    /// region index is assigned, so <see cref="RegionIndexCounter"/> stays contiguous over
+    /// walked (actor) regions — the client never RCP-walks ch0/1/2, and the diff aligns the
+    /// region index with the client's walk order. Default false: unfiltered regions keep
+    /// stream order (legacy diagnostic behavior).
+    /// </param>
+    /// <param name="onExport">
+    /// Invoked for every non-NULL NetGUID entry parsed from a bunch's export section, in
+    /// wire order: (channel, guid). The client registers these into its per-channel export
+    /// history (UIntrepidNetServerPackageMap) before walking the bunch content, so a
+    /// downstream NetGuidExportTracker should do the same (Phase 2b).
+    /// </param>
+    public PartialReassembler(
+        Action<CompletedRegion> onRegion,
+        bool filterNonActorChannels = false,
+        Action<int, ContentBlockReader.NetworkGuid>? onExport = null)
+    {
+        _onRegion = onRegion;
+        _filterNonActorChannels = filterNonActorChannels;
+        _onExport = onExport;
+    }
 
     /// <summary>Feed one framed bunch chunk (in stream order) from <paramref name="raw"/>.</summary>
     public void Feed(BunchChunk chunk, byte[] raw)
@@ -59,7 +84,7 @@ public sealed class PartialReassembler
         //   gate(1) + count(int32) + per-entry: GUID(128) + optional outer+path+checksum.
         if (chunk.HasExports)
         {
-            int stripped = StripExportSection(content, 0, contentBits);
+            int stripped = StripExportSection(content, 0, contentBits, _onExport, chunk.Channel);
             if (stripped > 0)
             {
                 int remaining = contentBits - stripped;
@@ -135,6 +160,10 @@ public sealed class PartialReassembler
 
     private void Emit(byte[] content, int contentBits, int channel, int chSeq)
     {
+        // Channels 0-2 are Control/Voice/DataStream: the client never walks their content
+        // as actor blocks, so when filtering they must not consume a region index (keeps
+        // RegionIndex contiguous over walked actor regions for per-index alignment).
+        if (_filterNonActorChannels && channel < 3) return;
         _onRegion(new CompletedRegion(content, contentBits, channel, chSeq, RegionIndexCounter++));
         CompletedCount++;
     }
@@ -171,8 +200,13 @@ public sealed class PartialReassembler
     ///     then (flags&4 → int32 checksum).
     /// All reads are bit-oriented from the content start; the 1-bit gate makes every raw
     /// field appear shifted left by one (count 0x02 reads as 1, etc.).
+    /// Every non-NULL entry's GUID (including recursive outer GUIDs) is reported via
+    /// <paramref name="onExport"/> in wire order — the client registers these into its
+    /// per-channel export history before walking the bunch content.
     /// </summary>
-    private static int StripExportSection(byte[] buf, int startBit, int totalBits)
+    private static int StripExportSection(
+        byte[] buf, int startBit, int totalBits,
+        Action<int, ContentBlockReader.NetworkGuid>? onExport, int channel)
     {
         var r = new Ue5BitReader(buf, totalBits);
         r.Position = startBit;
@@ -183,7 +217,7 @@ public sealed class PartialReassembler
 
         for (uint i = 0; i < count; i++)
         {
-            if (!ReadExportEntry(ref r, 0)) return 0;
+            if (!ReadExportEntry(ref r, 0, onExport, channel)) return 0;
         }
         return r.Overflowed ? 0 : (r.Position - startBit);
     }
@@ -195,18 +229,29 @@ public sealed class PartialReassembler
     /// outer-entry reads advance the caller's position (passing by value would re-read
     /// from the stale position and corrupt the parse).
     /// </summary>
-    private static bool ReadExportEntry(ref Ue5BitReader r, int depth)
+    private static bool ReadExportEntry(
+        ref Ue5BitReader r, int depth,
+        Action<int, ContentBlockReader.NetworkGuid>? onExport, int channel)
     {
         if (depth > 16 || r.RemainingBits < 128) return false;
         ulong low64 = r.ReadUInt64();
         ulong high64 = r.ReadUInt64();  // full 128-bit GUID consumed
         if (low64 == 0) return true;    // NULL guid — entry ends, no flags/path/checksum
+        // Wire layout = IntrepidNetGuid.Read: ObjectId = low64, ServerId = low32 of
+        // high64, Randomizer = high32 of high64. Report before recursing so the outer
+        // entry of a hasPath entry (read next) registers in wire order.
+        onExport?.Invoke(channel, new ContentBlockReader.NetworkGuid
+        {
+            ObjectId = low64,
+            ServerId = (uint)high64,
+            Randomizer = (uint)(high64 >> 32),
+        });
         if (r.RemainingBits < 8) return false;
         byte flags = r.ReadUInt8();
         if ((flags & 1) == 0) return true; // no path — entry ends after guid+flags
         // hasPath: the outer entry is a full recursive entry (read entirely — including
         // its own outer chain, path and checksum) BEFORE this entry's own path.
-        if (!ReadExportEntry(ref r, depth + 1)) return false;
+        if (!ReadExportEntry(ref r, depth + 1, onExport, channel)) return false;
         if (!SkipFString(ref r)) return false;
         if ((flags & 4) != 0)
         {

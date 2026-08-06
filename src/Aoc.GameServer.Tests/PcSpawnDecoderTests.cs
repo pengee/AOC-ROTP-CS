@@ -2,6 +2,7 @@ using System.Text;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Xunit;
 
@@ -18,6 +19,7 @@ public class PcSpawnDecoderTests
         var result = FullDecode(CapturedPayload);
 
         var sb = new StringBuilder();
+        var schema = PcSchema.Build();
         sb.AppendLine($"=== PC Spawn Ground-Truth Decoder ===");
         sb.AppendLine($"File: {CapturedPayload.Length}B = {CapturedPayload.Length * 8} bits");
         sb.AppendLine($"Exports: {result.Exports.Count}");
@@ -52,37 +54,26 @@ public class PcSpawnDecoderTests
                 foreach (var p in b.Properties)
                     sb.AppendLine($"    [{p.Name}] ({p.TypeName}) = {p.Value}");
             }
-            // For [01] blocks, decode as ActorRoot (UInt32 handles)
+            // For [01] blocks, decode as ActorRoot SIP command tree
             if (!b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
             {
                 var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
-                var cmds = V3PayloadDecoder.DecodeActorRootStream(
-                    ref r2, b.DeclaredBits);
+                var cmds = ActorRootReader.Decode(ref r2);
                 foreach (var cmd in cmds)
                 {
-                    var prop = V3PayloadDecoder.CmdIndexToProp(cmd.CmdIndex, PcSchema.Build());
+                    var prop = CmdIndexToProp(cmd.CmdIndex, schema);
                     string name = prop?.Name ?? "<no mapping>";
                     string val = $"bytes[{cmd.RawValue.Length}]";
                     sb.AppendLine($"    [ActorRoot cmdIdx={cmd.CmdIndex} {name}] {val}");
                 }
             }
-            // Decode [11] blocks with RepLayout (SIP handles)
+            // Decode [11] blocks with RepLayout property-change headers
             if (b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
             {
                 var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
-                var props = V3PayloadDecoder.DecodeRepLayoutStream(ref r2, b.DeclaredBits, PcSchema.Build());
+                var props = ActorRootReader.DecodeProperties(ref r2, 37);
                 foreach (var item in props)
-                {
-                    string val = item.type switch
-                    {
-                        PropType.NetGUID => $"Obj={item.value.NetGuid} Srv={item.value.NetGuidServerId} Rnd={item.value.NetGuidRandomizer}",
-                        PropType.Bool => $"Bool={item.value.Bool}",
-                        PropType.UInt32 => $"0x{item.value.ULong:X8}",
-                        PropType.ByteArray => $"ByteArray[{item.value.Bytes.Length}]",
-                        _ => $"({item.type})"
-                    };
-                    sb.AppendLine($"    [RepLayout h={item.handle}] {val}");
-                }
+                    sb.AppendLine($"    [RepLayout h={item.Handle} payload={item.PayloadBits}b] {Convert.ToHexString(item.RawValue)}");
             }
         }
         sb.AppendLine($"EOF");
@@ -345,6 +336,13 @@ public class PcSpawnDecoderTests
                 result[i >> 3] |= (byte)(1 << (i & 7));
         }
         return result;
+    }
+
+    private static PropertySchema? CmdIndexToProp(uint cmdIndex, ActorSchema schema)
+    {
+        if (cmdIndex < (uint)schema.RootProperties.Count)
+            return schema.RootProperties[(int)cmdIndex];
+        return null;
     }
 
     // ─── Data types ────────────────────────────────────────────

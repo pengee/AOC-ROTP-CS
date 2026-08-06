@@ -1,5 +1,4 @@
-﻿using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Protocol.Schema;
+﻿using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -102,7 +101,7 @@ public class Phase3Diagnostic
                     if (sub.ReadBit() != 0)
                         val[i >> 3] |= (byte)(1 << (i & 7));
                 }
-                var prop = V3PayloadDecoder.CmdIndexToProp(cmdIndex, schema);
+                var prop = CmdIndexToProp(cmdIndex, schema);
                 _output.WriteLine($"  cmdIdx={cmdIndex} ({prop?.Name}) valBits={valBits} @ {cmdPos}: [{string.Join(", ", val.Length > 0 ? val.Select(b => $"0x{b:X2}") : ["(empty)"])}]");
             }
 
@@ -315,6 +314,13 @@ public class Phase3Diagnostic
         var r = new Ue5BitReader(payload, payload.Length * 8);
         SkipToV3Start(ref r);
         return r.Position;
+    }
+
+    private static PropertySchema? CmdIndexToProp(uint cmdIndex, ActorSchema schema)
+    {
+        if (cmdIndex < (uint)schema.RootProperties.Count)
+            return schema.RootProperties[(int)cmdIndex];
+        return null;
     }
 
     private static short ReadCompressedShortAxis(ref Ue5BitReader reader)

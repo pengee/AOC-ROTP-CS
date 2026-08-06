@@ -18,7 +18,9 @@ public readonly record struct BunchChunk(
     bool HasExports,
     bool HasMustMap,
     int ContentStartBit,   // absolute bit offset within pkt.Raw where the bunch content begins
-    int ContentBitCount);  // BunchDataBits — number of content bits in this bunch
+    int ContentBitCount,   // BunchDataBits — number of content bits in this bunch
+    BunchType Kind,        // semantic classification of the fragment (BunchTypeClassifier)
+    string? ChannelName);  // parsed ChName (populated for reliable/open bunches; null otherwise)
 
 /// <summary>
 /// S→C bunch framing walker. Frames one packet's captured bunch stream into per-bunch
@@ -59,7 +61,9 @@ public static class BunchFramingWalker
                 b.HasPackageMapExports,
                 b.HasMustMapGuids,
                 b.DataStartBit,
-                (int)b.BunchDataBits));
+                (int)b.BunchDataBits,
+                b.Kind,
+                b.ChannelName.Length == 0 ? null : b.ChannelName));
         }
         return result;
     }

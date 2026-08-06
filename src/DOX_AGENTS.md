@@ -6,7 +6,7 @@ Source code for the AOC-ROTP-CS C# emulator. All emulator logic lives here: prot
 
 ## Ownership
 
-- `Aoc.Protocol/` — UE5 wire protocol (bit reader/writer, handshake crypto, packet parsing)
+- `Aoc.Protocol/` — UE5 wire protocol (bit reader/writer, handshake crypto, packet parsing, replication grammar: `Wire/BunchType`, `Replication/ActorRootReader`, `ContentBlockReader`, `NetGuidExportTracker`)
 - `Aoc.Protocol.Tests/` — Protocol unit tests
 - `Aoc.GameServer/` — Game server emulation (handshake, NMT, replication, world simulation)
 - `Aoc.GameServer.Tests/` — Game server unit + integration tests
@@ -40,11 +40,14 @@ Refer to the root `AGENTS.md` for detailed porting conventions, runtime architec
 ## Verification
 
 ```
-dotnet build AOC-ROTP-CS.sln
-dotnet test AOC-ROTP-CS.sln
+dotnet build src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests
+dotnet test  src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests
 ```
 
-All 134 tests must pass.
+The two buildable test projects must pass: Aoc.Protocol.Tests 114 + Aoc.GameServer.Tests 136 = 250.
+The other four (Aoc.Services.Tests 35, Aoc.Tether.Tests 19, Aoc.Server.Tests 4, Aoc.Store.Tests 7
+= 65 counted cases) are not run on this box — full-sln build/test is blocked by the Aoc.Server
+DLL lock; run them when the lock clears.
 
 ## Child DOX Index
 

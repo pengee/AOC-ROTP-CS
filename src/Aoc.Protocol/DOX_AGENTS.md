@@ -11,11 +11,15 @@ Fundamental UE5 wire protocol layer. LSB-first bit reader/writer, StatelessConne
 - `Wire/Ue5Primitives.cs` — Termination bit stripping, GUID-to-hex, hex dump helpers
 - `Wire/PacketParser.cs` — Full UE5 game packet parser: outer header, custom field, bunches
 - `Wire/ParsedBunch.cs` — Single bunch model (control, open, close, reliable, channel, content)
+- `Wire/BunchType.cs` — Bunch-kind classifier (Control/ActorOpen/ActorClose/GUIDExport/PartialCont/ActorReliable/ActorUpdate)
 - `Wire/ParsedPacket.cs` — Outer packet model (seq, ack, history, PacketInfo, bunch list)
 - `Crypto/HandshakeCrypto.cs` — HMAC-SHA1 cookie generation/verification
 - `Handshake/HandshakeBuilder.cs` — Builds Challenge/Ack handshake packet bytes
 - `Handshake/HandshakePacket.cs` — Parse/classify UE5 StatelessConnect handshake (5 protocol versions)
 - `Handshake/IntrepidHandshakeData.cs` — 94-byte Intrepid custom extension block (CharID, token, coords)
+- `Replication/ActorRootReader.cs` — Actor-root SIP command-tree decoder (sub_1444E55B0) + property-change reader (sub_143F2DC60)
+- `Replication/ContentBlockReader.cs` — V3 content-block walker with sub-GUID / export tracking
+- `Replication/NetGuidExportTracker.cs` — per-channel NetGUID export index
 
 ## Local Contracts
 
@@ -38,4 +42,4 @@ dotnet test src/Aoc.Protocol.Tests
 
 ## Child DOX Index
 
-None. Three subdirectories (Wire/, Crypto/, Handshake/) are straightforward given the contracts above.
+None. Four subdirectories (Wire/, Crypto/, Handshake/, Replication/) are straightforward given the contracts above.
