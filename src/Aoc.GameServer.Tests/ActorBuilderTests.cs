@@ -168,6 +168,11 @@ public class ActorBuilderTests
     // to recover the exact values, feed them back through our generator, and
     // assert the regenerated export+SNA prefix equals the fixture's prefix.
     // The RepLayout tail after SerializeNewActor is not yet understood (// TODO).
+    //
+    // NOTE: this fixture is export-section only (7 exports, 917 bytes; no SNA
+    // section), so the byte-compare exercises the export re-encoding. The SNA
+    // writer grammar (SpawnHeaderWriter) is validated byte-faithfully against
+    // the PC fixture by SpawnWriterTests.EmittedSna_MatchesFixture_Bits3929_4126.
 
     [Fact]
     public void PawnSpawn_PrefixRoundTrips_CapturedActorOpen()

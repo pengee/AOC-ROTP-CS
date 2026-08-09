@@ -1,5 +1,6 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
@@ -11,10 +12,15 @@ namespace Aoc.GameServer.Tests;
 
 /// <summary>
 /// Ground-truth verification of the captured PC spawn fixture against the V3
-/// content-block stream. VERIFIED topology: blocks 0-10 (block 9 = [0][0] full-GUID
-/// class path; block 10 = [0][1] actor-root with 2-byte SIP(88) + 88-bit payload),
-/// clean stream ends at bit 4372. See AGENTS.md "Spawn debugging status" for the
-/// corrections to the earlier 16-block reading.
+/// content-block stream. VERIFIED topology (T2.5, IDA sub_3F2C340/sub_3F2DA40):
+/// the content-block region is 4126..4372 with exactly TWO blocks — block 0 =
+/// [0][0] dynamic sub-object DESTROY (full 128-bit GUID + CloseReason 0xEE,
+/// 140 bits @4126) and block 1 = [0][1] actor-root (2-byte SIP(88) + 88-bit
+/// payload, 106 bits @4266). The historical "11 blocks from bit 4011" profile
+/// was a misparse of the 197-bit spawn-info tail (3929..4126) as nine 13-bit
+/// pseudo-blocks; SkipToV3Start now models that tail with the IDA-grounded
+/// SpawnHeaderReader grammar (transform + 113-bit residual) and lands at 4126.
+/// The authoritative reader-side profile is Aoc.Protocol.Tests.ContentBlockReaderTests.
 /// </summary>
 public class PcSpawnGroundTruthTest
 {
@@ -25,34 +31,30 @@ public class PcSpawnGroundTruthTest
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_spawn_reassembled.bin"));
 
     /// <summary>
-    /// Navigate the captured payload to V3 content-block start (after export+SNA+flags),
-    /// then walk blocks 0-9 to block 10. VERIFIED: block 10 is [0][1] actor-root with an
-    /// explicit 2-byte SIP(88) size (0xB1 0x00) and an 88-bit payload. The old
+    /// Navigate the captured payload to V3 content-block start (4126), then walk
+    /// block 0 (the [0][0] sub-object DESTROY, 140 bits) to block 1. VERIFIED: block 1
+    /// is [0][1] actor-root with an explicit 2-byte SIP(88) size (0xB1 0x00) and an
+    /// 88-bit payload, closing on 4372 — the content-region end. The old
     /// "[1][1] RepLayout handle 9" reading was a misaligned-walker artifact.
     /// </summary>
     [Fact]
-    public void CaptureBlock10_IsActorRootWith88BitPayload()
+    public void CaptureSecondBlock_IsActorRootWith88BitPayload()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
 
         SkipToV3Start(ref r);
         int v3Start = r.Position;
-        Assert.Equal(4011, v3Start);
+        Assert.Equal(4126, v3Start);
         _output.WriteLine($"V3 start: bit {v3Start}");
 
-        // Walk blocks 0-9 to reach block 10
-        for (int i = 0; i < 10; i++)
-            WalkOneBlock(ref r, i);
+        // Walk block 0 (destroy) to reach block 1 (actor-root)
+        WalkOneBlock(ref r, 0);
+        Assert.Equal(4266, r.Position);
 
-        // Block 10: [0][1] actor-root
-        int block10Start = r.Position;
-        Assert.Equal(4266, block10Start);
-        int bhr10 = r.ReadBit();
-        int bica10 = r.ReadBit();
-        _output.WriteLine($"Block 10 @ bit {block10Start}: [{bhr10}][{bica10}]");
-        Assert.Equal(0, bhr10);
-        Assert.Equal(1, bica10);
+        // Block 1: [0][1] actor-root
+        Assert.Equal(0, r.ReadBit()); // bhr
+        Assert.Equal(1, r.ReadBit()); // bica
 
         // Size is an explicit 2-byte SIP(88): 0xB1 0x00 (WriteSip(88) would emit 0xB0)
         Assert.Equal(0xB1, r.ReadUInt8());
@@ -70,38 +72,39 @@ public class PcSpawnGroundTruthTest
     }
 
     /// <summary>
-    /// VERIFIED CORRECTION: the old "block 14: [0][1] actor-root with 96-bit payload"
-    /// reading is FALSE. The capture's clean V3 block stream is exactly 11 blocks (0-10)
-    /// and ends at bit 4372; block 14 is beyond the V3 content region.
+    /// VERIFIED (T2.5): the capture's clean V3 block stream is exactly TWO content
+    /// blocks (0-1) and ends at bit 4372. Everything after 4372 is post-V3 data
+    /// (RepLayout tail / trailing bits), not content blocks. The old "11 blocks
+    /// (0-10)" / "block 14" readings were artifacts of the spawn-info-tail misparse.
     /// </summary>
     [Fact]
-    public void CaptureHasNoBlock14ActorRoot()
+    public void CaptureContentRegion_HasExactlyTwoBlocks_EndingAt4372()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
         SkipToV3Start(ref r);
 
-        // Walk the full clean block stream: exactly 11 content blocks (0-10)
-        for (int i = 0; i < 11; i++)
+        // Walk the full clean block stream: exactly 2 content blocks (0-1)
+        for (int i = 0; i < 2; i++)
             WalkOneBlock(ref r, i);
         Assert.Equal(4372, r.Position);
         _output.WriteLine($"Clean V3 stream ends at bit {r.Position} ({r.RemainingBits} bits remain, post-V3 data)");
 
-        // There is no 12th content block: block 10 is the last one before post-V3 data.
-        Assert.True(r.RemainingBits > 0, "post-V3 data follows the 11 content blocks");
+        // There is no 3rd content block: block 1 is the last one before post-V3 data.
+        Assert.True(r.RemainingBits > 0, "post-V3 data follows the 2 content blocks");
     }
 
     /// <summary>
-    /// Try decoding block 10 with ActorRoot format (UInt32 handles) to see if it produces
-    /// a better match than RepLayout format (SerializeInt handles).
+    /// Try decoding the actor-root block with ActorRoot format (UInt32 handles) to see if it
+    /// produces a better match than RepLayout format (SerializeInt handles).
     /// </summary>
     [Fact]
-    public void DecodeBlock10_AsActorRoot_AllBitsConsumed()
+    public void DecodeActorRootBlock_AsActorRoot_AllBitsConsumed()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
         SkipToV3Start(ref r);
-        for (int i = 0; i < 10; i++) WalkOneBlock(ref r, i);
+        WalkOneBlock(ref r, 0); // block 0 = [0][0] destroy (140 bits) → actor-root at 4266
 
         int bhr = r.ReadBit(); int bica = r.ReadBit();
         ulong payloadBits = r.ReadSip() ?? 0;
@@ -205,22 +208,24 @@ public class PcSpawnGroundTruthTest
     }
 
     /// <summary>
-    /// VERIFIED: the generator's block 10 is a byte-exact copy of the captured
+    /// VERIFIED: the generator's actor-root block is a byte-exact copy of the captured
     /// actor-root block: [0][1] + 2-byte SIP(88) (0xB1 0x00) + 88-bit payload
-    /// 00-00-00-04-EE-9E-04-03-00-00-80.
+    /// 00-00-00-04-EE-9E-04-03-00-00-80. The synthetic stream now emits exactly the
+    /// capture's two content blocks (block 0 = destroy, block 1 = actor-root), so the
+    /// actor-root is reached after walking 1 block — the same as the capture.
     /// </summary>
     [Fact]
-    public void GeneratedBlock10_MatchesCapturedActorRootPayload()
+    public void GeneratedActorRootBlock_MatchesCapturedActorRootPayload()
     {
         var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
         byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
         var gr = new Ue5BitReader(generated, generated.Length * 8);
         SkipToV3Start(ref gr);
-        for (int i = 0; i < 10; i++) WalkOneBlock(ref gr, i);
+        WalkOneBlock(ref gr, 0); // block 0 = destroy → actor-root (block 1)
 
         int gBhr = gr.ReadBit(); int gBica = gr.ReadBit();
-        _output.WriteLine($"Block 10: [{gBhr}][{gBica}]");
+        _output.WriteLine($"Actor-root block: [{gBhr}][{gBica}]");
         Assert.Equal(0, gBhr);
         Assert.Equal(1, gBica);
 
@@ -237,11 +242,12 @@ public class PcSpawnGroundTruthTest
     }
 
     /// <summary>
-    /// VERIFIED: block 10 payload (88 bits) is byte-identical between capture and
-    /// generated payload (the generator copies the captured bytes verbatim).
+    /// VERIFIED: the actor-root block payload (88 bits) is byte-identical between capture
+    /// (content block 1, after the destroy) and generated (content block 1, after the
+    /// destroy) — both streams now have the same two-block topology.
     /// </summary>
     [Fact]
-    public void CompareGeneratorVsCapture_Block10_PayloadBits()
+    public void CompareGeneratorVsCapture_ActorRoot_PayloadBits()
     {
         byte[] capture = LoadFixture();
 
@@ -259,11 +265,11 @@ public class PcSpawnGroundTruthTest
 
         var cr = new Ue5BitReader(capture, capture.Length * 8);
         SkipToV3Start(ref cr);
-        for (int i = 0; i < 10; i++) WalkOneBlock(ref cr, i);
+        WalkOneBlock(ref cr, 0); // capture: destroy → actor-root
 
         var gr = new Ue5BitReader(generated, generated.Length * 8);
         SkipToV3Start(ref gr);
-        for (int i = 0; i < 10; i++) WalkOneBlock(ref gr, i);
+        WalkOneBlock(ref gr, 0); // generated: destroy → actor-root (block 1)
 
         int cBhr = cr.ReadBit(); int cBica = cr.ReadBit();
         int gBhr = gr.ReadBit(); int gBica = gr.ReadBit();
@@ -296,8 +302,8 @@ public class PcSpawnGroundTruthTest
         int v3Start = r.Position;
         _output.WriteLine($"V3 start @ bit {v3Start}, total payload={payloadBits}b");
 
-        // Verified topology: 11 content blocks (0-10), no synthetic end marker.
-        for (int i = 0; i < 11; i++)
+        // Verified topology: 2 content blocks (0-1), no synthetic end marker.
+        for (int i = 0; i < 2; i++)
         {
             int blockStart = r.Position;
             AssertBlockIsValid(ref r, i);
@@ -421,18 +427,31 @@ public class PcSpawnGroundTruthTest
         return null;
     }
 
+    /// <summary>
+    /// Navigate the captured/generated payload to the V3 content-block start (4126 on
+    /// the PC fixture): export section + 3 spawn GUIDs + transform (IDA sub_1D30010
+    /// MAIN codec: has(1) q(1) prefix SerializeInt(128) 3x numBits comps) + rot/scale/vel
+    /// has-bits + the 113-bit residual (4013..4126, undecoded SNA-caller field). The old
+    /// 82-bit model (SerializeInt(25) prefix, no residual) is what produced the bogus
+    /// 4011 start.
+    /// </summary>
     private static void SkipToV3Start(ref Ue5BitReader r)
     {
         r.ReadBit(); // bHasRepLayoutExport
         uint numGuids = r.ReadUInt32();
         for (int i = 0; i < numGuids; i++) SkipExport(ref r);
         IntrepidNetGuid.Read(ref r); IntrepidNetGuid.Read(ref r); IntrepidNetGuid.Read(ref r);
-        if (r.ReadBit() != 0 && r.ReadBit() != 0)
+        if (r.ReadBit() != 0 && r.ReadBit() != 0) // hasLoc && quantized
         {
-            uint bits = r.ReadSerializeInt(25);
-            r.ReadBits((int)bits * 3);
+            uint prefix = r.ReadSerializeInt(128); // v7=(prefix>>6) | numBits=(prefix&0x3F)
+            uint numBits = prefix & 0x3F;
+            if (numBits > 0)
+                r.ReadBits((int)numBits * 3);
+            else
+                r.ReadBits(64 * 3); // numBits==0: v7 ? 3x doubles : 3x floats (fixture is always 24)
         }
-        r.ReadBit(); r.ReadBit(); r.ReadBit();
+        r.ReadBit(); r.ReadBit(); r.ReadBit(); // rot-has, scale-has, vel-has
+        r.Position += SpawnHeaderReader.SpawnTailResidualBits; // undecoded SNA-caller field (4013..4126)
     }
 
     private static void SkipExport(ref Ue5BitReader r)

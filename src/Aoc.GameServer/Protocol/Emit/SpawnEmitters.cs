@@ -149,9 +149,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -5940754,
-            LocationScaledY = -502674,
-            LocationScaledZ = -7750527,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
         };
 
@@ -196,9 +196,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -5940754,
-            LocationScaledY = -502674,
-            LocationScaledZ = -7750527,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
         };
 
@@ -233,11 +233,14 @@ public static class SpawnEmitters
         // The pawn's actor-open transform IS the player's spawn position: the
         // client renders the locally-controlled pawn from its SerializeNewActor
         // location. Must be quantized (QuantizeLocation=true) so ActorBuilder
-        // writes SerializePackedVector<10,24>; without it the builder emits raw
-        // doubles of zero and the pawn stays at the origin. This only takes
-        // effect once the captured PC tail's PC.Pawn reference is remapped to
-        // this minted pawn GUID (PlayerPawnSplicer.SubstitutePcTailGuids) —
-        // otherwise the client never possesses our pawn.
+        // writes the IDA-grounded MAIN codec (SpawnHeaderWriter.WriteVector,
+        // prefix 88 = v7|24, comps = cm × 10); without it the builder emits raw
+        // doubles of zero and the pawn stays at the origin. The triple below is
+        // the fixture ground truth [-777664.5, 616578.7, 15952.0] cm × 10. This
+        // only takes effect once the captured PC tail's PC.Pawn reference is
+        // remapped to this minted pawn GUID
+        // (PlayerPawnSplicer.SubstitutePcTailGuids) — otherwise the client never
+        // possesses our pawn.
         ActorRuntime runtime = new ActorRuntime
         {
             ActorNetGuid = pawnObj,
@@ -247,9 +250,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -7777622,
-            LocationScaledY = 6166111,
-            LocationScaledZ = 159441,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
             SerializeRotation = false,
             SerializeScale = false,
@@ -305,9 +308,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -5940754,
-            LocationScaledY = -502674,
-            LocationScaledZ = -7750527,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
         };
 
@@ -350,9 +353,9 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -7777622,
-            LocationScaledY = 6166111,
-            LocationScaledZ = 159441,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
             SerializeRotation = false,
             SerializeScale = false,

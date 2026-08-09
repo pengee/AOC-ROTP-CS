@@ -1,5 +1,6 @@
 using Aoc.GameServer.Protocol.Schema;
 using static System.String;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Numerics;
@@ -207,75 +208,12 @@ public sealed class ActorRuntime
 
 /// <summary>
 /// Schema-driven actor bunch builder. Converts ActorSchema + ActorRuntime into UE5 bunch bytes.
-/// Contains wire helpers (CeilLogTwo, WriteSerializeIntBits, WritePackedVector, WriteIntrepidGuid),
-/// property-type emitters, and production methods (BuildSpawn/BuildDelta/BuildDestroy).
+/// Contains wire helpers (WriteIntrepidGuid), property-type emitters, and production methods
+/// (BuildSpawn/BuildDelta/BuildDestroy). SNA vectors (loc/scale/vel) use SpawnHeaderWriter's
+/// IDA-grounded MAIN codec, not the retired bias-grammar.
 /// </summary>
 public sealed class ActorBuilder
 {
-    // Calculate the ceiling of log2(n). Returns 0 for n <= 1.
-    private static uint CeilLogTwo(uint n)
-    {
-        if (n <= 1) return 0;
-        uint k = 0, v = n - 1;
-        while (v != 0) { v >>= 1; k++; }
-        return k;
-    }
-
-    /// <summary>
-    /// Write an integer using SerializeInt encoding with a computed bit count from maxValue.
-    /// </summary>
-    /// <param name="writer">The bit writer.</param>
-    /// <param name="value">The value to write.</param>
-    /// <param name="maxValue">The exclusive upper bound for the value.</param>
-    private static void WriteSerializeIntBits(Ue5BitWriter writer, uint value, uint maxValue)
-    {
-        uint numBits = CeilLogTwo(maxValue);
-        
-        if (numBits == 0) { return; }
-        
-        writer.WriteSerializeInt(value, maxValue);
-    }
-
-    /// <summary>
-    /// Write a UE5-packed vector: dynamic bit count + biased per-component encoding.
-    /// </summary>
-    /// <param name="writer">The bit writer.</param>
-    /// <param name="ix">The X coordinate integer.</param>
-    /// <param name="iy">The Y coordinate integer.</param>
-    /// <param name="iz">The Z coordinate integer.</param>
-    /// <param name="maxBitsPerComponent">The maximum bits per component.</param>
-    private static void WritePackedVector(Ue5BitWriter writer, int ix, int iy, int iz, int maxBitsPerComponent)
-    {
-        ulong ax = Abs(ix), ay = Abs(iy), az = Abs(iz);
-        ulong maxAbs = Math.Max(ax, Math.Max(ay, az));
-        uint bits = CeilLogTwo((uint)(maxAbs + 1)) + 1;
-        
-        if (bits > (uint)maxBitsPerComponent)
-        {
-            bits = (uint) maxBitsPerComponent;
-        }
-
-        WriteSerializeIntBits(writer, bits, (uint) maxBitsPerComponent + 1);
-
-        ulong bias = 1UL << (int) (bits - 1);
-        ulong mask = bits == 64 ? ~0UL : ((1UL << (int)bits) - 1);
-        
-        WriteComponent(ix);
-        WriteComponent(iy);
-        WriteComponent(iz);
-        
-        return;
-
-        void WriteComponent(int componentValue)
-        {
-            long biased = componentValue + (long) bias;
-            ulong encoded = (ulong)biased & mask;
-            writer.WriteBits(encoded, (int)bits);
-        }
-
-        ulong Abs(long vector) => vector < 0 ? (ulong) (-vector) : (ulong) vector;
-    }
-
     /// <summary>Write an FIntrepidNetworkGUID using IntrepidNetGuid.Write.</summary>
     /// <param name="writer">The bit writer.</param>
     /// <param name="networkGuid">The GUID to write.</param>
@@ -390,8 +328,12 @@ public sealed class ActorBuilder
     }
 
     /// <summary>
-    /// Serialize a new actor: actor NetGUID + archetype NetGUID + level NetGUID + location (quantized or double)
-    /// + rotation (compressed short) + scale + velocity.
+    /// Serialize a new actor: actor NetGUID + archetype NetGUID + level NetGUID + location
+    /// (SpawnHeaderWriter MAIN codec) + rotation (compressed short) + scale + velocity, then the
+    /// 113-bit SNA-caller residual. Emission order matches SpawnHeaderReader (loc → rot-has →
+    /// scale-has → vel-has → residual). Rotation keeps WriteCompressedShort, which diverges from
+    /// the reader's sub_14436C0 quant (flag[1]+16b) for |v|&lt;128 values; rot has=0 in the fixture
+    /// so the divergence is unverifiable and documented rather than fixed.
     /// </summary>
     /// <param name="writer">The bit writer.</param>
     /// <param name="runtime">The actor runtime state.</param>
@@ -427,22 +369,22 @@ public sealed class ActorBuilder
         bool hasLoc = runtime.SerializeLocation
             || runtime.SpawnLocation.X != 0 || runtime.SpawnLocation.Y != 0 || runtime.SpawnLocation.Z != 0
             || runtime.QuantizeLocation;
-        
-        writer.WriteBit(hasLoc ? 1 : 0);
-        
-        if (hasLoc)
+
+        // Location uses the IDA-grounded MAIN codec (SpawnHeaderWriter.WriteVector): prefix
+        // SerializeInt(128) with v7/numBits + 2's-complement scaled comps (cm × 10). The old
+        // WritePackedVector bias-grammar was structurally incompatible with the client.
+        if (runtime.QuantizeLocation)
         {
-            writer.WriteBit(runtime.QuantizeLocation ? 1 : 0);
-            if (runtime.QuantizeLocation)
-            {
-                WritePackedVector(writer, runtime.LocationScaledX, runtime.LocationScaledY, runtime.LocationScaledZ, runtime.LocationMaxBits);
-            }
-            else
-            {
-                WriteDouble(writer, runtime.SpawnLocation.X);
-                WriteDouble(writer, runtime.SpawnLocation.Y);
-                WriteDouble(writer, runtime.SpawnLocation.Z);
-            }
+            double lx = runtime.LocationScaledX / SpawnHeaderWriter.VectorScale;
+            double ly = runtime.LocationScaledY / SpawnHeaderWriter.VectorScale;
+            double lz = runtime.LocationScaledZ / SpawnHeaderWriter.VectorScale;
+            SpawnHeaderWriter.WriteVector(writer, has: true, quantize: true,
+                lx, ly, lz, runtime.LocationMaxBits, useScale: true);
+        }
+        else
+        {
+            SpawnHeaderWriter.WriteVector(writer, hasLoc, quantize: false,
+                runtime.SpawnLocation.X, runtime.SpawnLocation.Y, runtime.SpawnLocation.Z, 0, useScale: false);
         }
 
         bool hasRot = runtime.SerializeRotation
@@ -461,15 +403,19 @@ public sealed class ActorBuilder
 
         if (runtime.SerializeScale)
         {
-            WritePackedVector(writer, 0, 0, 0, 24);
+            SpawnHeaderWriter.WriteVector(writer, has: true, quantize: true, 0, 0, 0, 24, useScale: false);
         }
 
         writer.WriteBit(runtime.SerializeVelocity ? 1 : 0);
 
         if (runtime.SerializeVelocity)
         {
-            WritePackedVector(writer, 0, 0, 0, 20);
+            SpawnHeaderWriter.WriteVector(writer, has: true, quantize: true, 0, 0, 0, 20, useScale: false);
         }
+
+        // Undecoded SNA-caller field (fixture bits 4013..4126): replayed verbatim so the
+        // emitted actor-open keeps byte parity with the capture (SpawnHeaderWriter).
+        SpawnHeaderWriter.WriteSpawnTailResidual(writer);
     }
 
     /// <summary>Write a double as 64 bits (BitConverter.DoubleToInt64Bits).</summary>

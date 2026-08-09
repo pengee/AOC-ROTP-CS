@@ -1,5 +1,6 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -27,42 +28,25 @@ public class PcV3BlockGeneratorTests
         byte[] v3 = ExtractV3Blocks(generated, v3StartBit);
         var (blocks, remaining, overflow) = WalkV3(v3, v3Bits);
 
-        // Verified capture topology: exactly 11 blocks (0-10), 361 bits
-        // (13+13+13+13+11+13+13+13+13+140+106 = 361), ending at block 10.
-        Assert.Equal(11, blocks.Count);
+        // Verified capture topology: exactly 2 content blocks (0-1), 246 bits
+        // (140 destroy + 106 actor-root = 246), ending at bit 4372. The historical
+        // "9 stubs + destroy + actor-root" 11-block profile was a misparse of the
+        // SNA-tail region (4011..4126) that WriteSerializeNewActor now emits correctly.
+        Assert.Equal(2, blocks.Count);
         Assert.False(overflow);
         Assert.Equal(0, remaining);
 
-        // Blocks 0-3 and 5-8: [0][0] dynamic sub-object stubs
-        for (int i = 0; i < 8; i++)
-        {
-            Assert.False(blocks[i].IsActor, $"block[{i}] should be isActor=false");
-            Assert.False(blocks[i].HasRep, $"block[{i}] should be hasRep=false");
-        }
-        Assert.Equal(0UL, blocks[0].SubIdx);
-        Assert.Equal(63UL, blocks[3].SubIdx);
+        // Block 0: [0][0] full 128-bit GUID + bNew=1 + classType (0xEE), 140 bits
+        Assert.False(blocks[0].IsActor, "block[0] should be isActor=false");
+        Assert.False(blocks[0].HasRep, "block[0] should be hasRep=false");
+        Assert.Equal(169435597217UL, blocks[0].SubIdx); // full-GUID ObjectId
+        Assert.Equal(1, blocks[0].BNew);
+        Assert.Equal(0, blocks[0].PayloadBits);
 
-        // Block 4: [0][0] subIdx=1 stably=1 (11 bits, no bNew/hasPayload fields)
-        Assert.False(blocks[4].IsActor, "block[4] should be isActor=false");
-        Assert.False(blocks[4].HasRep, "block[4] should be hasRep=false");
-        Assert.Equal(1UL, blocks[4].SubIdx);
-        Assert.Equal(1, blocks[4].Stably);
-
-        // Block 8: [0][0] subIdx=33 (verified capture @4113..4126)
-        Assert.False(blocks[8].IsActor, "block[8] should be isActor=false");
-        Assert.Equal(33UL, blocks[8].SubIdx);
-
-        // Block 9: [0][0] full 128-bit GUID + bNew=1 + classType (0xEE), 140 bits
-        Assert.False(blocks[9].IsActor, "block[9] should be isActor=false");
-        Assert.False(blocks[9].HasRep, "block[9] should be hasRep=false");
-        Assert.Equal(169435597217UL, blocks[9].SubIdx); // full-GUID ObjectId
-        Assert.Equal(1, blocks[9].BNew);
-        Assert.Equal(0, blocks[9].PayloadBits);
-
-        // Block 10: [0][1] actor-root with 88-bit payload (verified capture @4266..4372)
-        Assert.True(blocks[10].IsActor, "block[10] should be isActor=true");
-        Assert.False(blocks[10].HasRep, "block[10] should be hasRep=false");
-        Assert.Equal(88, blocks[10].PayloadBits);
+        // Block 1: [0][1] actor-root with 88-bit payload (verified capture @4266..4372)
+        Assert.True(blocks[1].IsActor, "block[1] should be isActor=true");
+        Assert.False(blocks[1].HasRep, "block[1] should be hasRep=false");
+        Assert.Equal(88, blocks[1].PayloadBits);
     }
 
     [Fact]
@@ -102,22 +86,25 @@ public class PcV3BlockGeneratorTests
         IntrepidNetGuid.Read(ref r);
         IntrepidNetGuid.Read(ref r);
 
-        // Skip location
-        bool hasLoc = r.ReadBit() == 1;
-        if (hasLoc)
+        // Skip location (IDA sub_1D30010 MAIN codec): has(1) q(1) prefix SerializeInt(128) + comps.
+        // The old SerializeInt(25) prefix misread the 7-bit prefix as 5 bits (bogus 4011 boundary).
+        if (r.ReadBit() != 0 && r.ReadBit() != 0)
         {
-            bool quant = r.ReadBit() == 1;
-            if (quant)
-            {
-                uint bits = r.ReadSerializeInt(25);
-                r.ReadBits((int)bits * 3);
-            }
+            uint prefix = r.ReadSerializeInt(128); // v7=(prefix>>6) | numBits=(prefix&0x3F)
+            uint numBits = prefix & 0x3F;
+            if (numBits > 0)
+                r.ReadBits((int)numBits * 3);
+            else
+                r.ReadBits(64 * 3);
         }
 
         // Skip rot/scale/vel flags (3 bits)
         r.ReadBit(); // hasRot
         r.ReadBit(); // hasScale
         r.ReadBit(); // hasVel
+
+        // Skip the 113-bit SNA-caller residual emitted after the flags (fixture 4013..4126).
+        r.Position += SpawnHeaderReader.SpawnTailResidualBits;
 
         return r.Position;
     }

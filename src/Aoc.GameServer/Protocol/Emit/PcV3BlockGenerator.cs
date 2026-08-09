@@ -9,13 +9,15 @@ public static class PcV3BlockGenerator
     public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, string? verbatimCapturePath = null, Action<V3BlockDumpRecord>? blockDump = null)
     {
         // DIAGNOSTIC: when verbatimCapturePath is set, the V3 content-block region is
-        // copied bit-for-bit from the captured fixture (bits 4011..NB of
+        // copied bit-for-bit from the captured fixture (bits 4126..NB of
         // captured_pc_spawn_reassembled.bin) instead of being synthetically emitted.
-        // The real client consumed our synthetic 11-block stream (4372 bits) and then
+        // The real client consumed our synthetic block stream (4372 bits) and then
         // failed with ReadContentBlockPayload FAILED — this mode sends the exact bytes
-        // the real server sent to decide whether the capture tail (blocks 11-25) or a
+        // the real server sent to decide whether the capture tail or a
         // different block grammar is required. Gate: AOC_SPAWN_V3_VERBATIM=1 in
-        // PlayerPawnSplicer.Assemble.
+        // PlayerPawnSplicer.Assemble. WriteSerializeNewActor emits the SNA header +
+        // transform + 113-bit residual (fixture 3545..4126), so the verbatim region
+        // starts exactly at the content-block start (4126).
         FIntrepidNetworkGUID pcGuid = new()
         {
             ObjectId = pcObjId,
@@ -33,9 +35,9 @@ public static class PcV3BlockGenerator
             LevelNetGuid = SpawnEmitters.PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -5940754,
-            LocationScaledY = -502674,
-            LocationScaledZ = -7750527,
+            LocationScaledX = -7776645,
+            LocationScaledY = 6165787,
+            LocationScaledZ = 159520,
             LocationMaxBits = 24,
         };
 
@@ -88,15 +90,17 @@ public static class PcV3BlockGenerator
 
     /// <summary>
     /// Verbatim diagnostic mode: append the captured V3 content-block region
-    /// (bits 4011..4864 of captured_pc_spawn_reassembled.bin — the exact bytes the
-    /// real server sent) instead of the synthetic 11-block stream. Lets the live
-    /// client decide whether the capture's full block sequence (incl. tail blocks
-    /// 11-25) is what its ReadContentBlockPayload expects.
+    /// (bits 4126..4864 of captured_pc_spawn_reassembled.bin — the exact bytes the
+    /// real server sent) instead of the synthetic block stream. Lets the live
+    /// client decide whether the capture's full block sequence is what its
+    /// ReadContentBlockPayload expects. WriteSerializeNewActor already emitted the
+    /// SNA header + transform + residual, so the copy starts at the content-block
+    /// start (4126), matching SpawnHeaderReader.ContentBlockStart.
     /// </summary>
     private static void AppendCaptureV3Region(Ue5BitWriter payload, string fixturePath)
     {
         byte[] fixture = File.ReadAllBytes(fixturePath);
-        const int v3StartBit = 4011; // verified: capture exports+SNA = 4011 bits, NB = 4864
+        const int v3StartBit = SpawnHeaderReader.ContentBlockStart; // 4126 — SNA header region is emitted by WriteSerializeNewActor
         int totalBits = fixture.Length * 8;
         for (int i = v3StartBit; i < totalBits; i++)
             payload.WriteBit((fixture[i >> 3] >> (i & 7)) & 1);
@@ -114,41 +118,13 @@ public static class PcV3BlockGenerator
             dump?.Invoke(new V3BlockDumpRecord(index++, 0, start, w.BitPosition - start, payloadBits, type,
                 payloadBits > 0 ? V3BlockDump.HexBits(w.RawBytes, payloadStartBit, payloadBits) : ""));
 
-        // Blocks 0-7: [0][0] dynamic sub-object stubs (verified capture @4011..4126)
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 63, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 1, stably: true, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 0, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-
-        // Block 8: [0][0] subIdx=33 stably=0 bNew=0 hasPayload=0 (verified capture @4113..4126)
-        start = w.BitPosition;
-        WriteSubobjDynamic(w, subIdx: 33, stably: false, bNew: false, classGuid: 0, hasPayload: false, payloadBits: 0);
-        Done(0, "DynamicSubObject", start);
-
-        // Block 9: [0][0] full 128-bit GUID + stably=0 + bNew=1 + classType=119 (0xEE),
-        // 140 bits total (verified capture @4126..4266). The bNew=1 path has NO
-        // hasPayload field and NO trailing block SIP.
-        // Uses the captured session's class GUID: Obj=169435597217 Srv=983040 Rnd=532217856
+        // Block 0: [0][0] full 128-bit GUID + stably=0 + bNew=1 + classType=119 (0xEE),
+        // 140 bits total (VERIFIED capture @4126..4266). This is the destroy of a stale
+        // dynamic sub-object (bNew=1 path has NO hasPayload field). The historical
+        // "blocks 0-8: nine 13-bit stubs @4011..4126" were a misparse of the SNA-tail
+        // region (transform + residual) that WriteSerializeNewActor now emits correctly,
+        // so they are NOT reproduced here. Uses the captured session's class GUID:
+        // Obj=169435597217 Srv=983040 Rnd=532217856.
         // TODO: resolve classType=119 to proper exported class GUID for dynamic sessions
         start = w.BitPosition;
         WriteSubobjDynamicWithFullGuid(w,
@@ -156,7 +132,7 @@ public static class PcV3BlockGenerator
             classType: 119);
         Done(0, "DynamicSubObject", start);
 
-        // Block 10: [0][1] actor-root with 88-bit payload (verified capture @4266..4372, 106b).
+        // Block 1: [0][1] actor-root with 88-bit payload (VERIFIED capture @4266..4372, 106b).
         // Size field is the captured 2-byte SIP(88): 0xB1 0x00 (byte 0 has the continuation
         // bit set). NOTE: Ue5BitWriter.WriteSip(88) would emit a single byte 0xB0 — the
         // capture uses the 2-byte form, so the size is written explicitly to stay byte-faithful.
@@ -173,7 +149,7 @@ public static class PcV3BlockGenerator
             w.WriteBit((b10[i >> 3] >> (i & 7)) & 1);
         Done(88, "ActorRootNoRepLayout", payloadStart);
 
-        // V3 content-block stream ends here. The capture has no end marker after block 10
+        // V3 content-block stream ends here. The capture has no end marker after block 1
         // (bits @4372+ are post-V3 data, not part of the clean block stream).
     }
 

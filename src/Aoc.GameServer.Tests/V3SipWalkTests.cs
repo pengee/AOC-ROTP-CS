@@ -49,11 +49,12 @@ public class V3SipWalkTests
     }
 
     [Fact]
-    public void SyntheticV3Region_MatchesCaptureBlocks0To10()
+    public void SyntheticV3Region_MatchesCaptureContentBlocks()
     {
-        // Guard: the synthetic stream's V3 region (bits 4011..4372) must be bit-identical
-        // to the capture's blocks 0-10, otherwise the verbatim experiment ALSO changes
-        // blocks 0-10 and its result can't be attributed to the tail alone.
+        // Guard: the synthetic stream (SNA 3545..4126 + content blocks 4126..4372) must be
+        // bit-identical to the capture across bits 4011..4372. The SNA tail (transform +
+        // residual, 4011..4126) is the fixture-ground-truth parity the writer now emits;
+        // bits 4126..4372 are the capture's two content blocks (destroy + actor-root).
         byte[] payload = PcV3BlockGenerator.Build(
             16777216, 60, SpawnEmitters.RndFor(16777216), MakeProfile(), MakeBlock(),
             out int payloadBits);

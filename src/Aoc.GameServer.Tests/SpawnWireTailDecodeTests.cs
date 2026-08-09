@@ -69,12 +69,20 @@ public class SpawnWireTailDecodeTests
             quant = reader.ReadBit();
             if (quant == 1)
             {
-                uint bits = reader.ReadSerializeInt(25);
-                reader.ReadBits((int)bits);
-                reader.ReadBits((int)bits);
-                reader.ReadBits((int)bits);
+                // IDA sub_1D30010 MAIN codec: prefix SerializeInt(128) (v7<<6 | numBits)
+                // + 3x numBits-bit 2's-complement comps. The old SerializeInt(25) prefix
+                // misread the 7-bit prefix as 5 bits and landed 2 bits early.
+                uint prefix = reader.ReadSerializeInt(128);
+                uint numBits = prefix & 0x3F;
+                if (numBits > 0)
+                    reader.ReadBits((int)numBits * 3);
+                else
+                    reader.ReadBits(64 * 3); // numBits==0: v7 ? 3x doubles : 3x floats
             }
         }
+        // The writer now emits the 113-bit SNA-caller residual after the flags
+        // (fixture 4013..4126, undecoded) — skip it to reach the content blocks.
+        reader.Position += Aoc.GameServer.Replay.SpawnHeaderReader.SpawnTailResidualBits;
         return reader.Position;
     }
 

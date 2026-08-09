@@ -1,6 +1,12 @@
 // Phase D — test helper: decodes a captured Pawn/PC ActorOpen bunch payload
 // (export section + SerializeNewActor) to recover the exact values, so the
 // generator can be round-trip validated against the capture.
+//
+// NOTE: captured_pawn_actor_open.bin is export-section ONLY (7 exports, 917 bytes;
+// the SNA section is absent) — the 3-GUID reads overflow without advancing and
+// HasLocation decodes false, so the SNA code paths below are unreachable on that
+// fixture. The SNA writer grammar is exercised byte-faithfully by SpawnHeaderTests
+// / SpawnWriterTests against the PC fixture (captured_pc_spawn_reassembled.bin).
 
 using Aoc.Protocol.Wire;
 using Aoc.GameServer.Wire;
@@ -94,19 +100,30 @@ public static class PawnFixtureDecoder
 
     private static (int, int, int) ReadPackedVector(ref Ue5BitReader r, int maxBitsPerComponent)
     {
-        uint bits = r.ReadSerializeInt((uint)(maxBitsPerComponent + 1));
-        int ix = ReadSigned(ref r, (int)bits);
-        int iy = ReadSigned(ref r, (int)bits);
-        int iz = ReadSigned(ref r, (int)bits);
+        // IDA-grounded MAIN codec (sub_1D30010): prefix SerializeInt(128) with
+        // v7=(prefix>>6), numBits=prefix&0x3F, then 3x numBits-bit 2's-complement
+        // comps (raw wire comps = cm × 10 for location). The historical
+        // SerializeInt(25) + bias-offset grammar was structurally incompatible with
+        // the client. maxBitsPerComponent is unused (the wire prefix self-describes).
+        uint prefix = r.ReadSerializeInt(128);
+        int numBits = (int)(prefix & 0x3F);
+        if (numBits == 0)
+        {
+            // v7 ? 3x doubles : 3x floats — consume the widest form (never occurs in fixtures).
+            r.ReadBits(64 * 3);
+            return (0, 0, 0);
+        }
+        int ix = Sdec(r.ReadBits(numBits), numBits);
+        int iy = Sdec(r.ReadBits(numBits), numBits);
+        int iz = Sdec(r.ReadBits(numBits), numBits);
         return (ix, iy, iz);
     }
 
-    private static int ReadSigned(ref Ue5BitReader r, int bits)
+    private static int Sdec(ulong raw, int numBits)
     {
-        if (bits <= 0) return 0;
-        ulong raw = r.ReadBits(bits);
-        ulong bias = 1UL << (bits - 1);
-        return (int)(raw - bias);
+        if (numBits <= 0) return 0;
+        ulong sign = 1UL << (numBits - 1);
+        return (int)((long)(raw ^ sign) - (long)sign);
     }
 
     private static short ReadCompressedShort(ref Ue5BitReader r)

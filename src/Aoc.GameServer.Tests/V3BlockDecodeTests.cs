@@ -1,4 +1,5 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Text;
@@ -86,7 +87,7 @@ public class V3BlockDecodeTests
         // Skip export section + SNA
         SkipToV3Start(ref cr);
         int captureV3Start = cr.Position;
-        Assert.Equal(4011, captureV3Start);
+        Assert.Equal(4126, captureV3Start);
 
         // Generate
         SpawnProfile profile = new() { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
@@ -115,9 +116,9 @@ public class V3BlockDecodeTests
         sb.AppendLine($"capture: {capBlocks.Count} blocks, generated: {genBlocks.Count} blocks");
         sb.AppendLine();
 
-        // Compare the verified V3 content blocks 0-10 (capture ends its clean block
+        // Compare the verified V3 content blocks 0-1 (capture ends its clean block
         // stream at bit 4372; bits beyond that are post-V3 data, not content blocks).
-        int maxCompare = 11;
+        int maxCompare = 2;
         int compareCount = Math.Min(Math.Min(capBlocks.Count, genBlocks.Count), maxCompare);
         bool allMatch = true;
         for (int i = 0; i < compareCount; i++)
@@ -133,16 +134,16 @@ public class V3BlockDecodeTests
             }
         }
 
-        // Report any structural issues beyond block 10
+        // Report any structural issues beyond the compared blocks
         if (capBlocks.Count > maxCompare)
         {
-            sb.AppendLine($"\nCapture has {capBlocks.Count - maxCompare} blocks after block 10 (post-V3 data, not compared):");
+            sb.AppendLine($"\nCapture has {capBlocks.Count - maxCompare} blocks after block {maxCompare - 1} (post-V3 data, not compared):");
             for (int i = maxCompare; i < capBlocks.Count; i++)
                 sb.AppendLine($"  cap[{i}]: {capBlocks[i]}");
         }
         if (genBlocks.Count > maxCompare)
         {
-            sb.AppendLine($"\nGenerator has {genBlocks.Count - maxCompare} blocks after block 10:");
+            sb.AppendLine($"\nGenerator has {genBlocks.Count - maxCompare} blocks after block {maxCompare - 1}:");
             for (int i = maxCompare; i < genBlocks.Count; i++)
                 sb.AppendLine($"  gen[{i}]: {genBlocks[i]}");
         }
@@ -165,9 +166,21 @@ public class V3BlockDecodeTests
         uint numGuids = r.ReadUInt32();
         for (int i = 0; i < numGuids; i++) DecodeExport(ref r, dummy, 1);
         IntrepidNetGuid.Read(ref r); IntrepidNetGuid.Read(ref r); IntrepidNetGuid.Read(ref r);
+        // SNA transform (IDA sub_1D30010 MAIN codec): has(1) q(1) prefix SerializeInt(128) + comps.
+        // The old SerializeInt(25) prefix misread the 7-bit prefix as 5 bits (bogus 4011 boundary).
         if (r.ReadBit() != 0 && r.ReadBit() != 0)
-            ReadPackedVector(ref r, 24);
+        {
+            uint prefix = r.ReadSerializeInt(128); // v7=(prefix>>6) | numBits=(prefix&0x3F)
+            uint numBits = prefix & 0x3F;
+            if (numBits > 0)
+                r.ReadBits((int)numBits * 3);
+            else
+                r.ReadBits(64 * 3);
+        }
+        // Skip rot/scale/vel flags (3 bits)
         r.ReadBit(); r.ReadBit(); r.ReadBit();
+        // Skip the 113-bit SNA-caller residual emitted after the flags (fixture 4013..4126).
+        r.Position += SpawnHeaderReader.SpawnTailResidualBits;
     }
 
     private struct BlockInfo
