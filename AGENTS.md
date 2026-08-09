@@ -221,6 +221,22 @@ All 250 verified tests green (Aoc.Protocol.Tests 114 + Aoc.GameServer.Tests 136)
   `EmulatorDb` config key if needed.
 
 ### Spawn debugging status (current — needs live-client iteration)
+> **Spawn-info tail grammar RESOLVED (2026-08-08, IDA).** The 197-bit spawn-info tail
+> (3929..4125) that the 4011 misparse fell inside is **stock UE5.6 SerializeNewActor** -
+> the "AoC forks SerializeNewActor" hypothesis is RETIRED. FInBunch vtable = off_A8A13A8
+> (ctor sub_3F176F0); slot 69 = sub_14E8CA0 = **0-wire-bit** in-memory custom-version cache
+> lookup (the old "mystery width V" was a phantom); slot 9 = sub_3F20F00 = custom-version
+> lookup, NOT GetBitsLeft - SMALL/MAIN and force-quantize are **EngineNetworkVersion gates**
+> (version<13 forces quantize; version<23 || ==26 -> SMALL; else MAIN sub_1D30010).
+> Decoder: SpawnHeaderReader (src/Aoc.GameServer/Replay/SpawnHeaderReader.cs) - implemented and
+> fixture-asserted in SpawnHeaderTests: ReadSpawnTransformTail 3929->4126 (84-bit transform +
+> 113-bit documented residual skip), ReadSerializeNewActor 3545->4126 (3 x 128-bit GUIDs + tail).
+> Transform loc decodes to [-777664.5, 616578.7, 15952.0] cm (MAIN, prefix 88, v7=1, numbits=24, a1=10);
+> the 113-bit residual (4013..4126) is the SNA-caller (ProcessBunch) field, undecoded - see T2.5 section 4.
+> The SpawnLocationOverride / "pawn spawns at V(0)" runtime claim still stands until the
+> writer replicates the resolved transform (writer side, out of scope for the reader).
+> See docs/Consolidated/V3_Spawn_Wire_Format.md section 1 callout + Debugging/output/T2.5_content_block_region.md section 4.
+
 
 > ## ?? VERIFIED CORRECTION (2026-07-30, bit-walk of `captured_pc_spawn_reassembled.bin`, V3 @4011)
 >
@@ -252,6 +268,29 @@ All 250 verified tests green (Aoc.Protocol.Tests 114 + Aoc.GameServer.Tests 136)
 > The one live spawn env var is **`AOC_SPAWN_MINIMAL`** (`NativeConnectSequencer.cs`):
 > unset/default emits 4 bunches `{PC, Pawn, PlayerState, Possession}`;
 > `AOC_SPAWN_MINIMAL=0` emits all 5 (adds NameUpdate).
+
+### Replay<->client PacketId alignment (VERIFIED 2026-08-07, T2 x64dbg trace x T0 fixture)
+
+Closed-form rule: `clientPacketId = InitialSeq(14265) + 4 + nonKeepaliveIndex(pkt)`.
+The **+4** is the NMT handshake burning OutSeq 14265-14268 (Challenge ch0/954, Welcome
+ch0/955, then 2 empty keepalives) before the ReplayLoop starts at 14269. Verified anchors
+(exact): pkt#0->14269 ch0/954, pkt#2->14270 ch0/955, pkt#22->14289 ch3 seq 954/955/956/957
+(4 bunches), pkt#23->14290, pkt#81->14348 ch19/957. This supersedes the "measured +2 drift"
+in `docs/Consolidated/Correlated_NetGUID_Export_Schema.md` section 2.2 (+2 is only the
+asymptotic value; the offset is +4 at pkt#0, +3 at pkt#2, +2 thereafter).
+
+- **Fixture oseq is NOT a valid alignment key** (3,494 packets span only 2,141 oseq
+  values - oseqs repeat and gap). Client PacketId = emulator OutSeq (compressed:
+  keepalives with `bunch_bits==0` do NOT advance it; NMT Challenge/Welcome/keepalives
+  DO advance it via `GamePacketBuilder.BuildGamePacket`/`BuildKeepAlive`).
+- **Missing client log line != missing packet.** The client consumes PacketIds for
+  packets whose content it drops (pkt#4-21 -> 14271-14288 logged zero "Received" lines).
+- **The client's `Received: Channel[%d]` prints the LOCAL remapped channel index, not
+  the wire channel** (name-keyed wire->local hash table, IDA `a1+6656`, "Adding channel
+  mapping %d to %d" @0xA9D16C8; confirmed wire ch85->local ch4, ch15753->local ch19).
+- **Replay feed overruns the client during level load** (~1.7-1.8s game-thread stall
+  right after the Verra map-load packet in both runs; ~40% of packets dropped, so
+  client-log-derived statistics are lossy). See `Debugging/output/replay_alignment_T2.md`.
 
 ### NetGUID exports wire format (RESOLVED 2026-08-04) - Phase 0E complete
 

@@ -21,6 +21,25 @@ public sealed class ReplayJsonEmitter
     /// <summary>Number of channels recorded so far (verification metric: ≈359 target).</summary>
     public int ChannelCount => _channels.Count;
 
+    /// <summary>
+    /// Optional machine-comparable metrics for one full-replay run. Set by
+    /// <see cref="FullReplayReader.Run"/> before <see cref="Finish"/>; when non-null,
+    /// <see cref="Finish"/> also writes a companion <c>replay_metrics.json</c> into the
+    /// same output directory so the Phase 3 oracle can diff counts instead of scraping
+    /// console output. Kept separate from <c>replay_full.json</c> (which is keyed by
+    /// channel index) so the channel-keyed shape stays schema-compatible.
+    /// </summary>
+    public ReplayMetrics? Metrics { get; set; }
+
+    /// <summary>Machine-comparable verification metrics for one full-replay run.</summary>
+    public sealed record ReplayMetrics(
+        [property: JsonPropertyName("channels")] int Channels,
+        [property: JsonPropertyName("regions")] int Regions,
+        [property: JsonPropertyName("blocks")] int Blocks,
+        [property: JsonPropertyName("entries")]int Entries,
+        [property: JsonPropertyName("malformed")] int Malformed,
+        [property: JsonPropertyName("opened_channels")] int OpenedChannels);
+
     /// <summary>Record one channel's accumulated lifecycle + bunches + blocks.</summary>
     public void EmitChannel(ChannelRecord channel) => _channels[channel.ChIndex] = channel;
 
@@ -42,9 +61,20 @@ public sealed class ReplayJsonEmitter
         {
             WriteIndented = true,
         });
-        
+
         File.WriteAllText(path, json);
-        
+
+        // Companion machine-comparable metrics file (Phase 3 oracle input).
+        if (Metrics is not null)
+        {
+            string metricsPath = Path.Combine(Path.GetDirectoryName(path) ?? ".", "replay_metrics.json");
+            string mjson = JsonSerializer.Serialize(Metrics, new JsonSerializerOptions
+            {
+                WriteIndented = true,
+            });
+            File.WriteAllText(metricsPath, mjson);
+        }
+
         return path;
     }
 

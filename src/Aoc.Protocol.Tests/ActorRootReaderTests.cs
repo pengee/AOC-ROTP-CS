@@ -26,50 +26,24 @@ public class ActorRootReaderTests
     // ─── ReceiveProperties_r (sub_1444E55B0) — Actor-root command tree ───
 
     /// <summary>
-    /// Byte-faithful decode of the 88-bit block-10 actor-root payload from the spawn
-    /// fixture. The payload is the doc-verified sequence
+    /// Byte-faithful decode of the actor-root payload from the spawn fixture. The payload
+    /// is the verified sequence
     ///   00 00 00 04 ee 9e 04 03 00 00 80
-    /// (see V3_Spawn_Wire_Format.md §3 Block 10). Its first byte is 0x00 = SIP(0),
-    /// i.e. the immediate terminator per IDA line 182-185, so a correct decode yields
-    /// ZERO entries and consumes exactly 8 bits (one SIP byte) — NOT 88.
+    /// Its first byte is 0x00 = SIP(0), i.e. the immediate terminator per IDA line 182-185,
+    /// so a correct decode yields ZERO entries and consumes exactly 8 bits (one SIP byte)
+    /// — NOT 88.
     ///
     /// This test pins the decoded structure, not just "no overflow": a valueBits-grammar
     /// regression that swallowed the terminator byte would still avoid overflow but
     /// would mis-set sub.Position, failing the assertion below.
     /// </summary>
     [Fact]
-    public void Decode_ParsesBlock10ActorRoot()
+    public void Decode_ParsesActorRootBlock()
     {
-        byte[] payload = LoadFixture("captured_pc_spawn_reassembled.bin");
-        var r = new Ue5BitReader(payload, payload.Length * 8);
+        var block = ReadActorRootBlock(out byte[] rawPayload);
 
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
-
-        // Walk blocks 0-9 to reach block 10
-        for (int i = 0; i < 10; i++)
-        {
-            var block = ContentBlockReader.ReadBlock(ref r);
-            Assert.NotNull(block);
-        }
-
-        // Block 10: [0][1] actor-root
-        var block10 = ContentBlockReader.ReadBlock(ref r);
-        Assert.NotNull(block10);
-        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, block10.Value.Type);
-        Assert.Equal(88, block10.Value.PayloadBits);
-
-        // Extract the 88-bit payload bytes into a sub-reader for ActorRootReader.
-        // reader.Position is now past the entire block (header + SIP(payloadBits) + payload),
-        // so the payload starts PayloadBits before the current position.
-        int payloadStart = r.Position - block10.Value.PayloadBits;
-        byte[] rawPayload = new byte[(block10.Value.PayloadBits + 7) / 8];
-        r.Position = payloadStart;
-        for (int i = 0; i < block10.Value.PayloadBits; i++)
-            if (r.ReadBit() != 0) rawPayload[i >> 3] |= (byte)(1 << (i & 7));
-
-        // Pin the extracted payload to the doc-verified byte sequence. If the block
-        // walk drifted (wrong start bit), this catches it before the decode asserts.
+        // Pin the extracted payload to the verified byte sequence. If the block walk
+        // drifted (wrong start bit), this catches it before the decode asserts.
         byte[] expectedPayload =
         {
             0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80,
@@ -77,17 +51,17 @@ public class ActorRootReaderTests
         Assert.Equal(expectedPayload, rawPayload);
 
         // Decode with ActorRootReader
-        var sub = new Ue5BitReader(rawPayload, block10.Value.PayloadBits);
+        var sub = new Ue5BitReader(rawPayload, block.PayloadBits);
         var entries = ActorRootReader.Decode(ref sub);
 
         // Byte-faithful decode outcome: payload[0] = 0x00 = SIP(0) terminator → 0 entries.
         Assert.False(sub.Overflowed, "ActorRoot parse overflowed");
         Assert.Empty(entries);                          // terminator hit before any command
         Assert.Equal(8, sub.Position);                  // exactly one SIP byte consumed
-        Assert.True(sub.Position < block10.Value.PayloadBits,
+        Assert.True(sub.Position < block.PayloadBits,
             "Terminator should leave trailing payload bits unconsumed (80 of 88); consuming all 88 would mean the terminator was not recognised.");
 
-        _output.WriteLine($"Parsed {entries.Count} entries, consumed {sub.Position}/{block10.Value.PayloadBits}b (SIP(0) clean exit at bit 0)");
+        _output.WriteLine($"Parsed {entries.Count} entries, consumed {sub.Position}/{block.PayloadBits}b (SIP(0) clean exit at bit 0)");
     }
 
     /// <summary>
@@ -472,47 +446,22 @@ public class ActorRootReaderTests
     }
 
     /// <summary>
-    /// Byte-faithful decode of block 10 with the PC schema bound (maxPropertyCount: 37)
-    /// applied. Companion to <see cref="Decode_ParsesBlock10ActorRoot"/>: same payload,
-    /// but this variant confirms the bounds check (IDA line 189) does not falsely reject
-    /// the SIP(0) terminator when a real schema bound is supplied — i.e. the terminator
-    /// is hit before any cmd index is compared against 37.
+    /// Byte-faithful decode of the actor-root block with the PC schema bound
+    /// (maxPropertyCount: 37) applied. Companion to <see cref="Decode_ParsesActorRootBlock"/>:
+    /// same payload, but this variant confirms the bounds check (IDA line 189) does not
+    /// falsely reject the SIP(0) terminator when a real schema bound is supplied — i.e. the
+    /// terminator is hit before any cmd index is compared against 37.
     /// </summary>
     [Fact]
-    public void Decode_Block10_ByteFaithful_NoOverflow()
+    public void Decode_ActorRootBlock_ByteFaithful_NoOverflow()
     {
-        byte[] payload = LoadFixture("captured_pc_spawn_reassembled.bin");
-        var r = new Ue5BitReader(payload, payload.Length * 8);
-
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
-
-        // Walk blocks 0-9 to reach block 10
-        for (int i = 0; i < 10; i++)
-        {
-            var block = ContentBlockReader.ReadBlock(ref r);
-            Assert.NotNull(block);
-        }
-
-        // Block 10: [0][1] actor-root
-        var block10 = ContentBlockReader.ReadBlock(ref r);
-        Assert.NotNull(block10);
-        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, block10.Value.Type);
-        Assert.Equal(88, block10.Value.PayloadBits);
-
-        // Extract payload bytes. reader.Position is past the entire block,
-        // so payload starts PayloadBits before current position.
-        int payloadStart = r.Position - block10.Value.PayloadBits;
-        byte[] rawPayload = new byte[(block10.Value.PayloadBits + 7) / 8];
-        r.Position = payloadStart;
-        for (int i = 0; i < block10.Value.PayloadBits; i++)
-            if (r.ReadBit() != 0) rawPayload[i >> 3] |= (byte)(1 << (i & 7));
+        var block = ReadActorRootBlock(out byte[] rawPayload);
 
         // Decode with the PC schema bound — terminator must still be hit cleanly
-        var sub = new Ue5BitReader(rawPayload, block10.Value.PayloadBits);
+        var sub = new Ue5BitReader(rawPayload, block.PayloadBits);
         var entries = ActorRootReader.Decode(ref sub, maxPropertyCount: 37);
 
-        Assert.False(sub.Overflowed, "Block 10 actor-root parse overflowed");
+        Assert.False(sub.Overflowed, "actor-root parse overflowed");
         Assert.Empty(entries);              // SIP(0) terminator at payload[0]
         Assert.Equal(8, sub.Position);      // one SIP byte consumed, 80 trailing bits left
 
@@ -524,49 +473,47 @@ public class ActorRootReaderTests
                 $"Property index {entry.CmdIndex} outside schema range for PC (37 handles)");
         }
 
-        _output.WriteLine($"Parsed {entries.Count} entries, consumed {sub.Position}/{block10.Value.PayloadBits}b without overflow");
+        _output.WriteLine($"Parsed {entries.Count} entries, consumed {sub.Position}/{block.PayloadBits}b without overflow");
     }
 
     // ─── Helpers ───
 
-    private static void SkipToV3Start(ref Ue5BitReader r)
+    /// <summary>
+    /// Walk the spawn fixture's V3 content-block region to the actor-root block and return
+    /// it together with its raw payload bytes.
+    ///
+    /// The region is bits 4126..4372 and holds two blocks: a sub-object destroy (140 b)
+    /// then the actor root (106 b). See ContentBlockReaderTests and
+    /// Debugging/output/T2.5_content_block_region.md for why the region starts at 4126 —
+    /// the historical 4011/"11 blocks" start was a misparse of the spawn-info tail.
+    /// </summary>
+    private static ContentBlockReader.ContentBlock ReadActorRootBlock(out byte[] rawPayload)
     {
-        r.ReadBit(); // bHasRepLayoutExport
-        uint numGuids = r.ReadUInt32();
-        for (int i = 0; i < numGuids; i++) SkipExport(ref r);
-        ReadFullGuid(ref r); ReadFullGuid(ref r); ReadFullGuid(ref r); // SNA
-        if (r.ReadBit() != 0 && r.ReadBit() != 0)
-        {
-            uint bits = r.ReadSerializeInt(25);
-            r.ReadBits((int)bits * 3);
-        }
-        r.ReadBit(); r.ReadBit(); r.ReadBit(); // flags
-    }
+        const int v3RegionStart = 4126;
+        const int v3RegionEnd = 4372;
 
-    private static void SkipExport(ref Ue5BitReader r)
-    {
-        var g = ReadFullGuid(ref r);
-        if (g.ObjectId == 0) return;
-        int flags = r.ReadUInt8();
-        if ((flags & 1) != 0)
-        {
-            SkipExport(ref r);
-            r.ReadFString();
-            if ((flags & 4) != 0) r.ReadUInt32();
-        }
-    }
+        byte[] payload = LoadFixture("captured_pc_spawn_reassembled.bin");
+        var r = new Ue5BitReader(payload, payload.Length * 8) { Position = v3RegionStart };
+        r.SetBunchEnd(v3RegionEnd);
 
-    private static ContentBlockReader.NetworkGuid ReadFullGuid(ref Ue5BitReader r)
-    {
-        uint objLo = (uint)r.ReadBits(32);
-        uint objHi = (uint)r.ReadBits(32);
-        uint serverId = (uint)r.ReadBits(32);
-        uint randomizer = (uint)r.ReadBits(32);
-        return new ContentBlockReader.NetworkGuid
-        {
-            ObjectId = objLo | ((ulong)objHi << 32),
-            ServerId = serverId,
-            Randomizer = randomizer,
-        };
+        // Block 0 is the sub-object destroy; block 1 is the actor root.
+        var destroyBlock = ContentBlockReader.ReadBlock(ref r);
+        Assert.NotNull(destroyBlock);
+        Assert.True(destroyBlock.Value.ObjectDeleted);
+
+        var actorRoot = ContentBlockReader.ReadBlock(ref r);
+        Assert.NotNull(actorRoot);
+        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, actorRoot.Value.Type);
+        Assert.Equal(88, actorRoot.Value.PayloadBits);
+        Assert.Equal(v3RegionEnd, r.Position);
+
+        // reader.Position is past the whole block (header + SIP(payloadBits) + payload),
+        // so the payload starts PayloadBits before the current position.
+        rawPayload = new byte[(actorRoot.Value.PayloadBits + 7) / 8];
+        r.Position = r.Position - actorRoot.Value.PayloadBits;
+        for (int i = 0; i < actorRoot.Value.PayloadBits; i++)
+            if (r.ReadBit() != 0) rawPayload[i >> 3] |= (byte)(1 << (i & 7));
+
+        return actorRoot.Value;
     }
 }

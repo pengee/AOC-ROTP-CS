@@ -77,6 +77,27 @@ public sealed class FullReplayReader
     /// <summary>Actor-root property entries decoded (ActorRootReader).</summary>
     public int EntryCount { get; private set; }
 
+    /// <summary>
+    /// Content blocks flagged MALFORMED (payload SIP size exceeded the region's remaining
+    /// bits — the trailing-SIP grammar divergence). The Phase 3 oracle's primary metric:
+    /// target 0 after the export-strip / framing fixes land.
+    /// </summary>
+    public int MalformedCount { get; private set; }
+
+    /// <summary>
+    /// B3-ii (Phase 3) client-open model count: actor channels that received an
+    /// <c>open_complete</c> bunch. The shipping client only instantiates a UChannel on an
+    /// open, so this is the channel count the client actually tracked. Quantifies the
+    /// open-detection gap vs the schema fixture's 359 actor channels.
+    /// </summary>
+    public int OpenedChannelCount { get; private set; }
+
+    /// <summary>
+    /// Bunches the client would have discarded because they arrived on a channel it had not
+    /// created and did not qualify to create one (see the gate in <see cref="Run"/>).
+    /// </summary>
+    public int IgnoredBunchCount { get; private set; }
+
     /// <summary>Run the full replay loop and emit per-channel records.</summary>
     public void Run(ReplayData replay, ReplayJsonEmitter emitter)
     {
@@ -93,6 +114,23 @@ public sealed class FullReplayReader
             if (rpkt.BunchBits == 0) { pktIdx++; continue; }
             foreach (BunchChunk chunk in BunchFramingWalker.FramePacket(rpkt))
             {
+                // Client channel-creation gate (IDA sub_4230D50, T2.5). With no UChannel
+                // for ChIndex the client tests
+                //     !bReliable && (!bOpen || (!bClose && !bPartial))
+                // and, when true, ignores the bunch outright — bSkipAck is set, no channel
+                // is created, and the payload never reaches a channel. Only the negation
+                //     bReliable || (bOpen && (bClose || bPartial))
+                // falls through to CreateChannelByName. Mirroring that stops a transient
+                // mis-framed header from minting a phantom channel: of the 294 channels we
+                // reported beyond the fixture-backed set, 186 carried exactly one bunch,
+                // against ~378 bunches/channel across the real ones.
+                if (!channels.ContainsKey(chunk.Channel)
+                    && !(chunk.IsReliable || (chunk.IsOpen && (chunk.IsClose || chunk.IsPartial))))
+                {
+                    IgnoredBunchCount++;
+                    continue;
+                }
+
                 ChannelState st = GetOrAdd(channels, chunk.Channel);
 
                 st.Bunches.Add(new BunchRecord(
@@ -121,12 +159,23 @@ public sealed class FullReplayReader
         }
         reassembler.AbandonAll();
 
+        // B3-ii (Phase 3): client-open model count. The shipping client only instantiates
+        // a UChannel on an open bunch, so a channel that appears only in non-open bunches
+        // (ActorUpdate etc.) but never opened is, from the client's view, not a real actor
+        // channel. This count quantifies the open-detection gap vs the schema fixture's
+        // 359 actor channels (all of which opened + carried a real class per AOC.log).
+        int openedChannels = 0;
+        OpenedChannelCount = 0;
         foreach ((int ch, ChannelState st) in channels.OrderBy(kv => kv.Key))
         {
+            bool opened = st.OpenClose.Any(o => o.EventType == "open_complete");
+            if (st.Type == "Actor" && opened) { openedChannels++; OpenedChannelCount = openedChannels; }
             emitter.EmitChannel(new ChannelRecord(
                 ch, st.Type, st.ActorClass, st.ActorPath, st.NetGuid, st.Destroyed,
                 st.OpenClose, st.Bunches, st.Blocks));
         }
+        emitter.Metrics = new ReplayJsonEmitter.ReplayMetrics(
+            channels.Count, RegionCount, BlockCount, EntryCount, MalformedCount, openedChannels);
         emitter.Finish();
         return;
 
@@ -135,6 +184,10 @@ public sealed class FullReplayReader
             // First registered export GUID is the best-effort channel NetGuid.
             ChannelState st = GetOrAdd(channels, channel);
             st.NetGuid ??= $"ObjectId:{guid.ObjectId}|ServerId:{guid.ServerId}|Randomizer:{guid.Randomizer}";
+            // B4 (Phase 3): capture the hasPath export entry's actor path. Applied
+            // last-wins so a nested entry's own path wins over its outer container's path.
+            if (guid.Path is not null)
+                st.ActorPath = guid.Path;
         }
 
         void OnRegion(CompletedRegion region)
@@ -166,7 +219,11 @@ public sealed class FullReplayReader
                 BlockCount++;
                 ContentBlockRecord rec = ToBlockRecord(b, index++);
                 EntryCount += CountProperties(rec.Properties);
-                if (malformed) rec = rec with { Type = rec.Type + ":MALFORMED" };
+                if (malformed)
+                {
+                    rec = rec with { Type = rec.Type + ":MALFORMED" };
+                    MalformedCount++;
+                }
                 st.Blocks.Add(rec);
                 if (malformed) break;
             }

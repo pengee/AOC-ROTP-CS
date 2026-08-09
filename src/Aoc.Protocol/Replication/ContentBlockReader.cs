@@ -6,47 +6,60 @@ namespace Aoc.Protocol.Replication;
 /// Reads V3 content blocks from a UE5 replication bunch payload.
 ///
 /// Ground truth: decompiled sub_143F2C340 (ReadContentBlockHeader) and
-/// sub_143F2DA40 (ReadContentBlockPayload) in AOCClient-Win64-Shipping.exe.
+/// sub_143F2DA40 (ReadContentBlockPayload) in AOCClient-Win64-Shipping.exe,
+/// cross-checked with the vtable-slot-832 callee sub_142740F0
+/// (UPackageMapClient::SerializeObject / InternalLoadObject, which opens with the
+/// 128-bit IntrepidNetGuid read sub_141E960).
 ///
-/// Verified against captured_pc_spawn_reassembled.bin (608B, V3 @bit 4011, clean end @bit 4372):
-///   Blocks 0-8: [0][0] dynamic sub-object stubs (13 bits each)
-///   Block 4:    [0][0] SIP(1) stably=1 (11 bits, no bNew/hasPayload)
-///   Block 9:    [0][0] + full 128-bit GUID + stably=0 + bNew=1 + classByte 0xEE (140 bits)
-///   Block 10:   [0][1] actor-root + SIP(88) + 88-bit payload (106 bits)
-///   Clean parse ends at bit 4372.
-///
-/// Bit order (confirmed by IDA assembly at ReadContentBlockHeader):
-///   bit 0 = isChannelActor (*a4 output)
-///   bit 1 = hasRep (v13)
-///
-/// Block types and their grammar:
-///   [0][0] Dynamic sub-object:
-///       sub-guid (SIP index for known objects, 128-bit full GUID for new objects)
-///       bStablyNamed (1 bit)
+/// Wire order (IDA, T2.5):
+///   ReadContentBlockHeader:
+///     bit0 = bOutHasRepLayout      (a4 output)
+///     bit1 = bIsActor              (1 -> returns ChannelActor; no sub-guid/stably/class/outer)
+///     if !bIsActor:
+///       SubObjNetGUID = SerializeObject  (SIP index, or 128-bit IntrepidNetGuid when > 0xFFFF)
+///       bStablyNamed  = ReadBit
 ///       if !bStablyNamed:
-///           bNew (1 bit)
-///           if bNew: classByte (1 byte) — NO hasPayload, NO payload SIP
-///           if !bNew:
-///               hasPayload (1 bit)
-///               if hasPayload: SIP(payloadBits) + payload bits
-///   [0][1] Actor-root (no RepLayout):
-///       SIP(payloadBits) + payload bits
-///   [1][0] Stably-named sub-object:
-///       sub-guid (SIP index or full GUID)
-///   [1][1] Actor-root with RepLayout:
-///       SIP(payloadBits) + payload bits
+///         if EngineNetVer >= 30:            // 0x1E
+///           bDeleted = ReadBit
+///           if bDeleted: CloseReason = ReadUInt8; bObjectDeleted = true; return
+///           else:        ClassNetGUID = SerializeObject
+///         else:
+///           ClassNetGUID = SerializeObject; bObjectDeleted = (ClassNetGUID == 0)
+///         if !bObjectDeleted && EngineNetVer >= 18:   // 0x12
+///           bOuterIsActor = ReadBit
+///           if !bOuterIsActor: OuterNetGUID = SerializeObject
+///   ReadContentBlockPayload (sub_143F2DA40):
+///     if bObjectDeleted -> SetData(0); return     (NO size read)
+///     NumPayloadBits  = ReadIntPacked()           (SIP, on EVERY surviving block)
+///     SetData(NumPayloadBits)
+///
+/// The legacy reader diverged four ways: it skipped the payload SIP on
+/// stably-named / bNew / !hasPayload blocks; it read a `hasPayload` bit that does
+/// not exist; its `bNew`+1 raw byte was really `bDeleted`+CloseReason (and the
+/// not-deleted branch is a full ClassNetGUID, not a byte); and it had no
+/// `bOuterIsActor` bit. Each under-consumed block desynced the walker into garbage,
+/// which is the source of the 23k+ MALFORMED blocks in the full-replay metric.
 /// </summary>
 public static class ContentBlockReader
 {
+    /// <summary>Minimum EngineNetVer that gates the bDeleted / CloseReason byte.</summary>
+    public const int EngineNetVerDeleteBit = 0x1E; // 30
+    /// <summary>Minimum EngineNetVer that gates the bOuterIsActor read.</summary>
+    public const int EngineNetVerOuter = 0x12; // 18
+
     /// <summary>
-    /// Block type determined by the two header bits.
+    /// Block type determined by the two header bits. NOTE: the bit0/bHasRepLayout vs
+    /// bit1/bIsActor naming differs from the legacy reader; the wire meaning is as
+    /// documented above. <see cref="StablyNamedSubObject"/> really means the
+    /// [hasRep=1][isActor=0] sub-object header, whose stably-named-ness is decided by
+    /// the post-sub-guid bit, not by these header bits.
     /// </summary>
     public enum BlockType
     {
-        DynamicSubObject = 0,    // [0][0]
-        ActorRootNoRepLayout = 1, // [0][1]
-        StablyNamedSubObject = 2, // [1][0]
-        ActorRootRepLayout = 3,   // [1][1]
+        DynamicSubObject = 0,    // [hasRep=0][isActor=0]
+        ActorRootNoRepLayout = 1, // [hasRep=0][isActor=1]
+        StablyNamedSubObject = 2, // [hasRep=1][isActor=0]
+        ActorRootRepLayout = 3,   // [hasRep=1][isActor=1]
     }
 
     /// <summary>
@@ -59,6 +72,13 @@ public static class ContentBlockReader
         public ulong ObjectId;
         public uint ServerId;
         public uint Randomizer;
+        /// <summary>
+        /// Best-effort actor path captured from a hasPath export entry's trailing FString
+        /// (B4, Phase 3). Null for exports without a path. Threaded through
+        /// <see cref="PartialReassembler"/>'s <c>onExport</c> callback so a channel's
+        /// <c>ChannelRecord.ActorPath</c> can be populated.
+        /// </summary>
+        public string? Path;
         public bool IsValid => ObjectId != 0;
     }
 
@@ -70,28 +90,35 @@ public static class ContentBlockReader
         /// <summary>Sequential block index (0-based, assigned by caller or ReadBlock).</summary>
         public int Index;
 
-        /// <summary>Block type from header bits.</summary>
+        /// <summary>Block type from the two header bits.</summary>
         public BlockType Type;
 
-        /// <summary>Sub-object NetGUID. Populated for [0][0] and [1][0].</summary>
+        /// <summary>Sub-object NetGUID. Populated for sub-object blocks (Dynamic / StablyNamed).</summary>
         public NetworkGuid SubGuid;
 
-        /// <summary>Whether the sub-object is stably-named. Only valid for [0][0] and [1][0].</summary>
+        /// <summary>Whether the sub-object is stably-named. Only valid for sub-object blocks.</summary>
         public bool StablyNamed;
 
         /// <summary>
-        /// bNew flag from [0][0] blocks. Indicates a newly created dynamic sub-object.
-        /// Only valid when Type == DynamicSubObject && !StablyNamed.
+        /// True when the header's bDeleted path fired — the object is being removed.
+        /// Such a block carries NO payload (ReadContentBlockPayload short-circuits to
+        /// SetData(0)) and NO ClassNetGUID / OuterNetGUID.
         /// </summary>
-        public bool BNew;
+        public bool ObjectDeleted;
+
+        /// <summary>Close-reason byte, populated only when <see cref="ObjectDeleted"/> is true.</summary>
+        public int CloseReason;
+
+        /// <summary>Class NetGUID for a non-deleted dynamic sub-object. Read via SerializeObject.</summary>
+        public NetworkGuid ClassGuid;
 
         /// <summary>
-        /// Class object ID for [0][0] blocks with bNew=1.
-        /// Only valid when Type == DynamicSubObject && !StablyNamed && BNew.
+        /// Outer NetGUID, populated only when the header read a bOuterIsActor bit that was
+        /// 0 (the outer is not the channel actor). Absent on EngineNetVer &lt; 18.
         /// </summary>
-        public ulong ClassObjId;
+        public NetworkGuid OuterGuid;
 
-        /// <summary>Payload size in bits. Populated for [0][1], [1][0], [1][1].</summary>
+        /// <summary>Payload size in bits. 0 for stably-named-with-no-data and deleted blocks.</summary>
         public int PayloadBits;
 
         /// <summary>
@@ -115,15 +142,20 @@ public static class ContentBlockReader
     /// </summary>
     /// <param name="reader">The bit reader positioned at the block header.</param>
     /// <param name="capturePayload">When true, captures the raw payload bytes into
-    /// <see cref="ContentBlock.PayloadBytes"/>. Default false keeps existing callers fast.</param>
+    /// <see cref="ContentBlock.PayloadBytes"/>. Default false keeps callers fast.</param>
     /// <param name="tracker">Optional per-channel NetGUID export history (Phase 2b).
     /// When present, small SIP sub-object references are resolved as export indexes and
     /// new-object full GUIDs are registered into it. Null keeps the legacy flat
-    /// small-ObjectId interpretation (fixture-validated Phase 1 behavior).</param>
+    /// small-ObjectId interpretation.</param>
     /// <param name="channel">The channel this block's bunch belongs to; required for
     /// tracker lookups (per-channel export history). Ignored when <paramref name="tracker"/>
     /// is null.</param>
-    public static ContentBlock? ReadBlock(ref Ue5BitReader reader, bool capturePayload = false, NetGuidExportTracker? tracker = null, int channel = 0)
+    /// <param name="engineNetVersion">Negotiated engine network version. Controls the
+    /// bDeleted/CloseReason gate (&gt;= 30) and the bOuterIsActor read (&gt;= 18). The
+    /// shipping AOC client/server run far above both, so the default (int.MaxValue)
+    /// enables both — matching the binary being reversed.</param>
+    public static ContentBlock? ReadBlock(ref Ue5BitReader reader, bool capturePayload = false,
+        NetGuidExportTracker? tracker = null, int channel = 0, int engineNetVersion = int.MaxValue)
     {
         // Use bunch-level boundary if set (SetBunchEnd), otherwise buffer-level.
         int remaining = reader.BunchEndSet ? reader.RemainingBunchBits : reader.RemainingBits;
@@ -132,133 +164,89 @@ public static class ContentBlockReader
 
         int startBit = reader.Position;
 
-        // Bit 0 = isChannelActor, Bit 1 = hasRep
-        int bIsChannelActor = reader.ReadBit();
-        int bHasRep = reader.ReadBit();
+        // Client order (sub_143F2C340): bit0 = bOutHasRepLayout, bit1 = bIsActor.
+        int bHasRepLayout = reader.ReadBit();
+        int bIsActor = reader.ReadBit();
 
         var block = new ContentBlock { StartBit = startBit };
 
-        // Dispatch based on IDA control flow in sub_143F2C340:
-        //   Second bit (v13) at line 197: if (v13) return actor-replicator;
-        //   When second bit = 1: early return with actor replicator, NO sub-guid read.
-        //   When second bit = 0: continues to vtable[832] NetGUID read (sub-object path).
-        //   First bit (v14/isChannelActor) affects downstream processing only.
-        if (bHasRep == 1)
-        {
-            // Second bit = 1: actor-root (IDA line 197-198: return actor replicator)
-            // No sub-guid read — the actor IS the channel actor.
-            block.Type = bIsChannelActor == 0 ? BlockType.ActorRootNoRepLayout : BlockType.ActorRootRepLayout;
+        bool objectDeleted = false;
 
-            ReadActorRootPayload(ref reader, ref block, capturePayload);
-        }
-        else if (bIsChannelActor == 0)
+        if (bIsActor == 1)
         {
-            // [0][0] Dynamic sub-object: reads NetGUID via vtable[832]
-            block.Type = BlockType.DynamicSubObject;
-            ReadDynamicSubObject(ref reader, ref block, capturePayload, tracker, channel);
+            // ChannelActor returned from the header — no sub-guid / stably / class / outer.
+            block.Type = bHasRepLayout == 1 ? BlockType.ActorRootRepLayout : BlockType.ActorRootNoRepLayout;
         }
         else
         {
-            // [1][0] Stably-named sub-object: reads NetGUID via vtable[832],
-            // same path as [0][0] but first bit affects downstream class resolution.
-            block.Type = BlockType.StablyNamedSubObject;
-            ReadDynamicSubObject(ref reader, ref block, capturePayload, tracker, channel);
+            block.Type = bHasRepLayout == 1 ? BlockType.StablyNamedSubObject : BlockType.DynamicSubObject;
+
+            // SubObjNetGUID via vtable[832] SerializeObject (SIP index, or 128-bit
+            // IntrepidNetGuid when the SIP value exceeds 0xFFFF).
+            block.SubGuid = ReadSubGuid(ref reader, tracker, channel);
+
+            block.StablyNamed = reader.ReadBit() == 1;
+
+            if (!block.StablyNamed)
+            {
+                if (engineNetVersion >= EngineNetVerDeleteBit)
+                {
+                    // EngineNetVer >= 30: explicit bDeleted bit.
+                    bool bDeleted = reader.ReadBit() == 1;
+                    if (bDeleted)
+                    {
+                        block.CloseReason = reader.ReadUInt8();
+                        objectDeleted = true;
+                    }
+                    else
+                    {
+                        block.ClassGuid = ReadSubGuid(ref reader, tracker, channel);
+                    }
+                }
+                else
+                {
+                    // Pre-30: no delete bit; the class GUID's default (0) marks deletion.
+                    block.ClassGuid = ReadSubGuid(ref reader, tracker, channel);
+                    objectDeleted = block.ClassGuid.ObjectId == 0;
+                }
+
+                if (!objectDeleted && engineNetVersion >= EngineNetVerOuter)
+                {
+                    bool bOuterIsActor = reader.ReadBit() == 1;
+                    if (!bOuterIsActor)
+                    {
+                        block.OuterGuid = ReadSubGuid(ref reader, tracker, channel);
+                    }
+                }
+            }
+        }
+
+        block.ObjectDeleted = objectDeleted;
+
+        // ReadContentBlockPayload (sub_143F2DA40): every surviving block carries
+        // SIP(NumPayloadBits) + payload. A deleted object short-circuits to SetData(0)
+        // and reads nothing further.
+        if (!objectDeleted)
+        {
+            ulong? numPayloadBits = reader.ReadSip();
+            block.PayloadBits = numPayloadBits is null ? 0 : (int)numPayloadBits;
+            if (block.PayloadBits < 0) block.PayloadBits = 0;
+
+            if (block.PayloadBits > 0)
+            {
+                if (capturePayload)
+                {
+                    block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
+                }
+                else
+                {
+                    reader.ReadBits(block.PayloadBits);
+                }
+            }
         }
 
         block.ConsumedBits = reader.Position - startBit;
         return block;
-    }
-
-    /// <summary>
-    /// Read a [0][0] dynamic sub-object block.
-    ///
-    /// Wire format (IDA-confirmed, verified against fixture):
-    ///   sub-guid (SIP index for known objects, 128-bit full GUID for new objects)
-    ///   bStablyNamed (1 bit)
-    ///   if !bStablyNamed:
-    ///     bNew (1 bit)
-    ///     if bNew: classByte (1 byte) — NO hasPayload bit, NO payload SIP
-    ///     if !bNew:
-    ///       hasPayload (1 bit)
-    ///       if hasPayload: SIP(payloadBits) + payload bits
-    ///
-    /// Key: when bNew=1, ReadContentBlockPayload creates a 0-bit sub-reader
-    /// (no SIP read). When bNew=0, the hasPayload bit gates payload reading.
-    /// </summary>
-    private static void ReadDynamicSubObject(ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload, NetGuidExportTracker? tracker = null, int channel = 0)
-    {
-        // Sub-object GUID: variable length. Resolved against the export history when a
-        // tracker is present (small SIP = export index), else the legacy heuristic.
-        block.SubGuid = ReadSubGuid(ref reader, tracker, channel);
-
-        // bStablyNamed
-        block.StablyNamed = reader.ReadBit() == 1;
-
-        if (block.StablyNamed) { return; }
-        
-        // bNew
-        block.BNew = reader.ReadBit() == 1;
-
-        if (block.BNew)
-        {
-            // classByte: 1 byte — no hasPayload bit, no payload SIP
-            block.ClassObjId = reader.ReadUInt8();
-        }
-        else
-        {
-            // hasPayload: gates payload reading
-            bool hasPayload = reader.ReadBit() == 1;
-            if (!hasPayload) { return; }
-            
-            block.PayloadBits = (int)(reader.ReadSip() ?? 0);
-            
-            if (block.PayloadBits <= 0) { return; }
-
-            if (capturePayload)
-            {
-                block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
-            }
-            else
-            {
-                reader.ReadBits(block.PayloadBits);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Read a [1][0] stably-named sub-object block.
-    ///
-    /// Wire format:
-    ///   sub-guid (variable length: SIP index or 128-bit GUID)
-    ///   bStablyNamed = 1 (implicit)
-    /// </summary>
-    private static void ReadStablyNamedSubObject(ref Ue5BitReader reader, ref ContentBlock block)
-    {
-        block.SubGuid = ReadSubGuid(ref reader);
-        block.StablyNamed = true;
-    }
-
-    /// <summary>
-    /// Read a [0][1] or [1][1] actor-root block.
-    ///
-    /// Wire format (decompiled sub_143F2DA40):
-    ///   payloadBits (SIP)
-    ///   payload bits
-    /// </summary>
-    private static void ReadActorRootPayload(ref Ue5BitReader reader, ref ContentBlock block, bool capturePayload)
-    {
-        // payloadBits (SIP)
-        block.PayloadBits = (int)(reader.ReadSip() ?? 0);
-        if (block.PayloadBits <= 0) { return; }
-
-        if (capturePayload)
-        {
-            block.PayloadBytes = ReadBitsToBytes(ref reader, block.PayloadBits);
-        }
-        else
-        {
-            reader.ReadBits(block.PayloadBits);
-        }
     }
 
     /// <summary>
@@ -268,7 +256,7 @@ public static class ContentBlockReader
     /// hex is directly comparable to the emulator's generated bytes.
     ///
     /// Guard: a payload can never be larger than the region's remaining bits. If the
-    /// SIP decoded a garbage size (the known [00] trailing-SIP grammar divergence
+    /// SIP decoded a garbage size (the known trailing-SIP grammar divergence
     /// misaligns the walker), allocating (bitCount+7)/8 bytes upfront would balloon
     /// to ~256 MB per block. Instead, refuse and return empty; the walker stops at
     /// the malformed block.
@@ -280,9 +268,9 @@ public static class ContentBlockReader
         {
             return Array.Empty<byte>();
         }
-        
+
         byte[] bytes = new byte[(bitCount + 7) / 8];
-        
+
         for (int i = 0; i < bitCount; i++)
         {
             if ((reader.ReadBit() & 1) != 0)
@@ -290,7 +278,7 @@ public static class ContentBlockReader
                 bytes[i >> 3] |= (byte)(1 << (i & 7));
             }
         }
-        
+
         return bytes;
     }
 
@@ -300,7 +288,7 @@ public static class ContentBlockReader
     /// Decision rule (Phase 2b, replaces the bare &gt;65535 heuristic — the client's true
     /// discriminator is stateful export history, not the raw SIP size):
     ///   v = peeked SIP value
-    ///   v &lt;= 65535 && tracker != null && tracker.TryGetByIndex(channel, v, out known)
+    ///   v &lt;= 65535 &amp;&amp; tracker != null &amp;&amp; tracker.TryGetByIndex(channel, v, out known)
     ///       → known                                    // exported GUID resolved by index
     ///   v &gt; 65535
     ///       → rewind, read full 128-bit GUID, register it in the tracker, return it

@@ -96,8 +96,13 @@ public sealed class SurgicalBunchDump
     }
 
     /// <summary>
-    /// Dump the exact desync packets identified by the oracle probe (14289-14291):
-    /// the client received channel-3 partial chains there, the walker read (0,0).
+    /// Dump the ch3 anchor region identified by the T1 oracle. The C++ reference decode
+    /// (replay_decoded.txt packet #22) shows the player-controller actor-open chain lives
+    /// at fixture OriginalSeq=14287 (4 bunches: ch3 seq 954 ActorOpen / 955 PartialCont /
+    /// 956 GUIDExport / 957 PartialCont). The client logged this same chain under PacketId
+    /// 14289 in its trace — a +2 drift between the fixture's server OriginalSeq and the
+    /// client's emulation-run PacketId (Correlated_NetGUID_Export_Schema.md §5). These are
+    /// the fixture-seq values; the prior 14289/14290/14291 was off by +2.
     /// </summary>
     [Fact]
     public void DumpDesyncPacketsFromOracleProbe()
@@ -108,7 +113,7 @@ public sealed class SurgicalBunchDump
         using var sw = new StreamWriter(DesyncReportPath);
         foreach (ReplayPacket rpkt in replay!.Packets)
         {
-            if (rpkt.OriginalSeq is 14289 or 14290 or 14291)
+            if (rpkt.OriginalSeq is 14287 or 14288 or 14289)
             {
                 sw.WriteLine($"\n===== pkt seq={rpkt.OriginalSeq} BunchStartBit={rpkt.BunchStartBit} BunchBits={rpkt.BunchBits} =====");
                 DumpWindow(sw, rpkt);

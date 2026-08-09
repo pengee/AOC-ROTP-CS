@@ -336,6 +336,9 @@ public sealed class ActorBuilder
 
         if (context.IsPartial)
         {
+            // Client read order (IDA sub_4230D50, T2.5): Initial -> CustomExportsFinal
+            // -> Final. Kept in sync with PacketParser.ParseBunchHeader. No emit site
+            // currently sets IsPartial, so this branch is unreachable on the live wire.
             writer.WriteBit(context.PartialInitial ? 1 : 0);
             writer.WriteBit(context.PartialCustomExportsFinal ? 1 : 0);
             writer.WriteBit(context.PartialFinal ? 1 : 0);

@@ -88,12 +88,18 @@ public sealed class PartialReassembler
             if (stripped > 0)
             {
                 int remaining = contentBits - stripped;
-                if (remaining > 0 && (stripped & 7) == 0)
+                if (remaining > 0)
                 {
-                    // Byte-aligned strip: shift the buffer to remove prefix bytes.
-                    int byteOff = stripped >> 3;
+                    // Export sections are ≡1 (mod 8): a 1-bit gate + 32-bit count + per-entry
+                    // GUID(128)/flags(8)/path/checksum pieces that are all byte-aligned, so the
+                    // total is 33 + 8k bits. A byte-level shift (the old `(stripped & 7) == 0`
+                    // guard) is therefore NEVER taken, leaving the content buffer prefixed with
+                    // garbage export bits while contentBits is already reduced — the block
+                    // walker then parses those bits as headers and emits MALFORMED. Shift
+                    // bit-by-bit with CopyBitRange (preserves the LSB-first stream) so the
+                    // region starts exactly after the export section.
                     byte[] trimmed = new byte[(remaining + 7) / 8];
-                    Buffer.BlockCopy(content, byteOff, trimmed, 0, trimmed.Length);
+                    CopyBitRange(content, stripped, remaining, trimmed, 0);
                     content = trimmed;
                 }
                 contentBits = remaining;
@@ -240,6 +246,9 @@ public sealed class PartialReassembler
         // Wire layout = IntrepidNetGuid.Read: ObjectId = low64, ServerId = low32 of
         // high64, Randomizer = high32 of high64. Report before recursing so the outer
         // entry of a hasPath entry (read next) registers in wire order.
+        // Report the entry's GUID first (entry-before-outer wire order). onExport does not
+        // feed the export-index tracker, so this ordering only affects NetGuid/ActorPath
+        // string attribution (NetGuid uses first-wins in the consumer).
         onExport?.Invoke(channel, new ContentBlockReader.NetworkGuid
         {
             ObjectId = low64,
@@ -252,27 +261,60 @@ public sealed class PartialReassembler
         // hasPath: the outer entry is a full recursive entry (read entirely — including
         // its own outer chain, path and checksum) BEFORE this entry's own path.
         if (!ReadExportEntry(ref r, depth + 1, onExport, channel)) return false;
-        if (!SkipFString(ref r)) return false;
+        string? path = ReadFString(ref r);
+        if (path is null) return false;
         if ((flags & 4) != 0)
         {
             if (r.RemainingBits < 32) return false;
             r.Position += 32; // checksum uint32
         }
+        // Re-invoke with the resolved path. The consumer applies ActorPath last-wins, so
+        // the current entry's path (resolved after its outer) wins over the outer's path.
+        onExport?.Invoke(channel, new ContentBlockReader.NetworkGuid
+        {
+            ObjectId = low64,
+            ServerId = (uint)high64,
+            Randomizer = (uint)(high64 >> 32),
+            Path = path,
+        });
         return true;
     }
 
-    /// <summary>Skip one FString (int32 length; positive ANSI incl. NUL, negative UTF-16).</summary>
-    private static bool SkipFString(ref Ue5BitReader r)
+    /// <summary>
+    /// Read one FString (int32 length; positive ANSI incl. NUL terminator, negative UTF-16).
+    /// Returns the decoded string (the trailing NUL stripped for ANSI), or null if the
+    /// declared length overruns the remaining bits. B4 (Phase 3) uses this to capture the
+    /// hasPath export entry's actor path.
+    /// </summary>
+    private static string? ReadFString(ref Ue5BitReader r)
     {
-        if (r.RemainingBits < 32) return false;
+        if (r.RemainingBits < 32) return null;
         int len = unchecked((int)r.ReadUInt32());
-        if (len == 0) return true;
-        long bits;
-        if (len > 0 && len < 0x100000) bits = (long)len * 8;             // ANSI
-        else if (len < 0 && len > -0x100000) bits = (long)(-len) * 16;   // UTF-16
-        else return false;
-        if (r.RemainingBits < bits) return false;
-        r.Position += (int)bits;
-        return true;
+        if (len == 0) return "";
+        if (len > 0 && len < 0x100000)                            // ANSI incl. NUL
+        {
+            if (r.RemainingBits < (long)len * 8) return null;
+            var sb = new System.Text.StringBuilder(len - 1);
+            for (int i = 0; i < len; i++)
+            {
+                byte b = r.ReadUInt8();
+                if (i < len - 1) sb.Append((char)b);
+            }
+            return sb.ToString();
+        }
+        if (len < 0 && len > -0x100000)                           // UTF-16
+        {
+            int count = -len;
+            if (r.RemainingBits < (long)count * 16) return null;
+            var sb = new System.Text.StringBuilder(count);
+            for (int i = 0; i < count; i++)
+            {
+                byte lo = r.ReadUInt8();
+                byte hi = r.ReadUInt8();
+                sb.Append((char)(lo | (hi << 8)));
+            }
+            return sb.ToString();
+        }
+        return null;
     }
 }

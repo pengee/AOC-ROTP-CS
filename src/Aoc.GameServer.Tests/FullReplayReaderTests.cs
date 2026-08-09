@@ -80,8 +80,16 @@ public sealed class FullReplayReaderTests
         Console.WriteLine($"[FullReplay] packets={replay.Packets.Count} channels={channelCount} (schema 359)");
         Console.WriteLine($"[FullReplay] ch3 actor_class={ch3Class ?? "<null>"} (schema AoCPlayerControllerBP_C)");
         Console.WriteLine($"[FullReplay] regions={reader.RegionCount} (client baseline 15247) "
-            + $"blocks={reader.BlockCount} entries={reader.EntryCount} elapsed={runSec:F1}s");
+            + $"blocks={reader.BlockCount} entries={reader.EntryCount} "
+            + $"malformed={reader.MalformedCount} (target 0) elapsed={runSec:F1}s");
+        Console.WriteLine($"[FullReplay] opened_channels={reader.OpenedChannelCount} (schema 359 actor) "
+            + $"= channels with open_complete; gap to schema is open-detection/ChName-resolution (B3)");
         Console.WriteLine($"[FullReplay] json={outPath}");
+
+        // Companion machine-comparable metrics (Phase 3 oracle input).
+        string metricsPath = Path.Combine(Path.GetDirectoryName(outPath) ?? ".", "replay_metrics.json");
+        if (File.Exists(metricsPath))
+            Console.WriteLine($"[FullReplay] metrics={metricsPath}");
 
         // Report-only comparison vs the schema fixture when present.
         if (File.Exists(SchemaFixturePath))

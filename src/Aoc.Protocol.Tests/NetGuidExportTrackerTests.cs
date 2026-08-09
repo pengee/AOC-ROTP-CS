@@ -60,6 +60,20 @@ public sealed class NetGuidExportTrackerTests
 
     // ─── ReadSubGuid paths via ReadBlock ───────────────────────
 
+    /// <summary>
+    /// Append the client-grammar tail of a live (non-deleted, non-stably-named) sub-object
+    /// block: bStablyNamed=0, bDeleted=0, ClassNetGUID, bOuterIsActor=1, SIP(0) payload.
+    /// See ContentBlockReader's class remarks for the IDA-confirmed field order.
+    /// </summary>
+    private static void WriteLiveSubObjectTail(Ue5BitWriter w, uint classIndex)
+    {
+        w.WriteBit(0);          // bStablyNamed = 0
+        w.WriteBit(0);          // bDeleted = 0
+        w.WriteSip(classIndex); // ClassNetGUID
+        w.WriteBit(1);          // bOuterIsActor = 1 -> no outer GUID follows
+        w.WriteSip(0);          // NumPayloadBits = 0
+    }
+
     [Fact]
     public void SmallSipIndex_ResolvesToRegisteredExport()
     {
@@ -69,11 +83,9 @@ public sealed class NetGuidExportTrackerTests
 
         // [0][0] block whose sub-guid is SIP(0) — index 0 in ch3's export history.
         var w = new Ue5BitWriter(64);
-        w.WriteBits(0b00, 2); // header
+        w.WriteBits(0b00, 2); // bHasRepLayout=0, bIsActor=0
         w.WriteSip(0);        // export index 0
-        w.WriteBit(0);        // stably=0
-        w.WriteBit(0);        // bNew=0
-        w.WriteBit(0);        // hasPayload=0
+        WriteLiveSubObjectTail(w, classIndex: 5);
 
         var block = ReadFirstBlock(w, t, channel: 3);
         Assert.NotNull(block);
@@ -81,6 +93,12 @@ public sealed class NetGuidExportTrackerTests
         Assert.Equal(known.ObjectId, block.Value.SubGuid.ObjectId);
         Assert.Equal(known.ServerId, block.Value.SubGuid.ServerId);
         Assert.Equal(known.Randomizer, block.Value.SubGuid.Randomizer);
+
+        // Tail fields parsed too: class index 5 has no export entry, so it stays flat.
+        Assert.False(block.Value.ObjectDeleted);
+        Assert.Equal(5UL, block.Value.ClassGuid.ObjectId);
+        Assert.Equal(0UL, block.Value.OuterGuid.ObjectId);
+        Assert.Equal(0, block.Value.PayloadBits);
     }
 
     [Fact]
@@ -90,19 +108,29 @@ public sealed class NetGuidExportTrackerTests
 
         // A full 128-bit GUID whose leading uint32 (0xFFFFFFFF) SIP-misreads far above
         // 65535 — exercises the >65535 rewind path. ObjectId = 0x12345678FFFFFFFF.
+        // The block then takes the bDeleted path (bit + CloseReason byte, no payload SIP),
+        // which is the shortest legal tail under the client grammar.
         var w = new Ue5BitWriter(128);
-        w.WriteBits(0b00, 2); // header
+        w.WriteBits(0b00, 2);      // bHasRepLayout=0, bIsActor=0
         w.WriteUInt32(0xFFFFFFFF); // objLo — all ones, SIP decode >> 65535
         w.WriteUInt32(0x12345678); // objHi
         w.WriteUInt32(7);          // serverId
         w.WriteUInt32(8);          // randomizer
-        w.WriteBit(0); w.WriteBit(0); w.WriteBit(0); // stably=0, bNew=0, hasPayload=0
+        w.WriteBit(0);             // bStablyNamed = 0
+        w.WriteBit(1);             // bDeleted = 1
+        w.WriteUInt8(0x02);        // CloseReason
 
         var block = ReadFirstBlock(w, t, channel: 3);
         Assert.NotNull(block);
         Assert.Equal(0x12345678FFFFFFFFUL, block.Value.SubGuid.ObjectId);
         Assert.Equal(7u, block.Value.SubGuid.ServerId);
         Assert.Equal(8u, block.Value.SubGuid.Randomizer);
+
+        // Deleted blocks stop at the close reason: no class/outer GUID, no payload SIP.
+        Assert.True(block.Value.ObjectDeleted);
+        Assert.Equal(0x02, block.Value.CloseReason);
+        Assert.Equal(0, block.Value.PayloadBits);
+        Assert.Equal(2 + 128 + 1 + 1 + 8, block.Value.ConsumedBits);
 
         // The full GUID was registered as index 0 on ch3 — the client's export-history
         // behavior for a newly seen object.
@@ -120,7 +148,7 @@ public sealed class NetGuidExportTrackerTests
         var w = new Ue5BitWriter(64);
         w.WriteBits(0b00, 2);
         w.WriteSip(5); // index 5 — no export entry on ch3
-        w.WriteBit(0); w.WriteBit(0); w.WriteBit(0);
+        WriteLiveSubObjectTail(w, classIndex: 6);
 
         var block = ReadFirstBlock(w, t, channel: 3);
         Assert.NotNull(block);
@@ -139,7 +167,9 @@ public sealed class NetGuidExportTrackerTests
         w.WriteUInt32(0x12345678);
         w.WriteUInt32(7);
         w.WriteUInt32(8);
-        w.WriteBit(0); w.WriteBit(0); w.WriteBit(0);
+        w.WriteBit(0);      // bStablyNamed = 0
+        w.WriteBit(1);      // bDeleted = 1
+        w.WriteUInt8(0x02); // CloseReason
 
         var block = ReadFirstBlock(w, null, channel: 3);
         Assert.NotNull(block);
@@ -148,79 +178,40 @@ public sealed class NetGuidExportTrackerTests
         Assert.Equal(8u, block.Value.SubGuid.Randomizer);
     }
 
-    // ─── end-to-end over the 11-block fixture ──────────────────
+    // ─── end-to-end over the spawn fixture ─────────────────────
 
     /// <summary>
-    /// Walk the captured PC spawn fixture with a ch3 tracker. Result must be byte-identical
-    /// to the no-tracker parse (11 blocks, end at 4372, block 9 full GUID intact) — the
-    /// fixture's small SIP indices (0,0,0,63,1,0,0,0,33) precede any export registration,
-    /// so they stay flat. The tracker must record exactly block 9's full GUID.
+    /// Walk the captured PC spawn fixture's V3 content-block region (bits 4126..4372) with
+    /// a ch3 tracker. The result must be identical to the no-tracker parse — two blocks
+    /// closing on 4372 — because the only sub-object reference in the region is block 0's
+    /// full 128-bit GUID, which precedes any export registration. The tracker must record
+    /// exactly that GUID.
+    ///
+    /// See <see cref="ContentBlockReaderTests"/> and
+    /// Debugging/output/T2.5_content_block_region.md for why the region starts at 4126.
     /// </summary>
     [Fact]
-    public void Fixture_WalkWithTracker_PreservesParseAndRegistersBlock9()
+    public void Fixture_WalkWithTracker_PreservesParseAndRegistersDestroyedSubObject()
     {
         byte[] payload = File.ReadAllBytes(
             Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_spawn_reassembled.bin"));
-        var r = new Ue5BitReader(payload, payload.Length * 8);
+        var r = new Ue5BitReader(payload, payload.Length * 8) { Position = 4126 };
         var tracker = new NetGuidExportTracker();
-
-        SkipToV3Start(ref r);
-        Assert.Equal(4011, r.Position);
         r.SetBunchEnd(4372);
 
         int blockCount = 0;
-        while (true)
+        while (ContentBlockReader.ReadBlock(ref r, tracker: tracker, channel: 3) is not null)
         {
-            var block = ContentBlockReader.ReadBlock(ref r, tracker: tracker, channel: 3);
-            if (block is null) break;
             blockCount++;
         }
 
         Assert.False(r.Overflowed);
-        Assert.Equal(11, blockCount);
+        Assert.Equal(2, blockCount);
         Assert.Equal(4372, r.Position);
-        Assert.Equal(1, tracker.Count(3)); // only block 9's full GUID was registered
+        Assert.Equal(1, tracker.Count(3)); // only block 0's full GUID was registered
         Assert.True(tracker.TryGetByIndex(3, 0, out var registered));
         Assert.Equal(169435597217UL, registered.ObjectId);
         Assert.Equal(983040u, registered.ServerId);
         Assert.Equal(532217856u, registered.Randomizer);
-    }
-
-    // ─── helpers ───────────────────────────────────────────────
-
-    private static void SkipToV3Start(ref Ue5BitReader r)
-    {
-        r.ReadBit(); // bHasRepLayoutExport
-        uint numGuids = r.ReadUInt32();
-        for (int i = 0; i < numGuids; i++) SkipExport(ref r);
-        ReadFullGuid(ref r); ReadFullGuid(ref r); ReadFullGuid(ref r); // SNA
-        if (r.ReadBit() != 0 && r.ReadBit() != 0)
-        {
-            uint bits = r.ReadSerializeInt(25);
-            r.ReadBits((int)bits * 3);
-        }
-        r.ReadBit(); r.ReadBit(); r.ReadBit(); // flags
-    }
-
-    private static void SkipExport(ref Ue5BitReader r)
-    {
-        var g = ReadFullGuid(ref r);
-        if (g.ObjectId == 0) return;
-        int flags = r.ReadUInt8();
-        if ((flags & 1) != 0)
-        {
-            SkipExport(ref r);
-            r.ReadFString();
-            if ((flags & 4) != 0) r.ReadUInt32();
-        }
-    }
-
-    private static ContentBlockReader.NetworkGuid ReadFullGuid(ref Ue5BitReader r)
-    {
-        uint objLo = (uint)r.ReadBits(32);
-        uint objHi = (uint)r.ReadBits(32);
-        uint serverId = (uint)r.ReadBits(32);
-        uint randomizer = (uint)r.ReadBits(32);
-        return Guid(objLo | ((ulong)objHi << 32), serverId, randomizer);
     }
 }

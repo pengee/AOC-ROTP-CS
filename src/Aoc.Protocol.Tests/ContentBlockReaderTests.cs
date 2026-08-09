@@ -6,17 +6,36 @@ using Xunit.Abstractions;
 namespace Aoc.Protocol.Tests;
 
 /// <summary>
-/// Tests for ContentBlockReader against the captured PC spawn fixture.
+/// Tests for <see cref="ContentBlockReader"/> against the captured PC spawn fixture
+/// (<c>captured_pc_spawn_reassembled.bin</c>, 608 B = 4864 bits, true bunch length 4859).
 ///
-/// Verified against captured_pc_spawn_reassembled.bin (608B, V3 @bit 4011, clean end @bit 4372):
-///   Blocks 0-8: [0][0] dynamic sub-object stubs (13 bits each)
-///   Block 4:    [0][0] SIP(1) stably=1 (11 bits, no bNew/hasPayload)
-///   Block 9:    [0][0] + full 128-bit GUID + stably=0 + bNew=1 + classByte 0xEE (140 bits)
-///   Block 10:   [0][1] actor-root + SIP(88) + 88-bit payload (106 bits)
-///   Total: 11 blocks, clean parse ends at bit 4372.
+/// PROVENANCE: T2.5 — grammar from IDA of AOCClient-Win64-Shipping.exe
+/// (<c>sub_3F2C340</c> ReadContentBlockHeader, <c>sub_3F2DA40</c> ReadContentBlockPayload);
+/// bit offsets from T0 (the capture itself). Full write-up:
+/// <c>Debugging/output/T2.5_content_block_region.md</c>.
+///
+/// The V3 content-block region of this fixture runs <b>4126..4372</b> and holds exactly
+/// TWO blocks. The historical "11 blocks from bit 4011" profile was a misparse: the old
+/// reader skipped the payload SIP on stably-named / bNew / no-payload blocks, which let it
+/// consume the tail of the un-modelled 197-bit spawn-info section (3929..4126) as nine
+/// 13-bit pseudo-blocks. Under the client grammar the minimum block is 20 bits, so nine
+/// blocks cannot fit in those 115 bits at all.
+///
+/// 4126 is not a fitted constant: sweeping every start bit in 3929..4300 under the client
+/// grammar, it is the unique non-trivial start whose walk closes exactly on 4372 and ends
+/// on the independently verified actor-root block.
 /// </summary>
 public class ContentBlockReaderTests
 {
+    /// <summary>First bit of the fixture's V3 content-block region (see class remarks).</summary>
+    private const int V3RegionStart = 4126;
+
+    /// <summary>One past the last bit of the region — the bunch's content end.</summary>
+    private const int V3RegionEnd = 4372;
+
+    /// <summary>Bit where the export section + the three 128-bit spawn NetGUIDs end.</summary>
+    private const int SpawnInfoStart = 3929;
+
     private readonly ITestOutputHelper _output;
 
     public ContentBlockReaderTests(ITestOutputHelper output) => _output = output;
@@ -24,198 +43,168 @@ public class ContentBlockReaderTests
     private static byte[] LoadFixture() =>
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_spawn_reassembled.bin"));
 
-    /// <summary>
-    /// Verify that ContentBlockReader parses all 11 blocks from the fixture without overflow
-    /// and ends at bit 4372 (matching the verified WalkOneBlock boundaries).
-    /// </summary>
-    [Fact]
-    public void ReadBlocks_ParsesAllBlocks()
+    private static Ue5BitReader OpenRegion(byte[] payload)
     {
-        byte[] payload = LoadFixture();
-        var r = new Ue5BitReader(payload, payload.Length * 8);
-
-        SkipToV3Start(ref r);
-        int v3Start = r.Position;
-        Assert.Equal(4011, v3Start);
-
-        // Set bunch end: V3 content-block region ends at bit 4372 (clean parse)
-        r.SetBunchEnd(4372);
-
-        int blockCount = 0;
-        while (true)
-        {
-            var block = ContentBlockReader.ReadBlock(ref r);
-            if (block == null) break;
-            var b = block.Value;
-            _output.WriteLine($"  Block {blockCount,2}: type={b.Type,-26} @bit {b.StartBit,-5} consumed={b.ConsumedBits,4}b subGuid={b.SubGuid.ObjectId,-20} stably={b.StablyNamed,-5} bNew={b.BNew,-5} classIdx={b.ClassObjId,-5} payload={b.PayloadBits}b");
-            blockCount++;
-        }
-
-        // Should parse without overflow and end at bit 4372
-        Assert.False(r.Overflowed, $"Reader overflowed after {blockCount} blocks");
-        Assert.Equal(11, blockCount);
-        Assert.Equal(4372, r.Position);
-        _output.WriteLine($"Total blocks: {blockCount}, final position: bit {r.Position}");
+        var r = new Ue5BitReader(payload, payload.Length * 8) { Position = V3RegionStart };
+        r.SetBunchEnd(V3RegionEnd);
+        return r;
     }
 
     /// <summary>
-    /// Verify block 9 has a full 128-bit GUID (Obj=169435597217, Srv=983040, Rnd=532217856).
-    /// Block 9 is the only bNew=1 block in the fixture and is the only one that reads
-    /// a 128-bit full GUID (the SIP value 311888 > 65535 triggers the full-GUID path).
+    /// The region walks as exactly two blocks and closes on 4372 with no overflow.
     /// </summary>
     [Fact]
-    public void Block9_HasFullGuid()
+    public void FixtureV3Region_WalksAsTwoBlocks_ClosingExactlyOnRegionEnd()
     {
-        byte[] payload = LoadFixture();
-        var r = new Ue5BitReader(payload, payload.Length * 8);
+        var r = OpenRegion(LoadFixture());
 
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
-
-        // Walk blocks 0-8 to reach block 9
-        for (int i = 0; i < 9; i++)
+        var blocks = new List<ContentBlockReader.ContentBlock>();
+        while (ContentBlockReader.ReadBlock(ref r, capturePayload: true) is { } b)
         {
-            var block = ContentBlockReader.ReadBlock(ref r);
-            Assert.NotNull(block);
-            Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, block.Value.Type);
+            _output.WriteLine($"  block {blocks.Count}: @{b.StartBit} {b.Type} consumed={b.ConsumedBits}b " +
+                $"deleted={b.ObjectDeleted} payload={b.PayloadBits}b");
+            blocks.Add(b);
         }
 
-        // Block 9
-        var block9 = ContentBlockReader.ReadBlock(ref r);
-        Assert.NotNull(block9);
-        Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, block9.Value.Type);
-        Assert.False(block9.Value.StablyNamed);
-        Assert.True(block9.Value.BNew);
-        Assert.Equal(169435597217UL, block9.Value.SubGuid.ObjectId);
-        Assert.Equal(983040u, block9.Value.SubGuid.ServerId);
-        Assert.Equal(532217856u, block9.Value.SubGuid.Randomizer);
-        Assert.Equal(0xEEUL, block9.Value.ClassObjId);
-        Assert.Equal(140, block9.Value.ConsumedBits);
-        _output.WriteLine($"  Block 9 GUID: Obj={block9.Value.SubGuid.ObjectId} Srv={block9.Value.SubGuid.ServerId} Rnd={block9.Value.SubGuid.Randomizer}");
+        Assert.False(r.Overflowed);
+        Assert.Equal(2, blocks.Count);
+        Assert.Equal([140, 106], blocks.Select(b => b.ConsumedBits));
+        Assert.Equal(V3RegionEnd, r.Position);
     }
 
     /// <summary>
-    /// Verify that ReadBlock returns null when fewer than 2 bits remain.
+    /// Block 0 is a dynamic sub-object DESTROY: full 128-bit IntrepidNetGuid, bStablyNamed=0,
+    /// bDeleted=1, then a raw CloseReason byte — and nothing else, because
+    /// ReadContentBlockPayload short-circuits to SetData(0) for a deleted object.
+    /// 2 + 128 + 1 + 1 + 8 = 140 bits.
+    ///
+    /// The old reader consumed the same 140 bits as bNew=1 + a class-GUID SIP byte
+    /// (0xEE -> 119). Identical width, different meaning — which is why the old walk still
+    /// happened to land on the actor-root block.
+    /// </summary>
+    [Fact]
+    public void FixtureBlock0_IsSubObjectDestroy_WithFullGuidAndCloseReason()
+    {
+        var r = OpenRegion(LoadFixture());
+
+        var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
+
+        Assert.NotNull(block);
+        var b = block.Value;
+        Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, b.Type);
+        Assert.Equal(V3RegionStart, b.StartBit);
+        Assert.Equal(140, b.ConsumedBits);
+
+        Assert.Equal(169435597217UL, b.SubGuid.ObjectId);
+        Assert.Equal(983040u, b.SubGuid.ServerId);
+        Assert.Equal(532217856u, b.SubGuid.Randomizer);
+
+        Assert.False(b.StablyNamed);
+        Assert.True(b.ObjectDeleted);
+        Assert.Equal(0xEE, b.CloseReason);
+
+        // A deleted object carries no class/outer GUID and no payload size.
+        Assert.Equal(0UL, b.ClassGuid.ObjectId);
+        Assert.Equal(0UL, b.OuterGuid.ObjectId);
+        Assert.Equal(0, b.PayloadBits);
+        Assert.Null(b.PayloadBytes);
+    }
+
+    /// <summary>
+    /// Block 1 is the actor root: [bHasRepLayout=0][bIsActor=1] + SIP(88) (two bytes,
+    /// 0xB1 0x00) + 88 payload bits, closing exactly on the region end.
+    /// The payload hex is unchanged from the historical profile — only the number of
+    /// blocks preceding it changed.
+    /// </summary>
+    [Fact]
+    public void FixtureBlock1_IsActorRoot_With88BitPayload()
+    {
+        var r = OpenRegion(LoadFixture());
+
+        Assert.NotNull(ContentBlockReader.ReadBlock(ref r, capturePayload: true));
+        var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
+
+        Assert.NotNull(block);
+        var b = block.Value;
+        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, b.Type);
+        Assert.Equal(4266, b.StartBit);
+        Assert.Equal(106, b.ConsumedBits);
+        Assert.Equal(88, b.PayloadBits);
+
+        byte[] expected = [0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80];
+        Assert.Equal(expected, b.PayloadBytes);
+
+        // 4266 + 2 header + 16 SIP + 88 payload = 4372.
+        Assert.Equal(V3RegionEnd, r.Position);
+    }
+
+    /// <summary>
+    /// Regression guard for the misparse this profile replaced: starting the walk at the
+    /// historical 4011 lands inside the spawn-info section, and the client grammar desyncs
+    /// there — it decodes a nonsense payload size far larger than the whole region.
+    /// If a future change makes 4011 walk cleanly, the region-start analysis in
+    /// Debugging/output/T2.5_content_block_region.md needs revisiting.
+    /// </summary>
+    [Fact]
+    public void LegacyStart4011_IsInsideSpawnInfo_AndDesyncsUnderClientGrammar()
+    {
+        byte[] payload = LoadFixture();
+        var r = new Ue5BitReader(payload, payload.Length * 8) { Position = 4011 };
+        r.SetBunchEnd(V3RegionEnd);
+
+        bool sawImpossiblePayload = false;
+        while (ContentBlockReader.ReadBlock(ref r, capturePayload: true) is { } b)
+        {
+            if (b.PayloadBits > V3RegionEnd - 4011) sawImpossiblePayload = true;
+            if (b.ConsumedBits == 0) break;
+        }
+
+        Assert.True(sawImpossiblePayload,
+            "expected the 4011 walk to decode a payload size larger than the entire region");
+    }
+
+    /// <summary>
+    /// ReadBlock returns null once fewer than 2 bits remain in the bunch.
     /// </summary>
     [Fact]
     public void ReadBlock_ReturnsNullAtStreamEnd()
     {
-        byte[] payload = LoadFixture();
-        var r = new Ue5BitReader(payload, payload.Length * 8);
+        var r = OpenRegion(LoadFixture());
 
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
-
-        // Consume all blocks
         while (ContentBlockReader.ReadBlock(ref r) != null) { }
 
-        // Next call should return null
-        var block = ContentBlockReader.ReadBlock(ref r);
-        Assert.Null(block);
+        Assert.Null(ContentBlockReader.ReadBlock(ref r));
+        Assert.Equal(V3RegionEnd, r.Position);
     }
 
     /// <summary>
-    /// Verify stub blocks 0-8 have the correct small SIP sub-guid indices.
+    /// Documents the prologue accounting behind <see cref="V3RegionStart"/>: the export
+    /// section plus the three 128-bit spawn NetGUIDs end at bit 3929, leaving a 197-bit
+    /// spawn-info tail (transform / velocity, layout not yet recovered) before the blocks.
+    /// The old <c>SkipToV3Start</c> helper modelled that tail as 82 bits, which is where
+    /// the bogus 4011 start came from.
     /// </summary>
     [Fact]
-    public void StubBlocks_HaveCorrectSipIndices()
+    public void Prologue_ExportsAndSpawnGuids_EndAt3929()
     {
         byte[] payload = LoadFixture();
         var r = new Ue5BitReader(payload, payload.Length * 8);
 
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
+        Assert.Equal(0, r.ReadBit());          // bHasRepLayoutExport
+        Assert.Equal(3u, r.ReadUInt32());      // NumGuids
+        for (int i = 0; i < 3; i++) SkipExport(ref r);
+        Assert.Equal(3545, r.Position);
 
-        // Expected sub-guid indices: 0, 0, 0, 63, 1, 0, 0, 0, 33 (blocks 0-8)
-        int[] expectedIndices = { 0, 0, 0, 63, 1, 0, 0, 0, 33 };
-        for (int i = 0; i < 9; i++)
-        {
-            var block = ContentBlockReader.ReadBlock(ref r);
-            Assert.NotNull(block);
-            Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, block.Value.Type);
-            Assert.Equal(expectedIndices[i], (int)block.Value.SubGuid.ObjectId);
-            Assert.Equal(i == 4, block.Value.StablyNamed); // Block 4: stably=1, others: stably=0
-            Assert.False(block.Value.BNew);
-            if (i == 3) Assert.Equal(13, block.Value.ConsumedBits); // SIP(63) = 8 bits, same as SIP(0)
-            else if (i == 4) Assert.Equal(11, block.Value.ConsumedBits); // stably=1, 11 bits
-            else Assert.Equal(13, block.Value.ConsumedBits);
-        }
-    }
+        var actorGuid = ReadFullGuid(ref r);
+        ReadFullGuid(ref r);                   // archetype
+        ReadFullGuid(ref r);                   // level
 
-    /// <summary>
-    /// Verify that ReadBlock(capturePayload: true) captures the raw payload bytes of
-    /// the fixture's actor-root block 10 — the 88 bits written as
-    /// 00 00 00 04 EE 9E 04 03 00 00 80 — and reports PayloadBits == 88.
-    /// </summary>
-    [Fact]
-    public void ReadBlocks_CapturesActorRootPayloadBytes()
-    {
-        byte[] payload = LoadFixture();
-        var r = new Ue5BitReader(payload, payload.Length * 8);
-
-        SkipToV3Start(ref r);
-        r.SetBunchEnd(4372);
-
-        ContentBlockReader.ContentBlock? last = null;
-        while (true)
-        {
-            var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
-            if (block is null) break;
-            last = block;
-        }
-
-        // Block 10 (the last block in the fixture)
-        Assert.NotNull(last);
-        Assert.Equal(ContentBlockReader.BlockType.ActorRootNoRepLayout, last.Value.Type);
-        Assert.Equal(88, last.Value.PayloadBits);
-        Assert.NotNull(last.Value.PayloadBytes);
-        byte[] expected = [0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80];
-        Assert.Equal(expected, last.Value.PayloadBytes);
-    }
-
-    /// <summary>
-    /// Verify that ReadBlock(capturePayload: true) captures payload bytes for a
-    /// [0][0] dynamic sub-object with hasPayload=1 (the SIP(payloadBits)+bits path).
-    /// </summary>
-    [Fact]
-    public void ReadBlock_CapturesDynamicSubObjectPayloadBytes()
-    {
-        Ue5BitWriter w = new(64);
-        w.WriteBits(0b00, 2);   // [0][0] header: isChannelActor=0, hasRep=0
-        w.WriteSip(5);          // sub-guid index 5
-        w.WriteBit(0);          // stably=0
-        w.WriteBit(0);          // bNew=0
-        w.WriteBit(1);          // hasPayload=1
-        w.WriteSip(16);         // payloadBits=16
-        byte[] payload = [0xAB, 0xCD];
-        for (int i = 0; i < 16; i++)
-            w.WriteBit((payload[i >> 3] >> (i & 7)) & 1);
-
-        var r = new Ue5BitReader(w.ToArray());
-        var block = ContentBlockReader.ReadBlock(ref r, capturePayload: true);
-
-        Assert.NotNull(block);
-        Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, block.Value.Type);
-        Assert.Equal(16, block.Value.PayloadBits);
-        Assert.NotNull(block.Value.PayloadBytes);
-        Assert.Equal(payload, block.Value.PayloadBytes);
+        Assert.Equal(10341530UL, actorGuid.ObjectId);
+        Assert.Equal(SpawnInfoStart, r.Position);
+        Assert.Equal(197, V3RegionStart - r.Position);
     }
 
     // ─── Helpers ───
-
-    private static void SkipToV3Start(ref Ue5BitReader r)
-    {
-        r.ReadBit(); // bHasRepLayoutExport
-        uint numGuids = r.ReadUInt32();
-        for (int i = 0; i < numGuids; i++) SkipExport(ref r);
-        ReadFullGuid(ref r); ReadFullGuid(ref r); ReadFullGuid(ref r); // SNA
-        if (r.ReadBit() != 0 && r.ReadBit() != 0)
-        {
-            uint bits = r.ReadSerializeInt(25);
-            r.ReadBits((int)bits * 3);
-        }
-        r.ReadBit(); r.ReadBit(); r.ReadBit(); // flags
-    }
 
     private static void SkipExport(ref Ue5BitReader r)
     {

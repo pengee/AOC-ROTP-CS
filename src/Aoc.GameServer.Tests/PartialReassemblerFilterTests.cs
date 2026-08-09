@@ -20,12 +20,14 @@ public sealed class PartialReassemblerFilterTests
     private static readonly byte[] Raw = new byte[4];
 
     private static BunchChunk Whole(int channel, int chSeq = 0) => new(
-        channel, chSeq, Index: 0, IsReliable: true, IsPartial: false,
+        channel, chSeq, Index: 0, IsReliable: true, IsOpen: false, IsClose: false,
+        IsPartial: false,
         PartialInitial: false, PartialFinal: false, HasExports: false, HasMustMap: false,
         ContentStartBit: 0, ContentBitCount: 16, Kind: BunchType.ActorUpdate, ChannelName: null);
 
     private static BunchChunk PartialPiece(int channel, bool initial, bool final, int chSeq = 0) => new(
-        channel, chSeq, Index: 0, IsReliable: true, IsPartial: true,
+        channel, chSeq, Index: 0, IsReliable: true, IsOpen: false, IsClose: false,
+        IsPartial: true,
         PartialInitial: initial, PartialFinal: final, HasExports: false, HasMustMap: false,
         ContentStartBit: 0, ContentBitCount: 16, Kind: BunchType.ActorReliable, ChannelName: null);
 

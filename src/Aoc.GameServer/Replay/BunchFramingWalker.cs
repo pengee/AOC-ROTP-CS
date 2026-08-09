@@ -12,6 +12,8 @@ public readonly record struct BunchChunk(
     int ChSeq,
     int Index,
     bool IsReliable,
+    bool IsOpen,
+    bool IsClose,
     bool IsPartial,
     bool PartialInitial,
     bool PartialFinal,
@@ -26,13 +28,12 @@ public readonly record struct BunchChunk(
 /// S→C bunch framing walker. Frames one packet's captured bunch stream into per-bunch
 /// <see cref="BunchChunk"/> records for <see cref="PartialReassembler"/>.
 ///
-/// The framing itself is delegated to the canonical <see cref="PacketParser.ParsePacket"/>
-/// (validated against the live server's IDA grammar, PacketParser.cs): it reads ChIndex
-/// unconditionally, gates ChName on <c>reliable || open</c>, iterates with the real packet
-/// end (<c>StripTermination</c>) and a max-bunch cap. The walker's job is only the mapping
-/// <c>ParsedBunch → BunchChunk</c> — so the walker cannot diverge from the client's framing
-/// at the packet tail the way the old hand-rolled loop did (it missed the final tiny bunch
-/// via its <c>+8</c> loop margin and kept parsing padding because it had no cap).
+/// The framing is delegated to <see cref="PacketParser.ParsePacket"/>. For the replay path
+/// it passes the fixture's authoritative bunch window (<c>BunchStartBit</c>/<c>BunchBits</c>)
+/// so bunches are parsed exactly where the client began reading them — re-deriving the bunch
+/// start from the outer-header model shifts the whole stream and misreads every channel/seq
+/// (the x64dbg oracle shows channel 85 vs the client's channel 3 at pkt 14289). The walker's
+/// job is only the mapping <c>ParsedBunch → BunchChunk</c>.
 /// </summary>
 public static class BunchFramingWalker
 {
@@ -44,7 +45,10 @@ public static class BunchFramingWalker
         var result = new List<BunchChunk>();
         if (pkt.BunchBits == 0) return result;
 
-        ParsedPacket? parsed = PacketParser.ParsePacket(pkt.Raw, PacketDirection.ServerToClient);
+        // Use the fixture's authoritative bunch window (replay framing), not the
+        // re-derived outer-header start (which is offset from the client's framing).
+        ParsedPacket? parsed = PacketParser.ParsePacket(
+            pkt.Raw, PacketDirection.ServerToClient, pkt.BunchStartBit, pkt.BunchBits);
         if (parsed is null) return result;
 
         int index = 0;
@@ -55,6 +59,8 @@ public static class BunchFramingWalker
                 (int)b.CheckSequence,
                 index++,
                 b.IsReliable,
+                b.IsOpen,
+                b.IsClose,
                 b.IsPartial,
                 b.PartialInitial,
                 b.PartialFinal,

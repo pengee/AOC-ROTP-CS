@@ -6,12 +6,26 @@ namespace Aoc.GameServer.Tests;
 
 /// <summary>
 /// Tests for the V3BlockDump replay walker against the captured PC spawn fixture
-/// (captured_pc_spawn_reassembled.bin: V3 @bit 4011, clean end @bit 4372).
-/// Verifies the walker reproduces the same 11-block profile the client-side capture
-/// documents, and that payload hex matches the raw payload bits.
+/// (captured_pc_spawn_reassembled.bin).
+///
+/// PROVENANCE: T2.5 — block grammar from IDA of AOCClient-Win64-Shipping.exe
+/// (sub_3F2C340 / sub_3F2DA40); bit offsets from T0 (the capture). Write-up:
+/// Debugging/output/T2.5_content_block_region.md.
+///
+/// The V3 content-block region is bits <b>4126..4372</b> and holds exactly two blocks.
+/// The historical "11 blocks from 4011" profile was a misparse — 4011 lands inside the
+/// 197-bit spawn-info tail (3929..4126), and the old reader's missing payload SIPs let it
+/// chew through that tail as nine 13-bit pseudo-blocks. Under the client grammar the
+/// smallest legal block is 20 bits, so nine cannot fit in 115 bits.
 /// </summary>
 public class V3BlockDumpTests
 {
+    /// <summary>First bit of the fixture's V3 content-block region.</summary>
+    private const int V3StartBit = 4126;
+
+    /// <summary>One past the last bit of the region (the bunch's content end).</summary>
+    private const int V3EndBit = 4372;
+
     private readonly ITestOutputHelper _output;
 
     public V3BlockDumpTests(ITestOutputHelper output) => _output = output;
@@ -20,24 +34,21 @@ public class V3BlockDumpTests
         File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", "captured_pc_spawn_reassembled.bin"));
 
     /// <summary>
-    /// Walk the fixture's V3 content-block region (bits 4011..4372, 361 bits) exactly as
-    /// the replay dump would, and assert the verified 11-block profile:
-    /// consumed 13/13/13/13/11/13/13/13/13/140/106 — closing exactly at 4372.
+    /// Walk the fixture's V3 content-block region exactly as the replay dump would, and
+    /// assert the re-derived profile: a 140-bit dynamic sub-object destroy followed by a
+    /// 106-bit actor root — closing exactly on 4372.
     /// </summary>
     [Fact]
     public void WalkContentBlocks_FixtureV3Region_MatchesVerifiedProfile()
     {
         byte[] fixture = LoadFixture();
-        const int v3StartBit = 4011;
-        const int v3EndBit = 4372;
 
-        var records = V3BlockDump.WalkContentBlocks(fixture, v3StartBit, v3EndBit - v3StartBit, startIndex: 0, bunchSeq: 0);
+        var records = V3BlockDump.WalkContentBlocks(fixture, V3StartBit, V3EndBit - V3StartBit, startIndex: 0, bunchSeq: 0);
 
-        Assert.Equal(11, records.Count);
+        Assert.Equal(2, records.Count);
 
-        int[] expectedConsumed = [13, 13, 13, 13, 11, 13, 13, 13, 13, 140, 106];
-        int expectedEnd = v3StartBit + expectedConsumed.Sum();
-        Assert.Equal(4372, expectedEnd);
+        int[] expectedConsumed = [140, 106];
+        Assert.Equal(V3EndBit, V3StartBit + expectedConsumed.Sum());
 
         for (int i = 0; i < records.Count; i++)
         {
@@ -46,25 +57,27 @@ public class V3BlockDumpTests
             Assert.Equal(expectedConsumed[i], records[i].ConsumedBits);
         }
 
-        // Blocks 0-9 are [0][0] dynamic sub-objects, block 10 is the [0][1] actor-root.
-        for (int i = 0; i < 10; i++)
-            Assert.Equal("DynamicSubObject", records[i].Type);
-        Assert.Equal("ActorRootNoRepLayout", records[10].Type);
+        // Block 0 is the [0][0] sub-object destroy (full 128-bit GUID, bDeleted=1,
+        // CloseReason=0xEE, no payload); block 1 is the [0][1] actor root.
+        Assert.Equal("DynamicSubObject", records[0].Type);
+        Assert.Equal(0, records[0].PayloadBits);
+        Assert.Equal("ActorRootNoRepLayout", records[1].Type);
     }
 
     /// <summary>
-    /// Block 10's raw payload (88 bits) must be captured exactly — the same 11 bytes the
-    /// generator writes (00 00 00 04 EE 9E 04 03 00 00 80), so the reader-side hex equals
-    /// the emit-side hex for a byte-faithful block.
+    /// The actor root's raw payload (88 bits) must be captured exactly — the same 11 bytes
+    /// the generator writes (00 00 00 04 EE 9E 04 03 00 00 80), so the reader-side hex
+    /// equals the emit-side hex for a byte-faithful block. This value is unchanged by the
+    /// region-start correction; only the block index moved (10 -> 1).
     /// </summary>
     [Fact]
-    public void WalkContentBlocks_Block10_PayloadHexMatchesGeneratorBytes()
+    public void WalkContentBlocks_ActorRoot_PayloadHexMatchesGeneratorBytes()
     {
         byte[] fixture = LoadFixture();
-        var records = V3BlockDump.WalkContentBlocks(fixture, 4011, 4372 - 4011, startIndex: 0, bunchSeq: 0);
+        var records = V3BlockDump.WalkContentBlocks(fixture, V3StartBit, V3EndBit - V3StartBit, startIndex: 0, bunchSeq: 0);
 
-        var block10 = records[10];
-        Assert.Equal(88, block10.PayloadBits);
-        Assert.Equal("00000004EE9E0403000080", block10.PayloadHex);
+        var actorRoot = records[1];
+        Assert.Equal(88, actorRoot.PayloadBits);
+        Assert.Equal("00000004EE9E0403000080", actorRoot.PayloadHex);
     }
 }
