@@ -103,6 +103,18 @@ public sealed class ClientSession
     // The spawn sequencer only starts once this reaches 4
     public int NmtState;
 
+    // M5 ACK tracking — ServerMove timestamps collected from BunchScanner.
+    public readonly List<ulong> CollectedServerMoveTimestamps = [];
+
+    // M5 ACK tracking — SULV ACKs deferred until world bootstrap completes.
+    public readonly List<PendingSulvAck> PendingSulvAcks = [];
+    public readonly List<(string PackageName, uint ChIndex)> SulvAcksAfterBootstrap = [];
+    public bool WorldBootstrapComplete { get; set; }
+
+    // M5 / Task 5 gates — pkt78 (Pawn ActorOpen) emitted, reactive ClientRestart sent.
+    public bool Pkt78Emitted { get; set; }
+    public bool ReactiveClientRestartSent { get; set; }
+
     /// <summary>
     /// Initialize this session from a parsed HandshakePacket. Copies identity fields and
     /// extracts Intrepid custom extension data (CharId, Token, raw bytes) if present.

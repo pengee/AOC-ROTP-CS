@@ -29,6 +29,7 @@ public sealed class SchemaRegistry
         Register(PcSchema.Build());
         Register(PawnSchema.Build());
         Register(PlayerStateSchema.Build());
+        Register(NpcSchema.Build());
 
         _loaded = true;
     }

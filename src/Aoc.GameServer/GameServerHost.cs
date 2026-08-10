@@ -5,6 +5,8 @@ using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Replay;
 using Aoc.Store;
+using System.Linq;
+using Aoc.GameServer.Protocol.Emit;
 
 namespace Aoc.GameServer;
 
@@ -36,6 +38,8 @@ public sealed class GameServerHost : IDisposable
     private readonly VisibilityManager _visibility = new();
     // Broadcast manager fans spawn/delta/destroy/movement to clients at 20 Hz.
     private readonly BroadcastManager _broadcast;
+    // Per-client actor-channel allocator used by the real emitter (Phase 6a spine).
+    private readonly ChannelAllocator _channelAllocator = new();
     // Timer for the 20 Hz replication tick.
     private Timer? _replicationTick;
     // True once Start() has been called.
@@ -52,8 +56,12 @@ public sealed class GameServerHost : IDisposable
         _transport = new UdpGameTransport(_server);
         _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
         _registry = new ActorRegistry(_bus, _clock);
-        _broadcast = new BroadcastManager(_bus, _registry, _visibility, new RecordingEmitter(), SchemaRegistry.Instance);
+        _broadcast = new BroadcastManager(_bus, _registry, _visibility,
+            new RealPacketEmitter(_transport, key => _server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
+            SchemaRegistry.Instance);
         _broadcast.InstallSubscriptions();
+        SchemaRegistry.Instance.LoadAll();
+        SeedProofOfLoopNpc();
         
         // NMT control-channel replies / keep-alive are pushed via this callback
         // (the server is otherwise a pure request/response handler).
@@ -91,6 +99,45 @@ public sealed class GameServerHost : IDisposable
         // deltas fan out after LoadMap — not before. Spawn bunches are delivered
         // directly by the sequencer; OnClientWorldReady fires at that point.
         _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
+    }
+
+    /// <summary>
+    /// Phase 6a proof-of-loop: seed one NPC into the world (opt-in via AOC_SPAWN_NPC=1) so the
+    /// 20 Hz tick emits it to every connecting client through the real emitter. The NPC reuses the
+    /// known-good PlayerPawn archetype/class path so the real client reliably renders it; 6e swaps
+    /// in real creature classes from the SDK dump. Registry.Spawn fires ActorSpawned → BroadcastManager
+    /// → VisibilityManager, so the next tick opens the actor channel on the client.
+    /// </summary>
+    private void SeedProofOfLoopNpc()
+    {
+        if (Environment.GetEnvironmentVariable("AOC_SPAWN_NPC") != "1") { return; }
+
+        ulong npcGuid = _alloc.AllocateNpcGuid();
+        SimulationActor npc = new SimulationActor
+        {
+            NetGuid = npcGuid,
+            Type = ActorType.NPC,
+            OwnerClientKey = "",
+        };
+
+        ActorRuntime rt = npc.Runtime;
+        rt.ActorNetGuid = npcGuid;
+        rt.ActorServerId = 60;
+        rt.ActorRandomizer = SpawnEmitters.RndFor(npcGuid);
+        rt.ArchetypeNetGuid = SpawnEmitters.PawnArchetypeObj;
+        rt.ArchetypeServerId = 60;
+        rt.ArchetypeRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PawnArchetypeObj);
+        rt.LevelNetGuid = SpawnEmitters.PcLevelObj;
+        rt.LevelServerId = 60;
+        rt.LevelRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PcLevelObj);
+        rt.SerializeLocation = true;
+        rt.QuantizeLocation = true;
+        rt.LocationScaledX = -7700000;
+        rt.LocationScaledY = 6100000;
+        rt.LocationScaledZ = 159520;
+        rt.LocationMaxBits = 24;
+
+        _registry.Spawn(npc);
     }
 
     /// <summary>

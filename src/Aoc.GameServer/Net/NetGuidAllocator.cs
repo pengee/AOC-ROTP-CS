@@ -57,6 +57,13 @@ public sealed class NetGuidAllocator
 
     // The next slot index (atomically incremented).
     private long _nextSlot;
+
+    // Next slot for single-actor (NPC / world-object) dynamic GUIDs.
+    private long _nextNpc;
+
+    // Base for single dynamic actor GUIDs — distinct from the per-player block range
+    // (KDynamicBase = 0x01000000) so they never collide.
+    public const ulong KNpcBase = 0x03000000UL;
     
     // Mapping from player key to their NetGUID block.
     private readonly ConcurrentDictionary<string, PlayerNetGuidBlock> _playerToBlock = new();
@@ -88,6 +95,17 @@ public sealed class NetGuidAllocator
 
         _playerToBlock[playerKey] = block;
         return block;
+    }
+
+    /// <summary>
+    /// Allocate a single dynamic NetGUID for a non-player actor (NPC / world object).
+    /// Uses an even stride above <see cref="KNpcBase"/> so it never collides with player
+    /// blocks or static GUIDs.
+    /// </summary>
+    public ulong AllocateNpcGuid()
+    {
+        long slot = Interlocked.Increment(ref _nextNpc) - 1;
+        return KNpcBase + (ulong)slot * KBlockSize;
     }
 
     // Get the NetGUID block for a player. Returns default (uninitialized) if not found.

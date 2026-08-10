@@ -150,7 +150,7 @@ public sealed class BroadcastManager
         {
             if (!actorLookup.TryGetValue(guid, out SimulationActor? actor)) { continue; }
             
-            bool isUnreliable = state.Channel == 0 || state.Channel >= 100;
+            bool isUnreliable = state.Channel == 0;
             
             if (isUnreliable)
             {
@@ -194,6 +194,10 @@ public sealed class BroadcastManager
         ActorType.PlayerController => 3,
         ActorType.Pawn => 4,
         ActorType.PlayerState => 5,
+        ActorType.NPC => 6,
+        ActorType.Interactable => 7,
+        ActorType.StaticWorld => 8,
+        ActorType.GameState => 9,
         _ => 0
     };
     #endregion

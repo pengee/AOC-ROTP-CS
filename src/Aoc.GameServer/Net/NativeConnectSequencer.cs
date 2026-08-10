@@ -262,7 +262,29 @@ public sealed class NativeConnectSequencer : IDisposable
 
         session.Phase = ClientPhase.Connected;
         OnClientWorldReady?.Invoke(session);
+        MarkWorldBootstrapComplete(session);
         return sequence;
+    }
+
+    /// <summary>
+    /// Mark the client's world bootstrap complete and drain any SULV ACKs queued before
+    /// world-ready (PLAN Task 8). Also records that the PC spawn has shipped (Pkt78Emitted),
+    /// the trigger the reactive ClientRestart path (Task 5, deferred to 6b) waits on.
+    /// </summary>
+    private void MarkWorldBootstrapComplete(ClientSession session)
+    {
+        session.Pkt78Emitted = true;
+        session.WorldBootstrapComplete = true;
+
+        if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") != "1") { return; }
+
+        foreach (PendingSulvAck ack in session.PendingSulvAcks)
+        {
+            byte[] ackPacket = ClientAckUpdateLevelVisibilityBuilder.Build(session, ack.PackageName);
+            _server.SendPacket?.Invoke(session, ackPacket);
+            Console.Error.WriteLine($"[Sequencer] >> ClientAckUpdateLevelVisibility (pkg={ack.PackageName}) -> {session.ClientKey}");
+        }
+        session.PendingSulvAcks.Clear();
     }
 
     /// <summary>

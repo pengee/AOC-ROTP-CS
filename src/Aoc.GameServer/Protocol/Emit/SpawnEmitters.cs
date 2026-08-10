@@ -42,7 +42,7 @@ public static class SpawnEmitters
     internal const ulong PcLevelObj = 16442478405498561049UL;
 
     // Pawn export GUIDs (mirror C++ player_pawn_emitter.cpp PM107 baseline).
-    private const ulong PawnArchetypeObj = 9327572450991073355UL;   // Default__PlayerPawn_C (captured CDO)
+    internal const ulong PawnArchetypeObj = 9327572450991073355UL;   // Default__PlayerPawn_C (captured CDO)
     private const ulong PawnArchetypeOuterObj = 4074085207143396458UL; // /Game/ThirdPersonCPP/Blueprints/PlayerPawn (PC outer + 1)
 
     // PlayerState export GUIDs (deterministic placeholders; the client resolves the

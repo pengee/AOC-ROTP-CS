@@ -34,9 +34,6 @@ public sealed class GameServer
     
     // Per-client session dictionary keyed by remote endpoint string.
     private readonly ConcurrentDictionary<string, ClientSession> _sessions = new();
-    
-    // NmtDispatcher: identifies NMT opcodes from bunch data.
-    private readonly NmtDispatcher _nmt = new();
 
     // Game server configuration.
     public GameServerConfig Config { get; }
@@ -230,16 +227,61 @@ public sealed class GameServer
 
         // NMT control-channel handshake. Drive nmt_state 0->4, replying Challenge/Welcome
         // and keeping the connection alive until the client Join/Ready arrives.
+        // Scan ALL bunches in this packet (PLAN Task 7): identify NMT opcodes, ServerMove
+        // timestamps, and SULV signatures in one pass — the old path read only the first bunch.
+        BunchScanResult scan = BunchScanner.Scan(data);
         Ue5BitReader bunchReader = parsed.CreateBunchReader();
-        
-        if (clientSession.NmtState < 4)
+
+        // Process NMT opcodes — ONLY the FIRST advances the state machine. Subsequent
+        // NMT opcodes in the same packet are keep-alive/duplicates and must NOT be fed
+        // to ProcessNmt (state machine is strictly sequential).
+        if (clientSession.NmtState < 4 && scan.NmtOpcodes.Count > 0)
         {
-            NmtOpcode? opcode = _nmt.Identify(ref bunchReader);
-            if (opcode != null)
+            ProcessNmt(clientSession, scan.NmtOpcodes[0]);
+        }
+        for (int i = 1; i < scan.NmtOpcodes.Count; i++)
+        {
+            Console.Error.WriteLine($"[GameServer] << extra NMT opcode {scan.NmtOpcodes[i]} in packet (skipped)");
+        }
+
+        // Collect ServerMove timestamps for ACK emission (below, env-gated).
+        foreach (ulong ts in scan.ServerMoveTimestamps)
+        {
+            clientSession.CollectedServerMoveTimestamps.Add(ts);
+        }
+
+        // Queue SULV ACKs — before bootstrap they defer into PendingSulvAcks (drained by
+        // NativeConnectSequencer on world-ready); after bootstrap they drain inline here
+        // (level streaming).
+        foreach ((string packageName, uint chIndex) in scan.SulvAcks)
+        {
+            if (clientSession.WorldBootstrapComplete)
             {
-                ProcessNmt(clientSession, opcode.Value);
+                clientSession.SulvAcksAfterBootstrap.Add((packageName, chIndex));
+            }
+            else if (clientSession.PendingSulvAcks.Count < 50)
+            {
+                clientSession.PendingSulvAcks.Add(new PendingSulvAck(packageName, chIndex));
             }
         }
+        if (clientSession.WorldBootstrapComplete && clientSession.SulvAcksAfterBootstrap.Count > 0)
+        {
+            DrainSulvAcks(clientSession);
+        }
+
+        // Send ClientAckGoodMove for each ServerMove timestamp detected above.
+        // Gated by AOC_SEND_ACK_GOODMOVE=1 to avoid breaking the spawn path (PLAN Task 7).
+        if (Environment.GetEnvironmentVariable("AOC_SEND_ACK_GOODMOVE") == "1"
+            && clientSession.NmtState >= 4 && clientSession.CustomFieldCaptured)
+        {
+            foreach (ulong ts in clientSession.CollectedServerMoveTimestamps)
+            {
+                byte[] ackPacket = ClientAckGoodMoveBuilder.Build(clientSession, ts);
+                SendPacket?.Invoke(clientSession, ackPacket);
+                Console.Error.WriteLine($"[GameServer] >> ClientAckGoodMove (ts=0x{ts:X}) -> {clientSession.ClientKey}");
+            }
+        }
+        clientSession.CollectedServerMoveTimestamps.Clear();
 
         // The client's first non-control (replication) game-data bunch
         // AFTER the NMT join is the "LoadMap complete" signal.
@@ -319,6 +361,25 @@ public sealed class GameServer
         {
             SendKeepAlive(clientSession);
         }
+    }
+
+    /// <summary>
+    /// Drain post-bootstrap SULV ACKs inline (level streaming). Pre-bootstrap SULVs
+    /// stay in <see cref="ClientSession.PendingSulvAcks"/> until NativeConnectSequencer
+    /// drains them on world-ready. Gated by AOC_SEND_SULV_ACK=1 (PLAN Task 7 / verification
+    /// strategy — opt-in so the default spawn path is unchanged).
+    /// </summary>
+    private void DrainSulvAcks(ClientSession session)
+    {
+        if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") != "1") { return; }
+
+        foreach ((string packageName, _) in session.SulvAcksAfterBootstrap)
+        {
+            byte[] ackPacket = ClientAckUpdateLevelVisibilityBuilder.Build(session, packageName);
+            SendPacket?.Invoke(session, ackPacket);
+            Console.Error.WriteLine($"[GameServer] >> ClientAckUpdateLevelVisibility (pkg={packageName}) -> {session.ClientKey}");
+        }
+        session.SulvAcksAfterBootstrap.Clear();
     }
 
     /// <summary>

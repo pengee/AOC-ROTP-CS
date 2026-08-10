@@ -339,4 +339,32 @@ public ref struct Ue5BitReader
         
         return builder.ToString();
     }
+
+    /// <summary>
+    /// Read <paramref name="bitCount"/> bits starting at absolute bit offset <paramref name="bitOffset"/>
+    /// and return them as a byte array (LSB-first within each byte). Does NOT advance the reader's
+    /// Position. Used by BunchScanner to extract payload bytes for ServerMove / SULV detection.
+    /// </summary>
+    public byte[] GetBytesAt(int bitOffset, int bitCount)
+    {
+        var result = new byte[(bitCount + 7) / 8];
+        for (int i = 0; i < bitCount; i++)
+        {
+            int byteIdx = (bitOffset + i) >> 3;
+            int bitIdx = (bitOffset + i) & 7;
+            if (byteIdx < _data.Length)
+            {
+                result[i >> 3] |= (byte)(((_data[byteIdx] >> bitIdx) & 1) << (i & 7));
+            }
+        }
+        return result;
+    }
+
+    /// <summary>Peek a single bit at absolute bit offset <paramref name="bitOffset"/> without advancing the reader position.</summary>
+    public int PeekBit(int bitOffset)
+    {
+        int byteIdx = bitOffset >> 3;
+        int bitIdx = bitOffset & 7;
+        return byteIdx < _data.Length ? (_data[byteIdx] >> bitIdx) & 1 : 0;
+    }
 }

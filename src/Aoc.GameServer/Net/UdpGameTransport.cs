@@ -8,7 +8,7 @@ namespace Aoc.GameServer.Net;
 /// background thread, and feeds datagrams to a GameServer. Implements IDisposable for
 /// clean shutdown. Port of the UDP transport layer.
 /// </summary>
-public sealed class UdpGameTransport : IDisposable
+public sealed class UdpGameTransport : IDisposable, IGameTransport
 {
     // The UDP socket for sending/receiving datagrams.
     private readonly Socket _sock;
