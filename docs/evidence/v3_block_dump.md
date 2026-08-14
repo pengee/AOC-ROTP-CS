@@ -121,7 +121,7 @@ decompile) pinned the desync to three concrete, now-proven causes:
 3. **Export sections are per-bunch** — each bunch's `BunchDataBits` begins with its own
    NetGUID export table (plain grammar, RESOLVED via IDA: gate(1) + count(int32) +
    entries; `consumed == bdb == BitPos` on all 15 oracle chains — see
-   `docs/Consolidated/NetGUID_Exports_Wire_Format.md`). The client consumes it per
+   `docs/wire/NetGUID_Exports_Wire_Format.md`). The client consumes it per
    bunch via `ReceiveNetGUIDBunch`; reassembly must strip it from each chunk's merged
    content (for the ch3 954→957 partial chain that leaves the 1314-bit region the
    client reports).

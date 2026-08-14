@@ -30,7 +30,7 @@ code was intentionally **not** ported.)
 | Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
-| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — Possession double-wrap fixed (raw-replay of captured tail); pending live verification, see `AGENTS.md` → "Spawn debugging status" |
+| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — Possession double-wrap fixed (raw-replay of captured tail); pending live verification, see `docs/STATUS.md` |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
 | Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |
@@ -48,7 +48,7 @@ code was intentionally **not** ported.)
 
 ```bash
 dotnet build src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests   # 0 errors (3 pre-existing warnings)
-dotnet test  src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests   # 250 tests pass (114 + 136)
+dotnet test  src/Aoc.Protocol.Tests src/Aoc.GameServer.Tests   # green (counts: docs/STATUS.md)
 ```
 
 > If you only have the .NET 10 runtime installed (e.g. this dev box), run tests with
@@ -128,8 +128,9 @@ Both launchers talk HTTP to `Aoc.Server` at `/api/v1/auth/login` (port 5000), th
   `GetWorlds` / `GetCharacters` / `SelectCharacter` / `Play` → UDP game handshake (7229) →
   Session-G spawn bunches **delivered**. The spawn bunches are now confirmed sent to the client, but
   the client currently **silently drops the actor-open bunch at parse time** (`Channels:3`, no
-  `PlayerPawn_C` / `ServerAcknowledgePossession`) — see `AGENTS.md` → "Spawn debugging status"
-  for the live-client investigation. The client requires a trusted TLS cert (see cert notes below).
+  `PlayerPawn_C` / `ServerAcknowledgePossession`) — see `docs/STATUS.md` (open items) and
+  `docs/RUNBOOK-live-client.md` for the live-client investigation. The client requires a trusted
+  TLS cert (see cert notes below).
 
 ## Solution layout
 
@@ -159,24 +160,24 @@ src/
     *Tests/                  xUnit test projects
 ```
 
-## Tests (315)
+## Tests
 
-Verified green on this box (run per project — full `AOC-ROTP-CS.sln` test is blocked by the
-Aoc.Server DLL lock):
+Per-project test **counts are owned by `docs/STATUS.md`** (single source of truth — this
+README no longer restates numbers). Verified green on this box (run per project — full
+`AOC-ROTP-CS.sln` test is blocked by the Aoc.Server DLL lock):
 
-- `Aoc.Protocol.Tests` (114): bit primitives, packet parser round-trips, handshake crypto/packet,
+- `Aoc.Protocol.Tests`: bit primitives, packet parser round-trips, handshake crypto/packet,
   bunch-type classifier, NetGUID export tracker, content-block reader.
-- `Aoc.GameServer.Tests` (136): game-packet framing + handshake, NMT, NetGUID/package-map,
+- `Aoc.GameServer.Tests`: game-packet framing + handshake, NMT, NetGUID/package-map,
   actor spawn emitters + actor-root decoding (Phase 2), world-sim (EventBus/registry/
   BroadcastManager), spawn-name resolution from store, and a real-UDP host test asserting
   the 5 spawn packets are delivered.
 
-Counted by test attribute, not run:
-
-- `Aoc.Services.Tests` (35): auth, launcher, tether auth-tags, xclient + store integration.
-- `Aoc.Tether.Tests` (19): header/varint/message codecs, protocol state machine, real-socket UDP.
-- `Aoc.Server.Tests` (4): end-to-end gRPC via `WebApplicationFactory<Program>`.
-- `Aoc.Store.Tests` (7): CRUD on Character/World/Selection, token lookup, concurrent store access.
+Also in the solution: `Aoc.Services.Tests` (auth, launcher, tether auth-tags, xclient +
+store integration), `Aoc.Tether.Tests` (header/varint/message codecs, protocol state
+machine, real-socket UDP), `Aoc.Server.Tests` (end-to-end gRPC via
+`WebApplicationFactory<Program>`), `Aoc.Store.Tests` (CRUD on Character/World/Selection,
+token lookup, concurrent store access).
 
 ## Implementation notes
 

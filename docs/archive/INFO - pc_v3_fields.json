@@ -1,0 +1,453 @@
+{
+  "fixture": "captured_pc_spawn_reassembled.bin",
+  "v3_start_bit": 4011,
+  "stale": true,
+  "stale_reason": "Decoded with a misaligned bit walker. VERIFIED 2026-07-30: only blocks 0-10 are real (block 9 = [0][0] full-GUID bNew=1, Obj=169435597217 Srv=983040 Rnd=532217856, 140b; block 10 = [0][1] SIP(88) 106b; blocks 0-8 = [0][0] stubs, block 4 = SIP(1) stably=1 11b). Clean parse ends at bit 4372; blocks 11+ here are capture garbage. See 'INFO - V3 [1][0] Block Format.md'.",
+  "blocks": [
+    {
+      "index": 0,
+      "start_bit": 4011,
+      "end_bit": 4024,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 0 (root transform / scene comp)",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 1,
+      "start_bit": 4024,
+      "end_bit": 4037,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 1",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 2,
+      "start_bit": 4037,
+      "end_bit": 4050,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 2",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 3,
+      "start_bit": 4050,
+      "end_bit": 4063,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 63,
+        "sub_value": 31,
+        "dynamic": true,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 3",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 4,
+      "start_bit": 4063,
+      "end_bit": 4076,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 1,
+        "sub_value": 0,
+        "dynamic": true,
+        "stably_named": true,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 4",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 5,
+      "start_bit": 4076,
+      "end_bit": 4089,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 5",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 6,
+      "start_bit": 4089,
+      "end_bit": 4102,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 6",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 7,
+      "start_bit": 4102,
+      "end_bit": 4115,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "NativeComponent slot 7 (8 native components total)",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 8,
+      "start_bit": 4115,
+      "end_bit": 4133,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 1
+      },
+      "payload_bits": 8,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "actor_channel_open",
+      "leading_handle": null,
+      "note": "actor channel open (SerializeNewActor); leading bits are NetGUID/export index, not a RepIndex"
+    },
+    {
+      "index": 9,
+      "start_bit": 4133,
+      "end_bit": 4152,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 0,
+        "sub_guid": 4873,
+        "sub_value": 2436,
+        "dynamic": true,
+        "stably_named": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 10,
+      "start_bit": 4152,
+      "end_bit": 4272,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 1
+      },
+      "payload_bits": 110,
+      "interpretation": "Nested V3 block group [1][1] -> 6 inner content blocks (sub-object/actor opens)",
+      "interpretation_status": "KNOWN",
+      "block_kind": "actor_channel_open",
+      "leading_handle": null,
+      "inner_blocks": [
+        {
+          "index": 0,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 1
+          },
+          "payload_bits": 0,
+          "block_kind": "actor_channel_open",
+          "leading_handle": null
+        },
+        {
+          "index": 1,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "block_kind": "property_stream",
+          "leading_handle": null
+        },
+        {
+          "index": 2,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "block_kind": "property_stream",
+          "leading_handle": null
+        },
+        {
+          "index": 3,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 96,
+            "sub_value": 48,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 0,
+            "class_value": 0,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "block_kind": "property_stream",
+          "leading_handle": null
+        },
+        {
+          "index": 4,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 0,
+            "sub_value": 0,
+            "dynamic": false,
+            "stably_named": false,
+            "is_dynamic": false,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "block_kind": "property_stream",
+          "leading_handle": null
+        },
+        {
+          "index": 5,
+          "header": {
+            "has_rep": 0,
+            "is_actor": 0,
+            "sub_guid": 72,
+            "sub_value": 36,
+            "dynamic": false,
+            "stably_named": true,
+            "is_dynamic": true,
+            "class_guid": 63,
+            "class_value": 31,
+            "has_payload": false
+          },
+          "payload_bits": 0,
+          "block_kind": "property_stream",
+          "leading_handle": null
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "start_bit": 4272,
+      "end_bit": 4283,
+      "header": {
+        "has_rep": 1,
+        "is_actor": 1
+      },
+      "payload_bits": 1,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "actor_channel_open",
+      "leading_handle": null,
+      "note": "actor channel open (SerializeNewActor); leading bits are NetGUID/export index, not a RepIndex"
+    },
+    {
+      "index": 12,
+      "start_bit": 4283,
+      "end_bit": 4296,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 13,
+      "start_bit": 4296,
+      "end_bit": 4309,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "PlayerState link (handle 13, ClientRestart)",
+      "interpretation_status": "HYPOTHESIS",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 14,
+      "start_bit": 4309,
+      "end_bit": 4415,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 1
+      },
+      "payload_bits": 96,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "actor_channel_open",
+      "leading_handle": null,
+      "note": "actor channel open (SerializeNewActor); leading bits are NetGUID/export index, not a RepIndex"
+    },
+    {
+      "index": 15,
+      "start_bit": 4415,
+      "end_bit": 4428,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 0,
+        "sub_value": 0,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": false,
+        "has_payload": false
+      },
+      "payload_bits": 0,
+      "interpretation": "Replicated sub-object / property group",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "property_stream",
+      "leading_handle": null
+    },
+    {
+      "index": 16,
+      "start_bit": 4428,
+      "end_bit": 4997,
+      "header": {
+        "has_rep": 0,
+        "is_actor": 0,
+        "sub_guid": 48,
+        "sub_value": 24,
+        "dynamic": false,
+        "stably_named": false,
+        "is_dynamic": true,
+        "class_guid": 12928,
+        "class_value": 6464,
+        "has_payload": true
+      },
+      "payload_bits": 524,
+      "interpretation": "Trailing sub-object / export tail",
+      "interpretation_status": "UNKNOWN",
+      "block_kind": "property_stream",
+      "leading_handle": 6,
+      "leading_handle_name": "UNKNOWN",
+      "handle_max": 4096,
+      "value_start_bit": 4485,
+      "value_remaining_bits": 512,
+      "handle_candidates": [
+        {
+          "max": 256,
+          "handle": 6,
+          "handle_name": "UNKNOWN",
+          "handle_bits": 8,
+          "value_start_bit": 4481,
+          "remaining_bits": 516
+        },
+        {
+          "max": 1024,
+          "handle": 6,
+          "handle_name": "UNKNOWN",
+          "handle_bits": 10,
+          "value_start_bit": 4483,
+          "remaining_bits": 514
+        },
+        {
+          "max": 4096,
+          "handle": 6,
+          "handle_name": "UNKNOWN",
+          "handle_bits": 12,
+          "value_start_bit": 4485,
+          "remaining_bits": 512
+        }
+      ]
+    }
+  ]
+}

@@ -61,9 +61,9 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
   No captured fixtures are used for RepLayout content.
 - **Actor-root format (`[0][1]`) — implemented (Phase 2).** The SIP command-tree decoder is
   `ActorRootReader.Decode` (`Aoc.Protocol/Replication`, IDA `sub_1444E55B0` /
-  ReceiveProperties_r). See `docs/PLAN - Server_Client Grammar Parity - Phase 2 Revised.md`.
-- `SerializeNewActor` succeeds, channel 3 opens. See
-  `AGENTS.md` (repo root) → "Spawn debugging status" for current investigation.
+  ReceiveProperties_r). Grammar owner: `docs/wire/ReplicationGrammar.md` §2.5.
+- `SerializeNewActor` succeeds, channel 3 opens. Current spawn/replication state + env-var
+  gates: `docs/STATUS.md`; spawn wire format: `docs/wire/V3_Spawn_Wire_Format.md`.
 
 ## Verification
 

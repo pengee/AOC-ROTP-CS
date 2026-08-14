@@ -6,7 +6,6 @@
 # AOC specific
 *.bin
 [Cc]lient[Ll]ogs/
-[Dd]ocs/
 [Dd]ebugging/[Oo]utput/
 _tmp*/
 
