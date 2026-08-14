@@ -5,9 +5,17 @@
 
 # AOC specific
 *.bin
+# ...except the captured-fixture evidence .bin files
+# (manifest: docs/evidence/FIXTURES.md)
+!src/Aoc.GameServer.Tests/Resources/*.bin
+!src/Aoc.Protocol.Tests/Resources/*.bin
+!src/Aoc.Server/Resources/*.bin
 [Cc]lient[Ll]ogs/
 [Dd]ebugging/[Oo]utput/
 _tmp*/
+# Engine localization dumps (~4.9MB combined, regeneratable)
+Debugging/engine_localization.json
+Debugging/localization.json
 
 # User-specific files
 *.suo

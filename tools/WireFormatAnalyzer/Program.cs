@@ -19,7 +19,8 @@ using Aoc.Protocol.Wire;
 /// </summary>
 static class Program
 {
-    const string REPLAY_PATH = @"D:\DEV\AOC\AOC-ROTP-CS\src\Aoc.GameServer.Tests\Resources\replay_data.bin";
+    // Default replay path, repo-relative; override with [replayData.bin].
+    const string DEFAULT_REPLAY_PATH = "src/Aoc.GameServer.Tests/Resources/replay_data.bin";
 
     // Packet indices confirmed to contain chat messages on channel 3.
     static readonly uint[] ChatPackets =
@@ -27,12 +28,15 @@ static class Program
         3649, 4052, 15298, 17216, 17923, 18361, 18967, 23888, 24399,
     };
 
-    static void Main()
+    static void Main(string[] args)
     {
-        var replay = ReplayData.TryLoad(REPLAY_PATH);
+        // [replayData.bin] — repo-relative by default, resolved from the checkout
+        // root (walked up from the CWD for AOC-ROTP-CS.sln).
+        var replayPath = Resolve(args.Length > 0 ? args[0] : null, DEFAULT_REPLAY_PATH);
+        var replay = ReplayData.TryLoad(replayPath);
         if (replay == null || !replay.IsValid)
         {
-            Console.WriteLine("ERROR: Failed to load replay data");
+            Console.WriteLine($"ERROR: Failed to load replay data at {replayPath}");
             return;
         }
         Console.WriteLine($"Loaded {replay.Packets.Count} packets\n");
@@ -200,6 +204,26 @@ static class Program
         }
         if (found == 0)
             Console.WriteLine("  (no FString candidates found)");
+    }
+
+    /// <summary>Resolve an optional CLI path against the checkout root.</summary>
+    static string Resolve(string? arg, string defaultValue)
+    {
+        var p = string.IsNullOrWhiteSpace(arg) ? defaultValue : arg;
+        return Path.IsPathRooted(p) ? p : Path.GetFullPath(Path.Combine(FindRepoRoot(), p));
+    }
+
+    /// <summary>Walk up from the CWD to the folder containing AOC-ROTP-CS.sln.</summary>
+    static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(Environment.CurrentDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "AOC-ROTP-CS.sln")))
+                return dir.FullName;
+            dir = dir.Parent;
+        }
+        return Environment.CurrentDirectory;
     }
 
     /// <summary>Print the channel-3 bunch header sizes across all chat packets to check consistency.</summary>

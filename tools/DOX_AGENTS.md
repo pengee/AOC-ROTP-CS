@@ -2,9 +2,10 @@
 
 ## Purpose
 
-Standalone C# console tools for schema extraction and wire analysis, kept out of the
-server runtime. Current tools: `EmitGen` (spawn-emitter codegen), `SchemaGenerator`
-(net-property schema extraction), `WireFormatAnalyzer` (replay/chat-packet walks).
+Standalone C# console tools plus a few Python analysis scripts for schema extraction
+and wire analysis, kept out of the server runtime. Current tools: `EmitGen`
+(spawn-emitter codegen), `SchemaGenerator` (Python: net-property schema extraction),
+`WireFormatAnalyzer` (replay/chat-packet walks).
 
 ## Ownership
 
@@ -13,7 +14,8 @@ server runtime. Current tools: `EmitGen` (spawn-emitter codegen), `SchemaGenerat
 
 ## Local Contracts
 
-- Every tool is a project in `AOC-ROTP-CS.sln` and a row in `tools/README.md`.
+- Every C# tool is a project in `AOC-ROTP-CS.sln`; every tool (C# or Python) is a row
+  in `tools/README.md`.
 - No hardcoded absolute paths: tools take command-line arguments with repo-relative
   defaults, so they run from any checkout without editing.
 - Tools are analysis-only: they may read fixtures/evidence but are never referenced by

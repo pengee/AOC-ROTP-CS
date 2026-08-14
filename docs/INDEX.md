@@ -42,6 +42,7 @@
 | `evidence/replay_alignment_T2.md` | AGENTS.md (PacketId alignment) |
 | `evidence/v3_block_dump.md` | AGENTS.md (V3 per-block dump findings) |
 | `evidence/OnlineSession_Live.xml`, `evidence/PlayerController_Live.xml` | Live-capture exports (pre-replay-pipeline era) |
+| `evidence/FIXTURES.md` | Manifest of the tracked `.bin` capture fixtures (56 files across 3 `Resources/` dirs) |
 | `ida/sub_*.txt` | IDA decompile dumps (5 functions) |
 
 ## Reference
