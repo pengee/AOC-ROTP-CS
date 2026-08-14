@@ -26,6 +26,7 @@ dump is the parent `AGENTS.md` at repo root. This file is specific to the C# por
 |-----|-----------|
 | `docs/INDEX.md` | **Entry point.** Maps every doc to its topic; one owner per fact |
 | `docs/STATUS.md` | **Current state**: what works, open items (dated), env-var gates, test status |
+| `docs/DOX_AGENTS.md` | **Rules of the tree**: when and how any doc gets updated (ownership, supersession, plan lifecycle, evidence) |
 | `docs/RUNBOOK-live-client.md` | Driving the real `AOCClient.exe` against the emulator (prereqs, cert, env vars, failure table) |
 | `docs/wire/ReplicationGrammar.md` | Canonical SNA → V3 → post-V3 grammar (IDA-grounded) |
 | `docs/wire/Game_Packet_Wire_Format.md` | Outer framing, bunch headers, NMT, struct layouts |
@@ -34,7 +35,8 @@ dump is the parent `AGENTS.md` at repo root. This file is specific to the C# por
 **Rule:** when a wire-format fact changes, edit the owning canonical doc (see
 `docs/INDEX.md`), update `docs/STATUS.md` open items in the same commit, and run
 `dotnet test src/Aoc.DocTests` (path/status/consistency guards). Superseded claims move
-to a `## Superseded` section in the same file — never stacked correction banners.
+to a `## Superseded` section in the same file — never stacked correction banners. For any
+other doc edit (plan lifecycle, new evidence, RUNBOOK currency), follow `docs/DOX_AGENTS.md`.
 
 ## Project map (C++ source → C#)
 
