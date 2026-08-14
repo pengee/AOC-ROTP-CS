@@ -710,7 +710,7 @@ For the PC spawn blocks, the fast path is likely used (context flag set for stan
 > SIP is **valueBits** (a bit count read from the wire reader), and `elementCount` is
 > read separately **from inside the value buffer** that those bits are copied into. This
 > is confirmed by `sub_1444E55B0.txt:223-248,329` and implemented correctly in
-> `Aoc.Protocol/Replication/ActorRootReader.cs:Decode` (lines 251-266).
+> `src/Aoc.Protocol/Replication/ActorRootReader.cs:Decode` (lines 251-266).
 
 Wire-side reads (from the bunch reader), per IDA line numbers:
 
@@ -753,7 +753,7 @@ off the wire). They are not interchangeable. The buffer-inside-buffer structure 
 makes the recursion work: each nested `sub_1444E55B0` call continues reading from the
 same value buffer, not the outer wire stream.
 
-**Schema-agnostic port:** `Aoc.Protocol/Replication/ActorRootReader.cs` implements this
+**Schema-agnostic port:** `src/Aoc.Protocol/Replication/ActorRootReader.cs` implements this
 exactly. The protocol layer emits `ActorRootEntry(CmdIndex, ElementCount, ValueBits,
 RawValue, NestedEntries, BitsConsumed)` tuples; interpretation of `CmdIndex` against the
 class command table (the FRepCmdType 0–25 semantics, sourced from `sub_1444CC290` per
@@ -1572,7 +1572,7 @@ possession and was truncated in the capture.
 | `Protocol/Emit/SpawnEmitters.cs` | Per-class spawn builders (PC/Pawn/PlayerState export builders) |
 | `Protocol/Emit/PlayerPawnSplicer.cs` | Session G sequence assembly (generated default) |
 | `Protocol/Emit/PossessionBunch.cs` | Standalone possession bunch (AOC-intrepid field encoding) |
-| `Protocol/Emit/PropertyEmitter.cs` | Delta bunch builder for Phase B (SIP handles + payloads) |
+| `Replication/PropertyEmitter.cs` | Delta bunch builder for Phase B (SIP handles + payloads) |
 | `Protocol/Emit/V3BlockSplicer.cs` | Captured V3 extraction/GUID substitution (retained for diagnostics) |
 | `Protocol/Emit/NameUpdateBunch.cs` | Name update bunch builder |
 | `Net/NativeConnectSequencer.cs` | Spawn dispatch on handshake, arrival probes |

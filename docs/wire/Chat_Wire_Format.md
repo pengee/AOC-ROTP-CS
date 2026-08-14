@@ -118,4 +118,4 @@ deferred part of Phase 5 emission parity.
   layout).
 - V3 actor-root block topology: `V3_Spawn_Wire_Format.md` (blocks 0–10; `[0][1]` =
   actor-root).
-- SIP / FString encoding: `Aoc.Protocol/Wire/Ue5BitReader.cs`.
+- SIP / FString encoding: `src/Aoc.Protocol/Wire/Ue5BitReader.cs`.

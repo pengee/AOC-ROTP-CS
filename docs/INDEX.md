@@ -5,6 +5,7 @@
 >
 > **Layout:**
 > - `STATUS.md` — current state: what works, open items, env-var gates, test status. **Read first for "where are we".**
+> - `DOX_AGENTS.md` — rules of the tree (naming, ownership, local contract, status-header format).
 > - `wire/` — canonical wire-format references (one owner per topic)
 > - `schema/` — net-property schema extractions
 > - `ida/` — IDA function/offset reference + decompile dumps
@@ -51,7 +52,7 @@
 |------|---------|
 | `reference/client_log_categories.txt` | AOC.log NDJSON log category reference |
 
-## Archive (read-only) — 27 files, byte-identical
+## Archive (read-only) — 28 files, byte-identical
 
 Every file under `archive/`, with its disposition:
 
@@ -102,6 +103,8 @@ Every file under `archive/`, with its disposition:
 - `archive/INFO - Resources.md` — resource/inventory notes (outside spawn scope).
 - `archive/INFO - pc_v3_blocks.json`, `archive/INFO - pc_v3_fields.json` — PC V3 capture
   data dumps accompanying the `INFO -` analyses.
+- `archive/audit-2026-08.md` — pre-reorg doc-conflict audit (2026-08-13); findings resolved
+  in the canonical docs (its C1–C3 regression guards are now enforced by `Aoc.DocTests`).
 - `archive/_INDEX.md` — this file's predecessor (archived 2026-08-13).
 
 ## Conventions (binding — enforced by `Aoc.DocTests`)

@@ -66,7 +66,7 @@ This must land before the appearance threading (M3) so the correct character's `
 - `src/Aoc.GameServer/Net/NativeConnectSequencer.cs` (`ResolveCharacter`; `AssignPlayerGuids` appearance)
 - `src/Aoc.GameServer/Net/ClientSession.cs` + `src/Aoc.Protocol/Handshake/HandshakePacket.cs` (Prereq B token normalization)
 - `src/Aoc.Store/CharacterStore.cs` + `Selection.cs` (Prereq B: normalized lookup, ClientKey/CharId population, fallback warning)
-- `src/Aoc.GameServer/Wire/NetGuidAllocator.cs` (`PlayerNetGuidBlock.Appearance` slot)
+- `src/Aoc.GameServer/Net/NetGuidAllocator.cs` (`PlayerNetGuidBlock.Appearance` slot)
 - `src/Aoc.GameServer/Protocol/Schema/PawnSchema.cs` (optional `ClassNetGuid`/`ClassPath` on `CharacterInformationComponent`)
 - NEW fixture `src/Aoc.Server/Resources/pawn_appearance_payload.bin` (+ extractor)
 - NEW `src/Aoc.GameServer.Tests/PawnV3BlockGeneratorTests.cs` + Prereq B selection tests

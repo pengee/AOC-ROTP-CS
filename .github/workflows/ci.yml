@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+env:
+  DOTNET_ROLL_FORWARD: LatestMajor
+
+jobs:
+  build-and-test:
+    # windows-latest: Aoc.Launcher.Gui is net9.0-windows (WPF) and cannot build on Linux runners.
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 9
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build
+        run: dotnet build AOC-ROTP-CS.sln
+
+      - name: Test
+        run: |
+          dotnet test src/Aoc.Protocol.Tests/Aoc.Protocol.Tests.csproj --no-build
+          dotnet test src/Aoc.Services.Tests/Aoc.Services.Tests.csproj --no-build
+          dotnet test src/Aoc.Tether.Tests/Aoc.Tether.Tests.csproj --no-build
+          # ClearTextGrpcTests needs a live Aoc.Server on :5001 (see docs/RUNBOOK-live-client.md);
+          # exclude it here — the 3 HostGrpcTests (WebApplicationFactory, in-process) still run.
+          dotnet test src/Aoc.Server.Tests/Aoc.Server.Tests.csproj --no-build --filter "FullyQualifiedName!~ClearTextGrpcTests"
+          dotnet test src/Aoc.GameServer.Tests/Aoc.GameServer.Tests.csproj --no-build
+          dotnet test src/Aoc.Store.Tests/Aoc.Store.Tests.csproj --no-build
+          dotnet test src/Aoc.DocTests/Aoc.DocTests.csproj --no-build
