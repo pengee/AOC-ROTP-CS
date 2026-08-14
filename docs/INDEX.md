@@ -32,7 +32,7 @@
 | Plan | State |
 |------|-------|
 | `plans/PLAN - Emit Character Appearance.md` | Active (6a era) — character appearance on pawn channel |
-| Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated from SMOKE M7, 2026-08-13) |
+| Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 
 ## Evidence (cited by canonical docs / AGENTS.md)
 
@@ -50,20 +50,58 @@
 |------|---------|
 | `reference/client_log_categories.txt` | AOC.log NDJSON log category reference |
 
-## Archive (read-only)
+## Archive (read-only) — 27 files, byte-identical
 
-17 pre-merge analysis docs + 7 merged-out Consolidated files. Notable:
+Every file under `archive/`, with its disposition:
+
 - `archive/INFO - V3 [1][0] Block Format.md` — **still authoritative** for the verified V3
   block topology; canonical docs point here for the IDA-confirmed `ReadContentBlockPayload` behavior.
-- `archive/Active_Plans.md` — former consolidated plans; §3 V3 spec content is superseded by `wire/ReplicationGrammar.md`, open items live in `STATUS.md`.
-- `archive/PLAN - Payload Verification.md`, `archive/PLAN - Client Message Ack Handling.md` — merged history.
-- `archive/INFO - Offsets.md` — ASLR session-dependent VAs; only RVAs stable. Superseded by `ida/IDA_Functions_And_Offsets.md`.
-- `archive/PhaseA_V3_Start_Offset_Confirmed.md` — the 4140-offset confirmation (findings now in `wire/ReplicationGrammar.md` §3).
-- `archive/PhaseB_NetProperties_Extraction.md` — 6a-era extraction; canonical schema is `schema/PhaseB_Schema_Extraction_AoCPlayerController.md`.
-
-Also archived 2026-08-13: `_INDEX.md` (this file's predecessor), `PLAN - Grammar Allignment.md`
-(Phases A–E executed/superseded by `wire/ReplicationGrammar.md` + `STATUS.md`),
-`SMOKE - M7 Proof-of-Loop Runbook.md` (merged into `docs/RUNBOOK-live-client.md`).
+- `archive/Active_Plans.md` — former consolidated plans; §3 V3 spec content is superseded
+  by `wire/ReplicationGrammar.md`; §6 x64dbg procedures still cited by
+  `RUNBOOK-live-client.md`; open items live in `STATUS.md`.
+- `archive/SMOKE - M7 Proof-of-Loop Runbook.md` — consolidated into
+  `RUNBOOK-live-client.md` (2026-08-13).
+- `archive/PLAN - Grammar Allignment.md` — Phases A–E; executed/superseded by
+  `wire/ReplicationGrammar.md` + `STATUS.md`.
+- `archive/PLAN - Payload Verification.md` — merged history (verification approach now in
+  `wire/ReplicationGrammar.md`).
+- `archive/PLAN - Client Message Ack Handling.md` — M5 ACK plan; merged history
+  (implemented; gates in `STATUS.md`).
+- `archive/Plan - Fix PC Spawn ContentBlock.md` — PC ContentBlock fix plan; merged history.
+- `archive/pc-spawn-resolution-plan.md` — PC spawn resolution plan; merged history
+  (state in `STATUS.md`).
+- `archive/Phase1_Schema_Extraction.md`, `archive/Phase1_Schema_Extraction.json` — Phase 1
+  schema extraction (notes + data); superseded by `schema/`.
+- `archive/phase1_block_format_spec.md` — Phase 1 block-format spec; superseded by
+  `wire/ReplicationGrammar.md` §2.
+- `archive/Phase3_V3_ContentBlock_Grammar.md` — Phase 3 content-block grammar notes;
+  findings in `wire/ReplicationGrammar.md` §2.
+- `archive/PhaseA_V3_Start_Offset_Confirmed.md` — the 4140-offset confirmation (findings
+  now in `wire/ReplicationGrammar.md` §3).
+- `archive/PhaseB_NetProperties_Extraction.md` — 6a-era extraction; canonical schema is
+  `schema/PhaseB_Schema_Extraction_AoCPlayerController.md`.
+- `archive/IDA_PostV3_Transition.md` — IDA notes on the V3 → post-V3 transition boundary;
+  pre-consolidation (findings in `wire/ReplicationGrammar.md` §3).
+- `archive/INFO - Offsets.md` — ASLR session-dependent VAs; only RVAs stable. Superseded
+  by `ida/IDA_Functions_And_Offsets.md`.
+- `archive/INFO - GAME-PACKET-STRUCTURE.md` — pre-consolidation outer packet structure
+  notes (superseded by `wire/Game_Packet_Wire_Format.md`).
+- `archive/INFO - Packet Structure Oracle.md` — pre-consolidation oracle/fixture notes
+  (superseded by `wire/Game_Packet_Wire_Format.md`).
+- `archive/INFO - Payload Content Divergence.md` — payload-divergence case notes
+  (pre-consolidation; findings in `wire/ReplicationGrammar.md`).
+- `archive/INFO - Player Spawning.md` — pre-V3 spawn analysis (superseded by
+  `wire/V3_Spawn_Wire_Format.md` + `wire/ReplicationGrammar.md`).
+- `archive/INFO - Spawn v3.md` — early V3 spawn analysis (superseded by
+  `wire/V3_Spawn_Wire_Format.md`).
+- `archive/INFO - Possession Wire Format.md` — pre-consolidation Possession/NameUpdate
+  notes (grammar in `wire/ReplicationGrammar.md` §6).
+- `archive/INFO - V3 Block Payload Reference.md` — V3 payload reference table
+  (superseded by `wire/ReplicationGrammar.md` §2).
+- `archive/INFO - Resources.md` — resource/inventory notes (outside spawn scope).
+- `archive/INFO - pc_v3_blocks.json`, `archive/INFO - pc_v3_fields.json` — PC V3 capture
+  data dumps accompanying the `INFO -` analyses.
+- `archive/_INDEX.md` — this file's predecessor (archived 2026-08-13).
 
 ## Conventions (binding — enforced by `Aoc.DocTests`)
 

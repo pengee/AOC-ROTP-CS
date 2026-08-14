@@ -80,6 +80,9 @@ When the user requests a durable behavior change, record it here or in the relev
 
 ## Child DOX Index
 
+- `docs/` — Canonical documentation tree: wire formats, schema, IDA references, plans, evidence, read-only archive. Entry point: `docs/INDEX.md`; current-state owner: `docs/STATUS.md`. See docs/DOX_AGENTS.md.
+- `tools/` — Standalone analysis/emitter tools (EmitGen, SchemaGenerator, WireFormatAnalyzer). Registry: `tools/README.md`. See tools/DOX_AGENTS.md.
+- `Debugging/` — Scratch analysis scripts, long-lived debug tools, and captured output (dumps go to `Debugging/output/`, never %TEMP%). Registry: `Debugging/README.md`. See Debugging/DOX_AGENTS.md.
 - `src/` — Source tree. All emulator logic. See src/DOX_AGENTS.md for project breakdown.
   - `src/Aoc.GameServer/` — UE5 game server emulation (StatelessConnect, NMT, actor replication, world simulation). The most complex subsystem; has its own DOX for wire-format fidelity rules.
   - `src/Aoc.Protocol/` — Wire protocol codecs (bit reader/writer, handshake, packet parsing). Fundamental layer, no child DOX needed.
