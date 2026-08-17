@@ -20,6 +20,10 @@ public sealed class SpawnProfile
     public uint PcChSequence = 954;
     public string CharacterName = "StevenSharif";
     public uint ServerId = 60;
+    public double SpawnX = -777664.5;
+    public double SpawnY = 616578.7;
+    public double SpawnZ = 15952.0;
+    public int LocationMaxBits = 24;
 }
 
 public static class SpawnEmitters
@@ -35,6 +39,16 @@ public static class SpawnEmitters
         h ^= h >> 33;
         return (uint)h;
     }
+
+    // ── Phase 6a: fixed proof-of-loop NPC spawn location ──
+    // Scaled 1/10-cm units that decode to the Phase 5 fixture ground truth
+    // (loc = [-777664.5, 616578.7, 15952.0] cm, SpawnWriterTests.RoundTrip). Shared by the
+    // live AOC_SPAWN_NPC seed (GameServerHost.SeedProofOfLoopNpc) and the emitter
+    // decode-back test, so the unit test asserts the exact point the real client must render.
+    public const int ProofOfLoopScaledX = -7776645;
+    public const int ProofOfLoopScaledY = 6165787;
+    public const int ProofOfLoopScaledZ = 159520;
+    public const int ProofOfLoopLocationMaxBits = 24;
 
     // ── Shared static export GUIDs (content-addressable, identical on all clients) ──
 
@@ -89,12 +103,13 @@ public static class SpawnEmitters
     }
 
     /// <summary>
-    /// Build the 2 captured PackageMap export entries for the Pawn ActorOpen
-    /// probes are OFF so this stays under the 8192-bit bunch cap):
-    ///   [0] Default__PlayerPawn_C → /Game/ThirdPersonCPP/Blueprints/PlayerPawn
-    ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
+    /// Legacy synthetic pawn export entries (archetype + PersistentLevel chain) — the
+    /// pre-2026-08-16 shape, kept for the generic NPC spawn path (RealPacketEmitter), which
+    /// has no player NetGUID block. The player-pawn path uses the capture-derived
+    /// <see cref="BuildPawnExportEntries(FIntrepidNetworkGUID, PlayerNetGuidBlock, uint)"/>.
+    /// Real NPC export entries are pending the archetype survey.
     /// </summary>
-    public static List<ExportEntry> BuildPawnExportEntries()
+    public static List<ExportEntry> BuildPawnArchetypeExportEntries()
     {
         ExportEntry leaf0 = ExportEntry.Asset(PawnArchetypeObj, AssetStrings.Blueprints.PlayerPawn, 0, noLoad: false);
         ExportEntry outer0 = ExportEntry.Asset(PawnArchetypeOuterObj, AssetStrings.AssetPaths.PlayerPawn, 0, noLoad: false);
@@ -107,6 +122,58 @@ public static class SpawnEmitters
         leaf1.Outer = mid1;
 
         return [leaf0, leaf1];
+    }
+
+    /// <summary>
+    /// Build the REAL pawn ActorOpen PackageMap export entries, derived from the capture
+    /// (2026-08-16, closure-verified decode of the export-preserving re-extraction —
+    /// Debugging/output/pawn_fullbunch_exports.md; owner doc wire/NetGUID_Exports_Wire_Format.md).
+    ///
+    /// The real server exports SIX component sub-objects (NOT archetype/level): each entry
+    /// is a leaf with the component's NetGUID, flags 0x07 (hasPath|noLoad|hasChecksum),
+    /// a recursive outer = the pawn actor's own GUID with flags 0x06 (no path), then the
+    /// component-name FString and a class-constant checksum. GUID ObjectIds are the
+    /// stride-2 block slots pawn+{6,8,10,12,14,16}:
+    ///   +6 Alignment, +8 InteractInfo, +10 BaseCharacterInfo, +12 CombatInfo,
+    ///   +14 AbilityComponent, +16 StatsComponent
+    /// (the emulator block's own slot VALUES differ in order — mapping here is by NAME so
+    /// the exported GUIDs equal the ones the V3 blocks reference).
+    /// Section size 2793 bits, identical across all nine captured channels.
+    /// </summary>
+    public static List<ExportEntry> BuildPawnExportEntries(FIntrepidNetworkGUID pawnGuid, PlayerNetGuidBlock block, uint serverId)
+    {
+        // (component slot, path, checksum) — paths + checksums are class constants.
+        (ulong Obj, string Path, uint Checksum)[] components =
+        [
+            (block.AlignmentComponent, "AlignmentComponent",  0x3FBD829C),
+            (block.InteractInfo,       "InteractInfo",        0xE2E9AD91),
+            (block.BaseCharacterInfo,  "BaseCharacterInfo",   0xCC5F18A9),
+            (block.CombatComponent,    "CombatInfo",          0x38E78C41),
+            (block.AbilityComponent,   "AbilityComponent",    0x9E63AE5C),
+            (block.StatsComponent,     "StatsComponent",      0xF04938D2),
+        ];
+
+        var entries = new List<ExportEntry>(components.Length);
+        foreach (var (obj, path, checksum) in components)
+        {
+            entries.Add(new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = serverId, Randomizer = RndFor(obj) },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = path,
+                Checksum = checksum,
+                Outer = new ExportEntry
+                {
+                    Guid = pawnGuid,
+                    HasPath = false,   // flags 0x06 — entry ends after flags
+                    NoLoad = true,
+                    HasChecksum = true,
+                },
+            });
+        }
+        return entries;
     }
 
     /// <summary>
@@ -149,10 +216,10 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -7776645,
-            LocationScaledY = 6165787,
-            LocationScaledZ = 159520,
-            LocationMaxBits = 24,
+            LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
+            LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
+            LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
+            LocationMaxBits = profile.LocationMaxBits,
         };
 
         EmitContext context = new EmitContext
@@ -196,10 +263,10 @@ public static class SpawnEmitters
             LevelNetGuid = PcLevelObj,
             SerializeLocation = true,
             QuantizeLocation = true,
-            LocationScaledX = -7776645,
-            LocationScaledY = 6165787,
-            LocationScaledZ = 159520,
-            LocationMaxBits = 24,
+            LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
+            LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
+            LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
+            LocationMaxBits = profile.LocationMaxBits,
         };
 
         EmitContext context = new EmitContext
@@ -230,34 +297,8 @@ public static class SpawnEmitters
         ulong pawnObj = block.Pawn;
         uint random = RndFor(pawnObj);
 
-        // The pawn's actor-open transform IS the player's spawn position: the
-        // client renders the locally-controlled pawn from its SerializeNewActor
-        // location. Must be quantized (QuantizeLocation=true) so ActorBuilder
-        // writes the IDA-grounded MAIN codec (SpawnHeaderWriter.WriteVector,
-        // prefix 88 = v7|24, comps = cm × 10); without it the builder emits raw
-        // doubles of zero and the pawn stays at the origin. The triple below is
-        // the fixture ground truth [-777664.5, 616578.7, 15952.0] cm × 10. This
-        // only takes effect once the captured PC tail's PC.Pawn reference is
-        // remapped to this minted pawn GUID
-        // (PlayerPawnSplicer.SubstitutePcTailGuids) — otherwise the client never
-        // possesses our pawn.
-        ActorRuntime runtime = new ActorRuntime
-        {
-            ActorNetGuid = pawnObj,
-            ActorServerId = profile.ServerId,
-            ActorRandomizer = random,
-            ArchetypeNetGuid = PawnArchetypeObj,
-            LevelNetGuid = PcLevelObj,
-            SerializeLocation = true,
-            QuantizeLocation = true,
-            LocationScaledX = -7776645,
-            LocationScaledY = 6165787,
-            LocationScaledZ = 159520,
-            LocationMaxBits = 24,
-            SerializeRotation = false,
-            SerializeScale = false,
-            SerializeVelocity = false,
-        };
+        int payloadBits;
+        byte[] payload = PawnV3BlockGenerator.Build(pawnObj, profile.ServerId, random, profile, block, out payloadBits);
 
         EmitContext context = new EmitContext
         {
@@ -267,13 +308,20 @@ public static class SpawnEmitters
             IsPartial = false,
             IsControl = true,
             BOpen = true,
-            PackageMapExports = BuildPawnExportEntries(),
+            PackageMapExports = BuildPawnExportEntries(
+                new FIntrepidNetworkGUID { ObjectId = pawnObj, ServerId = profile.ServerId, Randomizer = random },
+                block, profile.ServerId),
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
 
         Ue5BitWriter w = new Ue5BitWriter(2048);
-        new ActorBuilder().BuildSpawn(PawnSchema.Build(), runtime, context, w);
+        ActorBuilder.WriteBunchHeader(w, context, (uint)payloadBits);
+        for (int i = 0; i < payloadBits; i++)
+        {
+            int bit = (payload[i >> 3] >> (i & 7)) & 1;
+            w.WriteBit(bit);
+        }
         
         return w.ToArray();
     }
@@ -370,7 +418,9 @@ public static class SpawnEmitters
             IsPartial = false,
             IsControl = true,
             BOpen = true,
-            PackageMapExports = BuildPawnExportEntries(),
+            PackageMapExports = BuildPawnExportEntries(
+                new FIntrepidNetworkGUID { ObjectId = runtime.ActorNetGuid, ServerId = runtime.ActorServerId, Randomizer = runtime.ActorRandomizer },
+                block, profile.ServerId),
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102,
         };
@@ -389,18 +439,8 @@ public static class SpawnEmitters
         ulong psObj = block.PlayerState;
         uint random = RndFor(psObj);
 
-        ActorRuntime runtime = new ActorRuntime
-        {
-            ActorNetGuid = psObj,
-            ActorServerId = profile.ServerId,
-            ActorRandomizer = random,
-            ArchetypeNetGuid = PsArchetypeObj,
-            LevelNetGuid = PcLevelObj,
-            SerializeLocation = false,
-            SerializeRotation = false,
-            SerializeScale = false,
-            SerializeVelocity = false,
-        };
+        int payloadBits;
+        byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, profile.ServerId, random, profile, block, out payloadBits);
 
         EmitContext context = new EmitContext
         {
@@ -415,8 +455,13 @@ public static class SpawnEmitters
             ChNameENameIdx = 102,
         };
 
-        Ue5BitWriter writer = new Ue5BitWriter(2048);
-        new ActorBuilder().BuildSpawn(PlayerStateSchema.Build(), runtime, context, writer);
+        Ue5BitWriter w = new Ue5BitWriter(2048);
+        ActorBuilder.WriteBunchHeader(w, context, (uint)payloadBits);
+        for (int i = 0; i < payloadBits; i++)
+        {
+            int bit = (payload[i >> 3] >> (i & 7)) & 1;
+            w.WriteBit(bit);
+        }
         
-        return writer.ToArray();
+        return w.ToArray();
     }}

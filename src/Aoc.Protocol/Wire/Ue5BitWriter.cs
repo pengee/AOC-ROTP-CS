@@ -115,6 +115,32 @@ public sealed class Ue5BitWriter
     }
 
     /// <summary>
+    /// FULL-WIDTH bounded SerializeInt — inverse of <see cref="ReadSerializeIntFull"/>.
+    /// Always writes ceil(log2(maxVal)) bits (LSB-first), whether or not the value's top
+    /// bits are set. The property-change handle form (sub_143F2DC60 ReadPropertyChangeHeader)
+    /// uses this: only with a full-width terminator (handle == maxVal) can the reader's
+    /// "handle &gt;= MAX terminates" check ever fire — the early-exit encoder truncates
+    /// maxVal's top bit (max read-back under early exit is (2^ceil(log2(maxVal))-1) &lt; maxVal
+    /// only when maxVal is a power of two minus one; for 37 the read-back of a terminator
+    /// is 5, never &gt;= 37).
+    /// </summary>
+    public void WriteSerializeIntFull(uint value, uint maxVal)
+    {
+        int bits = CeilLog2(maxVal);
+        for (int i = 0; i < bits; i++)
+            WriteBit((int)((value >> i) & 1));
+    }
+
+    /// <summary>FMath::CeilLogTwo(maxVal) — bits to represent maxVal-1 (maxVal 1 → 0).</summary>
+    internal static int CeilLog2(uint maxVal)
+    {
+        int bits = 0;
+        uint v = maxVal - 1;
+        while (v != 0) { bits++; v >>= 1; }
+        return bits;
+    }
+
+    /// <summary>
     /// LSB-first packed uint — continuation bit is the LSB (0x01). Used for AoC custom bunch
     /// header channel and NMT index fields.
     /// </summary>

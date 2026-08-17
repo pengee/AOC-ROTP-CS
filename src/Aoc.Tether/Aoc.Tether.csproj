@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="../Aoc.Services/Aoc.Services.csproj" />
+    <ProjectReference Include="../Aoc.Protocol/Aoc.Protocol.csproj" />
   </ItemGroup>
 
 </Project>

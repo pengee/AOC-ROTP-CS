@@ -216,6 +216,28 @@ public ref struct Ue5BitReader
     }
 
     /// <summary>
+    /// FULL-WIDTH bounded SerializeInt — inverse of <see cref="Ue5BitWriter.WriteSerializeIntFull"/>.
+    /// Always reads ceil(log2(maxVal)) bits (LSB-first). Used by the property-change handle
+    /// form (ActorRootReader.DecodeProperties, sub_143F2DC60): the terminator is the full
+    /// value maxVal (decode == maxVal → "handle &gt;= MAX terminates"). The early-exit form
+    /// cannot represent a terminator (read-back of maxVal truncates below maxVal).
+    /// </summary>
+    public uint ReadSerializeIntFull(uint maxVal)
+    {
+        if (maxVal <= 1) { return 0; }
+
+        uint accum = 0;
+        uint v = maxVal - 1;
+        for (int i = 0; v != 0; i++, v >>= 1)
+        {
+            if (ReadBit() != 0)
+                accum |= (uint)(1 << i);
+            if (_overflowed) return 0;
+        }
+        return accum;
+    }
+
+    /// <summary>
     /// LSB-first packed uint — continuation bit is the LSB (0x01). Used for AoC custom bunch
     /// header channel and NMT index fields.
     /// </summary>
@@ -347,7 +369,7 @@ public ref struct Ue5BitReader
     /// </summary>
     public byte[] GetBytesAt(int bitOffset, int bitCount)
     {
-        var result = new byte[(bitCount + 7) / 8];
+        byte[] result = new byte[(bitCount + 7) / 8];
         for (int i = 0; i < bitCount; i++)
         {
             int byteIdx = (bitOffset + i) >> 3;

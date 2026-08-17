@@ -418,8 +418,11 @@ public static class ActorRootReader
             int entryStart = reader.Position;
 
             // SerializeInt(handle, MAX) — line 80 (GamePlugin) or line 189 (Standard)
-            // vtable[400]: bounded bits = ceil(log2(MAX))
-            uint handle = reader.ReadSerializeInt((uint)maxHandle);
+            // vtable[400]: bounded bits = ceil(log2(MAX)) → FULL-WIDTH read. The early-exit
+            // form is wrong here: it cannot decode the terminator (max read-back is
+            // 2^ceil(log2(MAX))-1 < MAX for non-power-of-two MAX, so "handle >= MAX" never
+            // fires). Full-width decodes MAX exactly and the terminator breaks cleanly.
+            uint handle = reader.ReadSerializeIntFull((uint)maxHandle);
 
             // Termination: handle >= MAX means out of valid range
             if (handle >= (uint)maxHandle)

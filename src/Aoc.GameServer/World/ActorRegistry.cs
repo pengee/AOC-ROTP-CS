@@ -74,6 +74,8 @@ public sealed class ActorRegistry
                 return schemaValueA.EnumValue == schemaValueB.EnumValue;
             case PropType.FGuid:
                 return schemaValueA.GuidValue.AsSpan().SequenceEqual(schemaValueB.GuidValue);
+            case PropType.ObjectRef:
+                return schemaValueA.ObjectRefId == schemaValueB.ObjectRefId;
         }
         return false;
     }

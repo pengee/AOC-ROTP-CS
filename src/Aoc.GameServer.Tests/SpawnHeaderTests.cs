@@ -29,7 +29,7 @@ public class SpawnHeaderTests
 
         SpawnHeaderTransform t = SpawnHeaderReader.ReadSpawnTransformTail(ref reader);
 
-        // 84-bit transform + 113-bit documented residual = 197 bits, ending exactly at 4126.
+        // 84-bit transform + 127-bit documented residual = 211 bits, ending exactly at 4140.
         Assert.Equal(SpawnHeaderReader.ContentBlockStart, reader.Position);
 
         // Location: MAIN codec, prefix=88 (v7=1, numbits=24), comps [9000571, 6165787, 159520],
@@ -58,7 +58,7 @@ public class SpawnHeaderTests
 
         SerializeNewActorHeader h = SpawnHeaderReader.ReadSerializeNewActor(ref reader);
 
-        // 3 x 128-bit GUIDs + 197-bit tail = 581 bits, ending exactly at 4126.
+        // 3 x 128-bit GUIDs + 211-bit tail = 595 bits, ending exactly at 4140.
         Assert.Equal(SpawnHeaderReader.ContentBlockStart, reader.Position);
 
         // Actor GUID @3545: ObjectId 10341530, ServerId 60, Randomizer 1860730596.

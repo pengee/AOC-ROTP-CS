@@ -14,11 +14,27 @@
 
 ## Prerequisites (must land before appearance is validated end-to-end)
 
-### Prereq A — PC-spawn ContentBlockFail fix (current plan)
-The PC spawn currently still fails live (`ReceivedBunch` fail). Known open defects in the current 6-block change:
-- (a) **Payload truncation:** emitted PC bunch = 587 B (4696 bits) but 6 blocks need ~605 B — `ToArray`/bit-count mismatch in `PcV3BlockGenerator.Build` → `BuildBunch`.
-- (b) **GUID width:** blocks 2/3 call `IntrepidNetGuid.Write` (96-bit) while the full-GUID path expects 128-bit (fixture block 0 = 128-bit) → desync.
-Must be completed & verified against the real client.
+### Prereq A — PC-spawn ContentBlockFail fix — **RESOLVED (2026-08-16)**
+Root cause: the V3 content-block walker did not stop at the channel-actor `[0][1]` root
+block, so it re-walked the 492-bit post-V3 RepLayout as a phantom block → overflow
+(the inherited walk failures). Fix (Option A — root-cause, per Prereq-A DoA):
+`V3PostV3Validator.Validate` now `break`s the block loop when `ContentBlockReader.ReadBlock`
+returns an `ActorRoot*` block; `ReadBlock` termination was left untouched (Option B forbidden).
+Gate green: `BitDiff.Compare(startBit:0, v3StartBit:4126, maxHandle:31)` → `Passed=true`,
+`FirstDiffBit=−1`, `TotalDiffBits=0`, 608 B = 608 B (`PcSpawnFullBunchTests.FullBunch_RemappedVsEmit_Passes`).
+Live-client re-test deferred to M6 (per Prereq-A DoA). See `wire/ReplicationGrammar.md` §3.1
+and the 2026-08-16 Resolved entry in `docs/STATUS.md`.
+
+> **## Superseded.** The original Prereq-A defect framing below is retired by the
+> capture-verified 2-block topology (§3.1 `ReplicationGrammar.md`), which makes both
+> defects moot:
+> - (a) "Payload truncation: 587 B vs 605 B" referred to the **superseded 6-block**
+>   topology; the verified 2-block PC content topology is 608 B (4864 bits) and the
+>   emit matches the capture bit-for-bit (no `ToArray`/bit-count mismatch).
+> - (b) "GUID width: 96-bit vs 128-bit on blocks 2/3" referred to the **superseded
+>   multi-sub-object** topology; the verified PC content blocks are block0 (128-bit
+>   delete GUID) + block1 (`[0][1]` actor-root), both using the correct 128-bit
+>   `IntrepidNetGuid.Write` / `0xB1 0x00` SIP(88) header.
 
 ### Prereq B — Character-selection linkage (NEW, from this question)
 The selected character reaches the game server as: XClient `PlayRequest.character_id` → `XClientEmulator.Play` mints a 32-hex token, returns it in `PlayReply.game_connection_token` **and** calls `_store.AddSelection(characterId, token)` (`XClientEmulator.cs:593-606`). The game client carries that token into the **UDP StatelessConnect handshake custom-extension** (`HandshakePacket.cs:142-176`); the server parses it into `session.Token`, and `ResolveCharacterName` does `GetSelectionByToken(session.Token)` → `GetCharacter(...)` (`NativeConnectSequencer.cs:490-508`).

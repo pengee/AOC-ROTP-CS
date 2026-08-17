@@ -1,4 +1,5 @@
 using System.Text;
+using Aoc.Protocol.Wire;
 
 namespace Aoc.Services.XClient;
 
@@ -12,16 +13,7 @@ internal static class RawProtoCodec
     /// <param name="value">The unsigned 64-bit value to encode.</param>
     public static void EncodeVarint(List<byte> output, ulong value)
     {
-        do
-        {
-            byte bytes = (byte) (value & 0x7f);
-            value >>= 7;
-            if (value != 0)
-            {
-                bytes |= 0x80;
-            }
-            output.Add(bytes);
-        } while (value != 0);
+        ProtoVarint.Write(output, value);
     }
 
     /// <summary>
@@ -30,7 +22,7 @@ internal static class RawProtoCodec
     /// <param name="output">The byte list to append the encoded tag to.</param>
     /// <param name="fieldNumber">The protobuf field number (1-based).</param>
     /// <param name="wireType">The wire type (0=varint, 1=fixed64, 2=length-delimited, 5=fixed32).</param>
-    public static void EncodeTag(List<byte> output, uint fieldNumber, uint wireType) => EncodeVarint(output, ((ulong)fieldNumber << 3) | wireType);
+    public static void EncodeTag(List<byte> output, uint fieldNumber, uint wireType) => ProtoWriter.WriteTag(output, fieldNumber, wireType);
 
     /// <summary>
     /// Encodes a UTF-8 string as a protobuf length-delimited field (wire type 2).
@@ -43,10 +35,7 @@ internal static class RawProtoCodec
     public static void EncodeString(List<byte> output, uint fieldNumber, string value)
     {
         if (string.IsNullOrEmpty(value)) { return; }
-        EncodeTag(output, fieldNumber, 2);
-        byte[] bytes = Encoding.UTF8.GetBytes(value);
-        EncodeVarint(output, (ulong)bytes.Length);
-        output.AddRange(bytes);
+        ProtoWriter.WriteString(output, fieldNumber, value);
     }
 
     /// <summary>
@@ -59,8 +48,8 @@ internal static class RawProtoCodec
     public static void EncodeUint64(List<byte> output, uint fieldNumber, ulong value)
     {
         if (value == 0) { return; }
-        EncodeTag(output, fieldNumber, 0);
-        EncodeVarint(output, value);
+        ProtoWriter.WriteTag(output, fieldNumber, 0);
+        ProtoVarint.Write(output, value);
     }
 
     /// <summary>
@@ -74,9 +63,7 @@ internal static class RawProtoCodec
     public static void EncodeBytes(List<byte> output, uint fieldNumber, byte[]? value)
     {
         if (value == null || value.Length == 0) { return; }
-        EncodeTag(output, fieldNumber, 2);
-        EncodeVarint(output, (ulong) value.Length);
-        output.AddRange(value);
+        ProtoWriter.WriteLengthDelimited(output, fieldNumber, value);
     }
 
     /// <summary>
@@ -107,42 +94,16 @@ internal static class RawProtoCodec
     public static List<Field> Decode(byte[] data)
     {
         List<Field> fields = [];
-        int position = 0;
-        while (position < data.Length)
+        ProtoReader reader = new ProtoReader(data);
+        while (reader.TryReadField(out ProtoField pf))
         {
-            if (!ReadVarint(data, ref position, out ulong tag)) { break; }
             Field field = new Field
             {
-                FieldNum = (uint) (tag >> 3),
-                WireType = (uint) (tag & 7)
+                FieldNum = pf.FieldNumber,
+                WireType = pf.WireType,
+                Varint = pf.VarintValue,
+                Bytes = pf.BytesValue.ToArray()
             };
-            
-            if (field.FieldNum == 0) { break; }
-            
-            switch (field.WireType)
-            {
-                case 0:
-                    if (!ReadVarint(data, ref position, out field.Varint)) { return fields; }
-                    break;
-                case 1: // fixed64
-                    if (position + 8 > data.Length) { return fields; }
-                    position += 8;
-                    break;
-                case 2:
-                    {
-                        if (!ReadVarint(data, ref position, out ulong len) || position + (int)len > data.Length) { return fields; }
-                        field.Bytes = data.AsSpan(position, (int) len).ToArray();
-                        position += (int) len;
-                        break;
-                    }
-                case 5: // fixed32
-                    if (position + 4 > data.Length) { return fields; }
-                    position += 4;
-                    break;
-                default:
-                    // Groups (wire types 3/4): length unknown, cannot skip reliably.
-                    return fields;
-            }
             fields.Add(field);
         }
         return fields;

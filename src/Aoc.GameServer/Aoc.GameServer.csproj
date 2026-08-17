@@ -13,4 +13,8 @@
     <ProjectReference Include="..\Aoc.Store\Aoc.Store.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Aoc.GameServer.Tests" />
+  </ItemGroup>
+
 </Project>

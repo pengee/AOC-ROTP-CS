@@ -9,6 +9,7 @@
   <ItemGroup>
     <ProjectReference Include="../Aoc.Contracts/Aoc.Contracts.csproj" />
     <ProjectReference Include="../Aoc.Store/Aoc.Store.csproj" />
+    <ProjectReference Include="../Aoc.Protocol/Aoc.Protocol.csproj" />
     <InternalsVisibleTo Include="Aoc.Services.Tests" />
   </ItemGroup>
 

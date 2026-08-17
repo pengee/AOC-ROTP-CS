@@ -56,6 +56,11 @@ public sealed class SchemaValue
     
     // NetGUID value (used when Type == PropType.NetGUID).
     public ulong NetGuid;
+
+    // Object-ref ObjectId (used when Type == PropType.ObjectRef). The 64-bit low half of a
+    // compressed post-V3 package-map reference; the 72-bit wire form (ObjectId + 0x01 flag)
+    // is produced by ObjectRefCodec.
+    public ulong ObjectRefId;
     
     // NetGUID full 128-bit fields (used for MODERN format [1][1] encoding).
     public uint NetGuidServerId;
@@ -89,6 +94,9 @@ public sealed class SchemaValue
     
     public static SchemaValue OfNetGuid(ulong schemaValue) => new() { Type = PropType.NetGUID, NetGuid = schemaValue };
     public static SchemaValue OfNetGuidFull(ulong obj, uint srv, uint rnd) => new() { Type = PropType.NetGUID, NetGuid = obj, NetGuidServerId = srv, NetGuidRandomizer = rnd };
+
+    /// <summary>Compressed post-V3 object reference (UObject* property) by 64-bit ObjectId.</summary>
+    public static SchemaValue OfObjectRef(ulong objectId) => new() { Type = PropType.ObjectRef, ObjectRefId = objectId };
     
     public static SchemaValue GetVector(float x, float y, float z) => new() { Type = PropType.FVector, Vector = new Vector3(x, y, z) };
     
@@ -655,6 +663,9 @@ public sealed class ActorBuilder
                 {
                     writer.WriteUInt8(b);
                 }
+                break;
+            case PropType.ObjectRef:
+                ObjectRefCodec.WriteNew(writer, value.ObjectRefId);
                 break;
         }
     }

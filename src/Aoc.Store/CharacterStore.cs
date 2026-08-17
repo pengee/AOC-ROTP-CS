@@ -4,6 +4,8 @@
 // service, the handshake path and the 20 Hz replication tick.
 
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Buffers.Binary;
 
 namespace Aoc.Store;
 
@@ -199,7 +201,7 @@ public sealed class CharacterStore : IEmulatorStore
         context.Selections.Add(new Selection
         {
             CharacterId = characterId,
-            Token = token,
+            Token = NormalizeToken(token),
             ClientKey = clientKey,
             CharId = charId,
             CreatedAtMs = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -207,6 +209,58 @@ public sealed class CharacterStore : IEmulatorStore
 
         context.SaveChanges();
     }
+
+    /// <summary>
+    /// Canonicalize a selection token to the form the game client carries into the
+    /// StatelessConnect handshake. The store is written <c>RandomHex(32)</c> — a 32-char
+    /// hex string encoding 16 little-endian bytes — but <c>HandshakePacket</c> applies
+    /// <c>Ue5Primitives.GuidToHex</c> to those 16 raw bytes, byte-swapping each 4-byte
+    /// group. Storing the swapped form makes <c>GetSelectionByToken(session.Token)</c> hit
+    /// instead of silently falling back to the latest selection (the character-selection
+    /// linkage bug). Tokens that are not valid 32-char hex (legacy/test tokens) are stored
+    /// verbatim so existing callers/tests are unaffected.
+    /// </summary>
+    private static string NormalizeToken(string token)
+    {
+        if (!string.IsNullOrEmpty(token) && token.Length == 32)
+        {
+            Span<byte> raw = stackalloc byte[16];
+            if (TryHexToBytes(token, raw))
+            {
+                uint a = BinaryPrimitives.ReadUInt32LittleEndian(raw[..4]);
+                uint b = BinaryPrimitives.ReadUInt32LittleEndian(raw[4..8]);
+                uint c = BinaryPrimitives.ReadUInt32LittleEndian(raw[8..12]);
+                uint d = BinaryPrimitives.ReadUInt32LittleEndian(raw[12..16]);
+                return $"{a:x8}{b:x8}{c:x8}{d:x8}";
+            }
+        }
+
+        return token;
+    }
+
+    /// <summary>
+    /// Parse a 32-char lowercase/uppercase hex string into 16 bytes without throwing.
+    /// Returns false on any non-hex character or wrong length.
+    /// </summary>
+    private static bool TryHexToBytes(string hex, Span<byte> outBytes)
+    {
+        if (hex.Length != outBytes.Length * 2) { return false; }
+
+        for (int i = 0; i < outBytes.Length; i++)
+        {
+            int hi = HexVal(hex[2 * i]);
+            int lo = HexVal(hex[2 * i + 1]);
+            if (hi < 0 || lo < 0) { return false; }
+            outBytes[i] = (byte)((hi << 4) | lo);
+        }
+
+        return true;
+    }
+
+    private static int HexVal(char c) =>
+        c >= '0' && c <= '9' ? c - '0' :
+        c >= 'a' && c <= 'f' ? c - 'a' + 10 :
+        c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 
     /// <summary>
     /// Retrieves the selection with the given token, returning the most recent entry

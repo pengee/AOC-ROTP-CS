@@ -3,7 +3,6 @@ using Aoc.Protocol.Handshake;
 using Aoc.Protocol.Wire;
 using System.Collections.Concurrent;
 using System.Net;
-using System.Reflection.Emit;
 
 namespace Aoc.GameServer.Net;
 
@@ -184,6 +183,14 @@ public sealed class GameServer
 
     private string _lastData = string.Empty;
 
+    // ── AOC_DUMP_CS=1 raw C→S capture ─────────────────────────────────
+    // Env-gated dump of the first post-handshake C→S game-data packets
+    // (hello/login/netspeed/join) as hex + parse diagnostics, written to
+    // Debugging/output/cs_capture_<timestamp>.log. Pins the C→S header
+    // misparse (M7 smoke, plan Step 1) against real client bytes.
+    private int _csDumpCount;
+    private string? _csDumpPath;
+
     /// <summary>
     /// Handle a post-handshake game-data packet. Validates session state, parses the packet,
     /// captures custom field if not yet captured, updates sequence tracking, invokes GameData,
@@ -230,6 +237,14 @@ public sealed class GameServer
         // Scan ALL bunches in this packet (PLAN Task 7): identify NMT opcodes, ServerMove
         // timestamps, and SULV signatures in one pass — the old path read only the first bunch.
         BunchScanResult scan = BunchScanner.Scan(data);
+
+        // AOC_DUMP_CS=1: capture the first post-handshake C→S packets (hello/login/
+        // netspeed/join) as hex + parse diagnostics, so the C→S header misparse can be
+        // pinned against real client bytes (M7 smoke, plan Step 1).
+        if (Environment.GetEnvironmentVariable("AOC_DUMP_CS") == "1")
+        {
+            DumpClientToServerPacket(data, parsed, scan);
+        }
         Ue5BitReader bunchReader = parsed.CreateBunchReader();
 
         // Process NMT opcodes — ONLY the FIRST advances the state machine. Subsequent
@@ -253,7 +268,7 @@ public sealed class GameServer
         // Queue SULV ACKs — before bootstrap they defer into PendingSulvAcks (drained by
         // NativeConnectSequencer on world-ready); after bootstrap they drain inline here
         // (level streaming).
-        foreach ((string packageName, uint chIndex) in scan.SulvAcks)
+        foreach ((string packageName, uint chIndex) in scan.SULVAcks)
         {
             if (clientSession.WorldBootstrapComplete)
             {
@@ -264,7 +279,7 @@ public sealed class GameServer
                 clientSession.PendingSulvAcks.Add(new PendingSulvAck(packageName, chIndex));
             }
         }
-        if (clientSession.WorldBootstrapComplete && clientSession.SulvAcksAfterBootstrap.Count > 0)
+        if (clientSession is { WorldBootstrapComplete: true, SulvAcksAfterBootstrap.Count: > 0 })
         {
             DrainSulvAcks(clientSession);
         }
@@ -315,6 +330,71 @@ public sealed class GameServer
         Console.Error.WriteLine($"[GameServer] << MapLoaded (ClientKey={clientSession.ClientId} NmtState={clientSession.NmtState})");
 
         return null;
+    }
+
+    /// <summary>
+    /// Dump the first ~30 post-handshake C→S game-data packets (raw hex + the lenient
+    /// <see cref="GamePacketParser"/> header + the strict <see cref="BunchScanner"/> result)
+    /// to Debugging/output/cs_capture_*.log. Gated by AOC_DUMP_CS=1. The strict scan result
+    /// shows exactly where the parse diverges from the client's own writer — e.g. a Login
+    /// packet whose NMT opcode is not found (the M7 smoke blocker).
+    /// </summary>
+    private void DumpClientToServerPacket(ReadOnlySpan<byte> data, GamePacketParser parsed, BunchScanResult scan)
+    {
+        if (_csDumpCount >= 30) { return; }
+
+        _csDumpPath ??= ResolveCsDumpPath();
+        if (_csDumpPath == null) { _csDumpCount = 30; return; }
+
+        try
+        {
+            using (StreamWriter w = File.AppendText(_csDumpPath))
+            {
+                int idx = _csDumpCount++;
+                w.WriteLine(
+                    $"[#{idx}] {data.Length}B seq={parsed.Seq} ack={parsed.AckedSeq} " +
+                    $"hist={parsed.HistoryWords.Length} pktinfo={(parsed.HasPktInfo ? 1 : 0)} " +
+                    $"jitter={parsed.Jitter} srvframe={(parsed.HasFrameTime ? 1 : 0)} " +
+                    $"bunchStartBit={parsed.BunchStartBit} hex={Convert.ToHexString(data)}");
+
+                for (int i = 0; i < scan.ChIndexes.Count; i++)
+                {
+                    string op = i < scan.NmtOpcodes.Count
+                        ? $" opcode={(byte)scan.NmtOpcodes[i]} ({scan.NmtOpcodes[i]})"
+                        : string.Empty;
+                    w.WriteLine(
+                        $"    bunch[{i}] ch={scan.ChIndexes[i]} " +
+                        $"reliable={(scan.IsReliable[i] ? 1 : 0)} bdb={scan.BunchDataBitsList[i]}{op}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"[GameServer] !! C→S capture write failed: {ex}");
+        }
+    }
+
+    /// <summary>
+    /// Resolve the capture file into the repo's Debugging/output directory (anchors on
+    /// AOC-ROTP-CS.sln, walking up from the current dir then the assembly base dir), so the
+    /// dump never lands in %TEMP%. Falls back to %TEMP% only if the repo cannot be located.
+    /// </summary>
+    private static string? ResolveCsDumpPath()
+    {
+        string name = $"cs_capture_{DateTime.UtcNow:yyyyMMdd-HHmmss}.log";
+        foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+            {
+                if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
+                {
+                    string outDir = Path.Combine(d.FullName, "Debugging", "output");
+                    Directory.CreateDirectory(outDir);
+                    return Path.Combine(outDir, name);
+                }
+            }
+        }
+        return Path.Combine(Path.GetTempPath(), name);
     }
 
     /// <summary>

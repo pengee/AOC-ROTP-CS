@@ -62,7 +62,7 @@ public sealed class RealPacketEmitter : IPacketEmitter
             BOpen = true,
             ExplicitHasPme = true,
             HasPmeValue = true,
-            PackageMapExports = SpawnEmitters.BuildPawnExportEntries(),
+            PackageMapExports = SpawnEmitters.BuildPawnArchetypeExportEntries(),
         };
 
         Ue5BitWriter bunch = new Ue5BitWriter(2048);

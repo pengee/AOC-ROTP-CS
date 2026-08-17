@@ -84,6 +84,13 @@
    return v7                          // Return replicator
 ```
 
+## Verified correction 2026-08-10 — byte-granular SIP & offset
+
+* ContentBlockStart verified = 4126 (SpawnHeaderTests + walker).
+* The 14-bit offset between walker assumed GUID start 4128 and capture log GUID at 4142 is the byte-granular SIP encoding for SubObjNetGUID.
+* SIP for content blocks is byte-granular LSB continuation (`WriteSipByte`/`ReadSip`), not MSB packed.
+* SpawnLocation MAIN codec `sub_1D30010` confirmed: prefix 88, `v7=1`, `numbits=24`, scale `>>6`, sign-extend, divide by 10.
+
 ## Correct V3 block grammar
 
 ### Block type overview

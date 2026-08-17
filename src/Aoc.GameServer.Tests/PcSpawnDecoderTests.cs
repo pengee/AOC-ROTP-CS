@@ -43,7 +43,7 @@ public class PcSpawnDecoderTests
         foreach (var b in result.Blocks)
         {
             string tag = $"[{(b.HasRep ? '1' : '0')}{(b.IsActor ? '1' : '0')}]";
-            sb.AppendLine($"  Block[{b.Index}] {tag} sub={b.SubGuid} stably={b.StablyNamed} bNew={b.BNew} class={b.ClassObjId} dec={b.DeclaredBits}b act={b.ConsumedBits}b match={b.Match}");
+            sb.AppendLine($"  Block[{b.Index}] {tag} @bit={b.StartBit}-{b.EndBit} sub={b.SubGuid} stably={b.StablyNamed} bDel={b.BDeleted} cls={b.ClassObjId} dec={b.DeclaredBits}b act={b.ConsumedBits}b match={b.Match}");
             if (b.PayloadBytes != null)
             {
                 int show = Math.Min(b.PayloadBytes.Length, 16);
@@ -53,29 +53,112 @@ public class PcSpawnDecoderTests
             {
                 foreach (var p in b.Properties)
                     sb.AppendLine($"    [{p.Name}] ({p.TypeName}) = {p.Value}");
+                // Detail trace for [11] blocks
+                if (b.HasRep && b.IsActor)
+                {
+                    sb.AppendLine($"    [trace] props={b.Properties.Count}, declared={b.DeclaredBits}b, consumed={b.ConsumedBits}b");
+                }
             }
-            // For [01] blocks, decode as ActorRoot SIP command tree
+            // For [01] blocks, decode as ActorRoot SIP command tree from original reader
             if (!b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
             {
-                var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
-                var cmds = ActorRootReader.Decode(ref r2);
+                // Decode from original data to avoid bit-order mismatch
+                var r2 = new Ue5BitReader(CapturedPayload, CapturedPayload.Length * 8);
+                r2.Position = b.PayloadStartBit;
+                var cmds = ActorRootReader.Decode(ref r2, schema.RootProperties.Count);
+                sb.AppendLine($"    ActorRoot decode: {cmds.Count} entries, reader pos={r2.Position} overflow={r2.Overflowed}");
                 foreach (var cmd in cmds)
                 {
                     var prop = CmdIndexToProp(cmd.CmdIndex, schema);
                     string name = prop?.Name ?? "<no mapping>";
-                    string val = $"bytes[{cmd.RawValue.Length}]";
-                    sb.AppendLine($"    [ActorRoot cmdIdx={cmd.CmdIndex} {name}] {val}");
+                    string typeName = prop?.Type.ToString() ?? "?";
+                    string val = cmd.IsLeaf ? $"{Convert.ToHexString(cmd.RawValue)} ({cmd.RawValue.Length}B)" : $"nested[{cmd.NestedEntries?.Count ?? 0}]";
+                    sb.AppendLine($"    [ActorRoot idx={cmd.CmdIndex} {name} ({typeName})] elemCount={cmd.ElementCount} valBits={cmd.ValueBits} {val}");
                 }
             }
-            // Decode [11] blocks with RepLayout property-change headers
+            // For [00] blocks with payload, also try ActorRoot decode (bHasRepLayout=0 uses command-tree grammar)
+            if (!b.HasRep && !b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
+            {
+                // Decode from original data to avoid bit-order mismatch
+                var r2 = new Ue5BitReader(CapturedPayload, CapturedPayload.Length * 8);
+                r2.Position = b.PayloadStartBit;
+                var cmds = ActorRootReader.Decode(ref r2, schema.RootProperties.Count);
+                sb.AppendLine($"    ActorRoot decode: {cmds.Count} entries, reader pos={r2.Position} overflow={r2.Overflowed}");
+                foreach (var cmd in cmds)
+                {
+                    var prop = CmdIndexToProp(cmd.CmdIndex, schema);
+                    string name = prop?.Name ?? "<no mapping>";
+                    string typeName = prop?.Type.ToString() ?? "?";
+                    string val = cmd.IsLeaf ? $"{Convert.ToHexString(cmd.RawValue)} ({cmd.RawValue.Length}B)" : $"nested[{cmd.NestedEntries?.Count ?? 0}]";
+                    sb.AppendLine($"    [ActorRoot idx={cmd.CmdIndex} {name} ({typeName})] elemCount={cmd.ElementCount} valBits={cmd.ValueBits} {val}");
+                }
+            }
+            // Decode [11] blocks with RepLayout property-change headers from original reader
             if (b.HasRep && b.IsActor && b.PayloadBytes != null && b.PayloadBytes.Length > 0)
             {
-                var r2 = new Ue5BitReader(b.PayloadBytes, b.DeclaredBits);
-                var props = ActorRootReader.DecodeProperties(ref r2, 37);
+                var r2 = new Ue5BitReader(CapturedPayload, CapturedPayload.Length * 8);
+                r2.Position = b.PayloadStartBit;
+                int bunchEnd = b.PayloadStartBit + b.DeclaredBits;
+                var props = ActorRootReader.DecodeProperties(ref r2, schema.RootProperties.Count + 1, bunchEnd);
+                sb.AppendLine($"    RepLayout decode: {props.Count} properties, reader pos={r2.Position} overflow={r2.Overflowed}");
                 foreach (var item in props)
-                    sb.AppendLine($"    [RepLayout h={item.Handle} payload={item.PayloadBits}b] {Convert.ToHexString(item.RawValue)}");
+                {
+                    var prop = CmdIndexToProp(item.Handle, schema);
+                    string name = prop?.Name ?? $"?h{item.Handle}";
+                    sb.AppendLine($"    [RepLayout h={item.Handle} {name} payload={item.PayloadBits}b] {Convert.ToHexString(item.RawValue)}");
+                }
             }
         }
+
+        // Detailed bit trace for Block[5] [11] 117-bit payload
+        var block5 = result.Blocks.FirstOrDefault(b => b.Index == 5);
+        if (block5 != null && block5.PayloadBytes != null)
+        {
+            sb.AppendLine();
+            sb.AppendLine("=== Block[5] Detailed Trace ===");
+            var tr = new Ue5BitReader(CapturedPayload, CapturedPayload.Length * 8);
+            tr.Position = block5.PayloadStartBit;
+            int end5 = tr.Position + block5.DeclaredBits;
+            sb.AppendLine($"payload range: {tr.Position}..{end5} ({block5.DeclaredBits}b)");
+
+            int propNum = 0;
+            while (tr.RemainingBits > 0 && !tr.Overflowed && tr.Position < end5)
+            {
+                int posH = tr.Position;
+                // Ground truth grammar: SerializeInt(handle, maxHandle) + value directly (NO SIP)
+                uint handle = tr.ReadSerializeInt(37);
+                int posAfterH = tr.Position;
+                if (handle == 0 || handle > 36)
+                {
+                    sb.AppendLine($"  prop[{propNum}]: pos={posH} handle={handle} TERMINATOR (used {posAfterH - posH}b for handle)");
+                    break;
+                }
+                var ps = schema.RootProperties.FirstOrDefault(p => p.Handle == handle);
+                string pname = ps?.Name ?? $"?h{handle}";
+                string tname = ps?.Type.ToString() ?? "?";
+                int avail = end5 - tr.Position;
+                if (avail <= 0)
+                {
+                    sb.AppendLine($"  prop[{propNum}]: pos={posH} handle={handle} {pname}({tname}) → NO AVAILABLE BITS");
+                    break;
+                }
+                // Read value directly based on type (no SIP(payloadBits))
+                string val = "";
+                if (ps != null)
+                {
+                    int beforeVal = tr.Position;
+                    try { val = ReadPropValueFromReader(ref tr, ps, avail); }
+                    catch { val = "(error)"; tr.ReadBits(Math.Min(avail, tr.RemainingBits)); }
+                    int valBits = tr.Position - beforeVal;
+                    val = $"{val} ({valBits}b)";
+                }
+                sb.AppendLine($"  prop[{propNum}]: pos={posH} handle={handle} {pname}({tname}) {val} (total so far: {tr.Position - block5.PayloadStartBit}/{block5.DeclaredBits}b)");
+                propNum++;
+                if (propNum > 50) { sb.AppendLine("  SAFETY LIMIT"); break; }
+            }
+            sb.AppendLine($"  end pos={tr.Position}, remaining in block={end5 - tr.Position}b");
+        }
+
         sb.AppendLine($"EOF");
 
         var dumpPath = Path.Combine(AppContext.BaseDirectory, "pc_ground_truth.txt");
@@ -168,8 +251,9 @@ public class PcSpawnDecoderTests
 
         result.AfterSna = r.Position;
 
-        // 3. V3 content blocks
+        // 3. V3 content blocks — client-truth grammar (sub_42740F0 / AssertBlockIsValid)
         var schema = PcSchema.Build();
+
         int idx = 0;
         bool overflow = false;
 
@@ -187,27 +271,90 @@ public class PcSpawnDecoderTests
                 StartBit = r.Position,
             };
 
-            if (bhr == 0 && bica == 0)
+            if (bica == 1)
             {
-                DecodeDynamicSubobj(ref r, bi);
-            }
-            else if (bhr == 1 && bica == 0)
-            {
-                bi.SubGuid = r.ReadSip() ?? 0;
-                bi.StablyNamed = r.ReadBit() == 1;
-            }
-            else
-            {
+                // [x1] actor-root: no sub-guid. Payload SIP directly.
                 bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
-                int before = r.Position;
+                if (bi.DeclaredBits > r.RemainingBits) { bi.DeclaredBits = 0; }
+                int beforePayload = r.Position;
+                bi.PayloadStartBit = beforePayload;
                 if (bi.DeclaredBits > 0)
                 {
                     bi.PayloadBytes = ExtractBits(data, r.Position, bi.DeclaredBits);
-                    if (bhr == 1 && bica == 1)
-                        bi.Properties = DecodeRepLayoutProps(data, r.Position, bi.DeclaredBits, schema);
                     r.ReadBits(bi.DeclaredBits);
                 }
-                bi.ConsumedBits = r.Position - before;
+                bi.ConsumedBits = r.Position - beforePayload;
+                bi.EndBit = r.Position;
+
+                // V3 terminator: actor-root with 0 payload bits
+                if (bi.DeclaredBits == 0)
+                {
+                    result.Blocks.Add(bi);
+                    idx++;
+                    break;
+                }
+
+                // Decode [11] blocks with RepLayout handle-based property-change headers
+                // [01] blocks use command-tree grammar (decoded separately below)
+                if (bi.HasRep && bi.PayloadBytes != null && bi.PayloadBytes.Length > 0)
+                {
+                    var r2 = new Ue5BitReader(data, data.Length * 8);
+                    r2.Position = beforePayload;
+                    var props = DecodeRepLayoutPropsFromReader(ref r2, schema, bi.DeclaredBits);
+                    if (props != null) bi.Properties = props;
+                }
+
+                result.Blocks.Add(bi);
+                idx++;
+                if (r.Overflowed && idx > 20) { overflow = true; break; }
+                continue;
+            }
+
+            // [x0] sub-object: full 128-bit IntrepidNetGuid (client truth)
+            var subGuid = Aoc.GameServer.Wire.IntrepidNetGuid.Read(ref r);
+            bi.SubGuid = subGuid.ObjectId;
+            bi.StablyNamed = r.ReadBit() == 1;
+
+            if (bi.StablyNamed)
+            {
+                // Stably-named: SIP(payloadBits) + payload
+                bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
+                // Sanity: cap to remaining data
+                if (bi.DeclaredBits > r.RemainingBits) { bi.DeclaredBits = 0; }
+                int beforePayload = r.Position;
+                bi.PayloadStartBit = beforePayload;
+                if (bi.DeclaredBits > 0)
+                {
+                    bi.PayloadBytes = ExtractBits(data, r.Position, bi.DeclaredBits);
+                    r.ReadBits(bi.DeclaredBits);
+                }
+                bi.ConsumedBits = r.Position - beforePayload;
+            }
+            else
+            {
+                // Not stably-named: bDeleted + (CloseReason | ClassGuid + bOuterIsActor + payload)
+                bool bDeleted = r.ReadBit() == 1;
+                if (bDeleted)
+                {
+                    bi.BDeleted = true;
+                    bi.CloseReason = r.ReadUInt8();
+                }
+                else
+                {
+                    var classGuid = Aoc.GameServer.Wire.IntrepidNetGuid.Read(ref r);
+                    bi.ClassObjId = classGuid.ObjectId;
+                    r.ReadBit(); // bOuterIsActor (always 1 per emitter)
+                    bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
+                    if (bi.DeclaredBits > r.RemainingBits) { bi.DeclaredBits = 0; }
+                    int beforePayload = r.Position;
+                    bi.PayloadStartBit = beforePayload;
+                    if (bi.DeclaredBits > 0)
+                    {
+                        bi.PayloadBytes = ExtractBits(data, r.Position, bi.DeclaredBits);
+                        r.ReadBits(bi.DeclaredBits);
+                    }
+                    bi.ConsumedBits = r.Position - beforePayload;
+                }
             }
 
             bi.EndBit = r.Position;
@@ -223,24 +370,173 @@ public class PcSpawnDecoderTests
         return result;
     }
 
-    private static void DecodeDynamicSubobj(ref Ue5BitReader r, BlockInfo bi)
+    // DecodeDynamicSubobj removed — client truth reads full 128-bit IntrepidNetGuid (not SIP)
+
+    private static List<PropValue>? DecodeRepLayoutPropsFromReader(ref Ue5BitReader r, ActorSchema schema, int payloadBits, bool trace = false)
     {
-        bi.SubGuid = r.ReadSip() ?? 0;
-        bi.StablyNamed = r.ReadBit() == 1;
-        if (!bi.StablyNamed)
+        var props = new List<PropValue>();
+        int end = r.Position + payloadBits;
+        int maxHandle = schema.RootProperties.Count + 1; // 37 for PC schema (terminator = handle >= maxHandle)
+        int propIdx = 0;
+
+        while (r.RemainingBits > 0 && !r.Overflowed && r.Position < end)
         {
-            bi.BNew = r.ReadBit() == 1;
-            if (bi.BNew)
-                bi.ClassObjId = r.ReadSip() ?? 0;
-            if (r.ReadBit() == 1) // hasPayload
+            int posBeforeHandle = r.Position;
+            // Handle-based grammar (ground truth verified): SerializeInt(handle, maxHandle) + value directly
+            // NOTE: SIP(payloadBits) is NOT read between handle and value.
+            // Values are read directly based on property type (per PcSpawnGroundTruthTest.DecodeProperties).
+            uint handle = r.ReadSerializeInt((uint)maxHandle);
+
+            // Termination: handle == 0 or handle > max_properties
+            if (handle == 0 || handle > (uint)schema.RootProperties.Count)
             {
-                bi.DeclaredBits = (int)(r.ReadSip() ?? 0);
-                int before = r.Position;
-                if (bi.DeclaredBits > 0)
-                    r.ReadBits(bi.DeclaredBits);
-                bi.ConsumedBits = r.Position - before;
+                break;
             }
+
+            var propSchema = schema.RootProperties.FirstOrDefault(p => p.Handle == handle);
+            string name = propSchema?.Name ?? $"?h{handle}";
+            string typeName = propSchema?.Type.ToString() ?? "?";
+
+            // Read value directly based on type (no SIP(payloadBits) between handle and value)
+            string value = "";
+            if (propSchema != null)
+            {
+                try
+                {
+                    int before = r.Position;
+                    value = ReadPropValueFromReader(ref r, propSchema, end - r.Position);
+                    int consumed = r.Position - before;
+                    value = $"{value} ({consumed}b)";
+                }
+                catch
+                {
+                    value = "(error)";
+                }
+            }
+
+            props.Add(new PropValue
+            {
+                Name = name,
+                TypeName = typeName,
+                Value = value,
+            });
+
+            propIdx++;
+            if (propIdx > 50) break; // safety: prevent infinite loops
         }
+
+        return props.Count > 0 ? props : null;
+    }
+
+    private static string ReadPropValueFromReader(ref Ue5BitReader r, PropertySchema? prop, int payloadBits)
+    {
+        if (prop == null)
+        {
+            // Unknown property, show raw hex
+            int bytes = Math.Min((payloadBits + 7) / 8, 32);
+            if (bytes <= 0) return "(0b)";
+            var b = new byte[bytes];
+            for (int i = 0; i < bytes && !r.Overflowed; i++)
+                b[i] = r.ReadUInt8();
+            r.ReadBits(payloadBits - bytes * 8); // skip remainder
+            return Convert.ToHexString(b);
+        }
+
+        // Read based on property type
+        try
+        {
+            return ReadTypedPropertyValue(ref r, prop, payloadBits);
+        }
+        catch
+        {
+            // Fallback: skip and return raw
+            r.ReadBits(Math.Min(payloadBits, r.RemainingBits));
+            return $"(error, skipped {payloadBits}b)";
+        }
+    }
+
+    private static string ReadTypedPropertyValue(ref Ue5BitReader r, PropertySchema prop, int payloadBits)
+    {
+        var type = prop.Type;
+
+        // String types
+        if (type == PropType.FString || type == PropType.FName)
+        {
+            ulong? sip = r.ReadSip();
+            int len = sip == null ? 0 : (int)sip.Value;
+            if (len > 1024 || r.Overflowed) { r.ReadBits(Math.Max(0, payloadBits - 8)); return "(too long)"; }
+            var chars = new char[len];
+            for (int i = 0; i < len && !r.Overflowed; i++)
+                chars[i] = (char)r.ReadUInt16();
+            string str = new string(chars);
+            // Skip remaining payload bits (FName has extra compare-id uint32)
+            int consumed = payloadBits; // approximate - just skip remainder
+            r.ReadBits(Math.Max(0, payloadBits - consumed));
+            return $"\"{str}\"";
+        }
+
+        // Boolean
+        if (type == PropType.Bool)
+        {
+            bool val = r.ReadBit() == 1;
+            return val.ToString();
+        }
+
+        // Integer types
+        if (type == PropType.UInt8 || type == PropType.Int8)
+        {
+            return r.ReadUInt8().ToString();
+        }
+        if (type == PropType.UInt16 || type == PropType.Int16)
+        {
+            return r.ReadUInt16().ToString();
+        }
+        if (type == PropType.UInt32 || type == PropType.Int32)
+        {
+            return r.ReadUInt32().ToString();
+        }
+        if (type == PropType.UInt64 || type == PropType.Int64)
+        {
+            return r.ReadUInt64().ToString();
+        }
+
+        // Float
+        if (type == PropType.Float)
+        {
+            uint bits = r.ReadUInt32();
+            return System.BitConverter.Int32BitsToSingle((int)bits).ToString("F2");
+        }
+        if (type == PropType.Double)
+        {
+            ulong bits = r.ReadUInt64();
+            return System.BitConverter.Int64BitsToDouble((long)bits).ToString("F2");
+        }
+
+        // Byte array / bitfield
+        if (type == PropType.ByteArray)
+        {
+            ulong? sip = r.ReadSip();
+            ulong elemCount = sip == null ? 0 : sip.Value;
+            if (elemCount > 0)
+            {
+                ulong? valBitsSip = r.ReadSip();
+                int valBits = valBitsSip == null ? 0 : (int)valBitsSip.Value;
+                if (valBits > 0 && !r.Overflowed)
+                {
+                    int bytes = Math.Min((valBits + 7) / 8, 64);
+                    var b = new byte[bytes];
+                    for (int i = 0; i < bytes && !r.Overflowed; i++)
+                        b[i] = r.ReadUInt8();
+                    r.ReadBits(Math.Max(0, valBits - bytes * 8));
+                    return $"[{elemCount}e, {valBits}b] {Convert.ToHexString(b)}";
+                }
+            }
+            return $"[{elemCount}e]";
+        }
+
+        // Struct types (FVector, FRotator, FQuat, NetGUID, FGuid, CustomDelta) - skip payload bits
+        r.ReadBits(Math.Min(payloadBits, r.RemainingBits));
+        return $"({type}, {payloadBits}b consumed)";
     }
 
     private static List<PropValue> DecodeRepLayoutProps(byte[] data, int startBit, int bits, ActorSchema schema)
@@ -382,9 +678,11 @@ public class PcSpawnDecoderTests
         public int Index;
         public bool HasRep, IsActor;
         public ulong SubGuid;
-        public bool StablyNamed, BNew;
+        public bool StablyNamed, BNew, BDeleted;
+        public byte CloseReason;
         public ulong ClassObjId;
         public int DeclaredBits, ConsumedBits, StartBit, EndBit;
+        public int PayloadStartBit; // bit position where payload data starts (for ActorRoot decode)
         public bool Match => DeclaredBits == ConsumedBits;
         public byte[]? PayloadBytes;
         public List<PropValue>? Properties;

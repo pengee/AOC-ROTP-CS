@@ -1,6 +1,8 @@
 using System.Text;
 using Aoc.Protocol.Wire;
 using Aoc.GameServer.Net;
+// ReSharper disable IdentifierTypo
+// ReSharper disable InconsistentNaming
 
 namespace Aoc.GameServer.Wire;
 
@@ -10,20 +12,20 @@ namespace Aoc.GameServer.Wire;
 /// </summary>
 public sealed class BunchScanResult
 {
-    public List<NmtOpcode> NmtOpcodes = new();
-    public List<uint> ChIndexes = new();
-    public List<bool> IsReliable = new();
-    public List<int> BunchDataBitsList = new();
-    public List<ulong> ServerMoveTimestamps = new();
-    public List<(string PackageName, uint ChIndex)> SulvAcks = new();
+    public List<NmtOpcode>                          NmtOpcodes           = [];
+    public List<uint>                               ChIndexes            = [];
+    public List<bool>                               IsReliable           = [];
+    public List<int>                                BunchDataBitsList    = [];
+    public List<ulong>                              ServerMoveTimestamps = [];
+    public List<(string PackageName, uint ChIndex)> SULVAcks             = [];
 }
 
 /// <summary>
 /// Multi-bunch scanner for a single game-data packet. Parses every FNetBunch header (via
 /// <see cref="PacketParser"/>), identifies the NMT opcode from each bunch payload, and extracts
-/// ServerMove / SULV signatures. Does not consume or mutate the input bytes. This is the foundation
-/// the M5 ACK subsystem needs to observe the ServerMove / SULV bunches that the C# server currently
-/// reads only the first of. (Active_Plans.md §2 Task 1.)
+/// ServerMove / ServerUpdateLevelVisibility signatures. Does not consume or mutate the input bytes.
+/// This is the foundation the M5 ACK subsystem needs to observe the ServerMove / ServerUpdateLevelVisibility
+/// bunches that the C# server currently reads only the first of. (Active_Plans.md §2 Task 1.)
 /// </summary>
 public static class BunchScanner
 {
@@ -41,20 +43,28 @@ public static class BunchScanner
 
             byte[] payload = GetBunchPayload(packetData, bunch);
 
-            // NMT opcode = first payload byte of a control bunch (PLAN Task 1 pseudocode:
-            // "if (header.Control && payloadBytes.Length > 0) { nmtOpcodes.Add((NmtOpcode)payloadBytes[0]); }").
-            // Do NOT re-parse the header via NmtDispatcher here — bunch.DataStartBit is the
-            // PAYLOAD start (after the header), so Identify would read payload bytes as a header.
-            if (bunch.IsControl && payload.Length > 0)
+            // NMT opcode = first payload byte of a CONTROL-CHANNEL bunch (ch_idx == 0),
+            // matching the C++ reference (AOC-ROTP game_server.h try_parse_bunch:
+            // "First byte of bunch payload = NMT message type (for control channel)").
+            // Do NOT gate on bunch.IsControl: the bControl flag is only set on the
+            // opening bunch of a channel (the Hello). Real C→S Login/NetSpeed/Join
+            // bunches have bControl=0 but ch=0, so gating on IsControl silently drops
+            // every NMT opcode after Hello and the handshake stalls (M7 smoke, 2026-08-10
+            // capture: login payload @bit216 = 0x05, header bdb=952 == client "Bits: 952").
+            // Also do NOT re-parse the header via NmtDispatcher here — bunch.DataStartBit
+            // is the PAYLOAD start (after the header), so Identify would read payload
+            // bytes as a header.
+            if (bunch.Channel == 0 && payload.Length > 0)
             {
                 result.NmtOpcodes.Add((NmtOpcode)payload[0]);
             }
 
-            if (!bunch.IsReliable && !bunch.IsControl && (int)bunch.BunchDataBits == 230)
+            if (bunch is { IsReliable: false, IsControl: false } && (int) bunch.BunchDataBits == 230)
             {
                 DetectServerMove(payload, result);
             }
-            DetectSulv(payload, result, bunch.Channel);
+            
+            DetectServerUpdateLevelVisibility(payload, result, bunch.Channel);
         }
 
         return result;
@@ -81,7 +91,7 @@ public static class BunchScanner
 
     // SULV detection (Active_Plans.md §2 lines 4459-4469): payload >= 32 bytes containing the 12-byte
     // ASCII signature "_Generated_/". Extract the package name (read forward to a non-printable byte).
-    private static void DetectSulv(byte[] payload, BunchScanResult result, uint channel)
+    private static void DetectServerUpdateLevelVisibility(byte[] payload, BunchScanResult result, uint channel)
     {
         if (payload.Length < 32) { return; }
         ReadOnlySpan<byte> sig = "_Generated_/"u8;
@@ -92,6 +102,6 @@ public static class BunchScanner
         int nameEnd = nameStart;
         while (nameEnd < payload.Length && payload[nameEnd] >= 0x20 && payload[nameEnd] < 0x7F) { nameEnd++; }
         string name = Encoding.ASCII.GetString(payload, nameStart, Math.Max(0, nameEnd - nameStart));
-        result.SulvAcks.Add((name, channel));
+        result.SULVAcks.Add((name, channel));
     }
 }

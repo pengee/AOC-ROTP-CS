@@ -8,11 +8,14 @@ namespace Aoc.GameServer.Replay;
 /// (sub_4285F10 / sub_42618D0 / sub_1D30010). Co-located with the reader so the pair
 /// stays in sync; <c>SpawnHeaderTests</c> round-trips them against the fixture.
 ///
-/// Fixture bit offsets (bunch-relative, absolute within the fixture):
+/// Emitted-stream bit offsets (matching the reader):
 ///   3545 actor GUID, 3673 archetype GUID, 3801 level GUID   -> 3929
 ///   3929..4013 transform (84 bits): loc MAIN + rot/scale/vel has-bits
-///   4013..4126 residual (113 bits): read by the SNA caller (ProcessBunch), replayed verbatim
-///   4126..      content blocks
+///   4013..4140 residual (127 bits): read by the SNA caller (ProcessBunch), replayed verbatim
+///   4140..      content blocks
+///
+/// The residual is emitted at 127 bits (SpawnTailResidualBits) so the client's block
+/// loop — which consumes 127 — lands exactly on the emitted content-block start at 4140.
 /// </summary>
 public static class SpawnHeaderWriter
 {
@@ -87,19 +90,22 @@ public static class SpawnHeaderWriter
     }
 
     /// <summary>
-    /// Replay the undecoded SNA-caller field (fixture bits 4013..4126, 113 bits) verbatim.
+    /// Replay the undecoded SNA-caller field (emitted bits 4013..4140, 127 bits) verbatim.
     /// <see cref="SpawnHeaderReader.SpawnTailResidualBits"/> documents why it is a skip on
     /// the read side; on the write side the fixture bytes are emitted unchanged so the
-    /// emitted actor-open keeps byte parity with the capture. Byte [0] here is fixture
-    /// byte 501 (bits 4008..4015), so the residual starts 5 bits into the array.
+    /// emitted actor-open keeps byte parity with the capture (the residual region extends
+    /// 14 bits beyond the old 113-bit region into fixture bits 4126..4140, which the
+    /// client consumes as residual). Byte [0] here is fixture byte 501 (bits 4008..4015),
+    /// so the residual starts 5 bits into the array.
     /// Values verified by <c>Debugging/output/spawn_header_verify.py</c>.
     /// </summary>
     private static readonly byte[] ResidualBytes =
     [
         0x00, 0x00, 0x00, 0x00, 0x00, 0xE0, 0x07, 0x04, 0x02, 0x00, 0x00, 0x00, 0x00, 0x10, 0x02,
+        0xA1, 0x09,
     ];
 
-    /// <summary>Emit the 113-bit residual constant (fixture bits 4013..4126).</summary>
+    /// <summary>Emit the 127-bit residual constant (emitted bits 4013..4140).</summary>
     public static void WriteSpawnTailResidual(Ue5BitWriter writer)
     {
         const int residualBitOffset = 5; // 4013 - 4008 (residual starts 5 bits into ResidualBytes)

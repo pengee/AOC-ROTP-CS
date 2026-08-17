@@ -114,4 +114,45 @@ public sealed class BunchScannerTests
         Assert.Single(result.NmtOpcodes);
         Assert.Equal(NmtOpcode.Hello, result.NmtOpcodes[0]);
     }
+
+    /// <summary>
+    /// Regression (M7 smoke, 2026-08-10): the REAL client's Login packet captured on the wire
+    /// (Debugging/output/cs_capture_20260810-170825.log, pkt #1). The header parses byte-exact
+    /// (ch=0 reliable=1 bdb=952 == client log "Bits: 952"), the payload's first byte is 0x05
+    /// (NMT Login), but BunchScanner did NOT emit the opcode: it gated on bunch.IsControl,
+    /// and the login bunch has bControl=0 (only the opening Hello has bControl=1). The C++
+    /// reference (AOC-ROTP game_server.h try_parse_bunch) identifies NMT by ch_idx == 0 —
+    /// "First byte of bunch payload = NMT message type (for control channel)".
+    /// Without this opcode, ProcessNmt never ran and the server never sent Welcome.
+    /// </summary>
+    [Fact]
+    public void Scan_CapturedRealLoginPacket_YieldsNmtLoginOpcode()
+    {
+        // Real C→S Login packet, 147 bytes, captured 2026-08-10 17:08 (AOC_DUMP_CS=1).
+        // packet: seq=1012 ack=8115 hist=1 pktinfo=1 jitter=372 srvframe=0 bunchStartBit=162.
+        // bunch: bControl=0 open=0 close=0 paused=0 reliable=1 ch=0 exports=0 guids=0
+        //        partial=0 chSeq=1013 ChName=EName[255] BDB=952; payload @bit216 = 0x05.
+        byte[] login = Convert.FromHexString(
+            "96760C5000CC7EF403000000C0B8EE7DF9735BBA1000F5FF17C01D05020000003000320000003F4E61" +
+            "6D653D42656E4465736B746F702D3235393343373139344336384345443537443037434542413835" +
+            "32393333443400082C00000042656E4465736B746F702D3235393343373139344336384345443537" +
+            "44303743454241383532393333443400050000004E554C4C0003");
+
+        ParsedPacket? packet = PacketParser.ParsePacket(login, PacketDirection.ClientToServer);
+        Assert.NotNull(packet);
+        Assert.NotEmpty(packet.Bunches);
+
+        ParsedBunch bunch = packet.Bunches[0];
+        // Header parse must be byte-exact against the client log ("Bits: 952").
+        Assert.Equal(0u, bunch.Channel);
+        Assert.True(bunch.IsReliable);
+        Assert.Equal(952u, bunch.BunchDataBits);
+        // The payload's first byte IS the Login opcode — the whole point of the regression.
+        Ue5BitReader reader = new Ue5BitReader(login);
+        byte[] payload = reader.GetBytesAt(bunch.DataStartBit, (int)bunch.BunchDataBits);
+        Assert.Equal((byte)NmtOpcode.Login, payload[0]);
+
+        BunchScanResult result = BunchScanner.Scan(login);
+        Assert.Contains(NmtOpcode.Login, result.NmtOpcodes);
+    }
 }

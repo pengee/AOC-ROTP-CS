@@ -36,6 +36,28 @@ what's open / env-var gates / test counts).
 - Never recreate a phantom plan: if a doc references a plan file that no longer exists,
   fix the reference; do not re-create the plan file.
 
+## Milestone governance
+
+The roadmap (`docs/plans/PLAN - Roadmap.md`) is the single owner of "current milestone/phase".
+`docs/STATUS.md` remains the owner of "current state" (open items, env-var gates, test counts) and
+links to the roadmap. These rules keep milestone claims honest — they exist because phases were
+historically marked DONE in append-only logs, then contradicted by live `ObjectReplicatorReceivedBunchFail`
+failures.
+
+- **Status header:** every active plan carries `> **Status:** ACTIVE|BLOCKED|DONE (date)`.
+- **DoD gate (mandatory):** a milestone may be marked **DONE** only when its Definition-of-Done
+  passes — which requires the `BitDiff` oracle (`src/Aoc.Protocol/Replication/BitDiff.cs`) to return
+  `BitDiffResult.Passed == true` (byte lengths match, `FirstDiffBit == -1`, `TotalDiffBits == 0` over
+  the **full** payload — not just the V3 region ≥ 4140 — V3 block counts match, first post-V3 handle
+  matches) **and**, when applicable, the live-client gate per `docs/RUNBOOK-live-client.md`.
+- **No overstated done:** a "DONE" claim contradicted by a later live run moves to a `## Superseded`
+  note **in the same plan** with date + reason; the roadmap status reverts to ACTIVE/BLOCKED. Do not
+  leave append-only "still done" claims.
+- **Archive-on-close:** when a milestone is DONE and stable, move its plan to `docs/archive/` and flip
+  the roadmap row to DONE with an archive link (update `docs/INDEX.md` in the same commit).
+- **Unified IDs:** track work only under the unified M0–M8 model in the roadmap. The Phase/M legacy
+  aliases are reconciled in the roadmap's legacy-label mapping; do not reintroduce a second scheme.
+
 ## Work Guidance
 
 - When a wire fact changes: update the owning canonical doc and `docs/STATUS.md` in the

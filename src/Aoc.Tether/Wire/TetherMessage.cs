@@ -1,3 +1,5 @@
+using Aoc.Protocol.Wire;
+
 namespace Aoc.Tether.Wire;
 
 /// <summary>
@@ -106,10 +108,7 @@ public sealed class TetherMessage
     /// <param name="stringValue">The string to encode as UTF-8</param>
     private static void FieldString(List<byte> buffer, uint field, string stringValue)
     {
-        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(stringValue);
-        Varint.Encode(buffer, ((ulong) field << 3) | 2);
-        Varint.Encode(buffer, (ulong) bytes.Length);
-        buffer.AddRange(bytes);
+        ProtoWriter.WriteString(buffer, field, stringValue);
     }
 
     /// <summary>
@@ -120,9 +119,7 @@ public sealed class TetherMessage
     /// <param name="bytes">The byte array to encode</param>
     private static void FieldBytes(List<byte> buffer, uint field, byte[] bytes)
     {
-        Varint.Encode(buffer, ((ulong) field << 3) | 2);
-        Varint.Encode(buffer, (ulong) bytes.Length);
-        buffer.AddRange(bytes);
+        ProtoWriter.WriteLengthDelimited(buffer, field, bytes);
     }
 
     /// <summary>
@@ -133,9 +130,7 @@ public sealed class TetherMessage
     /// <param name="bytes">The inner message bytes</param>
     private static void FieldMessage(List<byte> buffer, uint field, List<byte> bytes)
     {
-        Varint.Encode(buffer, ((ulong) field << 3) | 2);
-        Varint.Encode(buffer, (ulong) bytes.Count);
-        buffer.AddRange(bytes);
+        ProtoWriter.WriteLengthDelimited(buffer, field, bytes.ToArray());
     }
 
     /// <summary>
@@ -147,58 +142,18 @@ public sealed class TetherMessage
     private static List<Field> DecodeFields(ReadOnlySpan<byte> buffer)
     {
         List<Field> fields = [];
-        int offset = 0;
-        
-        while (offset < buffer.Length)
+        ProtoReader reader = new ProtoReader(buffer);
+        while (reader.TryReadField(out ProtoField pf))
         {
-            int saved = offset;
-            ulong tag = Varint.Decode(buffer, ref offset);
-            if (offset == saved) { break; }
-
             Field field = new Field
             {
-                FieldNumber = (uint) (tag >> 3),
-                WireType = (int) (tag & 7),
+                FieldNumber = pf.FieldNumber,
+                WireType = (int)pf.WireType,
+                VarintValue = pf.VarintValue,
+                BytesValue = pf.BytesValue.ToArray()
             };
-
-            if (field.WireType == 0)
-            {
-                field.VarintValue = Varint.Decode(buffer, ref offset);
-            }
-            else if (field.WireType == 2)
-            {
-                ulong size = Varint.Decode(buffer, ref offset);
-                int length = (int) size;
-                if (offset + length <= buffer.Length)
-                {
-                    field.BytesValue = buffer.Slice(offset, length).ToArray();
-                    offset += length;
-                }
-            }
-            else if (field.WireType == 1)
-            {
-                if (offset + 8 <= buffer.Length)
-                {
-                    
-                    offset += 8;
-                }
-            }
-            else if (field.WireType == 5)
-            {
-                if (offset + 4 <= buffer.Length)
-                {
-                    // fixed32 — skip
-                    offset += 4;
-                }
-            }
-            else
-            {
-                // unknown wire type — stop cleanly
-                break;
-            }
             fields.Add(field);
         }
-        
         return fields;
     }
     #endregion

@@ -23,8 +23,10 @@
 | Outer packet framing, bunch headers, termination, NMT, struct layouts | `wire/Game_Packet_Wire_Format.md` | CONFIRMED |
 | NetGUID export-table wire format (bHasPackageMapExports) | `wire/NetGUID_Exports_Wire_Format.md` | RESOLVED 2026-08-04 (15/15 oracle chains) |
 | Chat message wire format (channel 3, read-side spec) | `wire/Chat_Wire_Format.md` | VERIFIED vs 9 live fixtures |
+| ServerMove GoodMove ACK + SULV ACK wire format (M4) | `wire/Ack_Wire_Format.md` | RESOLVED 2026-08-16 (first-principles BitDiff oracle) |
 | Client-log ↔ fixture-decode correlation (NetGUID export case study) | `wire/Correlated_NetGUID_Export_Schema.md` | VERIFIED 2026-07-31 |
 | `AAoCPlayerController` net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_AoCPlayerController.md` | CONFIRMED (SDK-header grounded) |
+| `APlayerPawn` (player pawn) net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | CONFIRMED (SDK-header grounded) |
 | UE4SS signatures, global offsets, IDA function map | `ida/IDA_Functions_And_Offsets.md` | Re-synced 2026-08-01 |
 | x64dbg trace spec for sub-object registration | `ida/TRACE - ReadSubObject Registration.md` | Live-validated 2026-08-03 |
 
@@ -32,6 +34,7 @@
 
 | Plan | State |
 |------|-------|
+| `plans/PLAN - Roadmap.md` | **Milestone source-of-truth** — unified M0–M8 model, legacy-label mapping, dependency graph, DoD gate (milestone-governance rules in `DOX_AGENTS.md`) |
 | `plans/PLAN - Emit Character Appearance.md` | Active (6a era) — character appearance on pawn channel |
 | Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 
@@ -52,7 +55,7 @@
 |------|---------|
 | `reference/client_log_categories.txt` | AOC.log NDJSON log category reference |
 
-## Archive (read-only) — 28 files, byte-identical
+## Archive (read-only) — 29 files, byte-identical
 
 Every file under `archive/`, with its disposition:
 
@@ -84,6 +87,9 @@ Every file under `archive/`, with its disposition:
   `schema/PhaseB_Schema_Extraction_AoCPlayerController.md`.
 - `archive/IDA_PostV3_Transition.md` — IDA notes on the V3 → post-V3 transition boundary;
   pre-consolidation (findings in `wire/ReplicationGrammar.md` §3).
+- `archive/v3_grammar_from_binary.md` — pre-consolidation IDA working notes on V3 content-block
+  grammar (function table, block-type pseudocode, C# generator divergence); all findings
+  absorbed into `wire/ReplicationGrammar.md` §2 and `wire/V3_Spawn_Wire_Format.md`.
 - `archive/INFO - Offsets.md` — ASLR session-dependent VAs; only RVAs stable. Superseded
   by `ida/IDA_Functions_And_Offsets.md`.
 - `archive/INFO - GAME-PACKET-STRUCTURE.md` — pre-consolidation outer packet structure

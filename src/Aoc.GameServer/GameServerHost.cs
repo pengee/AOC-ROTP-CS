@@ -67,7 +67,10 @@ public sealed class GameServerHost : IDisposable
         // (the server is otherwise a pure request/response handler).
         _server.SendPacket = (cs, bytes) =>
         {
-            if (cs.RemoteEndpoint != null) _transport.Send(cs.RemoteEndpoint, bytes);
+            if (cs.RemoteEndpoint != null)
+            {
+                _transport.Send(cs.RemoteEndpoint, bytes);
+            }
         };
         _sequencer.WireHandshake();
 
@@ -132,10 +135,13 @@ public sealed class GameServerHost : IDisposable
         rt.LevelRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PcLevelObj);
         rt.SerializeLocation = true;
         rt.QuantizeLocation = true;
-        rt.LocationScaledX = -7700000;
-        rt.LocationScaledY = 6100000;
-        rt.LocationScaledZ = 159520;
-        rt.LocationMaxBits = 24;
+        // Fixed 6a spawn point = the Phase 5 fixture ground truth (see
+        // SpawnEmitters.ProofOfLoop*), so the emitter decode-back test asserts the
+        // exact location the real client must render in M7.
+        rt.LocationScaledX = SpawnEmitters.ProofOfLoopScaledX;
+        rt.LocationScaledY = SpawnEmitters.ProofOfLoopScaledY;
+        rt.LocationScaledZ = SpawnEmitters.ProofOfLoopScaledZ;
+        rt.LocationMaxBits = SpawnEmitters.ProofOfLoopLocationMaxBits;
 
         _registry.Spawn(npc);
     }

@@ -24,9 +24,11 @@ public static class ClientAckUpdateLevelVisibilityBuilder
         // Determine next ch=3 sequence
         ushort chSeq = GetNextCh3Seq(session);
 
-        // BunchDataBits = 115 + 8 * packageName.Length
-        //   dispatchByte(8) + Param1(1+32+N*8+8+32) + Param2(32) + Param3(1) + sentinel(1)
-        int bunchDataBits = 115 + 8 * packageName.Length;
+        // BunchDataBits = 114 + 8 * packageName.Length (C++ RE game_server.h:7482).
+        //   dispatchByte(8) + Param1(1+32+N*8+8+32) + Param2(32) + Param3(1) = 114 + 8N.
+        // The AoC sentinel is written by Finish() OUTSIDE BunchDataBits (one bit, after the
+        // bunch payload) — do NOT write an in-bunch sentinel here (that double-counts).
+        int bunchDataBits = 114 + 8 * packageName.Length;
 
         var builder = new GamePacketBuilder();
         builder.WriteServerPrefix(session, false);
@@ -55,7 +57,7 @@ public static class ClientAckUpdateLevelVisibilityBuilder
         {
             builder.Writer.WriteBits((byte)c, 8); // ASCII bytes
         }
-        builder.Writer.WriteBit(0); // NUL terminator
+        builder.Writer.WriteBits(0u, 8); // NUL terminator (8 bits, per C++ RE)
         builder.Writer.WriteBits(0u, 32); // number = 0
 
         // Param 2: transactionId (placeholder 0)
@@ -64,9 +66,7 @@ public static class ClientAckUpdateLevelVisibilityBuilder
         // Param 3: canMakeVisible = true (1 bit, NOT 8 bits)
         builder.Writer.WriteBit(1);
 
-        // Sentinel
-        builder.Writer.WriteBit(1);
-
+        // Sentinel + termination supplied by Finish() (single AoC sentinel, outside BunchDataBits).
         return builder.Finish();
     }
 

@@ -92,6 +92,7 @@ public sealed class XClientServiceImpl : XClientService.XClientServiceBase
                     break;
                 // Select a character — echoes back the character ID.
                 case ProtocolStrings.GrpcXClient.SelectCharacterRequest:
+                    // This does not seem to get raised -> happens via GameClientInterestEvent
                     await Write(responseStream, _emulator.BuildSelectCharacter(input));
                     break;
                 // Can delete check — always returns true for the emulator.

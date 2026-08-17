@@ -1,0 +1,113 @@
+# Plan: Client↔Server Communication Roadmap
+
+> **Status:** ACTIVE (2026-08-14) · **Owner:** milestone/phase state for the AOC-ROTP-CS emulator
+> **Governance:** rules in `docs/DOX_AGENTS.md` (Milestone governance). This file is the single
+> source of truth for *current milestone/phase*. `docs/STATUS.md` remains the owner of *current
+> state* (open items, env-var gates, test counts) and links here.
+
+## Purpose
+
+We have been implementing full client↔server communication for the Ashes of Creation emulator
+(AOC-ROTP-CS): gRPC auth/tether handshake → UDP game transport → UE5 replication bunch emission.
+This document **formally** tracks that work as a single living roadmap so any session/agent can open
+one file and know: what the current milestone is, its Definition-of-Done, what blocks it, and how the
+old "Phase N" and "M#" naming schemes map onto one unified model.
+
+It exists because milestone tracking had drifted into `STATUS.md` open-items, append-only memory
+"Update" logs that overstated progress, and 18 per-session plan files — with no single gate certifying
+"done". See `docs/DOX_AGENTS.md` for why a milestone may **not** be marked DONE without the oracle.
+
+## Current phase
+
+**6a — Proof-of-loop (spawn ONE NPC at the fixture ground-truth location and confirm the real client
+renders it).** Work is gated by the live-client re-test (`docs/RUNBOOK-live-client.md`); the writer
+side is at parity (`STATUS.md` P5, 2026-08-09) but the client-render acceptance is unconfirmed.
+
+## Unified milestone model
+
+One model, M0–M8. The "Legacy" column reconciles the old Phase/M labels (see
+[Legacy label mapping](#legacy-label-mapping)). Status vocabulary: `DONE` · `PARTIAL` · `ACTIVE` ·
+`BLOCKED` · `OPEN`. **A milestone is `DONE` only when its DoD gate passes** (see
+[Definition of Done](#definition-of-done)).
+
+| ID | Title | Legacy | Status | Depends on | DoD gate |
+|----|-------|--------|--------|------------|----------|
+| M0 | Decoder foundation (replay reader, bunch classifier, NetGUID export tracker, V3 block dump) | Phase 1–5 | DONE | — | 302 tests green; replay reader + bunch classifier + NetGUID tracker + V3 dump all green |
+| M1 | Replication grammar lock (SNA → V3 content blocks → post-V3 property substream) | M1 / Phase A–G "Grammar Alignment" | DONE (CONFIRMED) | — | `wire/ReplicationGrammar.md` IDA-grounded CONFIRMED; V3 start = bit 4140 |
+| M2 | Property-delta emission (post-V3 RepLayout: handle maps + delta bunches) | M2 / Phase 6b | RESOLVED (2026-08-15) | M1, (M5 partial) | Pawn handle map + 72-bit `ObjectRefCodec` + `PostV3PropertyStream` generator, unit-verified via captured-byte oracle (encoder byte-exact vs ch78 `PlayerState` ref + framing round-trip, `PostV3ObjectRefTests` 2/2). Oracle redefined from "BitDiff −1 on delta bunch" to captured-byte oracle so M2 closes this phase; full delta-bunch BitDiff + `sub_3F2F820` IDA trace tracked as separate gated validation. **Note 2026-08-15 p.m.:** the "byte-exact vs ch78 PlayerState ref" evidence was later shown a misparse (pawn spawn has no post-V3 stream — ReplicationGrammar §3.3/Superseded); M2 machinery (handle map + framing round-trip) stands, byte-evidence superseded. |
+| M3 | Chat wire (FastArray writer) | M3+M4 / Phase 6c | DONE (bit-fidelity) | M1 | chat envelope writer emits byte-faithful to all 9 fixtures (`BitDiff.Compare` `Passed=true`, `FirstDiffBit=-1`, `TotalDiffBits=0`, `ChatWireFormatWriterTests` 19 assertions); writer is reader-inverse so closure is byte-fidelity only — novel-message emission + live render deferred (see STATUS open items) |
+| M4 | ACK subsystem (ServerMove GoodMove, SULV level-visibility) | M5 | PARTIAL | — | GoodMove + SULV ACK emit bytes **first-principles BitDiff-verified** 2026-08-16 (`AckBitDiffTests`, `wire/Ack_Wire_Format.md`); SULV builder fixed (BDB `114+8N`, single sentinel). Remaining gate = **live client no-fail re-test** (deferred — needs live `AOCClient.exe` run per `RUNBOOK-live-client.md`; GoodMove `funcId 0x0aa846e9` unvalidated vs real server) |
+| M5 | Spawn pipeline (PC/Pawn/PlayerState ActorOpen + Possession + NameUpdate + Appearance) | M6 / Phase 6a & 7 | ACTIVE | M1, M2, M4 | spawn ONE NPC at ground truth (`[-777664.5, 616578.7, 15952.0]` cm); `BitDiff` −1/0 on spawn region; live M7 gate. **Pawn spawn region DONE 2026-08-15**: pawn ActorOpen BitDiff `Passed=true` (FirstDiffBit −1) on ch78+94+111 in the export-stripped frame (`PawnSpawnBitDiffTests`); remaining: PC emit-parity, PlayerState topology, appearance, live gate. **2026-08-16:** full-bunch (incl. export section) parity on ch78/94/111 + Variant646 family (ch90/100) gated in both frames; NPC archetype survey re-measured 2026-08-16 — the "gate=1 RepLayout export blocks NPC" reading is **overturned** (a `BunchFramingWalker` off-by-one framing artifact; see `wire/NetGUID_Exports_Wire_Format.md` OVERTURNED section + `STATUS.md` Resolved 2026-08-16); NPC spawn is **not** blocked by export grammar — it is blocked by the missing non-player fixture/emission (T3/T5 gate=1 reader/emitter stay deferred, no gate=1 section in capture) |
+| M6 | Live-client proof-of-loop | M7 | BLOCKING GATE | M5 | real `AOCClient.exe` renders the pawn at the fixture location (`RUNBOOK-live-client.md`) |
+| M7 | ActorUpdate / movement replication (the 79% desync) | Area R / Phase 6d | OPEN | M2, M5 | ActorUpdate MALFORMED 22,747 → 0; movement replicates without client `ReceivedBunch` fail. **FullReplay re-measure (2026-08-16, fixed `BunchFramingWalker`): total MALFORMED 28,614 → 37,942 (+9,328), channels 208 → 373 — reader-completeness, not a framing regression (see `STATUS.md` Resolved 2026-08-16).** |
+| M8 | World population / full client↔server parity | Phase 6e + beyond | OPEN | M5, M7 | full comms across subsystems (HUD, harvesting, quests, mounts, weather, puppets, groups, guilds) |
+
+## Legacy label mapping
+
+The work was historically tracked under **two parallel, never-reconciled schemes**. This table is the
+canonical crosswalk; new work uses only the unified M# IDs above.
+
+| Unified ID | Old "Phase" scheme | Old "M# / Area" scheme | Notes |
+|------------|--------------------|------------------------|-------|
+| M0 | Phase 1–5 (decoder) | — | decoder, not emission |
+| M1 | Phase A–G "Grammar Alignment" | M1 (reader ratchet) | grammar lock is the reader-side foundation |
+| M2 | Phase 6b | M2 (property deltas) | post-V3 RepLayout emission (RESOLVED 2026-08-15: Pawn encoder+generator unit-verified via captured-byte oracle) |
+| M3 | Phase 6c | M3+M4 (FastArray writer + chat) | chat is the first FastArray writer |
+| M4 | (ACK work, archived `PLAN - Client Message Ack Handling`) | M5 | ACK builders; gates partially present |
+| M5 | Phase 6a (MVP) + Phase 7 (assemble `PlayerPawnSequence`) | M6 (spawn) | the spawn pipeline; 6a is the thin vertical slice, 7 assembles the full sequence |
+| M6 | (live proof-of-loop runbook) | M7 (live validation) | acceptance gate, not a build task |
+| M7 | Phase 6d (reader ratchet + Area R) | Area R (ActorUpdate desync) | the 79% desync risk; explicitly unowned until called out |
+| M8 | Phase 6e (world population) + "really Phase 6–10" | — | everything beyond the first NPC |
+
+## Dependency graph + blocked-by
+
+Dependencies follow **real build/validate order**, distinguishing *gates-build* (you cannot construct
+the feature without it) from *gates-proof* (you can build it but cannot certify done without it). This
+distinction drove the original scope cut (Phase 6 → 6a) and the recommendation to run Area R in
+parallel rather than last.
+
+- **M0 → M1 → M1 is the reader foundation** (gates-build for everything emission-side).
+- **M5 (spawn) gates-build on:** M1 (grammar), M2 (post-V3 property values — without it the pawn has
+  no replicated state), M4 (ACK — client will not sustain the connection/sequence without acks).
+- **M6 (live proof) gates-proof on:** M5. You can build the spawn pipeline before the live test, but
+  you may not mark M5/M6 DONE until the real client renders.
+- **M7 (ActorUpdate) gates-build on:** M2 (handle maps) and M5 (channels exist). It is the largest
+  unknown and was explicitly unowned by any M1–M7 milestone until this roadmap — run it **in parallel**
+  with M5/M6, not as a terminal step.
+- **M8 (full parity) gates-build on:** M5 + M7. It is the "Phase 6–10" tail, intentionally deferred
+  behind the thin vertical slice.
+
+**Blocked-by summary:** M2 RESOLVED (post-V3 Pawn encoder+generator unit-verified, captured-byte oracle);
+M3 DONE (bit-fidelity); M7/M8 open (no work started); M5 active but its proof is blocked-by M6 (live gate);
+M6 is the current BLOCKING GATE.
+
+## Definition of Done
+
+A milestone is **DONE** only when **all** of the following hold:
+
+1. **Oracle gate (mandatory):** `BitDiff.Compare(capture, emit, out)` returns
+   `BitDiffResult.Passed == true`, i.e. byte lengths match, `FirstDiffBit == -1`,
+   `TotalDiffBits == 0` over the **full** payload (not just the V3 region ≥ 4140), V3 block counts
+   match, and the first post-V3 property handle matches. The oracle lives in
+   `src/Aoc.Protocol/Replication/BitDiff.cs` and is unit-proven in `BitDiffTests.cs`.
+2. **Live gate (when applicable):** for spawn/actor milestones, the real client accepts and renders
+   the bunch per `docs/RUNBOOK-live-client.md` (no `ReceivedBunch` / `ObjectReplicatorReceivedBunchFail`).
+3. **Test suite green:** `dotnet test AOC-ROTP-CS.sln` stays green (including `Aoc.DocTests` roadmap
+   invariants and the `BitDiff` self/mutation proofs).
+4. **Doc current:** the owning canonical doc and `STATUS.md` are updated in the same commit; if a prior
+   "DONE" claim is contradicted by a later live run, it moves to a `## Superseded` note (date + reason)
+   and the roadmap status reverts — no append-only "still done" claims.
+
+## Per-milestone detail (linked, incremental)
+
+Depth is filled incrementally as work lands; this roadmap is the *map*, not the re-derivation.
+
+- **M1 grammar:** `wire/ReplicationGrammar.md` (CONFIRMED), `wire/V3_Spawn_Wire_Format.md`,
+  `wire/Game_Packet_Wire_Format.md`.
+- **M5 spawn:** `plans/PLAN - Emit Character Appearance.md` (active 6a plan: prereqs A/B, M1–M4),
+  `STATUS.md` open items (PC ContentBlockFail, character-selection linkage, V3→post-V3 boundary).
+- **M4 ACK:** `STATUS.md` env-var gates (`AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`); archived
+  `archive/PLAN - Client Message Ack Handling.md`.
+- **M7 ActorUpdate:** `STATUS.md` open item (22,747/28,778 MALFORMED ActorUpdate; 88 fixture-backed
+  channels are the oracle target, not 362).
+- **Live gate:** `docs/RUNBOOK-live-client.md`.

@@ -70,6 +70,12 @@ public static class ChatWireFormatReader
     /// <param name="Sender">Decoded sender display name.</param>
     /// <param name="MessageBitPos">Bit offset where the message FString was found (validated == MessageBitOffset).</param>
     /// <param name="TailBits">Bits after the sender FString (length == TailBitLength when valid).</param>
+    /// <param name="GapBits">Raw bits between the end of <see cref="Field2"/> (a SIP) and the fixed
+    ///   message start at <see cref="MessageBitOffset"/>. Width is <see cref="GapBitLength"/> (3 bits
+    ///   when field1 is a 2-byte SIP, 11 bits when field1 is the 1-byte form 0x09). These bits are NOT
+    ///   modeled as a field in the reader (semantics unmapped) — the writer reproduces them verbatim
+    ///   so the emitted envelope is byte-faithful.</param>
+    /// <param name="GapBitLength">Number of valid bits in <see cref="GapBits"/>.</param>
     public readonly record struct ChatEnvelope(
         int BunchDataBits,
         ulong Size,
@@ -79,7 +85,9 @@ public static class ChatWireFormatReader
         string Message,
         string Sender,
         int MessageBitPos,
-        byte[] TailBits);
+        byte[] TailBits,
+        ushort GapBits,
+        int GapBitLength);
 
     /// <summary>
     /// Decode a chat envelope from a bunch payload buffer whose bit 0 is the
@@ -128,6 +136,18 @@ public static class ChatWireFormatReader
         if (field2 == null)
             return null;
 
+        // Unmodeled gap between the end of field2 (a SIP) and the fixed message start at
+        // MessageBitOffset (61). Its width varies (3 bits for the 2-byte field1 form, 11 bits for
+        // the 1-byte 0x09 form). Capture it verbatim so the writer can reproduce the exact bytes.
+        int gapStart = r.Position;
+        int gapLen = MessageBitOffset - gapStart;
+        ushort gapBits = 0;
+        for (int i = 0; i < gapLen; i++)
+        {
+            if (r.ReadBit() != 0)
+                gapBits |= (ushort)(1 << i);
+        }
+
         // Canonical message position
         r.Position = MessageBitOffset;
         string? message = r.ReadFString(1024);
@@ -149,7 +169,7 @@ public static class ChatWireFormatReader
 
         return new ChatEnvelope(
             contentEnd, size.Value, field0.Value, field1.Value, field2.Value,
-            message, sender, MessageBitOffset, tail);
+            message, sender, MessageBitOffset, tail, gapBits, gapLen);
     }
 
     /// <summary>

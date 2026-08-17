@@ -45,25 +45,25 @@ public static class ReplayLoop
     {
         if (replay.Packets.Count == 0)
         {
-            Console.Error.WriteLine("[Replay] No replay data!");
+            await Console.Error.WriteLineAsync("[Replay] No replay data!");
             return;
         }
 
         // ── Fix #36: wait for the client to finish loading the map ────
         // Keep the connection alive with keepalives; only start once MapLoaded.
-        Console.Error.WriteLine("[Replay]  Waiting for client to finish map load (Fix #36)...");
+        await Console.Error.WriteLineAsync("[Replay]  Waiting for client to finish map load (Fix #36)...");
         {
             Stopwatch wait = Stopwatch.StartNew();
             while (!token.IsCancellationRequested && !session.MapLoaded)
             {
                 if (wait.Elapsed.TotalSeconds >= LoadWaitTimeoutS)
                 {
-                    Console.Error.WriteLine($"[Replay]  Map-load wait timeout ({LoadWaitTimeoutS}s) — starting anyway");
+                    await Console.Error.WriteLineAsync($"[Replay]  Map-load wait timeout ({LoadWaitTimeoutS}s) — starting anyway");
                     break;
                 }
                 if (session.RemoteEndpoint == null)
                 {
-                    Console.Error.WriteLine("[Replay]  Client gone during map-load wait — aborting");
+                    await Console.Error.WriteLineAsync("[Replay]  Client gone during map-load wait — aborting");
                     return;
                 }
                 SendKeepAlive(session, transport);
@@ -71,7 +71,7 @@ public static class ReplayLoop
             }
         }
         if (token.IsCancellationRequested) { return; }
-        Console.Error.WriteLine("[Replay]  Map load complete — starting replay now");
+        await Console.Error.WriteLineAsync("[Replay]  Map load complete — starting replay now");
 
         // Honor AOC_SPAWN_REPLAY_MAX_PACKETS: truncate the replay after N packets.
         int maxPackets = replay.Packets.Count;
@@ -79,7 +79,7 @@ public static class ReplayLoop
         if (int.TryParse(capEnv, out int cap) && cap > 0 && cap < maxPackets)
         {
             maxPackets = cap;
-            Console.Error.WriteLine($"[Replay]  AOC_SPAWN_REPLAY_MAX_PACKETS: truncating to {maxPackets} packets");
+            await Console.Error.WriteLineAsync($"[Replay]  AOC_SPAWN_REPLAY_MAX_PACKETS: truncating to {maxPackets} packets");
         }
 
         int sentCount = 0;
@@ -115,7 +115,7 @@ public static class ReplayLoop
                         double stallS = (DateTime.UtcNow - lastAckTime).TotalSeconds;
                         if (stallS >= StallTimeoutS)
                         {
-                            Console.Error.WriteLine($"[Replay] Client stalled (ahead={aheadNow}, {stallS:F0}s no ack), stopping");
+                            await Console.Error.WriteLineAsync($"[Replay] Client stalled (ahead={aheadNow}, {stallS:F0}s no ack), stopping");
                             stop = true;
                             break;
                         }
@@ -161,7 +161,7 @@ public static class ReplayLoop
             }
             catch (Exception ex)
             {
-                Console.Error.WriteLine($"[Replay] Build failed at #{i}: {ex.Message}");
+                await Console.Error.WriteLineAsync($"[Replay] Build failed at #{i}: {ex.Message}");
                 skipCount++;
                 continue;
             }
@@ -187,7 +187,7 @@ public static class ReplayLoop
                 int aheadAfter = Ahead(session);
                 if (sentCount <= 100 || sentCount % 500 == 0)
                 {
-                    Console.Error.WriteLine($"[REPLAY] >> #{i + 1} {packet.Length}B seq={pktSeq} ack={session.InAckSeq} cliAck={session.ClientAckOfServerSeq} ahead={aheadAfter} total={sentCount}");
+                    await Console.Error.WriteLineAsync($"[REPLAY] >> #{i + 1} {packet.Length}B seq={pktSeq} ack={session.InAckSeq} cliAck={session.ClientAckOfServerSeq} ahead={aheadAfter} total={sentCount}");
                 }
             }
             catch (Exception ex)
@@ -195,14 +195,14 @@ public static class ReplayLoop
                 errorCount++;
                 if (errorCount <= 5)
                 {
-                    Console.Error.WriteLine($"[Replay] Send failed at #{i}: {ex.Message}");
+                    await Console.Error.WriteLineAsync($"[Replay] Send failed at #{i}: {ex.Message}");
                 }
             }
         }
 
-        Console.Error.WriteLine("[Replay] ========================================");
-        Console.Error.WriteLine($"[Replay]  REPLAY COMPLETE (sent {sentCount}, skipped {skipCount}, errors {errorCount})");
-        Console.Error.WriteLine("[Replay] ========================================");
+        await Console.Error.WriteLineAsync("[Replay] ========================================");
+        await Console.Error.WriteLineAsync($"[Replay]  REPLAY COMPLETE (sent {sentCount}, skipped {skipCount}, errors {errorCount})");
+        await Console.Error.WriteLineAsync("[Replay] ========================================");
 
         // Flush + close the content-block dump once the replay stream ends.
         V3BlockDump.Close();
@@ -221,7 +221,7 @@ public static class ReplayLoop
             kaCount++;
             if (kaCount % 150 == 0) // every 30s
             {
-                Console.Error.WriteLine($"[Replay] Post-replay: alive, {kaCount} keepalives sent (~{kaCount / 5}s)");
+                await Console.Error.WriteLineAsync($"[Replay] Post-replay: alive, {kaCount} keepalives sent (~{kaCount / 5}s)");
             }
         }
     }

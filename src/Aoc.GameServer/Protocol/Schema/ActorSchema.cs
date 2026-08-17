@@ -43,6 +43,15 @@ public enum PropType
     CustomDelta,
     FGuid,
     Enum,
+    /// <summary>
+    /// A compressed package-map object reference (UObject* replicated property) in the post-V3
+    /// property stream. A NEW (un-mapped) ref is 72 bits: ObjectId(64, LSB-first) + flag byte
+    /// 0x01(8). Empirically verified byte-exact against the captured ch=78 PlayerState ref
+    /// (rawLE 0xFD 0x38 0x4F 0xA1 0x02 0x88 0x96 0x26 0x01 -> ObjectId=0x26968802A14F38FD,
+    /// flag=0x01). Distinct from PropType.NetGUID (the 128-bit FIntrepidNetworkGUID used by
+    /// SNA / InternalLoadObject). Encoded by ObjectRefCodec.
+    /// </summary>
+    ObjectRef,
 }
 
 /// <summary>
@@ -70,7 +79,7 @@ public sealed class PropertySchema
     // Unique handle for this property within the actor class (non-zero, reserved 0 for terminator).
     public uint Handle;
     // Human-readable property name (e.g., "Location", "Velocity").
-    public string Name = String.Empty;
+    public string Name = string.Empty;
     // The wire serialization type.
     public PropType Type = PropType.UInt32;
     // Optional encoding hints for this property.
@@ -178,18 +187,12 @@ public sealed class ActorSchema
     /// <returns>The matched PropertySchema, or null if not found.</returns>
     public PropertySchema? FindByHandle(uint handle)
     {
-        foreach (PropertySchema prop in RootProperties)
+        foreach (PropertySchema prop in RootProperties.Where(prop => prop.Handle == handle))
         {
-            if (prop.Handle == handle) { return prop; }
+            return prop;
         }
-        foreach (ComponentSchema comp in Components)
-        {
-            foreach (PropertySchema prop in comp.Properties)
-            {
-                if (prop.Handle == handle) { return prop; }
-            }
-        }
-        return null;
+
+        return Components.SelectMany(comp => comp.Properties).FirstOrDefault(prop => prop.Handle == handle);
     }
 
     /// <summary>

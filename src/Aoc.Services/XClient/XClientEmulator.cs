@@ -636,7 +636,6 @@ public sealed class XClientEmulator
     public MessageWrapper BuildEcho(MessageWrapper request) => MakeResponse(request.MessageTypeName, Array.Empty<byte>(), request);
     #endregion
 
-
     #region CharacterProtoBuilders
     /// <summary>
     /// Builds the CreateCharacterReply info blob: encodes gender, race ID, and level fields
@@ -808,8 +807,6 @@ public sealed class XClientEmulator
         return index;
     }
     #endregion
-
-
 
     #region StoreMapping
     /// <summary>

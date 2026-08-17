@@ -9,13 +9,16 @@ namespace Aoc.GameServer.Replay;
 /// buffer so the region can be walked with ContentBlockReader regardless of which packets
 /// the chunks arrived in. <see cref="RegionIndex"/> is the monotonic, stream-order region
 /// number — the client parses regions in the same order, so the diff aligns per index.
+/// <see cref="ExportBits"/> is nonzero only in <c>preserveExports</c> mode: the bit-length
+/// of the export-section prefix(s) retained at the start of (or inside) the region.
 /// </summary>
 public readonly record struct CompletedRegion(
     byte[] Content,
     int ContentBits,
     int Channel,
     int ChSeq,       // the opening chunk's ChSequence (informational; 0 when unknown)
-    int RegionIndex);
+    int RegionIndex,
+    int ExportBits = 0);
 
 /// <summary>
 /// Cross-packet partial-bunch reassembly, modeled on the client's
@@ -34,10 +37,16 @@ public sealed class PartialReassembler
     private readonly Action<CompletedRegion> _onRegion;
     private readonly bool _filterNonActorChannels;
     private readonly Action<int, ContentBlockReader.NetworkGuid>? _onExport;
+    private readonly bool _preserveExports;
 
     // Per-channel pending partial chain: ordered (content bytes, bit count) pieces.
     private readonly Dictionary<int, List<(byte[] Bytes, int Bits)>> _partials = new();
     private readonly Dictionary<int, int> _openSeq = new();
+
+    // preserveExports mode: per-channel export-section bits retained so far in the
+    // current chain (a whole bunch consumes it immediately, a partial chain accumulates
+    // across chunks and attaches to the region when the chain completes).
+    private readonly Dictionary<int, int> _chainExportBits = new();
 
     /// <summary>Number of completed regions emitted so far.</summary>
     public int CompletedCount { get; private set; }
@@ -65,11 +74,13 @@ public sealed class PartialReassembler
     public PartialReassembler(
         Action<CompletedRegion> onRegion,
         bool filterNonActorChannels = false,
-        Action<int, ContentBlockReader.NetworkGuid>? onExport = null)
+        Action<int, ContentBlockReader.NetworkGuid>? onExport = null,
+        bool preserveExports = false)
     {
         _onRegion = onRegion;
         _filterNonActorChannels = filterNonActorChannels;
         _onExport = onExport;
+        _preserveExports = preserveExports;
     }
 
     /// <summary>Feed one framed bunch chunk (in stream order) from <paramref name="raw"/>.</summary>
@@ -78,6 +89,7 @@ public sealed class PartialReassembler
         byte[] content = new byte[(chunk.ContentBitCount + 7) / 8];
         CopyBitRange(raw, chunk.ContentStartBit, chunk.ContentBitCount, content, 0);
         int contentBits = chunk.ContentBitCount;
+        int exportBits = 0;
 
         // Strip per-bunch NetGUID export section (consumed by ReceiveNetGUIDBunch
         // before the client walks the bunch content). Proven grammar (Phase 0E):
@@ -87,8 +99,9 @@ public sealed class PartialReassembler
             int stripped = StripExportSection(content, 0, contentBits, _onExport, chunk.Channel);
             if (stripped > 0)
             {
+                exportBits = stripped;
                 int remaining = contentBits - stripped;
-                if (remaining > 0)
+                if (remaining > 0 && !_preserveExports)
                 {
                     // Export sections are ≡1 (mod 8): a 1-bit gate + 32-bit count + per-entry
                     // GUID(128)/flags(8)/path/checksum pieces that are all byte-aligned, so the
@@ -102,7 +115,10 @@ public sealed class PartialReassembler
                     CopyBitRange(content, stripped, remaining, trimmed, 0);
                     content = trimmed;
                 }
-                contentBits = remaining;
+                if (!_preserveExports) contentBits = remaining;
+                // In preserve mode the export bits stay at the region start (or mid-region
+                // for a later chain chunk); ExportBits accumulates so consumers know the
+                // layout [exports][content] of each contributing chunk.
             }
         }
 
@@ -112,10 +128,11 @@ public sealed class PartialReassembler
             // protocol violation at this point — drop it rather than merge wrongly.
             if (_partials.Remove(chunk.Channel)) DropCount++;
             _openSeq.Remove(chunk.Channel);
+            _chainExportBits.Remove(chunk.Channel);
             // 0/1-bit region (e.g. a pure-export bunch whose content was fully stripped):
             // produces no content blocks client-side — skip the phantom region so the
             // region index stays aligned with the client (mirrors the partial branch guard).
-            if (contentBits >= 2) Emit(content, contentBits, chunk.Channel, chunk.ChSeq);
+            if (contentBits >= 2) Emit(content, contentBits, chunk.Channel, chunk.ChSeq, exportBits);
             return;
         }
 
@@ -124,10 +141,12 @@ public sealed class PartialReassembler
             // Start (or restart) a chain for this channel.
             _partials[chunk.Channel] = new List<(byte[], int)> { (content, contentBits) };
             _openSeq[chunk.Channel] = chunk.ChSeq;
+            _chainExportBits[chunk.Channel] = exportBits;
         }
         else
         {
             acc.Add((content, contentBits));
+            _chainExportBits[chunk.Channel] = _chainExportBits.TryGetValue(chunk.Channel, out int prev) ? prev + exportBits : exportBits;
         }
 
         if (!chunk.PartialFinal) return;
@@ -142,6 +161,7 @@ public sealed class PartialReassembler
         if (totalBits < 2)
         {
             // A 0/1-bit chain produces no content blocks client-side — skip the phantom region.
+            _chainExportBits.Remove(chunk.Channel);
             return;
         }
 
@@ -152,7 +172,8 @@ public sealed class PartialReassembler
             CopyBitRange(piece, 0, bits, merged, bitOffset);
             bitOffset += bits;
         }
-        Emit(merged, totalBits, chunk.Channel, hadOpen ? openSeq : chunk.ChSeq);
+        int chainExports = _chainExportBits.Remove(chunk.Channel, out int ex) ? ex : 0;
+        Emit(merged, totalBits, chunk.Channel, hadOpen ? openSeq : chunk.ChSeq, chainExports);
     }
 
     /// <summary>Drop every half-open chain (called when the replay stream ends).</summary>
@@ -162,15 +183,16 @@ public sealed class PartialReassembler
         DropCount += _partials.Count;
         _partials.Clear();
         _openSeq.Clear();
+        _chainExportBits.Clear();
     }
 
-    private void Emit(byte[] content, int contentBits, int channel, int chSeq)
+    private void Emit(byte[] content, int contentBits, int channel, int chSeq, int exportBits = 0)
     {
         // Channels 0-2 are Control/Voice/DataStream: the client never walks their content
         // as actor blocks, so when filtering they must not consume a region index (keeps
         // RegionIndex contiguous over walked actor regions for per-index alignment).
         if (_filterNonActorChannels && channel < 3) return;
-        _onRegion(new CompletedRegion(content, contentBits, channel, chSeq, RegionIndexCounter++));
+        _onRegion(new CompletedRegion(content, contentBits, channel, chSeq, RegionIndexCounter++, exportBits));
         CompletedCount++;
     }
 
@@ -210,7 +232,7 @@ public sealed class PartialReassembler
     /// <paramref name="onExport"/> in wire order — the client registers these into its
     /// per-channel export history before walking the bunch content.
     /// </summary>
-    private static int StripExportSection(
+    internal static int StripExportSection(
         byte[] buf, int startBit, int totalBits,
         Action<int, ContentBlockReader.NetworkGuid>? onExport, int channel)
     {

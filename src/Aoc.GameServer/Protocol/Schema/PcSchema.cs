@@ -31,7 +31,7 @@ public static class PcSchema
             Prop(15, "Pawn", PropType.NetGUID, false),
 
             // ── APlayerController (2 NET, handles 16-17) ──
-             Prop(16, "TargetViewRotation", PropType.CustomDelta, false),
+            Prop(16, "TargetViewRotation", PropType.CustomDelta, false),
             Prop(17, "SpawnLocation", PropType.FVector, false),
 
             // ── AAoCPlayerController (19 NET, handles 18-36) ──

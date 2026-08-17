@@ -287,3 +287,33 @@ try:
 except Exception as e:
     log(f"Failed to write {OUT_PATH}: {e}")
     print(json.dumps(result, indent=2))
+
+# Also write replication-order net properties for code generation
+CPF_NET = 0x40000000
+def write_replication_json():
+    net_props = []
+    for cand in result.get("candidates", []):
+        for p in cand.get("properties", []):
+            try:
+                flags = int(p.get("property_flags") or "0", 16)
+            except:
+                flags = 0
+            if flags & CPF_NET:
+                net_props.append({
+                    "name": p.get("name"),
+                    "property_flags": p.get("property_flags"),
+                    "rep_notify": p.get("rep_notify"),
+                    "array_dim": p.get("array_dim"),
+                    "struct_ea": p.get("struct_ea"),
+                    "index": p.get("index"),
+                })
+    rep_out = os.path.join(HERE, f"aoc_pc_properties_net_{CLASS_NAME}.json")
+    with open(rep_out, "w", encoding="utf-8") as f:
+        json.dump({
+            "class": CLASS_NAME,
+            "net_property_count": len(net_props),
+            "properties": net_props,
+        }, f, indent=2)
+    log(f"Replication-order net dump written to {rep_out}")
+
+write_replication_json()

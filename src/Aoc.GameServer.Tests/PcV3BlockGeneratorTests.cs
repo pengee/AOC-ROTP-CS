@@ -28,22 +28,29 @@ public class PcV3BlockGeneratorTests
         byte[] v3 = ExtractV3Blocks(generated, v3StartBit);
         var (blocks, remaining, overflow) = WalkV3(v3, v3Bits);
 
-        // Verified capture topology: exactly 2 content blocks (0-1), 246 bits
-        // (140 destroy + 106 actor-root = 246), ending at bit 4372. The historical
-        // "9 stubs + destroy + actor-root" 11-block profile was a misparse of the
-        // SNA-tail region (4011..4126) that WriteSerializeNewActor now emits correctly.
+        // Capture-verified (T2.5 / IDA) PC V3 topology: exactly TWO content blocks.
+        // Block 0: [0][0] dynamic sub-object DESTROY (full 128-bit GUID + bDeleted=1 +
+        //   CloseReason 0xEE), 140 bits @4126.
+        // Block 1: [0][1] actor-root with the fixture-verified 88-bit payload (2-byte
+        //   SIP(88) = 0xB1 0x00 + 88 bits), 106 bits @4266.
+        // After block 1 the actor-open handler consumes the trailing 492-bit post-V3
+        // RepLayout substream (4372..4864) — NOT further content blocks.
         Assert.Equal(2, blocks.Count);
         Assert.False(overflow);
-        Assert.Equal(0, remaining);
+        // Remaining bits after the 2 content blocks = the post-V3 RepLayout substream (492 bits).
+        Assert.Equal(492, remaining);
 
-        // Block 0: [0][0] full 128-bit GUID + bNew=1 + classType (0xEE), 140 bits
+        // Block 0: [0][0] full 128-bit GUID + bDeleted=1 + CloseReason (0xEE), 140 bits.
+        // The sub-object GUID is the session-grounded emitter value pcObj + 0x200.
         Assert.False(blocks[0].IsActor, "block[0] should be isActor=false");
         Assert.False(blocks[0].HasRep, "block[0] should be hasRep=false");
-        Assert.Equal(169435597217UL, blocks[0].SubIdx); // full-GUID ObjectId
-        Assert.Equal(1, blocks[0].BNew);
-        Assert.Equal(0, blocks[0].PayloadBits);
+        Assert.Equal(pcObj + 0x200, blocks[0].SubIdx);
+        Assert.True(blocks[0].ObjectDeleted, "block[0] should be deleted");
+        Assert.Equal(0, blocks[0].PayloadBits); // deleted blocks have no payload
 
-        // Block 1: [0][1] actor-root with 88-bit payload (verified capture @4266..4372)
+        // Block 1: [0][1] actor-root with 88-bit payload = fixture-verified SIP command tree
+        // (the capture's 88-bit payload is fixture-truth, see Block10_MatchesCapturedActorRootBytes).
+        // Grammar is SIP command tree ReceiveProperties_r, not handle-based ReadPropertyChangeHeader.
         Assert.True(blocks[1].IsActor, "block[1] should be isActor=true");
         Assert.False(blocks[1].HasRep, "block[1] should be hasRep=false");
         Assert.Equal(88, blocks[1].PayloadBits);
@@ -103,8 +110,9 @@ public class PcV3BlockGeneratorTests
         r.ReadBit(); // hasScale
         r.ReadBit(); // hasVel
 
-        // Skip the 113-bit SNA-caller residual emitted after the flags (fixture 4013..4126).
-        r.Position += SpawnHeaderReader.SpawnTailResidualBits;
+        // The generator's content blocks start at bit 4126 (V3StartBit); the SNA residual is
+        // 113 bits in both the capture and the generated stream (matching PcSpawnGroundTruthTest).
+        r.Position += SpawnHeaderReader.FixtureResidualBits;
 
         return r.Position;
     }
@@ -136,72 +144,65 @@ public class PcV3BlockGeneratorTests
         }
     }
 
-    private static (List<(bool IsActor, bool HasRep, ulong SubIdx, int Stably, int BNew, int PayloadBits)> blocks, int remainingBits, bool overflow)
+    private static (List<(bool IsActor, bool HasRep, ulong SubIdx, int Stably, bool ObjectDeleted, int PayloadBits)> blocks, int remainingBits, bool overflow)
         WalkV3(byte[] v3, int v3Bits)
     {
         var r = new Ue5BitReader(v3, v3Bits);
-        var blocks = new List<(bool, bool, ulong, int, int, int)>();
+        var blocks = new List<(bool, bool, ulong, int, bool, int)>();
         while (r.RemainingBits > 1 && !r.Overflowed)
         {
             int bhr = r.ReadBit();
             int bica = r.ReadBit();
 
-            if (bhr == 0 && bica == 0)
+            if (bica == 1)
             {
-                // [0][0] dynamic sub-object: sub-path is either a small SIP subIdx
-                // (byte-level, verified) or a full 128-bit GUID (block 9).
-                int beforeSub = r.Position;
-                ulong subIdx = r.ReadSip() ?? 0;
-                if (subIdx > 65535)
-                {
-                    r.Position = beforeSub;
-                    var g = IntrepidNetGuid.Read(ref r);
-                    subIdx = g.ObjectId;
-                }
-                int stably = r.ReadBit();
-                int bNew = 0;
-                int pb = 0;
-                if (stably == 0)
-                {
-                    bNew = r.ReadBit();
-                    if (bNew == 1)
-                    {
-                        r.ReadSip(); // classType — verified: no hasPayload on bNew=1 path
-                    }
-                    else
-                    {
-                        int bHasPayload = r.ReadBit();
-                        if (bHasPayload == 1)
-                        {
-                            pb = (int)(r.ReadSip() ?? 0);
-                            if (pb > 0) r.ReadBits(pb);
-                        }
-                    }
-                }
-                blocks.Add((false, false, subIdx, stably, bNew, pb));
-            }
-            else if (bhr == 1 && bica == 0)
-            {
-                // [1][0] stably-named sub-object
-                r.ReadSip(); // subGuid
-                r.ReadBit(); // bStablyNamed
-                blocks.Add((false, true, 0, 0, 0, 0));
-            }
-            else if (bhr == 0 && bica == 1)
-            {
-                // [0][1] actor-root (no RepLayout) — SIP(0) = end marker
+                // [x][1] actor-root — SIP(payloadBits) + payload. The channel-actor root
+                // block is the LAST V3 content block; its open handler consumes the trailing
+                // post-V3 RepLayout stream. Stop the walk here (capture-verified: 2 blocks).
                 ulong n = r.ReadSip() ?? 0;
-                if (n == 0) break;
+                if (n == 0) break; // V3 end marker (no payload)
                 r.ReadBits((int)n);
-                blocks.Add((true, false, 0, 0, 0, (int)n));
+                blocks.Add((true, bhr == 1, 0, 0, false, (int)n));
+                break;
             }
             else
             {
-                // [1][1] actor-root with RepLayout
-                ulong n = r.ReadSip() ?? 0;
-                int pb = (int)n;
-                if (pb > 0) r.ReadBits(pb);
-                blocks.Add((true, true, 0, 0, 0, pb));
+                // [x][0] sub-object. Client truth (sub_42740F0 / ContentBlockReader
+                // forceUnconditionalGuid): the sub-object GUID is ALWAYS the full 128-bit
+                // IntrepidNetGuid — no SIP-index prefix, no >65535/rewind heuristic
+                // (that heuristic misparses session ObjectId 10341528: first wire byte
+                // 0x18 SIP-parses to 12 <= 65535, so no rewind would fire).
+                ulong subIdx = IntrepidNetGuid.Read(ref r).ObjectId;
+                int stably = r.ReadBit();
+                bool deleted = false;
+                int pb = 0;
+                if (stably == 0)
+                {
+                    // bDeleted bit (EngineNetVer >= 30, always true for shipping client)
+                    deleted = r.ReadBit() == 1;
+                    if (deleted)
+                    {
+                        r.ReadUInt8(); // CloseReason (8 bits, committed IDA grammar)
+                        // Deleted: short-circuit, NO payload SIP
+                    }
+                    else
+                    {
+                        // ClassNetGUID — also the full 128-bit IntrepidNetGuid (client truth)
+                        IntrepidNetGuid.Read(ref r);
+                        // bOuterIsActor (EngineNetVer >= 18, always true)
+                        r.ReadBit();
+                        // SIP(NumPayloadBits) + payload
+                        pb = (int)(r.ReadSip() ?? 0);
+                        if (pb > 0) r.ReadBits(pb);
+                    }
+                }
+                else
+                {
+                    // Stably-named: still reads payload SIP
+                    pb = (int)(r.ReadSip() ?? 0);
+                    if (pb > 0) r.ReadBits(pb);
+                }
+                blocks.Add((false, bhr == 1, subIdx, stably, deleted, pb));
             }
         }
         return (blocks, r.RemainingBits, r.Overflowed);

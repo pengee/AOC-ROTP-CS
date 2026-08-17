@@ -9,12 +9,13 @@ using Aoc.GameServer.Replay;
 using Aoc.Store;
 
 /// <summary>
-/// On handshake-complete we do NOT emit the player spawn immediately — wait for the client to finish
-/// LoadMap (signaled by the first non-control game-data bunch; GameServer.HandleGameData records on
-/// ClientSession.MapLoaded). Send keep-alive in the meantime so the client's NetConnection doesn't
-/// time out during the 10-30s level load. Only once MapLoaded is set do we build + frame the
-/// PC/Pawn/PlayerState/NameUpdate spawn bunches and register the client with the BroadcastManager
-/// (via OnClientWorldReady) so live replication begins once the world is actually ready.
+/// On handshake-complete we do NOT emit the player spawn immediately — wait a fixed
+/// spawnReadyDelay after the client's NMT_Join (NmtComplete), which the client sends only
+/// after LoadMap completes (AOC.log: join 1ms after "LoadMap complete"). Send keep-alive
+/// in the meantime so the client's NetConnection doesn't time out during the level load.
+/// Only then do we build + frame the PC/Pawn/PlayerState/NameUpdate spawn bunches and
+/// register the client with the BroadcastManager (via OnClientWorldReady) so live
+/// replication begins once the world is actually ready.
 /// </summary>
 public sealed class NativeConnectSequencer : IDisposable
 {
@@ -79,8 +80,11 @@ public sealed class NativeConnectSequencer : IDisposable
 
     /// <summary>
     /// Handle the NmtComplete callback. If the session has no transport endpoint (unit test),
-    /// spawns immediately. Otherwise, polls MapLoaded in a background task, sending keep-alive
-    /// every 500ms, with a 120s safety timeout.
+    /// spawns immediately. Otherwise, polls a spawnReadyDelay window in a background task,
+    /// sending keep-alive every 500ms, with a 120s safety timeout. The wait is bounded by the
+    /// client's join (NmtComplete) — not MapLoaded — because the client only sends replication
+    /// bunches AFTER the server opens ch3, which the spawn itself performs (circular under the
+    /// old gate).
     /// </summary>
     /// <param name="session">The client session that completed the NMT handshake.</param>
     private void HandleHandshakeComplete(ClientSession session)
@@ -114,10 +118,16 @@ public sealed class NativeConnectSequencer : IDisposable
             return;
         }
 
-        // poll MapLoaded, sending keep-alive in between. MapLoaded fires on the
-        // client's FIRST non-control bunch, which can arrive BEFORE Verra finishes
-        // streaming. AOC drops ActorOpens whose level/outer isn't ready yet, so we
-        // must also wait a fixed window after MapLoaded for the level to come up.
+        // poll for the client being world-ready, sending keep-alive in between.
+        // NmtComplete (this handler) fires on the client's NMT_Join, which the client
+        // sends only 1ms AFTER its LoadMap completes (AOC.log: "LoadMap complete"
+        // 05:55:33.453 → join pkt 3541 @ 05:55:33.454) — so the join IS the ready
+        // signal. The old MapLoaded gate waited for the client's first non-control
+        // bunch, but the client only sends replication bunches AFTER the server opens
+        // ch3, which this sequencer only does on spawn — a circular wait that pushed
+        // spawn to the 120s timeout, far past the client's ~9s EnterGame budget.
+        // Synthetic path: proceed on a fixed spawnReadyDelay after the join; MapLoaded
+        // (if it ever fires early) short-circuits the wait; 120s remains the safety net.
         // Keep sending keep-alive throughout so the connection doesn't time out.
         _ = Task.Run(async () =>
         {
@@ -127,7 +137,10 @@ public sealed class NativeConnectSequencer : IDisposable
             
             try
             {
-                while (stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs && !_cancellationToken.IsCancellationRequested && (!session.MapLoaded || stopWatch.ElapsedMilliseconds < spawnReadyDelayMs))
+                while (stopWatch.ElapsedMilliseconds < loadWaitTimeoutMs
+                       && !_cancellationToken.IsCancellationRequested
+                       && !session.MapLoaded
+                       && stopWatch.ElapsedMilliseconds < spawnReadyDelayMs)
                 {
                     await Task.Delay(500, _cancellationToken.Token);
                     try
@@ -476,24 +489,42 @@ public sealed class NativeConnectSequencer : IDisposable
     /// </summary>
     private string ResolveCharacterName(ClientSession session)
     {
-        if (_store == null) { return "StevenSharif"; }
+        if (_store == null)
+        {
+            Console.Error.WriteLine("[Sequencer] >> ResolveCharacterName: no store; defaulting to StevenSharif");
+            return "StevenSharif";
+        }
+
         Selection? selection = null;
+        bool byToken = false;
 
         if (!string.IsNullOrEmpty(session.Token))
         {
             selection = _store.GetSelectionByToken(session.Token);
+            byToken = selection != null;
         }
-        
-        selection ??= _store.GetLatestSelection();
 
         if (selection == null)
         {
+            Selection? latest = _store.GetLatestSelection();
+            if (latest != null)
+            {
+                Console.Error.WriteLine($"[Sequencer] >> ResolveCharacterName: token='{session.Token}' did NOT match any selection; falling back to latest selection (charId={latest.CharacterId})");
+            }
+
+            selection = latest;
+        }
+
+        if (selection == null)
+        {
+            Console.Error.WriteLine("[Sequencer] >> ResolveCharacterName: no selection at all; defaulting to StevenSharif");
             return "StevenSharif";
         }
-        
+
         Character? character = _store.GetCharacter(selection.CharacterId);
-        
-        return character?.Name ?? "StevenSharif";
+        string name = character?.Name ?? "StevenSharif";
+        Console.Error.WriteLine($"[Sequencer] >> ResolveCharacterName: token='{session.Token}' byToken={byToken} charId={selection.CharacterId} -> name={name}");
+        return name;
     }
 
     /// <summary>

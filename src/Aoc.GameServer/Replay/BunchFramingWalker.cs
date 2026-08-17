@@ -38,7 +38,7 @@ public readonly record struct BunchChunk(
 public static class BunchFramingWalker
 {
     /// <summary>
-    /// Parse all bunch headers in one packet's captured window, in stream order.
+    /// Parse all bunch headers in one packet's captured bunch stream, in stream order.
     /// </summary>
     public static List<BunchChunk> FramePacket(ReplayPacket pkt)
     {
@@ -47,30 +47,73 @@ public static class BunchFramingWalker
 
         // Use the fixture's authoritative bunch window (replay framing), not the
         // re-derived outer-header start (which is offset from the client's framing).
-        ParsedPacket? parsed = PacketParser.ParsePacket(
-            pkt.Raw, PacketDirection.ServerToClient, pkt.BunchStartBit, pkt.BunchBits);
-        if (parsed is null) return result;
-
-        int index = 0;
-        foreach (ParsedBunch b in parsed.Bunches)
+        // The fixture's BunchStartBit is capture-tool-derived and is off by one bit on a
+        // subset of packets (verified: pkt26's true ch4 seq-955 partial header sits at
+        // 151 with content ending exactly at 151+BunchBits, while the fixture records
+        // 152, from where the walk frames a phantom unreliable 4923-bit bunch that
+        // swallows the real one). Client semantics: the bunch loop runs to AtEnd() — a
+        // correct framing EXHAUSTS the window. Try {0,-1,+1} around the fixture start
+        // and keep the parse whose final bunch ends inside the window; prefer shift 0.
+        List<BunchChunk>? best = null;
+        int bestDist = int.MaxValue;
+        ParsedPacket? legacy = null;
+        for (int shift = 0; shift <= 2; shift++)
         {
-            result.Add(new BunchChunk(
-                (int)b.Channel,
-                (int)b.CheckSequence,
-                index++,
-                b.IsReliable,
-                b.IsOpen,
-                b.IsClose,
-                b.IsPartial,
-                b.PartialInitial,
-                b.PartialFinal,
-                b.HasPackageMapExports,
-                b.HasMustMapGuids,
-                b.DataStartBit,
-                (int)b.BunchDataBits,
-                b.Kind,
-                b.ChannelName.Length == 0 ? null : b.ChannelName));
+            foreach (int s in shift == 0 ? new[] { 0 } : new[] { -shift, shift })
+            {
+                int start = pkt.BunchStartBit + s;
+                if (start < 0) continue;
+                ParsedPacket? parsed = PacketParser.ParsePacket(
+                    pkt.Raw, PacketDirection.ServerToClient, start, pkt.BunchBits);
+                if (parsed is null || parsed.Bunches.Count == 0) continue;
+                if (shift == 0) legacy ??= parsed;
+
+                int lastEnd = 0;
+                foreach (var b in parsed.Bunches)
+                    lastEnd = b.DataStartBit + (int)b.BunchDataBits;
+                int dist = Math.Abs(lastEnd - (start + pkt.BunchBits));
+                // The window ends at a byte boundary minus the capture tool's own
+                // padding (≤ 8 bits). A parse that leaves the window unexplained (the
+                // phantom signature: one huge unreliable chunk + a kilobit tail) is wrong.
+                if (dist <= 8 && (best is null || dist < bestDist))
+                {
+                    best = Map(parsed);
+                    bestDist = dist;
+                }
+            }
         }
-        return result;
+        if (best is not null) return best;
+
+        // No shift exhausts the window (e.g. tail bytes beyond the capture window):
+        // keep the historical shift-0 behavior rather than dropping the packet.
+        var mapped = Map(legacy);
+        return mapped;
+
+        static List<BunchChunk> Map(ParsedPacket? parsed)
+        {
+            var result = new List<BunchChunk>();
+            if (parsed is null) return result;
+            int index = 0;
+            foreach (ParsedBunch b in parsed.Bunches)
+            {
+                result.Add(new BunchChunk(
+                    (int)b.Channel,
+                    (int)b.CheckSequence,
+                    index++,
+                    b.IsReliable,
+                    b.IsOpen,
+                    b.IsClose,
+                    b.IsPartial,
+                    b.PartialInitial,
+                    b.PartialFinal,
+                    b.HasPackageMapExports,
+                    b.HasMustMapGuids,
+                    b.DataStartBit,
+                    (int)b.BunchDataBits,
+                    b.Kind,
+                    b.ChannelName.Length == 0 ? null : b.ChannelName));
+            }
+            return result;
+        }
     }
 }

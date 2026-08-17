@@ -101,8 +101,40 @@ public class ClientAckUpdateLevelVisibilityTests
         reader.ReadBit(); reader.ReadSip(); // ChName
 
         int bunchDataBits = (int)reader.ReadSerializeInt(1024 * 8);
-        int expected = 115 + 8 * packageName.Length;
+        int expected = 114 + 8 * packageName.Length;
         Assert.Equal(expected, bunchDataBits);
+    }
+
+    [Fact]
+    public void Payload_TerminatesWithSingleSentinel()
+    {
+        // Locks the fix for the double-sentinel bug: the SULV builder must NOT write an
+        // in-bunch sentinel — the single AoC sentinel comes from Finish() (after BunchDataBits).
+        var session = CreateSession();
+        string packageName = "MyLevel";
+
+        byte[] packet = ClientAckUpdateLevelVisibilityBuilder.Build(session, packageName);
+
+        var reader = new Ue5BitReader(packet);
+        reader.Position = 162;
+        // Skip bunch header (bControl, bRepPaused, bReliable, ChIndex SIP, bExports,
+        // bGuids, bPartial, ChSeq(10), ChName.bHardcoded, ChName.EName SIP, BunchDataBits)
+        reader.ReadBit(); reader.ReadBit(); reader.ReadBit(); reader.ReadSip();
+        reader.ReadBit(); reader.ReadBit(); reader.ReadBit();
+        reader.Position += 10; // ChSeq
+        reader.ReadBit(); reader.ReadSip(); // ChName
+        int bunchDataBits = (int)reader.ReadSerializeInt(1024 * 8);
+
+        // Skip the entire bunch payload (BunchDataBits), then the only sentinel + termination
+        // must follow (no second in-bunch sentinel inside the payload).
+        reader.Position += bunchDataBits;
+
+        Assert.Equal(1, reader.ReadBit()); // AoC sentinel (from Finish)
+        Assert.Equal(1, reader.ReadBit()); // UE5 termination bit
+        while (reader.RemainingBits > 0)
+        {
+            Assert.Equal(0, reader.ReadBit()); // zero pad to byte boundary
+        }
     }
 
     [Fact]

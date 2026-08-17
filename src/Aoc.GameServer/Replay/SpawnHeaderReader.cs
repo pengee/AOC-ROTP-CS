@@ -28,30 +28,46 @@ public readonly record struct SerializeNewActorHeader(
 /// (<c>captured_pc_spawn_reassembled.bin</c>). Grammar is IDA-grounded — see
 /// <c>Debugging/sna_tail_sweep.py</c> and memory <c>spawn-tail-ida-serialize-new-actor</c>.
 ///
-/// Fixture bit offsets (bunch-relative, absolute within the fixture):
+/// Emitted/received stream offsets (SNA region of the PC-spawn bunch):
 ///   3545 actor GUID, 3673 archetype GUID, 3801 level GUID   -> 3929
 ///   3929..4013 transform (84 bits): loc MAIN + rot/scale/vel has-bits
-///   4013..4126 residual (113 bits): read by the SNA caller (ProcessBunch), undecoded
-///   4126..      content blocks
+///   4013..4140 residual (127 bits): read by the SNA caller (ProcessBunch), undecoded
+///   4140..      content blocks
 ///
-/// The methods are position-relative: callers seek to the fixture offset first, and on return
-/// the reader is positioned at the content-block start (4126 for this fixture).
+/// The methods are position-relative: callers seek to the offset first, and on return
+/// the reader is positioned at the content-block start (4140 for the client-exact stream).
+///
+/// The 127-bit residual is the CLIENT's consumption (frame-568 log: SNA starts at BitPos
+/// 3545 and the block-0 sub-object read happens at window@4142, so the client's block loop
+/// lands at 4140 = 4013 + 127 → the emitter must write 127 and its content blocks must
+/// start at 4140). The 4126-anchored walker frame was our reassembly artifact — see
+/// <see cref="FixtureResidualBits"/>.
 /// </summary>
 public static class SpawnHeaderReader
 {
-    // Fixture-relative bit offsets (documentation + test anchors; not used internally).
+    // Stream-relative bit offsets (documentation + test anchors; not used internally).
     public const int SerializeNewActorStart = 3545;
     public const int TransformStart = 3929;
-    public const int ContentBlockStart = 4126;
+    public const int ContentBlockStart = 4140;
 
     /// <summary>
-    /// Undecoded SNA-caller field between the transform and the content-block loop.
-    /// Verified 4013..4126 = 113 bits on the fixture; NOT read by SNA (sub_4285F10), the block
-    /// loop (sub_3F2A2A0), or its callers. Read by the SNA caller (ProcessBunch), which is
-    /// vtable-dispatched only — decode deferred to a stable-IDA follow-up (pin the ActorChannel
-    /// vtable base via the "Creating ChIndex" xref chain, then dispatch-scan).
+    /// SNA-caller field between the transform and the content-block loop: the client
+    /// consumes 127 bits here (SNA BitPos 3545 log anchor + block-0 sub-guid window@4142
+    /// prove 4013 + 127 = 4140). NOT read by SNA (sub_4285F10), the block loop (sub_3F2A2A0),
+    /// or its callers. Read by the SNA caller (ProcessBunch), which is vtable-dispatched
+    /// only — decode deferred to a stable-IDA follow-up. Kept in lock-step with
+    /// SpawnHeaderWriter.WriteSpawnTailResidual (emits exactly this many bits).
     /// </summary>
-    public const int SpawnTailResidualBits = 113;
+    public const int SpawnTailResidualBits = 127;
+
+    /// <summary>
+    /// Residual width of the REASSEMBLED fixture (4013..4126 = 113 bits), whose content
+    /// region was reconstructed in the 4126-anchored walker frame. Distinct from
+    /// <see cref="SpawnTailResidualBits"/> (the client's +14 consumption) — fixture
+    /// analysis (ContentBlockReader, PcSpawnGroundTruthTest) uses this value so the
+    /// committed fixture block table (block-0 @4126 140b, block-1 @4266) stays anchored.
+    /// </summary>
+    public const int FixtureResidualBits = 113;
 
     // sub_1D30010 scale factor: SNA passes a HARDCODED 10 for location (÷10 after sign-extend).
     // Scale/velocity share the codec and have has=0 in the fixture, so their a1 is unverified.
@@ -61,8 +77,8 @@ public static class SpawnHeaderReader
     private const double RotationQuantScale = 0.0054931640625;
 
     /// <summary>
-    /// Reads the spawn transform tail (3929..4126 on the fixture, 197 bits):
-    /// loc (vector codec) + rot-has + scale-has + vel-has, then the 113-bit documented residual.
+    /// Reads the spawn transform tail (3929..4140, 211 bits in the client-exact stream):
+    /// loc (vector codec) + rot-has + scale-has + vel-has, then the 127-bit documented residual.
     /// </summary>
     public static SpawnHeaderTransform ReadSpawnTransformTail(ref Ue5BitReader r)
     {
@@ -92,8 +108,8 @@ public static class SpawnHeaderReader
     }
 
     /// <summary>
-    /// Reads the full SerializeNewActor header (3545..4126 on the fixture, 581 bits):
-    /// 3x IntrepidNetGuid (actor, archetype, level) + spawn transform tail.
+    /// Reads the full SerializeNewActor header (3545..4140, 595 bits in the client-exact
+    /// stream): 3x IntrepidNetGuid (actor, archetype, level) + spawn transform tail.
     /// </summary>
     public static SerializeNewActorHeader ReadSerializeNewActor(ref Ue5BitReader r)
     {

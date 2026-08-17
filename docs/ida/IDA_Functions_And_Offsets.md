@@ -701,4 +701,45 @@ if (stably) {
 
 **Note:** The above assumes block 9's sub-object already exists (bNew=0). If bNew=1, additional fields (classGuid, hasPayload) are needed.
 
+---
+
+## §10 NetGUID Export Section (per-bunch gate dispatch)
+
+> **Source:** IDA decompile, session 6b04c403 (2026-08-16). RVA-stable; runtime VAs are
+> ASLR-dependent. This section owns the **export-section** read path (`ReceiveNetGUIDBunch`),
+> which runs on each bunch *before* the content-block grammar in §3/§9. Wire-format owner doc:
+> `wire/NetGUID_Exports_Wire_Format.md`.
+
+### Function map
+
+| RVA | Symbol | Size | Role |
+|-----|--------|------|------|
+| `0x427E810` | `sub_427E810` = `UPackageMapClient::ReceiveNetGUIDBunch` | `0x210` | **Export-section gate dispatcher.** Reads 1 gate bit; **bit=1 → `sub_427E120`** (name-registered table); **bit=0 → read `int32` count then `sub_42740F0` per entry** (simple path). Reached per bunch from the header path (`sub_4230D50` = `FInBunch` header; also `sub_3F34BA0`). |
+| `0x427E120` | `sub_427E120` | `0x6ed` (445 insns, 21 callees) | **gate=1 branch** — the name-registered export table. Sole caller is `sub_427E810`. Reads `int32` count, then per entry: index (vtable[408]-SIP), optional `FString` name (`sub_1340770`), `int32` size, value-pair (`sub_42611E0`); registers into the package-map's SRW-protected hash tables. |
+| `0x42740F0` | `UPackageMapClient::InternalLoadObject` | — | gate=0 per-entry parse (guid, flags, outer recursion, FString, checksum). |
+| `0x14F6310` | `ReadPacketBit` | — | single-bit stream read (the gate bit + per-entry flag bits). |
+| `0x14E84D0` | `FlagSetter` | — | failure path — sets the bunch error flag on a count/size/field over-cap. |
+
+**`sub_427E810` callees (7):** `ReadPacketBit`, `sub_427E120` (bit=1), `sub_42740F0` (bit=0),
+`sub_14E72C0`, `sub_1421C70` (log), `FlagSetter`, self.
+
+**`sub_427E120` callees (21; key ones):** `sub_42611E0` (value-pair), `sub_1340770` (FString),
+`ReadPacketBit`, `FlagSetter`, `sub_1421C70` (log), `sub_14E72C0`, `sub_6DFA830` (alloc), plus
+table/hash helpers.
+
+### Capture status — gate=1 never observed
+
+`replay_data.bin` exercises **only the gate=0 branch** (`sub_42740F0` simple entries): every
+real captured export section has gate bit `0` (see `wire/NetGUID_Exports_Wire_Format.md`). The
+gate=1 branch `sub_427E120` is **never executed by the capture**; the grammar above is
+IDA-derived only, with no byte-faithful oracle. The 2026-08-16 survey's "every NPC opens with
+gate=1" reading was a `BunchFramingWalker` off-by-one framing artifact (fixed 2026-08-16) —
+see `wire/NetGUID_Exports_Wire_Format.md` "Overturned claims" item 5.
+
+> **Correction to a prior plan's IDA note:** an earlier draft listed `sub_425D910` (13-bit
+> blob), `sub_168B8D0` (soft-object-path), and `sub_1505900` (SIP index<703) as `sub_427E120`
+> callees. Verified against the live IDB (2026-08-16): **none of the three is a callee of
+> `sub_427E120` or `sub_427E810`** — the real callee sets are as tabulated above
+> (`sub_1505900` is a ~18-instruction utility with ~468 callers, unrelated to this path).
+
 

@@ -154,8 +154,14 @@ public static class ContentBlockReader
     /// bDeleted/CloseReason gate (&gt;= 30) and the bOuterIsActor read (&gt;= 18). The
     /// shipping AOC client/server run far above both, so the default (int.MaxValue)
     /// enables both — matching the binary being reversed.</param>
+    /// <param name="forceUnconditionalGuid">Diagnostic hook (2026-08-10 p.m.): emulate the
+    /// client's REAL SerializeObject (sub_42740F0) which reads the full 128-bit IntrepidNetGuid
+    /// unconditionally (4x uint32 LE via sub_141E960, NO SIP-index prefix). This models what the
+    /// client actually consumes on the wire; the default (false) keeps the SIP-peek/rewind model
+    /// for oracle comparison.</param>
     public static ContentBlock? ReadBlock(ref Ue5BitReader reader, bool capturePayload = false,
-        NetGuidExportTracker? tracker = null, int channel = 0, int engineNetVersion = int.MaxValue)
+        NetGuidExportTracker? tracker = null, int channel = 0, int engineNetVersion = int.MaxValue,
+        bool forceUnconditionalGuid = false)
     {
         // Use bunch-level boundary if set (SetBunchEnd), otherwise buffer-level.
         int remaining = reader.BunchEndSet ? reader.RemainingBunchBits : reader.RemainingBits;
@@ -181,9 +187,11 @@ public static class ContentBlockReader
         {
             block.Type = bHasRepLayout == 1 ? BlockType.StablyNamedSubObject : BlockType.DynamicSubObject;
 
-            // SubObjNetGUID via vtable[832] SerializeObject (SIP index, or 128-bit
-            // IntrepidNetGuid when the SIP value exceeds 0xFFFF).
-            block.SubGuid = ReadSubGuid(ref reader, tracker, channel);
+            // SubObjNetGUID via vtable[832] SerializeObject (sub_42740F0). Client reads the
+            // full 128-bit IntrepidNetGuid unconditionally (4x uint32 LE via sub_141E960);
+            // the SIP-peek/rewind form below is Phase-2b's index-vs-new heuristic retained for
+            // oracle comparison (forceUnconditionalGuid=false).
+            block.SubGuid = ReadSubGuid(ref reader, tracker, channel, forceUnconditionalGuid);
 
             block.StablyNamed = reader.ReadBit() == 1;
 
@@ -200,13 +208,13 @@ public static class ContentBlockReader
                     }
                     else
                     {
-                        block.ClassGuid = ReadSubGuid(ref reader, tracker, channel);
+                        block.ClassGuid = ReadSubGuid(ref reader, tracker, channel, forceUnconditionalGuid);
                     }
                 }
                 else
                 {
                     // Pre-30: no delete bit; the class GUID's default (0) marks deletion.
-                    block.ClassGuid = ReadSubGuid(ref reader, tracker, channel);
+                    block.ClassGuid = ReadSubGuid(ref reader, tracker, channel, forceUnconditionalGuid);
                     objectDeleted = block.ClassGuid.ObjectId == 0;
                 }
 
@@ -215,7 +223,7 @@ public static class ContentBlockReader
                     bool bOuterIsActor = reader.ReadBit() == 1;
                     if (!bOuterIsActor)
                     {
-                        block.OuterGuid = ReadSubGuid(ref reader, tracker, channel);
+                        block.OuterGuid = ReadSubGuid(ref reader, tracker, channel, forceUnconditionalGuid);
                     }
                 }
             }
@@ -231,6 +239,13 @@ public static class ContentBlockReader
             ulong? numPayloadBits = reader.ReadSip();
             block.PayloadBits = numPayloadBits is null ? 0 : (int)numPayloadBits;
             if (block.PayloadBits < 0) block.PayloadBits = 0;
+
+            // V3 termination: actor-root block with NumPayloadBits == 0 signals end of V3 content-block stream.
+            // Client stops parsing V3 after this block; return null to indicate stream end.
+            if (bIsActor == 1 && block.PayloadBits == 0)
+            {
+                return null;
+            }
 
             if (block.PayloadBits > 0)
             {
@@ -307,8 +322,15 @@ public static class ContentBlockReader
     /// The caller SHOULD set bunch end via reader.SetBunchEnd() to prevent
     /// reads beyond the V3 content-block region.
     /// </summary>
-    private static NetworkGuid ReadSubGuid(ref Ue5BitReader reader, NetGuidExportTracker? tracker = null, int channel = 0)
+    private static NetworkGuid ReadSubGuid(ref Ue5BitReader reader, NetGuidExportTracker? tracker = null, int channel = 0,
+        bool forceUnconditionalGuid = false)
     {
+        if (forceUnconditionalGuid)
+        {
+            // Client truth (sub_42740F0 -> sub_141E960): always 128-bit, 4x uint32 LE.
+            return ReadFullGuid(ref reader);
+        }
+
         Ue5BitReader.Snapshot snapshot = reader.Save();
         ulong sub = reader.ReadSip() ?? 0;
 

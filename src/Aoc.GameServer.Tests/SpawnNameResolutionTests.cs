@@ -5,6 +5,8 @@ using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
 using Aoc.Store;
+using Aoc.Protocol.Wire;
+using System;
 using Xunit;
 
 namespace Aoc.GameServer.Tests;
@@ -96,5 +98,98 @@ public class SpawnNameResolutionTests : IDisposable
         uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
         byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
         Assert.Equal(expected, nameUpdate);
+    }
+
+    /// <summary>
+    /// Two characters, two distinct 32-char hex tokens. The handshake applies
+    /// Ue5Primitives.GuidToHex to the raw 16 token bytes (byte-swapping each
+    /// 4-byte group), so the store must persist the swapped form to be findable.
+    /// cid-2 (Bob) is added LAST, so it is the "latest" selection — proving the
+    /// token lookup WINS over the latest-selection fallback (the Prereq-B bug).
+    /// </summary>
+    [Fact]
+    public void Spawn_Name_Resolves_Correct_Character_By_Token_Among_Two()
+    {
+        string dbFile = Path.GetTempFileName();
+        try
+        {
+            CharacterStore store = new CharacterStore($"Data Source={dbFile}");
+            store.Initialize();
+            store.UpsertCharacter(new Character { CharacterId = "cid-1", Name = "Alice", WorldId = "aoc-emu-uswest0-local" });
+            store.UpsertCharacter(new Character { CharacterId = "cid-2", Name = "Bob", WorldId = "aoc-emu-uswest0-local" });
+
+            string tokenAlice = "00112233445566778899aabbccddeeff";
+            string tokenBob = "ffeeddccbbaa99887766554433221100";
+            // Wire form = the byte-swapped token the client carries into the handshake.
+            string wireAlice = Ue5Primitives.GuidToHex(Convert.FromHexString(tokenAlice));
+
+            // cid-2 added last -> it is the "latest" selection.
+            store.AddSelection("cid-1", tokenAlice);
+            store.AddSelection("cid-2", tokenBob);
+
+            Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+            NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+
+            ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:8888", Token = wireAlice };
+            ushort outSeqBefore = cs.OutSeq;
+            PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
+
+            byte[] nameUpdate = result.NameUpdate;
+            uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "Alice", 0x6A);
+            Assert.Equal(expected, nameUpdate);
+        }
+        finally
+        {
+            if (File.Exists(dbFile)) { File.Delete(dbFile); }
+        }
+    }
+
+    /// <summary>
+    /// When the handshake token is absent/mismatched, the resolver must fall back
+    /// to the latest selection AND log a warning (Prereq-B observability fix).
+    /// The warning text is captured from Console.Error.
+    /// </summary>
+    [Fact]
+    public void Spawn_Name_Fallback_Logs_Warning_When_Token_Missing()
+    {
+        string dbFile = Path.GetTempFileName();
+        try
+        {
+            CharacterStore store = new CharacterStore($"Data Source={dbFile}");
+            store.Initialize();
+            store.UpsertCharacter(new Character { CharacterId = "cid-1", Name = "Alice", WorldId = "aoc-emu-uswest0-local" });
+            store.UpsertCharacter(new Character { CharacterId = "cid-2", Name = "Bob", WorldId = "aoc-emu-uswest0-local" });
+            store.AddSelection("cid-1", "00112233445566778899aabbccddeeff");
+            store.AddSelection("cid-2", "ffeeddccbbaa99887766554433221100");
+
+            Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
+            NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+
+            TextWriter original = Console.Error;
+            StringWriter captured = new StringWriter();
+            Console.SetError(captured);
+            try
+            {
+                ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:9999", Token = string.Empty };
+                ushort outSeqBefore = cs.OutSeq;
+                PlayerPawnSequence result = sequencer.OnHandshakeComplete(cs);
+
+                // Fallback observable: name resolves to the latest selection (Bob).
+                uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
+                byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "Bob", 0x6A);
+                Assert.Equal(expected, result.NameUpdate);
+            }
+            finally
+            {
+                Console.SetError(original);
+            }
+
+            Assert.Contains("falling back to latest selection", captured.ToString());
+        }
+        finally
+        {
+            if (File.Exists(dbFile)) { File.Delete(dbFile); }
+        }
     }
 }
