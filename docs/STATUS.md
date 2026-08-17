@@ -5,7 +5,7 @@
 > update this file (and the owning canonical doc) in the same commit — that's the
 > keep-current contract.
 >
-> Updated: 2026-08-16 (BunchFramingWalker off-by-one framing fix closeout — overturns the gate=1 RepLayout-export misdiagnosis; pawn full-bunch parity + Variant646 family; M4 ACK oracle)
+> Updated: 2026-08-17 (C→S gameplay grammar — `ServerUpdateLevelVisibility` decode + first-principles BitDiff over 11 captures; `ServerMove` C→S emitter added, closure deferred; owner doc `wire/CS_Gameplay_Wire_Format.md`)
 >
 > **Milestone/phase tracking** (current milestone, its Definition-of-Done, what blocks it) lives in
 > `plans/PLAN - Roadmap.md`. This page stays the owner of *current state* only; the roadmap is the
@@ -42,11 +42,30 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 | Character appearance emission (pawn channel, stably-named sub-object) | 6a | `plans/PLAN - Emit Character Appearance.md` | Active plan; prereq = PC ContentBlockFail fix |
 | Full-replay oracle parity: MALFORMED count + channel parity vs 362, `actor_path` null pending export-FString | Phase 3 | `wire/ReplicationGrammar.md` (full-replay section) | Open — re-measured 2026-08-16 on the fixed `BunchFramingWalker`: 37,942 malformed / 373 channels (buggy walker: 28,614 / 208; the rise is more real content the analysis-only reader now receives, not a framing regression — see Resolved entry). `actor_path` still null pending export-FString. |
 | vtable[832] / GlobalGMCommands "SubObj: Null" root cause | 2026-08-03 | `ida/TRACE - ReadSubObject Registration.md` §7 | Untraced |
-| Movement replication beyond spawn needs live-client `NetTraffic` iteration | 2026-08-09 | — | Open |
+| Movement replication beyond spawn needs live-client `NetTraffic` iteration | 2026-08-09 | `wire/CS_Gameplay_Wire_Format.md` | Open — C→S **SULV** grammar now decoded + BitDiff-verified (2026-08-17); C→S **ServerMove** emitter added but its wire layout is heuristic-derived and its `BitDiff` oracle is deferred pending a movement capture (still needs a live-client `NetTraffic` iteration for the full movement stream) |
 | **M4 live no-fail re-test (GoodMove + SULV ACK):** emit bytes first-principles BitDiff-verified 2026-08-16, but the real `AOCClient.exe` accepting the ack without fail is **unconfirmed** — needs a live run per `docs/RUNBOOK-live-client.md` (gated by `AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`). GoodMove `funcId 0x0aa846e9` is UNVALIDATED vs the real server (C++ RE disclaims it). | 2026-08-16 | `wire/Ack_Wire_Format.md` | **BLOCKING GATE** — next live session |
 
 ## Resolved (recent)
 
+- **2026-08-17:** **C→S gameplay grammar — `ServerUpdateLevelVisibility` (SULV) decoded + first-principles BitDiff oracle GREEN.**
+  The client→server `SULV` RPC (reliable, channel 3) is fully reverse-engineered from 11 captured
+  datagrams (6×964B + 5×130B) and re-encoded byte-faithful: 152-bit game-data transport + 45-bit
+  C→S bunch header (no `IsPaused`; check seq `SerializeInt(1024)` = 10 bits; `EName[102]` = Actor;
+  BDB `SerializeInt(8192)` = 13 bits) + N×834-bit visibility cells (49-bit header with a single
+  varying flag bit @46, 32-bit len=89, 88-char `_Generated_` sub-level path + NUL, 41-bit zero
+  footer) + the 9-bit `0x3` sentinel/termination. **No explicit cell count** — `N = BDB / 834`.
+  `BitDiff.Compare(fixture, emit, …, startBit:0)` → `Passed=true`, `FirstDiffBit=−1`,
+  `TotalDiffBits=0` over the **full** datagram on all 11 fixtures (`CsGameplayBitDiffTests`; the
+  fixtures are the real captured bytes — not emitter output, so this is not a tautology).
+  `ClientSulvReader` round-trips the same fixtures. **`ServerMove` C→S emitter**
+  (`ClientServerMoveEmitter`/`ClientServerMoveReader`) added: unreliable non-control bunch,
+  BDB=230, 36-bit timestamp at payload bits `[56,92)` — only the timestamp is ground-truthed
+  (via the pre-existing `BunchScanner.DetectServerMove` heuristic); the other 194 payload bits,
+  the exact channel, and the name-field presence are assumptions. **No movement capture exists,
+  so the ServerMove `BitDiff` oracle is deferred** — its tests are self-consistency only. The
+  `BunchScanner` detection heuristics are the pre-existing ground truth this doc documents (not
+  superseded). Canonical wire doc: `wire/CS_Gameplay_Wire_Format.md` (new). The server→client
+  replies are `wire/Ack_Wire_Format.md`.
 - **2026-08-16:** **BunchFramingWalker off-by-one framing fix — closeout (overturns the gate=1
   RepLayout-export misdiagnosis).** Root cause: `BunchFramingWalker.FramePacket` framed each
   server→client replay packet from the capture tool's `BunchStartBit`, which is **off by one
@@ -192,6 +211,13 @@ Prereq-A scope (see bullets below).
 - `AckBitDiffTests` (2026-08-16): 2/2 pass — M4 ACK first-principles BitDiff oracle
   (`GoodMove_AckBitDiff_Passed` + `Sulv_AckBitDiff_Passed`); proves the emitted GoodMove and
   SULV ACK bytes match the C++ RE reference (`wire/Ack_Wire_Format.md`).
+- `CsGameplayBitDiffTests` (2026-08-17): **26/26 pass** — C→S gameplay grammar oracle. 11
+  `Sulv_FullDatagram_BitDiff_Passed` (full-datagram `BitDiff startBit:0`, `Passed=true` /
+  `FirstDiffBit=−1` on all 11 captured SULV fixtures: 6×964B + 5×130B) + 11
+  `Sulv_ReaderRoundTrip_MatchesFixture` (reader vs the same fixtures: 9-bit `0x3` termination,
+  per-cell flag@46 + 88-char path) + 4 `ServerMove_SelfConsistency_TimestampRoundTrip`
+  (self-consistency only — the ServerMove wire layout is heuristic-derived and its `BitDiff`
+  oracle is deferred pending a movement capture). Owner doc: `wire/CS_Gameplay_Wire_Format.md`.
 
 ## Env-var gates (single owner)
 

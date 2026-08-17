@@ -24,6 +24,7 @@
 | NetGUID export-table wire format (bHasPackageMapExports) | `wire/NetGUID_Exports_Wire_Format.md` | RESOLVED 2026-08-04 (15/15 oracle chains) |
 | Chat message wire format (channel 3, read-side spec) | `wire/Chat_Wire_Format.md` | VERIFIED vs 9 live fixtures |
 | ServerMove GoodMove ACK + SULV ACK wire format (M4) | `wire/Ack_Wire_Format.md` | RESOLVED 2026-08-16 (first-principles BitDiff oracle) |
+| C→S gameplay requests — ServerUpdateLevelVisibility + ServerMove (inbound RPC grammar) | `wire/CS_Gameplay_Wire_Format.md` | SULV CONFIRMED 2026-08-17 (BitDiff over 11 captures); ServerMove PARTIAL (deferred) |
 | Client-log ↔ fixture-decode correlation (NetGUID export case study) | `wire/Correlated_NetGUID_Export_Schema.md` | VERIFIED 2026-07-31 |
 | `AAoCPlayerController` net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_AoCPlayerController.md` | CONFIRMED (SDK-header grounded) |
 | `APlayerPawn` (player pawn) net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | CONFIRMED (SDK-header grounded) |

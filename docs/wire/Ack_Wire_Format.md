@@ -20,6 +20,12 @@ lives in `BunchScanner` (`ServerMoveTimestamps`, `SULVacks`); emission in
 `ClientAckGoodMoveBuilder` / `ClientAckUpdateLevelVisibilityBuilder`; wiring in
 `GameServer.HandleGameData` + `DrainSulvAcks` + `NativeConnectSequencer.MarkWorldBootstrapComplete`.
 
+> **Inbound (C→S) counterpart:** this doc covers the *server→client* ACK replies. The reverse
+> direction — the client's own `ServerUpdateLevelVisibility` (SULV) and `ServerMove` *requests*
+> that trigger them — is documented in `wire/CS_Gameplay_Wire_Format.md` (SULV decode +
+> first-principles BitDiff over 11 captures, 2026-08-17; ServerMove emitter deferred). The
+> `BunchScanner` detection heuristics cited here are the shared ground truth for both directions.
+
 ## Common prefix (both bunches)
 
 `GamePacketBuilder.WriteServerPrefix(session, false)` + `WritePacketInfo(true, 1023, false)`
