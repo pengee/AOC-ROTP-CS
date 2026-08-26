@@ -8,936 +8,937 @@ using IcsCommon;
 using IcsXClient;
 using Aoc.Store;
 
-namespace Aoc.Services.XClient;
-
-/// <summary>
-/// Character archetypes used for class identification in the archetype system.
-/// Archetype IDs are computed as ArchetypeBase + enum value (17747 + N).
-/// </summary>
-public enum Archetypes : ulong
+namespace Aoc.Services.XClient
 {
-    // Bard — support archetype
-    Bard = 0,
-    // Cleric — healer archetype
-    Cleric = 1,
-    // Fighter — melee DPS archetype
-    Fighter = 2,
-    // Mage — ranged magic DPS archetype
-    Mage = 3,
-    // Ranger — ranged physical DPS archetype
-    Ranger = 4,
-    // Rogue — melee stealth DPS archetype
-    Rogue = 5,
-    // Summoner — pet-based archetype
-    Summoner = 6,
-    // Tank — damage mitigation archetype
-    Tank = 7
-}
-
-/// <summary>
-/// Pure XClient emulator: handles session, worlds, characters, play lifecycle, shop handoff, and echo.
-/// Delegates to IEmulatorStore for persistence when present; otherwise uses in-memory lists.
-/// </summary>
-public sealed class XClientEmulator
-{
-    // Base ID added to archetype enum values to produce the wire protocol archetype ID.
-    private const ulong ArchetypeBase = 17747;
+    /// <summary>
+    /// Character archetypes used for class identification in the archetype system.
+    /// Archetype IDs are computed as ArchetypeBase + enum value (17747 + N).
+    /// </summary>
+    public enum Archetypes : ulong
+    {
+        // Bard — support archetype
+        Bard = 0,
+        // Cleric — healer archetype
+        Cleric = 1,
+        // Fighter — melee DPS archetype
+        Fighter = 2,
+        // Mage — ranged magic DPS archetype
+        Mage = 3,
+        // Ranger — ranged physical DPS archetype
+        Ranger = 4,
+        // Rogue — melee stealth DPS archetype
+        Rogue = 5,
+        // Summoner — pet-based archetype
+        Summoner = 6,
+        // Tank — damage mitigation archetype
+        Tank = 7
+    }
 
     /// <summary>
-    /// Computes the wire protocol archetype ID from an enum value by adding ArchetypeBase.
+    /// Pure XClient emulator: handles session, worlds, characters, play lifecycle, shop handoff, and echo.
+    /// Delegates to IEmulatorStore for persistence when present; otherwise uses in-memory lists.
     /// </summary>
-    /// <param name="archetype">The archetype enum value (e.g., Archetypes.Tank).</param>
-    /// <returns>The 64-bit archetype ID (ArchetypeBase + enum value).</returns>
-    public static ulong GetArchetypeId(Archetypes archetype) => ArchetypeBase + (ulong) archetype;
-
-    // Ping configuration JSON — advertised in SessionReply during session open.
-    private const string PingConfigJson = "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
-
-    // Default world configuration — the single [EMU] world advertised by GetWorlds.
-    private static readonly WorldConfig DefaultWorld = new()
+    public sealed class XClientEmulator
     {
-        WorldId = "aoc-emu-uswest0-local",
-        WorldDisplayName = "[EMU] Ashes of Mismanagement",
-        Available = true,
-        CharacterCount = 0,
-    };
+        // Base ID added to archetype enum values to produce the wire protocol archetype ID.
+        private const ulong ArchetypeBase = 17747;
 
-    // In-memory world list, protected by _worldsLock for concurrent access.
-    private readonly List<WorldConfig> _worlds;
+        /// <summary>
+        /// Computes the wire protocol archetype ID from an enum value by adding ArchetypeBase.
+        /// </summary>
+        /// <param name="archetype">The archetype enum value (e.g., Archetypes.Tank).</param>
+        /// <returns>The 64-bit archetype ID (ArchetypeBase + enum value).</returns>
+        public static ulong GetArchetypeId(Archetypes archetype) => ArchetypeBase + (ulong) archetype;
 
-    // Lock object for thread-safe world list access.
-    private readonly object _worldsLock = new();
+        // Ping configuration JSON — advertised in SessionReply during session open.
+        private const string PingConfigJson = "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
 
-    // In-memory character list, protected by _charactersLock for concurrent access.
-    private readonly List<StoredCharacter> _characters = [];
-
-    // Lock object for thread-safe character list access.
-    private readonly object _charactersLock = new();
-
-    // Game server address advertised in PlayReply (IP:port).
-    private string _gameAddress = "127.0.0.1:7777";
-
-    // Current session ID, incremented on each session open.
-    private uint _sessionId;
-
-    // Next session ID counter (starts at 10000).
-    private int _nextSession = 10000;
-
-    // Character ID of the currently playing character, set at Play phase 1.
-    private string _currentPlayCharacterId = string.Empty;
-
-    // File path for JSON character persistence (null = no file persistence).
-    private readonly string? _charactersPath;
-
-    // Optional persistent store (EF Core + SQLite); null = in-memory only.
-    private readonly IEmulatorStore? _store;
-
-    /// <summary>
-    /// Creates a new XClientEmulator. If a store is present, it becomes the source of truth;
-    /// JSON fixtures are imported on first run, then the roster is loaded from the DB.
-    /// </summary>
-    /// <param name="charactersPath">Optional file path for JSON character persistence (default: "data/characters.json").</param>
-    /// <param name="store">Optional IEmulatorStore for EF Core + SQLite persistence.</param>
-    public XClientEmulator(string? charactersPath = "data/characters.json", IEmulatorStore? store = null)
-    {
-        _charactersPath = charactersPath;
-        _store = store;
-        _worlds = new List<WorldConfig> { DefaultWorld };
-
-        if (_store != null)
+        // Default world configuration — the single [EMU] world advertised by GetWorlds.
+        private static readonly WorldConfig DefaultWorld = new()
         {
-            // Initialize the persistent store and sync in-memory state from it.
-            _store.Initialize();
-            if (!_store.HasAnyCharacter() && _charactersPath != null && File.Exists(_charactersPath))
+            WorldId = "aoc-emu-uswest0-local",
+            WorldDisplayName = "[EMU] Ashes of Mismanagement",
+            Available = true,
+            CharacterCount = 0,
+        };
+
+        // In-memory world list, protected by _worldsLock for concurrent access.
+        private readonly List<WorldConfig> _worlds;
+
+        // Lock object for thread-safe world list access.
+        private readonly object _worldsLock = new();
+
+        // In-memory character list, protected by _charactersLock for concurrent access.
+        private readonly List<StoredCharacter> _characters = [];
+
+        // Lock object for thread-safe character list access.
+        private readonly object _charactersLock = new();
+
+        // Game server address advertised in PlayReply (IP:port).
+        private string _gameAddress = "127.0.0.1:7777";
+
+        // Current session ID, incremented on each session open.
+        private uint _sessionId;
+
+        // Next session ID counter (starts at 10000).
+        private int _nextSession = 10000;
+
+        // Character ID of the currently playing character, set at Play phase 1.
+        private string _currentPlayCharacterId = string.Empty;
+
+        // File path for JSON character persistence (null = no file persistence).
+        private readonly string? _charactersPath;
+
+        // Optional persistent store (EF Core + SQLite); null = in-memory only.
+        private readonly IEmulatorStore? _store;
+
+        /// <summary>
+        /// Creates a new XClientEmulator. If a store is present, it becomes the source of truth;
+        /// JSON fixtures are imported on first run, then the roster is loaded from the DB.
+        /// </summary>
+        /// <param name="charactersPath">Optional file path for JSON character persistence (default: "data/characters.json").</param>
+        /// <param name="store">Optional IEmulatorStore for EF Core + SQLite persistence.</param>
+        public XClientEmulator(string? charactersPath = "data/characters.json", IEmulatorStore? store = null)
+        {
+            _charactersPath = charactersPath;
+            _store = store;
+            _worlds = new List<WorldConfig> { DefaultWorld };
+
+            if (_store != null)
             {
+                // Initialize the persistent store and sync in-memory state from it.
+                _store.Initialize();
+                if (!_store.HasAnyCharacter() && _charactersPath != null && File.Exists(_charactersPath))
+                {
+                    LoadCharacters();
+                }
+
+                foreach (StoredCharacter storedCharacter in _characters)
+                {
+                    _store.UpsertCharacter(ToCharacter(storedCharacter));
+                }
+            
+                _characters.Clear();
+            
+                foreach (Character character in _store.GetAllCharacters())
+                {
+                    _characters.Add(ToStoredCharacter(character));
+                }
+
+                foreach (WorldConfig config in _worlds)
+                {
+                    config.CharacterCount = CountInWorld(config.WorldId);
+                }
+            }
+            else
+            {
+                // No store — load from JSON file only.
                 LoadCharacters();
             }
-
-            foreach (StoredCharacter storedCharacter in _characters)
-            {
-                _store.UpsertCharacter(ToCharacter(storedCharacter));
-            }
-            
-            _characters.Clear();
-            
-            foreach (Character character in _store.GetAllCharacters())
-            {
-                _characters.Add(ToStoredCharacter(character));
-            }
-
-            foreach (WorldConfig config in _worlds)
-            {
-                config.CharacterCount = CountInWorld(config.WorldId);
-            }
         }
-        else
-        {
-            // No store — load from JSON file only.
-            LoadCharacters();
-        }
-    }
 
-    // ── Configuration / accessors (also used by a future game-world coupling) ──
+        // ── Configuration / accessors (also used by a future game-world coupling) ──
 
-    /// <summary>
-    /// Sets the game server address advertised in PlayReply.
-    /// </summary>
-    /// <param name="ip">The game server IP address.</param>
-    /// <param name="port">The game server port number.</param>
-    public void SetGameAddress(string ip, int port) => _gameAddress = $"{ip}:{port}";
+        /// <summary>
+        /// Sets the game server address advertised in PlayReply.
+        /// </summary>
+        /// <param name="ip">The game server IP address.</param>
+        /// <param name="port">The game server port number.</param>
+        public void SetGameAddress(string ip, int port) => _gameAddress = $"{ip}:{port}";
     
-    /// <summary>
-    /// The current game server address (IP:port) advertised in PlayReply.
-    /// </summary>
-    public string GameAddress => _gameAddress;
+        /// <summary>
+        /// The current game server address (IP:port) advertised in PlayReply.
+        /// </summary>
+        public string GameAddress => _gameAddress;
 
-    /// <summary>
-    /// Returns the name of the last created or currently playing character.
-    /// If a character is actively playing, returns that name; otherwise the most recently created.
-    /// </summary>
-    public string LastCharacterName
-    {
-        get
+        /// <summary>
+        /// Returns the name of the last created or currently playing character.
+        /// If a character is actively playing, returns that name; otherwise the most recently created.
+        /// </summary>
+        public string LastCharacterName
         {
-            lock (_charactersLock)
+            get
             {
-                StoredCharacter? c = FindActive();
-                return c?.CharacterName ?? (_characters.Count == 0 ? string.Empty : _characters[^1].CharacterName);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Returns the archetype ID of the last created or currently playing character.
-    /// </summary>
-    public ulong LastCharacterArchetypeId
-    {
-        get
-        {
-            lock (_charactersLock)
-            {
-                StoredCharacter? character = FindActive();
-                return character?.ArchetypeId ?? (_characters.Count == 0 ? 0 : _characters[^1].ArchetypeId);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Returns the customization JSON (class/race/gender preset) of the last created or currently playing character.
-    /// </summary>
-    public string LastCharacterCustomizationJson
-    {
-        get
-        {
-            lock (_charactersLock)
-            {
-                StoredCharacter? character = FindActive() ?? (_characters.Count == 0 ? null : _characters[^1]);
-                return character == null ? string.Empty : RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Returns a thread-safe snapshot of the world list.
-    /// </summary>
-    public IReadOnlyList<WorldConfig> Worlds
-    {
-        get
-        {
-            lock (_worldsLock) return new List<WorldConfig>(_worlds);
-        }
-    }
-
-    /// <summary>
-    /// Finds the currently playing character by _currentPlayCharacterId, or returns null if none is active.
-    /// </summary>
-    /// <returns>The StoredCharacter of the active player, or null.</returns>
-    private StoredCharacter? FindActive() => _currentPlayCharacterId.Length == 0 ? null : _characters.FirstOrDefault(character => character.CharacterId == _currentPlayCharacterId);
-
-    #region Wrappers
-    /// <summary>
-    /// Builds a response MessageWrapper: copies SystemData from the request, stamps server tags,
-    /// sets the status code and message type name, and attaches the payload.
-    /// </summary>
-    /// <param name="typeName">The protobuf message type name (e.g., "ics_common.SessionReply").</param>
-    /// <param name="payload">The serialized protobuf payload bytes.</param>
-    /// <param name="request">The incoming request — SystemData is echoed back.</param>
-    /// <param name="stringTags">Optional single tag string (e.g., "ics_session", "ics_keep_alive").</param>
-    /// <param name="status">The IcsStatusCode to set (default: Success).</param>
-    /// <returns>A fully formed MessageWrapper ready to send as a gRPC response.</returns>
-    public MessageWrapper MakeResponse(string typeName, byte[] payload, MessageWrapper request, string? stringTags = null, IcsStatusCode status = IcsStatusCode.Success)
-    {
-        MessageWrapper wrapper = new MessageWrapper();
-        // Echo back the request's SystemData if present.
-        if (request?.SystemData != null)
-        {
-            wrapper.SystemData = new SystemData(request.SystemData);
-        }
-        wrapper.StatusCode = status;
-        wrapper.MessageTypeName = typeName;
-        wrapper.MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>());
-        StampTags(wrapper, stringTags);
-        return wrapper;
-    }
-
-    /// <summary>
-    /// Builds a push MessageWrapper (no request to echo) with server tags stamped.
-    /// Used for world status events and play status reports sent without a direct request.
-    /// </summary>
-    /// <param name="typeName">The protobuf message type name (e.g., "ics_xclient.WorldStatusEvent").</param>
-    /// <param name="payload">The serialized protobuf payload bytes.</param>
-    /// <param name="stringTags">Optional single tag string (e.g., "ics_lobby").</param>
-    /// <returns>A MessageWrapper ready to be pushed to the client.</returns>
-    public MessageWrapper MakePush(string typeName, byte[] payload, string? stringTags = null)
-    {
-        MessageWrapper wrapper = new MessageWrapper
-        {
-            StatusCode = IcsStatusCode.Success,
-            MessageTypeName = typeName,
-            MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>()),
-        };
-        StampTags(wrapper, stringTags);
-        return wrapper;
-    }
-
-    /// <summary>
-    /// Stamps server-side tags on a MessageWrapper: ftag, server_id, msg_uuid, server_session_id, and server_epoch_nanosec.
-    /// </summary>
-    /// <param name="wrapper">The MessageWrapper to stamp tags on.</param>
-    /// <param name="stringTags">Optional single tag string (e.g., "ics_session", "ics_keep_alive").</param>
-    private void StampTags(MessageWrapper wrapper, string? stringTags)
-    {
-        wrapper.SystemData ??= new SystemData();
-        MapField<string, string>? tags = wrapper.SystemData.Tags;
-        if (stringTags != null)
-        {
-            tags[ProtocolStrings.GrpcXClient.FTag] = stringTags;
-        }
-        tags[ProtocolStrings.GrpcXClient.ServerId] = "aoc-emu-local";
-        tags[ProtocolStrings.GrpcXClient.MessageUuid] = RandomHex(32);
-        tags[ProtocolStrings.GrpcXClient.ServerSessionId] = _sessionId.ToString();
-        // Unix epoch nanoseconds — offset from .NET ticks to Unix epoch (621355968000000000 = 0001-01-01 UTC).
-        tags[ProtocolStrings.GrpcXClient.ServerEpoch] = ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
-    }
-
-    /// <summary>
-    /// Generates a random hex string of the specified even length using RandomNumberGenerator.
-    /// </summary>
-    /// <param name="count">The number of hex characters to produce (must be even).</param>
-    /// <returns>A lowercase hex string of exactly `count` characters.</returns>
-    public static string RandomHex(int count)
-    {
-        byte[] bytes = new byte[(count + 1) / 2];
-        RandomNumberGenerator.Fill(bytes);
-        StringBuilder builder = new StringBuilder(count);
-        foreach (byte stringByte in bytes)
-        {
-            builder.Append(stringByte.ToString("x2"));
-        }
-        return builder.ToString();
-    }
-    #endregion
-    
-    #region Handlers
-    /// <summary>
-    /// Handles SessionRequest: on Open, increments session ID and builds player session state
-    /// with character mini-records; always returns success with session type echoed back.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the SessionRequest payload.</param>
-    /// <returns>A MessageWrapper with SessionReply containing ping config and session state on Open.</returns>
-    public MessageWrapper BuildSessionReply(MessageWrapper request)
-    {
-        SessionRequest? sessionRequest = SessionRequest.Parser.ParseFrom(request.MessageData);
-        
-        // Increment session ID on Open requests.
-        if (sessionRequest.RequestType == SessionRequestType.Open)
-        {
-            _sessionId = (uint) Interlocked.Increment(ref _nextSession);
-        }
-
-        SessionReply reply = new SessionReply
-        {
-            ResultCode = IcsStatusCode.Success,
-            RequestType = sessionRequest.RequestType,
-        };
-
-        if (sessionRequest.RequestType == SessionRequestType.Open)
-        {
-            // Advertise the ping configuration JSON.
-            reply.DataMap[ProtocolStrings.TetherTagKeys.PingClientConfigJson] = PingConfigJson;
-
-            // Build player session state with character mini-records from the in-memory roster.
-            PlayerSessionState state = new PlayerSessionState();
-            lock (_charactersLock)
-            {
-                foreach (StoredCharacter c in _characters)
-                    state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
-                    {
-                        CharacterId = c.CharacterId,
-                        CharacterName = c.CharacterName,
-                        WorldId = c.WorldId,
-                    });
-            }
-            reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState] = Encoding.UTF8.GetString(state.ToByteArray());
-        }
-
-        return MakeResponse(ProtocolStrings.GrpcCommon.SessionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagSession);
-    }
-
-    /// <summary>
-    /// Handles KeepAliveMessage: returns a timestamped keepalive response.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the KeepAliveMessage payload.</param>
-    /// <returns>A MessageWrapper with KeepAliveMessage containing the current Unix millisecond timestamp.</returns>
-    public MessageWrapper BuildKeepAlive(MessageWrapper request)
-    {
-        KeepAliveMessage keepAliveMessage = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-        return MakeResponse(ProtocolStrings.GrpcCommon.KeepAlive, keepAliveMessage.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagKeepAlive);
-    }
-
-    /// <summary>
-    /// Handles CheckGameVersionRequest: always returns Supported=true for the emulator.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the CheckGameVersionRequest payload.</param>
-    /// <returns>A MessageWrapper with CheckGameVersionReply indicating the version is supported.</returns>
-    public MessageWrapper BuildCheckGameVersion(MessageWrapper request)
-    {
-        CheckGameVersionRequest? versionRequest = CheckGameVersionRequest.Parser.ParseFrom(request.MessageData);
-        CheckGameVersionReply reply = new CheckGameVersionReply { Supported = true, Message = string.Empty };
-        return MakeResponse(ProtocolStrings.GrpcXClient.CheckGameVersionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
-    }
-
-    /// <summary>
-    /// Handles AuthRefreshRequest: returns emulator stub auth and refresh tokens.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the AuthRefreshRequest payload.</param>
-    /// <returns>A MessageWrapper with AuthRefreshReply containing stub tokens.</returns>
-    public MessageWrapper BuildAuthRefresh(MessageWrapper request)
-    {
-        AuthRefreshReply reply = new AuthRefreshReply
-        {
-            AuthToken = ProtocolStrings.GrpcXClient.StubAuthRefreshed,
-            RefreshToken = ProtocolStrings.GrpcXClient.StubRefreshRefreshed,
-        };
-        return MakeResponse(ProtocolStrings.GrpcXClient.AuthRefreshReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles GetWorldsRequest: returns all configured worlds with their current character counts.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the GetWorldsRequest payload.</param>
-    /// <returns>A MessageWrapper with GetWorldsReply containing the world list.</returns>
-    public MessageWrapper BuildGetWorlds(MessageWrapper request)
-    {
-        GetWorldsReply reply = new GetWorldsReply();
-        lock (_worldsLock)
-        {
-            foreach (WorldConfig config in _worlds)
-            {
-                reply.Worlds.Add(FillWorld(config));
-            }
-        }
-        return MakeResponse(ProtocolStrings.GrpcXClient.GetWorldsReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
-    }
-
-    /// <summary>
-    /// Builds a WorldStatusEvent push message with the current world list.
-    /// Sent when a client expresses interest via GameClientInterestEvent with StartInterestBitmask set.
-    /// </summary>
-    /// <returns>A MessageWrapper with WorldStatusEvent containing the world list.</returns>
-    public MessageWrapper BuildWorldStatusEvent()
-    {
-        WorldStatusEvent statusEvent = new WorldStatusEvent();
-        lock (_worldsLock)
-        {
-            foreach (WorldConfig config in _worlds)
-            {
-                statusEvent.Worlds.Add(FillWorld(config));
-            }
-        }
-        return MakePush(ProtocolStrings.GrpcXClient.WorldStatusEvent, statusEvent.ToByteArray(), ProtocolStrings.GrpcFTag.FtagLobby);
-    }
-
-    /// <summary>
-    /// Handles GetCharactersRequest: returns all characters in the requested world as raw protobuf blobs.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the GetCharactersRequest payload.</param>
-    /// <returns>A MessageWrapper with GetCharactersReply containing the character list.</returns>
-    public MessageWrapper BuildGetCharacters(MessageWrapper request)
-    {
-        GetCharactersRequest? charactersRequest = GetCharactersRequest.Parser.ParseFrom(request.MessageData);
-        GetCharactersReply reply = new GetCharactersReply();
-        lock (_charactersLock)
-        {
-            foreach (StoredCharacter character in _characters.Where(c => c.WorldId == charactersRequest.WorldId))
-            {
-                reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character)));
-            }
-        }
-        return MakeResponse(ProtocolStrings.GrpcXClient.GetCharactersReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles CheckCharacterNameRequest: always returns Available=true for the emulator.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the CheckCharacterNameRequest payload.</param>
-    /// <returns>A MessageWrapper with CheckCharacterNameReply echoing the name and Available=true.</returns>
-    public MessageWrapper BuildCheckCharacterName(MessageWrapper request)
-    {
-        CheckCharacterNameRequest? characterRequest = CheckCharacterNameRequest.Parser.ParseFrom(request.MessageData);
-        CheckCharacterNameReply reply = new CheckCharacterNameReply
-        {
-            CharacterName = characterRequest.CharacterName,
-            Available = true,
-        };
-        return MakeResponse(ProtocolStrings.GrpcXClient.CheckCharacterNameReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles CreateCharacterRequest: generates a 32-byte random character ID, extracts archetype
-    /// from CreateCharacterInfoRaw JSON, persists to in-memory list and store, then returns the reply.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the CreateCharacterRequest payload.</param>
-    /// <returns>A MessageWrapper with CreateCharacterReply containing the new character ID and info.</returns>
-    public MessageWrapper BuildCreateCharacter(MessageWrapper request)
-    {
-        CreateCharacterRequest? characterRequest = CreateCharacterRequest.Parser.ParseFrom(request.MessageData);
-        string charId = RandomHex(32);
-
-        StoredCharacter character = new StoredCharacter
-        {
-            CharacterId = charId,
-            CharacterName = characterRequest.CharacterName,
-            WorldId = characterRequest.WorldId,
-            CreateInfoRaw = characterRequest.CreateCharacterInfoRaw.ToByteArray(),
-            CreatedAtMs = (ulong) DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            Level = 1,
-        };
-
-        // Extract class/race/gender from the CreateCharacterInfoRaw JSON to set archetype.
-        ExtractCreateInfo(character);
-
-        lock (_charactersLock)
-        {
-            _characters.Add(character);
-            SaveCharacters();
-        }
-
-        // Persist to the EF Core store if present.
-        _store?.UpsertCharacter(ToCharacter(character));
-
-        lock (_worldsLock)
-        {
-            foreach (WorldConfig config in _worlds.Where(config => config.WorldId == characterRequest.WorldId))
-            {
-                config.CharacterCount = CountInWorld(characterRequest.WorldId);
-            }
-        }
-
-        CreateCharacterReply reply = new CreateCharacterReply
-        {
-            CharacterId = charId,
-            CharacterName = characterRequest.CharacterName,
-            WorldId = characterRequest.WorldId,
-            CharacterInfoRaw = ByteString.CopyFrom(BuildCreateReplyInfo(character)),
-        };
-        return MakeResponse(ProtocolStrings.GrpcXClient.CreateCharacterReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles SelectCharacterRequest: echoes back the provided character ID.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the SelectCharacterRequest payload.</param>
-    /// <returns>A MessageWrapper with SelectCharacterReply echoing the character ID.</returns>
-    public MessageWrapper BuildSelectCharacter(MessageWrapper request)
-    {
-        SelectCharacterRequest? characterRequest = SelectCharacterRequest.Parser.ParseFrom(request.MessageData);
-        SelectCharacterReply reply = new SelectCharacterReply { CharacterId = characterRequest.CharacterId };
-        return MakeResponse(ProtocolStrings.GrpcXClient.SelectCharacterReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles CanDeleteCharacterRequest: always returns CanDelete=true for the emulator.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the CanDeleteCharacterRequest payload.</param>
-    /// <returns>A MessageWrapper with CanDeleteCharacterReply echoing the ID and CanDelete=true.</returns>
-    public MessageWrapper BuildCanDeleteCharacter(MessageWrapper request)
-    {
-        CanDeleteCharacterRequest? characterRequest = CanDeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
-        CanDeleteCharacterReply reply = new CanDeleteCharacterReply
-        {
-            CharacterId = characterRequest.CharacterId,
-            CanDelete = true,
-        };
-        return MakeResponse(ProtocolStrings.GrpcXClient.CanDeleteCharacterReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles DeleteCharacterRequest: removes the character from in-memory list and store,
-    /// then updates world character counts.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the DeleteCharacterRequest payload.</param>
-    /// <returns>A MessageWrapper with DeleteCharacterReply echoing the character ID.</returns>
-    public MessageWrapper BuildDeleteCharacter(MessageWrapper request)
-    {
-        DeleteCharacterRequest? characterRequest = DeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
-        lock (_charactersLock)
-        {
-            _characters.RemoveAll(c => c.CharacterId == characterRequest.CharacterId);
-            SaveCharacters();
-        }
-
-        // Remove from the EF Core store if present.
-        _store?.DeleteCharacter(characterRequest.CharacterId);
-        lock (_worldsLock)
-        {
-            foreach (WorldConfig config in _worlds.Where(w => w.WorldId == characterRequest.WorldId))
-            {
-                config.CharacterCount = CountInWorld(characterRequest.WorldId);
-            }
-        }
-
-        DeleteCharacterReply reply = new DeleteCharacterReply { CharacterId = characterRequest.CharacterId };
-        return MakeResponse(ProtocolStrings.GrpcXClient.DeleteCharacterReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles PlayRequest phase 1 (acknowledged): sets _currentPlayCharacterId and returns Acknowledged status.
-    /// Mirrors C++ on_play() which sets current_play_character_id_ before the phase-1 reply.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the PlayRequest payload.</param>
-    /// <returns>A MessageWrapper with PlayReply containing Acknowledged status.</returns>
-    public MessageWrapper BuildPlayReplyAcknowledged(MessageWrapper request)
-    {
-        PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
-        lock (_charactersLock) { _currentPlayCharacterId = playRequest.CharacterId; }
-        return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, Array.Empty<byte>(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter, IcsStatusCode.Acknowledged);
-    }
-
-    /// <summary>
-    /// Builds a PlayRequestStatusReport push with QueuePosition=0 (no queue in emulator mode).
-    /// </summary>
-    /// <returns>A MessageWrapper with PlayRequestStatusReport indicating zero queue position.</returns>
-    public MessageWrapper BuildPlayStatusReport()
-    {
-        PlayRequestStatusReport requestStatusReport = new PlayRequestStatusReport { QueuePosition = 0 };
-        return MakePush(ProtocolStrings.GrpcXClient.PlayRequestStatusReport, requestStatusReport.ToByteArray(), ProtocolStrings.GrpcFTag.FtagPlayCharacter);
-    }
-
-    /// <summary>
-    /// Handles PlayRequest phase 3 (final): generates a 32-byte game connection token,
-    /// records the selection in the store, and returns the connection string.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the PlayRequest payload.</param>
-    /// <returns>A MessageWrapper with PlayReply containing the connection token and string.</returns>
-    public MessageWrapper BuildPlayReplyFinal(MessageWrapper request)
-    {
-        PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
-        string token = RandomHex(32);
-        
-        PlayReply reply = new PlayReply
-        {
-            GameConnectionToken = token,
-            GameConnectionString = _gameAddress,
-        };
-        
-        // Record the active selection in the persistent store for game server lookup.
-        _store?.AddSelection(playRequest.CharacterId, token);
-        return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter);
-    }
-
-    /// <summary>
-    /// Handles PlayEndRequest: returns an empty PlayEndReply.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the PlayEndRequest payload.</param>
-    /// <returns>A MessageWrapper with an empty PlayEndReply.</returns>
-    public MessageWrapper BuildPlayEnd(MessageWrapper request)
-    {
-        PlayEndReply reply = new PlayEndReply();
-        return MakeResponse(ProtocolStrings.GrpcXClient.PlayEndReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles GetShopHandoffCodeRequest: returns a stub shop handoff code.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the GetShopHandoffCodeRequest payload.</param>
-    /// <returns>A MessageWrapper with GetShopHandoffCodeReply containing the stub code.</returns>
-    public MessageWrapper BuildShopHandoff(MessageWrapper request)
-    {
-        GetShopHandoffCodeReply reply = new GetShopHandoffCodeReply { ShopHandoffCode = ProtocolStrings.GrpcXClient.StubShopHandoffCode };
-        return MakeResponse(ProtocolStrings.GrpcXClient.GetShopHandoffCodeReply, reply.ToByteArray(), request);
-    }
-
-    /// <summary>
-    /// Handles unhandled message types by echoing the type name back with an empty payload.
-    /// </summary>
-    /// <param name="request">The MessageWrapper containing the unrecognized message.</param>
-    /// <returns>A MessageWrapper echoing the original type name.</returns>
-    public MessageWrapper BuildEcho(MessageWrapper request) => MakeResponse(request.MessageTypeName, Array.Empty<byte>(), request);
-    #endregion
-
-    #region CharacterProtoBuilders
-    /// <summary>
-    /// Builds the CreateCharacterReply info blob: encodes gender, race ID, and level fields
-    /// using the raw proto codec. Mirrors the C++ character creation reply format.
-    /// </summary>
-    /// <param name="character">The stored character to build the reply info for.</param>
-    /// <returns>A byte array containing the raw protobuf-encoded character info.</returns>
-    private static byte[] BuildCreateReplyInfo(StoredCharacter character)
-    {
-        List<byte> result = [];
-        
-        // Copy field 1 from CreateInfoRaw if present.
-        if (character.CreateInfoRaw.Length != 0)
-        {
-            byte[]? bytes = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
-            if (bytes != null)
-            {
-                RawProtoCodec.EncodeBytes(result, 1, bytes);
-            }
-        }
-        
-        // Encode gender (1=Male, 2=Female), race ID, level 1, and unknown field 14.
-        RawProtoCodec.EncodeUint64(result, 2, character.GenderName == "Female" ? 2u : 1u);
-        RawProtoCodec.EncodeUint64(result, 6, ExtractRaceId(character));
-        RawProtoCodec.EncodeUint64(result, 9, 1);
-        RawProtoCodec.EncodeUint64(result, 14, 2);
-        
-        return result.ToArray();
-    }
-
-    /// <summary>
-    /// Builds the GetCharactersReply character proto blob: encodes level, ID, name, world,
-    /// timestamps, and a nested field 100 with archetype/race info. Mirrors the C++ format.
-    /// </summary>
-    /// <param name="character">The stored character to build the proto for.</param>
-    /// <returns>A byte array containing the raw protobuf-encoded character data.</returns>
-    private static byte[] BuildCharacterProto(StoredCharacter character)
-    {
-        List<byte> result = [];
-        
-        // Top-level fields: level, character ID, name, world, created/updated timestamps.
-        RawProtoCodec.EncodeUint64(result, 2, character.Level);
-        RawProtoCodec.EncodeString(result, 5, character.CharacterId);
-        RawProtoCodec.EncodeString(result, 6, character.CharacterName);
-        RawProtoCodec.EncodeString(result, 7, character.WorldId);
-        RawProtoCodec.EncodeUint64(result, 10, character.CreatedAtMs);
-        RawProtoCodec.EncodeUint64(result, 11, character.CreatedAtMs);
-
-        List<byte> bytes = [];
-        
-        // Copy field 1 from CreateInfoRaw if present.
-        if (character.CreateInfoRaw.Length != 0)
-        {
-            byte[]? raw = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
-            if (raw != null)
-            {
-                RawProtoCodec.EncodeBytes(bytes, 1, raw);
-            }
-        }
-        
-        // Nested field 100: level, archetype, race ID, and other fields.
-        RawProtoCodec.EncodeUint64(bytes, 2, character.Level);
-
-        if (character.ArchetypeId > 0)
-        {
-            RawProtoCodec.EncodeUint64(bytes, 5, character.ArchetypeId);
-        }
-        
-        RawProtoCodec.EncodeUint64(bytes, 6, ExtractRaceId(character));
-        RawProtoCodec.EncodeUint64(bytes, 9, 1);
-        RawProtoCodec.EncodeUint64(bytes, 12, 30);
-        RawProtoCodec.EncodeUint64(bytes, 14, 2);
-        RawProtoCodec.EncodeBytes(result, 100, bytes.ToArray());
-
-        List<byte> list = [];
-        
-        // Nested field 101: character ID string.
-        RawProtoCodec.EncodeString(list, 1, character.CharacterId);
-        RawProtoCodec.EncodeBytes(result, 101, list.ToArray());
-
-        return result.ToArray();
-    }
-
-    /// <summary>
-    /// Extracts the race ID from CreateInfoRaw by decoding field 4 (wire type 0/varint).
-    /// Returns 2 (default race) if CreateInfoRaw is empty or field 4 is not found.
-    /// </summary>
-    /// <param name="character">The stored character to extract the race ID from.</param>
-    /// <returns>The 64-bit race ID value, or 2 as the default.</returns>
-    private static ulong ExtractRaceId(StoredCharacter character)
-    {
-        if (character.CreateInfoRaw.Length == 0)
-        {
-            return 2;
-        }
-
-        // Decode raw proto fields and find field 4 (race ID).
-        foreach (RawProtoCodec.Field field in RawProtoCodec.Decode(character.CreateInfoRaw))
-        {
-            if (field is { FieldNum: 4, WireType: 0 })
-            {
-                return field.Varint;
-            }
-        }
-        
-        return 2;
-    }
-
-    /// <summary>
-    /// Extracts class, race, and gender from the CreateInfoRaw JSON blob, then computes
-    /// the archetype ID from the class name using ArchetypeNameToId.
-    /// </summary>
-    /// <param name="character">The stored character to populate with extracted info.</param>
-    private static void ExtractCreateInfo(StoredCharacter character)
-    {
-        string json = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
-        
-        if (json.Length == 0) { return; }
-        
-        // Parse the JSON presetGuid to extract class, race, and gender.
-        character.ClassName = RawProtoCodec.ExtractJsonString(json, "class");
-        character.RaceName = RawProtoCodec.ExtractJsonString(json, "race");
-        character.GenderName = RawProtoCodec.ExtractJsonString(json, "gender");
-        
-        if (character.ClassName.Length != 0)
-        {
-            character.ArchetypeId = ArchetypeNameToId(character.ClassName);
-        }
-    }
-
-    /// <summary>
-    /// Maps a class name string to an archetype ID using the Archetypes enum.
-    /// Falls back to Fighter (default) if the name doesn't match any enum value.
-    /// </summary>
-    /// <param name="name">The class name string (e.g., "Tank", "Mage").</param>
-    /// <returns>The archetype ID (ArchetypeBase + enum value), or Fighter ID as fallback.</returns>
-    private static ulong ArchetypeNameToId(string name) => Enum.TryParse(typeof(Archetypes), name, out object? archetype) ? GetArchetypeId((Archetypes) archetype) : GetArchetypeId(Archetypes.Fighter);
-
-    /// <summary>
-    /// Maps a WorldConfig to a WorldInfo protobuf message for inclusion in replies.
-    /// </summary>
-    /// <param name="config">The world configuration to convert.</param>
-    /// <returns>A WorldInfo protobuf message with all fields populated.</returns>
-    private static WorldInfo FillWorld(WorldConfig config) => new()
-    {
-        WorldId = config.WorldId,
-        WorldDisplayName = config.WorldDisplayName,
-        Available = config.Available,
-        Fullness = config.Fullness,
-        QueueJobCountHi = config.QueueJobCountHi,
-        CharacterCount = config.CharacterCount,
-    };
-
-    /// <summary>
-    /// Counts the number of characters in the given world from the in-memory list.
-    /// </summary>
-    /// <param name="worldId">The world ID to count characters for.</param>
-    /// <returns>The number of characters belonging to the specified world.</returns>
-    private int CountInWorld(string worldId)
-    {
-        int index = 0;
-        foreach (StoredCharacter character in _characters)
-        {
-            if (character.WorldId == worldId)
-            {
-                ++index;
-            }
-        }
-        return index;
-    }
-    #endregion
-
-    #region StoreMapping
-    /// <summary>
-    /// Converts an in-memory StoredCharacter to a persistent Aoc.Store.Character entity.
-    /// Extracts customization JSON and raw profile bytes for storage.
-    /// </summary>
-    /// <param name="character">The in-memory stored character to convert.</param>
-    /// <returns>A Character entity ready for EF Core persistence.</returns>
-    private static Character ToCharacter(StoredCharacter character) => new()
-    {
-        CharacterId = character.CharacterId,
-        Name = character.CharacterName,
-        WorldId = character.WorldId,
-        ArchetypeId = character.ArchetypeId,
-        RaceId = character.RaceId,
-        GenderId = character.GenderId,
-        Level = character.Level,
-        ClassName = character.ClassName,
-        RaceName = character.RaceName,
-        GenderName = character.GenderName,
-        CreatedAtMs = character.CreatedAtMs,
-        CustomizationJson = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw),
-        RawProfileBytes = character.CreateInfoRaw,
-    };
-
-    /// <summary>
-    /// Converts a persistent Aoc.Store.Character entity back to an in-memory StoredCharacter.
-    /// Restores raw profile bytes and all extracted fields (class/race/gender/archetype).
-    /// </summary>
-    /// <param name="character">The persistent character entity to convert.</param>
-    /// <returns>A StoredCharacter ready for in-memory use by read handlers.</returns>
-    private static StoredCharacter ToStoredCharacter(Character character) => new()
-    {
-        CharacterId = character.CharacterId,
-        CharacterName = character.Name,
-        WorldId = character.WorldId,
-        CreateInfoRaw = character.RawProfileBytes ?? Array.Empty<byte>(),
-        CreatedAtMs = character.CreatedAtMs,
-        ArchetypeId = character.ArchetypeId,
-        RaceId = character.RaceId,
-        GenderId = character.GenderId,
-        Level = character.Level,
-        ClassName = character.ClassName,
-        RaceName = character.RaceName,
-        GenderName = character.GenderName,
-    };
-    #endregion
-
-    #region Persistence
-    /// <summary>
-    /// Saves all in-memory characters to a JSON file at _charactersPath. Each character is
-    /// serialized as an object with character_id, name, world_id, create_info_hex, and metadata.
-    /// Persistence failures are silently caught — the emulator must not crash on disk errors.
-    /// </summary>
-    private void SaveCharacters()
-    {
-        if (_charactersPath == null) { return; }
-        try
-        {
-            string? dir = Path.GetDirectoryName(_charactersPath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-            JsonArray array = new JsonArray();
-            foreach (StoredCharacter character in _characters)
-            {
-                JsonObject jsonObject = new JsonObject
+                lock (_charactersLock)
                 {
-                    ["character_id"] = character.CharacterId,
-                    ["character_name"] = character.CharacterName,
-                    ["world_id"] = character.WorldId,
-                    ["create_info_hex"] = Convert.ToHexString(character.CreateInfoRaw),
-                    ["created_at_ms"] = character.CreatedAtMs,
-                    ["archetype_id"] = character.ArchetypeId,
-                    ["race_id"] = character.RaceId,
-                    ["gender_id"] = character.GenderId,
-                    ["level"] = character.Level,
-                    ["class_name"] = character.ClassName,
-                    ["race_name"] = character.RaceName,
-                    ["gender_name"] = character.GenderName,
-                };
-                array.Add(jsonObject);
-            }
-            File.WriteAllText(_charactersPath, array.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch
-        {
-            // Persistence failures must not crash the emulator.
-        }
-    }
-
-    /// <summary>
-    /// Loads characters from the JSON file at _charactersPath. Each JSON object is parsed into
-    /// a StoredCharacter and added to the in-memory list. Corrupt files result in an empty roster.
-    /// </summary>
-    private void LoadCharacters()
-    {
-        if (_charactersPath == null || !File.Exists(_charactersPath)) { return; }
-        try
-        {
-            using JsonDocument document = JsonDocument.Parse(File.ReadAllText(_charactersPath));
-            if (document.RootElement.ValueKind != JsonValueKind.Array) { return; }
-            lock (_charactersLock)
-            {
-                _characters.Clear();
-                foreach (JsonElement element in document.RootElement.EnumerateArray())
-                {
-                    StoredCharacter character = new StoredCharacter
-                    {
-                        CharacterId = element.GetProperty("character_id").GetString() ?? string.Empty,
-                        CharacterName = element.GetProperty("character_name").GetString() ?? string.Empty,
-                        WorldId = element.GetProperty("world_id").GetString() ?? string.Empty,
-                        CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? string.Empty) : Array.Empty<byte>(),
-                        CreatedAtMs = element.TryGetProperty("created_at_ms", out JsonElement m) ? m.GetUInt64() : 0,
-                        ArchetypeId = element.TryGetProperty("archetype_id", out JsonElement a) ? a.GetUInt64() : 0,
-                        RaceId = element.TryGetProperty("race_id", out JsonElement r) ? r.GetUInt64() : 0,
-                        GenderId = element.TryGetProperty("gender_id", out JsonElement g) ? g.GetUInt64() : 0,
-                        Level = element.TryGetProperty("level", out JsonElement l) ? l.GetUInt32() : 1,
-                        ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? string.Empty : string.Empty,
-                        RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? string.Empty : string.Empty,
-                        GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? string.Empty : string.Empty,
-                    };
-                    _characters.Add(character);
+                    StoredCharacter? c = FindActive();
+                    return c?.CharacterName ?? (_characters.Count == 0 ? string.Empty : _characters[^1].CharacterName);
                 }
             }
         }
-        catch
+
+        /// <summary>
+        /// Returns the archetype ID of the last created or currently playing character.
+        /// </summary>
+        public ulong LastCharacterArchetypeId
         {
-            // Corrupt file — start empty.
+            get
+            {
+                lock (_charactersLock)
+                {
+                    StoredCharacter? character = FindActive();
+                    return character?.ArchetypeId ?? (_characters.Count == 0 ? 0 : _characters[^1].ArchetypeId);
+                }
+            }
         }
+
+        /// <summary>
+        /// Returns the customization JSON (class/race/gender preset) of the last created or currently playing character.
+        /// </summary>
+        public string LastCharacterCustomizationJson
+        {
+            get
+            {
+                lock (_charactersLock)
+                {
+                    StoredCharacter? character = FindActive() ?? (_characters.Count == 0 ? null : _characters[^1]);
+                    return character == null ? string.Empty : RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Returns a thread-safe snapshot of the world list.
+        /// </summary>
+        public IReadOnlyList<WorldConfig> Worlds
+        {
+            get
+            {
+                lock (_worldsLock) return new List<WorldConfig>(_worlds);
+            }
+        }
+
+        /// <summary>
+        /// Finds the currently playing character by _currentPlayCharacterId, or returns null if none is active.
+        /// </summary>
+        /// <returns>The StoredCharacter of the active player, or null.</returns>
+        private StoredCharacter? FindActive() => _currentPlayCharacterId.Length == 0 ? null : _characters.FirstOrDefault(character => character.CharacterId == _currentPlayCharacterId);
+
+        #region Wrappers
+        /// <summary>
+        /// Builds a response MessageWrapper: copies SystemData from the request, stamps server tags,
+        /// sets the status code and message type name, and attaches the payload.
+        /// </summary>
+        /// <param name="typeName">The protobuf message type name (e.g., "ics_common.SessionReply").</param>
+        /// <param name="payload">The serialized protobuf payload bytes.</param>
+        /// <param name="request">The incoming request — SystemData is echoed back.</param>
+        /// <param name="stringTags">Optional single tag string (e.g., "ics_session", "ics_keep_alive").</param>
+        /// <param name="status">The IcsStatusCode to set (default: Success).</param>
+        /// <returns>A fully formed MessageWrapper ready to send as a gRPC response.</returns>
+        public MessageWrapper MakeResponse(string typeName, byte[] payload, MessageWrapper request, string? stringTags = null, IcsStatusCode status = IcsStatusCode.Success)
+        {
+            MessageWrapper wrapper = new MessageWrapper();
+            // Echo back the request's SystemData if present.
+            if (request?.SystemData != null)
+            {
+                wrapper.SystemData = new SystemData(request.SystemData);
+            }
+            wrapper.StatusCode = status;
+            wrapper.MessageTypeName = typeName;
+            wrapper.MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>());
+            StampTags(wrapper, stringTags);
+            return wrapper;
+        }
+
+        /// <summary>
+        /// Builds a push MessageWrapper (no request to echo) with server tags stamped.
+        /// Used for world status events and play status reports sent without a direct request.
+        /// </summary>
+        /// <param name="typeName">The protobuf message type name (e.g., "ics_xclient.WorldStatusEvent").</param>
+        /// <param name="payload">The serialized protobuf payload bytes.</param>
+        /// <param name="stringTags">Optional single tag string (e.g., "ics_lobby").</param>
+        /// <returns>A MessageWrapper ready to be pushed to the client.</returns>
+        public MessageWrapper MakePush(string typeName, byte[] payload, string? stringTags = null)
+        {
+            MessageWrapper wrapper = new MessageWrapper
+            {
+                StatusCode = IcsStatusCode.Success,
+                MessageTypeName = typeName,
+                MessageData = ByteString.CopyFrom(payload ?? Array.Empty<byte>()),
+            };
+            StampTags(wrapper, stringTags);
+            return wrapper;
+        }
+
+        /// <summary>
+        /// Stamps server-side tags on a MessageWrapper: ftag, server_id, msg_uuid, server_session_id, and server_epoch_nanosec.
+        /// </summary>
+        /// <param name="wrapper">The MessageWrapper to stamp tags on.</param>
+        /// <param name="stringTags">Optional single tag string (e.g., "ics_session", "ics_keep_alive").</param>
+        private void StampTags(MessageWrapper wrapper, string? stringTags)
+        {
+            wrapper.SystemData ??= new SystemData();
+            MapField<string, string>? tags = wrapper.SystemData.Tags;
+            if (stringTags != null)
+            {
+                tags[ProtocolStrings.GrpcXClient.FTag] = stringTags;
+            }
+            tags[ProtocolStrings.GrpcXClient.ServerId] = "aoc-emu-local";
+            tags[ProtocolStrings.GrpcXClient.MessageUuid] = RandomHex(32);
+            tags[ProtocolStrings.GrpcXClient.ServerSessionId] = _sessionId.ToString();
+            // Unix epoch nanoseconds — offset from .NET ticks to Unix epoch (621355968000000000 = 0001-01-01 UTC).
+            tags[ProtocolStrings.GrpcXClient.ServerEpoch] = ((DateTime.UtcNow.Ticks - 621355968000000000L) * 100L).ToString();
+        }
+
+        /// <summary>
+        /// Generates a random hex string of the specified even length using RandomNumberGenerator.
+        /// </summary>
+        /// <param name="count">The number of hex characters to produce (must be even).</param>
+        /// <returns>A lowercase hex string of exactly `count` characters.</returns>
+        public static string RandomHex(int count)
+        {
+            byte[] bytes = new byte[(count + 1) / 2];
+            RandomNumberGenerator.Fill(bytes);
+            StringBuilder builder = new StringBuilder(count);
+            foreach (byte stringByte in bytes)
+            {
+                builder.Append(stringByte.ToString("x2"));
+            }
+            return builder.ToString();
+        }
+        #endregion
+    
+        #region Handlers
+        /// <summary>
+        /// Handles SessionRequest: on Open, increments session ID and builds player session state
+        /// with character mini-records; always returns success with session type echoed back.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the SessionRequest payload.</param>
+        /// <returns>A MessageWrapper with SessionReply containing ping config and session state on Open.</returns>
+        public MessageWrapper BuildSessionReply(MessageWrapper request)
+        {
+            SessionRequest? sessionRequest = SessionRequest.Parser.ParseFrom(request.MessageData);
+        
+            // Increment session ID on Open requests.
+            if (sessionRequest.RequestType == SessionRequestType.Open)
+            {
+                _sessionId = (uint) Interlocked.Increment(ref _nextSession);
+            }
+
+            SessionReply reply = new SessionReply
+            {
+                ResultCode = IcsStatusCode.Success,
+                RequestType = sessionRequest.RequestType,
+            };
+
+            if (sessionRequest.RequestType == SessionRequestType.Open)
+            {
+                // Advertise the ping configuration JSON.
+                reply.DataMap[ProtocolStrings.TetherTagKeys.PingClientConfigJson] = PingConfigJson;
+
+                // Build player session state with character mini-records from the in-memory roster.
+                PlayerSessionState state = new PlayerSessionState();
+                lock (_charactersLock)
+                {
+                    foreach (StoredCharacter c in _characters)
+                        state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
+                        {
+                            CharacterId = c.CharacterId,
+                            CharacterName = c.CharacterName,
+                            WorldId = c.WorldId,
+                        });
+                }
+                reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState] = Encoding.UTF8.GetString(state.ToByteArray());
+            }
+
+            return MakeResponse(ProtocolStrings.GrpcCommon.SessionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagSession);
+        }
+
+        /// <summary>
+        /// Handles KeepAliveMessage: returns a timestamped keepalive response.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the KeepAliveMessage payload.</param>
+        /// <returns>A MessageWrapper with KeepAliveMessage containing the current Unix millisecond timestamp.</returns>
+        public MessageWrapper BuildKeepAlive(MessageWrapper request)
+        {
+            KeepAliveMessage keepAliveMessage = new KeepAliveMessage { TimestampMsec = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
+            return MakeResponse(ProtocolStrings.GrpcCommon.KeepAlive, keepAliveMessage.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagKeepAlive);
+        }
+
+        /// <summary>
+        /// Handles CheckGameVersionRequest: always returns Supported=true for the emulator.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the CheckGameVersionRequest payload.</param>
+        /// <returns>A MessageWrapper with CheckGameVersionReply indicating the version is supported.</returns>
+        public MessageWrapper BuildCheckGameVersion(MessageWrapper request)
+        {
+            CheckGameVersionRequest? versionRequest = CheckGameVersionRequest.Parser.ParseFrom(request.MessageData);
+            CheckGameVersionReply reply = new CheckGameVersionReply { Supported = true, Message = string.Empty };
+            return MakeResponse(ProtocolStrings.GrpcXClient.CheckGameVersionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
+        }
+
+        /// <summary>
+        /// Handles AuthRefreshRequest: returns emulator stub auth and refresh tokens.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the AuthRefreshRequest payload.</param>
+        /// <returns>A MessageWrapper with AuthRefreshReply containing stub tokens.</returns>
+        public MessageWrapper BuildAuthRefresh(MessageWrapper request)
+        {
+            AuthRefreshReply reply = new AuthRefreshReply
+            {
+                AuthToken = ProtocolStrings.GrpcXClient.StubAuthRefreshed,
+                RefreshToken = ProtocolStrings.GrpcXClient.StubRefreshRefreshed,
+            };
+            return MakeResponse(ProtocolStrings.GrpcXClient.AuthRefreshReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles GetWorldsRequest: returns all configured worlds with their current character counts.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the GetWorldsRequest payload.</param>
+        /// <returns>A MessageWrapper with GetWorldsReply containing the world list.</returns>
+        public MessageWrapper BuildGetWorlds(MessageWrapper request)
+        {
+            GetWorldsReply reply = new GetWorldsReply();
+            lock (_worldsLock)
+            {
+                foreach (WorldConfig config in _worlds)
+                {
+                    reply.Worlds.Add(FillWorld(config));
+                }
+            }
+            return MakeResponse(ProtocolStrings.GrpcXClient.GetWorldsReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagLobby);
+        }
+
+        /// <summary>
+        /// Builds a WorldStatusEvent push message with the current world list.
+        /// Sent when a client expresses interest via GameClientInterestEvent with StartInterestBitmask set.
+        /// </summary>
+        /// <returns>A MessageWrapper with WorldStatusEvent containing the world list.</returns>
+        public MessageWrapper BuildWorldStatusEvent()
+        {
+            WorldStatusEvent statusEvent = new WorldStatusEvent();
+            lock (_worldsLock)
+            {
+                foreach (WorldConfig config in _worlds)
+                {
+                    statusEvent.Worlds.Add(FillWorld(config));
+                }
+            }
+            return MakePush(ProtocolStrings.GrpcXClient.WorldStatusEvent, statusEvent.ToByteArray(), ProtocolStrings.GrpcFTag.FtagLobby);
+        }
+
+        /// <summary>
+        /// Handles GetCharactersRequest: returns all characters in the requested world as raw protobuf blobs.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the GetCharactersRequest payload.</param>
+        /// <returns>A MessageWrapper with GetCharactersReply containing the character list.</returns>
+        public MessageWrapper BuildGetCharacters(MessageWrapper request)
+        {
+            GetCharactersRequest? charactersRequest = GetCharactersRequest.Parser.ParseFrom(request.MessageData);
+            GetCharactersReply reply = new GetCharactersReply();
+            lock (_charactersLock)
+            {
+                foreach (StoredCharacter character in _characters.Where(c => c.WorldId == charactersRequest.WorldId))
+                {
+                    reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character)));
+                }
+            }
+            return MakeResponse(ProtocolStrings.GrpcXClient.GetCharactersReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles CheckCharacterNameRequest: always returns Available=true for the emulator.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the CheckCharacterNameRequest payload.</param>
+        /// <returns>A MessageWrapper with CheckCharacterNameReply echoing the name and Available=true.</returns>
+        public MessageWrapper BuildCheckCharacterName(MessageWrapper request)
+        {
+            CheckCharacterNameRequest? characterRequest = CheckCharacterNameRequest.Parser.ParseFrom(request.MessageData);
+            CheckCharacterNameReply reply = new CheckCharacterNameReply
+            {
+                CharacterName = characterRequest.CharacterName,
+                Available = true,
+            };
+            return MakeResponse(ProtocolStrings.GrpcXClient.CheckCharacterNameReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles CreateCharacterRequest: generates a 32-byte random character ID, extracts archetype
+        /// from CreateCharacterInfoRaw JSON, persists to in-memory list and store, then returns the reply.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the CreateCharacterRequest payload.</param>
+        /// <returns>A MessageWrapper with CreateCharacterReply containing the new character ID and info.</returns>
+        public MessageWrapper BuildCreateCharacter(MessageWrapper request)
+        {
+            CreateCharacterRequest? characterRequest = CreateCharacterRequest.Parser.ParseFrom(request.MessageData);
+            string charId = RandomHex(32);
+
+            StoredCharacter character = new StoredCharacter
+            {
+                CharacterId = charId,
+                CharacterName = characterRequest.CharacterName,
+                WorldId = characterRequest.WorldId,
+                CreateInfoRaw = characterRequest.CreateCharacterInfoRaw.ToByteArray(),
+                CreatedAtMs = (ulong) DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                Level = 1,
+            };
+
+            // Extract class/race/gender from the CreateCharacterInfoRaw JSON to set archetype.
+            ExtractCreateInfo(character);
+
+            lock (_charactersLock)
+            {
+                _characters.Add(character);
+                SaveCharacters();
+            }
+
+            // Persist to the EF Core store if present.
+            _store?.UpsertCharacter(ToCharacter(character));
+
+            lock (_worldsLock)
+            {
+                foreach (WorldConfig config in _worlds.Where(config => config.WorldId == characterRequest.WorldId))
+                {
+                    config.CharacterCount = CountInWorld(characterRequest.WorldId);
+                }
+            }
+
+            CreateCharacterReply reply = new CreateCharacterReply
+            {
+                CharacterId = charId,
+                CharacterName = characterRequest.CharacterName,
+                WorldId = characterRequest.WorldId,
+                CharacterInfoRaw = ByteString.CopyFrom(BuildCreateReplyInfo(character)),
+            };
+            return MakeResponse(ProtocolStrings.GrpcXClient.CreateCharacterReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles SelectCharacterRequest: echoes back the provided character ID.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the SelectCharacterRequest payload.</param>
+        /// <returns>A MessageWrapper with SelectCharacterReply echoing the character ID.</returns>
+        public MessageWrapper BuildSelectCharacter(MessageWrapper request)
+        {
+            SelectCharacterRequest? characterRequest = SelectCharacterRequest.Parser.ParseFrom(request.MessageData);
+            SelectCharacterReply reply = new SelectCharacterReply { CharacterId = characterRequest.CharacterId };
+            return MakeResponse(ProtocolStrings.GrpcXClient.SelectCharacterReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles CanDeleteCharacterRequest: always returns CanDelete=true for the emulator.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the CanDeleteCharacterRequest payload.</param>
+        /// <returns>A MessageWrapper with CanDeleteCharacterReply echoing the ID and CanDelete=true.</returns>
+        public MessageWrapper BuildCanDeleteCharacter(MessageWrapper request)
+        {
+            CanDeleteCharacterRequest? characterRequest = CanDeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
+            CanDeleteCharacterReply reply = new CanDeleteCharacterReply
+            {
+                CharacterId = characterRequest.CharacterId,
+                CanDelete = true,
+            };
+            return MakeResponse(ProtocolStrings.GrpcXClient.CanDeleteCharacterReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles DeleteCharacterRequest: removes the character from in-memory list and store,
+        /// then updates world character counts.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the DeleteCharacterRequest payload.</param>
+        /// <returns>A MessageWrapper with DeleteCharacterReply echoing the character ID.</returns>
+        public MessageWrapper BuildDeleteCharacter(MessageWrapper request)
+        {
+            DeleteCharacterRequest? characterRequest = DeleteCharacterRequest.Parser.ParseFrom(request.MessageData);
+            lock (_charactersLock)
+            {
+                _characters.RemoveAll(c => c.CharacterId == characterRequest.CharacterId);
+                SaveCharacters();
+            }
+
+            // Remove from the EF Core store if present.
+            _store?.DeleteCharacter(characterRequest.CharacterId);
+            lock (_worldsLock)
+            {
+                foreach (WorldConfig config in _worlds.Where(w => w.WorldId == characterRequest.WorldId))
+                {
+                    config.CharacterCount = CountInWorld(characterRequest.WorldId);
+                }
+            }
+
+            DeleteCharacterReply reply = new DeleteCharacterReply { CharacterId = characterRequest.CharacterId };
+            return MakeResponse(ProtocolStrings.GrpcXClient.DeleteCharacterReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles PlayRequest phase 1 (acknowledged): sets _currentPlayCharacterId and returns Acknowledged status.
+        /// Mirrors C++ on_play() which sets current_play_character_id_ before the phase-1 reply.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the PlayRequest payload.</param>
+        /// <returns>A MessageWrapper with PlayReply containing Acknowledged status.</returns>
+        public MessageWrapper BuildPlayReplyAcknowledged(MessageWrapper request)
+        {
+            PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
+            lock (_charactersLock) { _currentPlayCharacterId = playRequest.CharacterId; }
+            return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, Array.Empty<byte>(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter, IcsStatusCode.Acknowledged);
+        }
+
+        /// <summary>
+        /// Builds a PlayRequestStatusReport push with QueuePosition=0 (no queue in emulator mode).
+        /// </summary>
+        /// <returns>A MessageWrapper with PlayRequestStatusReport indicating zero queue position.</returns>
+        public MessageWrapper BuildPlayStatusReport()
+        {
+            PlayRequestStatusReport requestStatusReport = new PlayRequestStatusReport { QueuePosition = 0 };
+            return MakePush(ProtocolStrings.GrpcXClient.PlayRequestStatusReport, requestStatusReport.ToByteArray(), ProtocolStrings.GrpcFTag.FtagPlayCharacter);
+        }
+
+        /// <summary>
+        /// Handles PlayRequest phase 3 (final): generates a 32-byte game connection token,
+        /// records the selection in the store, and returns the connection string.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the PlayRequest payload.</param>
+        /// <returns>A MessageWrapper with PlayReply containing the connection token and string.</returns>
+        public MessageWrapper BuildPlayReplyFinal(MessageWrapper request)
+        {
+            PlayRequest? playRequest = PlayRequest.Parser.ParseFrom(request.MessageData);
+            string token = RandomHex(32);
+        
+            PlayReply reply = new PlayReply
+            {
+                GameConnectionToken = token,
+                GameConnectionString = _gameAddress,
+            };
+        
+            // Record the active selection in the persistent store for game server lookup.
+            _store?.AddSelection(playRequest.CharacterId, token);
+            return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter);
+        }
+
+        /// <summary>
+        /// Handles PlayEndRequest: returns an empty PlayEndReply.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the PlayEndRequest payload.</param>
+        /// <returns>A MessageWrapper with an empty PlayEndReply.</returns>
+        public MessageWrapper BuildPlayEnd(MessageWrapper request)
+        {
+            PlayEndReply reply = new PlayEndReply();
+            return MakeResponse(ProtocolStrings.GrpcXClient.PlayEndReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles GetShopHandoffCodeRequest: returns a stub shop handoff code.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the GetShopHandoffCodeRequest payload.</param>
+        /// <returns>A MessageWrapper with GetShopHandoffCodeReply containing the stub code.</returns>
+        public MessageWrapper BuildShopHandoff(MessageWrapper request)
+        {
+            GetShopHandoffCodeReply reply = new GetShopHandoffCodeReply { ShopHandoffCode = ProtocolStrings.GrpcXClient.StubShopHandoffCode };
+            return MakeResponse(ProtocolStrings.GrpcXClient.GetShopHandoffCodeReply, reply.ToByteArray(), request);
+        }
+
+        /// <summary>
+        /// Handles unhandled message types by echoing the type name back with an empty payload.
+        /// </summary>
+        /// <param name="request">The MessageWrapper containing the unrecognized message.</param>
+        /// <returns>A MessageWrapper echoing the original type name.</returns>
+        public MessageWrapper BuildEcho(MessageWrapper request) => MakeResponse(request.MessageTypeName, Array.Empty<byte>(), request);
+        #endregion
+
+        #region CharacterProtoBuilders
+        /// <summary>
+        /// Builds the CreateCharacterReply info blob: encodes gender, race ID, and level fields
+        /// using the raw proto codec. Mirrors the C++ character creation reply format.
+        /// </summary>
+        /// <param name="character">The stored character to build the reply info for.</param>
+        /// <returns>A byte array containing the raw protobuf-encoded character info.</returns>
+        private static byte[] BuildCreateReplyInfo(StoredCharacter character)
+        {
+            List<byte> result = [];
+        
+            // Copy field 1 from CreateInfoRaw if present.
+            if (character.CreateInfoRaw.Length != 0)
+            {
+                byte[]? bytes = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
+                if (bytes != null)
+                {
+                    RawProtoCodec.EncodeBytes(result, 1, bytes);
+                }
+            }
+        
+            // Encode gender (1=Male, 2=Female), race ID, level 1, and unknown field 14.
+            RawProtoCodec.EncodeUint64(result, 2, character.GenderName == "Female" ? 2u : 1u);
+            RawProtoCodec.EncodeUint64(result, 6, ExtractRaceId(character));
+            RawProtoCodec.EncodeUint64(result, 9, 1);
+            RawProtoCodec.EncodeUint64(result, 14, 2);
+        
+            return result.ToArray();
+        }
+
+        /// <summary>
+        /// Builds the GetCharactersReply character proto blob: encodes level, ID, name, world,
+        /// timestamps, and a nested field 100 with archetype/race info. Mirrors the C++ format.
+        /// </summary>
+        /// <param name="character">The stored character to build the proto for.</param>
+        /// <returns>A byte array containing the raw protobuf-encoded character data.</returns>
+        private static byte[] BuildCharacterProto(StoredCharacter character)
+        {
+            List<byte> result = [];
+        
+            // Top-level fields: level, character ID, name, world, created/updated timestamps.
+            RawProtoCodec.EncodeUint64(result, 2, character.Level);
+            RawProtoCodec.EncodeString(result, 5, character.CharacterId);
+            RawProtoCodec.EncodeString(result, 6, character.CharacterName);
+            RawProtoCodec.EncodeString(result, 7, character.WorldId);
+            RawProtoCodec.EncodeUint64(result, 10, character.CreatedAtMs);
+            RawProtoCodec.EncodeUint64(result, 11, character.CreatedAtMs);
+
+            List<byte> bytes = [];
+        
+            // Copy field 1 from CreateInfoRaw if present.
+            if (character.CreateInfoRaw.Length != 0)
+            {
+                byte[]? raw = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
+                if (raw != null)
+                {
+                    RawProtoCodec.EncodeBytes(bytes, 1, raw);
+                }
+            }
+        
+            // Nested field 100: level, archetype, race ID, and other fields.
+            RawProtoCodec.EncodeUint64(bytes, 2, character.Level);
+
+            if (character.ArchetypeId > 0)
+            {
+                RawProtoCodec.EncodeUint64(bytes, 5, character.ArchetypeId);
+            }
+        
+            RawProtoCodec.EncodeUint64(bytes, 6, ExtractRaceId(character));
+            RawProtoCodec.EncodeUint64(bytes, 9, 1);
+            RawProtoCodec.EncodeUint64(bytes, 12, 30);
+            RawProtoCodec.EncodeUint64(bytes, 14, 2);
+            RawProtoCodec.EncodeBytes(result, 100, bytes.ToArray());
+
+            List<byte> list = [];
+        
+            // Nested field 101: character ID string.
+            RawProtoCodec.EncodeString(list, 1, character.CharacterId);
+            RawProtoCodec.EncodeBytes(result, 101, list.ToArray());
+
+            return result.ToArray();
+        }
+
+        /// <summary>
+        /// Extracts the race ID from CreateInfoRaw by decoding field 4 (wire type 0/varint).
+        /// Returns 2 (default race) if CreateInfoRaw is empty or field 4 is not found.
+        /// </summary>
+        /// <param name="character">The stored character to extract the race ID from.</param>
+        /// <returns>The 64-bit race ID value, or 2 as the default.</returns>
+        private static ulong ExtractRaceId(StoredCharacter character)
+        {
+            if (character.CreateInfoRaw.Length == 0)
+            {
+                return 2;
+            }
+
+            // Decode raw proto fields and find field 4 (race ID).
+            foreach (RawProtoCodec.Field field in RawProtoCodec.Decode(character.CreateInfoRaw))
+            {
+                if (field is { FieldNum: 4, WireType: 0 })
+                {
+                    return field.Varint;
+                }
+            }
+        
+            return 2;
+        }
+
+        /// <summary>
+        /// Extracts class, race, and gender from the CreateInfoRaw JSON blob, then computes
+        /// the archetype ID from the class name using ArchetypeNameToId.
+        /// </summary>
+        /// <param name="character">The stored character to populate with extracted info.</param>
+        private static void ExtractCreateInfo(StoredCharacter character)
+        {
+            string json = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
+        
+            if (json.Length == 0) { return; }
+        
+            // Parse the JSON presetGuid to extract class, race, and gender.
+            character.ClassName = RawProtoCodec.ExtractJsonString(json, "class");
+            character.RaceName = RawProtoCodec.ExtractJsonString(json, "race");
+            character.GenderName = RawProtoCodec.ExtractJsonString(json, "gender");
+        
+            if (character.ClassName.Length != 0)
+            {
+                character.ArchetypeId = ArchetypeNameToId(character.ClassName);
+            }
+        }
+
+        /// <summary>
+        /// Maps a class name string to an archetype ID using the Archetypes enum.
+        /// Falls back to Fighter (default) if the name doesn't match any enum value.
+        /// </summary>
+        /// <param name="name">The class name string (e.g., "Tank", "Mage").</param>
+        /// <returns>The archetype ID (ArchetypeBase + enum value), or Fighter ID as fallback.</returns>
+        private static ulong ArchetypeNameToId(string name) => Enum.TryParse(typeof(Archetypes), name, out object? archetype) ? GetArchetypeId((Archetypes) archetype) : GetArchetypeId(Archetypes.Fighter);
+
+        /// <summary>
+        /// Maps a WorldConfig to a WorldInfo protobuf message for inclusion in replies.
+        /// </summary>
+        /// <param name="config">The world configuration to convert.</param>
+        /// <returns>A WorldInfo protobuf message with all fields populated.</returns>
+        private static WorldInfo FillWorld(WorldConfig config) => new()
+        {
+            WorldId = config.WorldId,
+            WorldDisplayName = config.WorldDisplayName,
+            Available = config.Available,
+            Fullness = config.Fullness,
+            QueueJobCountHi = config.QueueJobCountHi,
+            CharacterCount = config.CharacterCount,
+        };
+
+        /// <summary>
+        /// Counts the number of characters in the given world from the in-memory list.
+        /// </summary>
+        /// <param name="worldId">The world ID to count characters for.</param>
+        /// <returns>The number of characters belonging to the specified world.</returns>
+        private int CountInWorld(string worldId)
+        {
+            int index = 0;
+            foreach (StoredCharacter character in _characters)
+            {
+                if (character.WorldId == worldId)
+                {
+                    ++index;
+                }
+            }
+            return index;
+        }
+        #endregion
+
+        #region StoreMapping
+        /// <summary>
+        /// Converts an in-memory StoredCharacter to a persistent Aoc.Store.Character entity.
+        /// Extracts customization JSON and raw profile bytes for storage.
+        /// </summary>
+        /// <param name="character">The in-memory stored character to convert.</param>
+        /// <returns>A Character entity ready for EF Core persistence.</returns>
+        private static Character ToCharacter(StoredCharacter character) => new()
+        {
+            CharacterId = character.CharacterId,
+            Name = character.CharacterName,
+            WorldId = character.WorldId,
+            ArchetypeId = character.ArchetypeId,
+            RaceId = character.RaceId,
+            GenderId = character.GenderId,
+            Level = character.Level,
+            ClassName = character.ClassName,
+            RaceName = character.RaceName,
+            GenderName = character.GenderName,
+            CreatedAtMs = character.CreatedAtMs,
+            CustomizationJson = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw),
+            RawProfileBytes = character.CreateInfoRaw,
+        };
+
+        /// <summary>
+        /// Converts a persistent Aoc.Store.Character entity back to an in-memory StoredCharacter.
+        /// Restores raw profile bytes and all extracted fields (class/race/gender/archetype).
+        /// </summary>
+        /// <param name="character">The persistent character entity to convert.</param>
+        /// <returns>A StoredCharacter ready for in-memory use by read handlers.</returns>
+        private static StoredCharacter ToStoredCharacter(Character character) => new()
+        {
+            CharacterId = character.CharacterId,
+            CharacterName = character.Name,
+            WorldId = character.WorldId,
+            CreateInfoRaw = character.RawProfileBytes ?? Array.Empty<byte>(),
+            CreatedAtMs = character.CreatedAtMs,
+            ArchetypeId = character.ArchetypeId,
+            RaceId = character.RaceId,
+            GenderId = character.GenderId,
+            Level = character.Level,
+            ClassName = character.ClassName,
+            RaceName = character.RaceName,
+            GenderName = character.GenderName,
+        };
+        #endregion
+
+        #region Persistence
+        /// <summary>
+        /// Saves all in-memory characters to a JSON file at _charactersPath. Each character is
+        /// serialized as an object with character_id, name, world_id, create_info_hex, and metadata.
+        /// Persistence failures are silently caught — the emulator must not crash on disk errors.
+        /// </summary>
+        private void SaveCharacters()
+        {
+            if (_charactersPath == null) { return; }
+            try
+            {
+                string? dir = Path.GetDirectoryName(_charactersPath);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+                JsonArray array = new JsonArray();
+                foreach (StoredCharacter character in _characters)
+                {
+                    JsonObject jsonObject = new JsonObject
+                    {
+                        ["character_id"] = character.CharacterId,
+                        ["character_name"] = character.CharacterName,
+                        ["world_id"] = character.WorldId,
+                        ["create_info_hex"] = Convert.ToHexString(character.CreateInfoRaw),
+                        ["created_at_ms"] = character.CreatedAtMs,
+                        ["archetype_id"] = character.ArchetypeId,
+                        ["race_id"] = character.RaceId,
+                        ["gender_id"] = character.GenderId,
+                        ["level"] = character.Level,
+                        ["class_name"] = character.ClassName,
+                        ["race_name"] = character.RaceName,
+                        ["gender_name"] = character.GenderName,
+                    };
+                    array.Add(jsonObject);
+                }
+                File.WriteAllText(_charactersPath, array.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch
+            {
+                // Persistence failures must not crash the emulator.
+            }
+        }
+
+        /// <summary>
+        /// Loads characters from the JSON file at _charactersPath. Each JSON object is parsed into
+        /// a StoredCharacter and added to the in-memory list. Corrupt files result in an empty roster.
+        /// </summary>
+        private void LoadCharacters()
+        {
+            if (_charactersPath == null || !File.Exists(_charactersPath)) { return; }
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(File.ReadAllText(_charactersPath));
+                if (document.RootElement.ValueKind != JsonValueKind.Array) { return; }
+                lock (_charactersLock)
+                {
+                    _characters.Clear();
+                    foreach (JsonElement element in document.RootElement.EnumerateArray())
+                    {
+                        StoredCharacter character = new StoredCharacter
+                        {
+                            CharacterId = element.GetProperty("character_id").GetString() ?? string.Empty,
+                            CharacterName = element.GetProperty("character_name").GetString() ?? string.Empty,
+                            WorldId = element.GetProperty("world_id").GetString() ?? string.Empty,
+                            CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? string.Empty) : Array.Empty<byte>(),
+                            CreatedAtMs = element.TryGetProperty("created_at_ms", out JsonElement m) ? m.GetUInt64() : 0,
+                            ArchetypeId = element.TryGetProperty("archetype_id", out JsonElement a) ? a.GetUInt64() : 0,
+                            RaceId = element.TryGetProperty("race_id", out JsonElement r) ? r.GetUInt64() : 0,
+                            GenderId = element.TryGetProperty("gender_id", out JsonElement g) ? g.GetUInt64() : 0,
+                            Level = element.TryGetProperty("level", out JsonElement l) ? l.GetUInt32() : 1,
+                            ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? string.Empty : string.Empty,
+                            RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? string.Empty : string.Empty,
+                            GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? string.Empty : string.Empty,
+                        };
+                        _characters.Add(character);
+                    }
+                }
+            }
+            catch
+            {
+                // Corrupt file — start empty.
+            }
+        }
+        #endregion
     }
-    #endregion
 }

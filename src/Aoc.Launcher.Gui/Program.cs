@@ -1,11 +1,12 @@
-namespace Aoc.Launcher.Gui;
-
-static class Program
+namespace Aoc.Launcher.Gui
 {
-    [STAThread]
-    static void Main()
+    static class Program
     {
-        ApplicationConfiguration.Initialize();
-        Application.Run(new MainForm());
+        [STAThread]
+        static void Main()
+        {
+            ApplicationConfiguration.Initialize();
+            Application.Run(new MainForm());
+        }
     }
 }

@@ -8,206 +8,211 @@ using Aoc.Store;
 using System.Linq;
 using Aoc.GameServer.Protocol.Emit;
 
-namespace Aoc.GameServer;
-
-/// <summary>
-/// Composition root for the live game server. Owns the NetGuidAllocator, Net.GameServer,
-/// UdpGameTransport, NativeConnectSequencer, WorldClock, EventBus, ActorRegistry,
-/// VisibilityManager, and BroadcastManager. Starts/stops the 20 Hz replication tick.
-/// </summary>
-public sealed class GameServerHost : IDisposable
+namespace Aoc.GameServer
 {
-    // The UDP port the game server is listening on (7229 by default).
-    public int Port => _transport.Port;
-    
-    // Shared NetGUID allocator for player blocks.
-    private readonly NetGuidAllocator _alloc = new();
-    // Core NMT game server handler (handshake + packet dispatch).
-    private readonly Net.GameServer _server;
-    // UDP transport on port 7229 for StatelessConnect and game packets.
-    private readonly UdpGameTransport _transport;
-    // Sequencer that allocates player NetGUIDs and builds spawn bunches.
-    private readonly NativeConnectSequencer _sequencer;
-    // World clock for simulated time (GameTimeScalar from config).
-    private readonly WorldClock _clock = new();
-    // Event bus for world events (tick, map change, etc.).
-    private readonly EventBus _bus = new();
-    // Registry of all actors in the current world.
-    private readonly ActorRegistry _registry;
-    // Visibility manager — currently flat all-see-all.
-    private readonly VisibilityManager _visibility = new();
-    // Broadcast manager fans spawn/delta/destroy/movement to clients at 20 Hz.
-    private readonly BroadcastManager _broadcast;
-    // Per-client actor-channel allocator used by the real emitter (Phase 6a spine).
-    private readonly ChannelAllocator _channelAllocator = new();
-    // Timer for the 20 Hz replication tick.
-    private Timer? _replicationTick;
-    // True once Start() has been called.
-    private bool _started;
-
     /// <summary>
-    /// Create a GameServerHost with optional config and store.
+    /// Composition root for the live game server. Owns the NetGuidAllocator, Net.GameServer,
+    /// UdpGameTransport, NativeConnectSequencer, WorldClock, EventBus, ActorRegistry,
+    /// VisibilityManager, and BroadcastManager. Starts/stops the 20 Hz replication tick.
     /// </summary>
-    /// <param name="config">Game server configuration (default ports, time scale, etc.).</param>
-    /// <param name="store">Persistent character store for spawn data.</param>
-    public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
+    public sealed class GameServerHost : IDisposable
     {
-        _server = new Net.GameServer(config ?? new GameServerConfig());
-        _transport = new UdpGameTransport(_server);
-        _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
-        _registry = new ActorRegistry(_bus, _clock);
-        _broadcast = new BroadcastManager(_bus, _registry, _visibility,
-            new RealPacketEmitter(_transport, key => _server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
-            SchemaRegistry.Instance);
-        _broadcast.InstallSubscriptions();
-        SchemaRegistry.Instance.LoadAll();
-        SeedProofOfLoopNpc();
-        
-        // NMT control-channel replies / keep-alive are pushed via this callback
-        // (the server is otherwise a pure request/response handler).
-        _server.SendPacket = (cs, bytes) =>
-        {
-            if (cs.RemoteEndpoint != null)
-            {
-                _transport.Send(cs.RemoteEndpoint, bytes);
-            }
-        };
-        _sequencer.WireHandshake();
+        // The UDP port the game server is listening on (7229 by default).
+        public int Port => _transport.Port;
+    
+        // Shared NetGUID allocator for player blocks.
+        private readonly NetGuidAllocator _alloc = new();
+        // Core NMT game server handler (handshake + packet dispatch).
+        private readonly Net.GameServer _server;
+        // UDP transport on port 7229 for StatelessConnect and game packets.
+        private readonly UdpGameTransport _transport;
+        // Sequencer that allocates player NetGUIDs and builds spawn bunches.
+        private readonly NativeConnectSequencer _sequencer;
+        // World clock for simulated time (GameTimeScalar from config).
+        private readonly WorldClock _clock = new();
+        // Event bus for world events (tick, map change, etc.).
+        private readonly EventBus _bus = new();
+        // Registry of all actors in the current world.
+        private readonly ActorRegistry _registry;
+        // Visibility manager — currently flat all-see-all.
+        private readonly VisibilityManager _visibility = new();
+        // Broadcast manager fans spawn/delta/destroy/movement to clients at 20 Hz.
+        private readonly BroadcastManager _broadcast;
+        // Per-client actor-channel allocator used by the real emitter (Phase 6a spine).
+        private readonly ChannelAllocator _channelAllocator = new();
+        // Timer for the 20 Hz replication tick.
+        private Timer? _replicationTick;
+        // True once Start() has been called.
+        private bool _started;
 
-        // ── SPAWN_REPLAY: arm the full captured-stream replay path ──
-        // Loaded ONCE here (before any client connects) because the handshake
-        // cookie must carry the captured initial_seq (StatelessConnect patches
-        // cookie[0:2] → InReliableBase=1977). The replay stream then carries the
-        // captured NetGUID registration context our synthetic path lacks.
-        // Synthetic path stays the default; this is purely additive and gated.
-        
-        
-        if (Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
+        /// <summary>
+        /// Create a GameServerHost with optional config and store.
+        /// </summary>
+        /// <param name="config">Game server configuration (default ports, time scale, etc.).</param>
+        /// <param name="store">Persistent character store for spawn data.</param>
+        public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
         {
-            ReplayData? replay = TryLoadReplay();
-            if (replay != null)
+            _server = new Net.GameServer(config ?? new GameServerConfig());
+            _transport = new UdpGameTransport(_server);
+            _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
+            _registry = new ActorRegistry(_bus, _clock);
+            _broadcast = new BroadcastManager(_bus, _registry, _visibility,
+                new RealPacketEmitter(_transport, key => _server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
+                SchemaRegistry.Instance);
+            _broadcast.InstallSubscriptions();
+            SchemaRegistry.Instance.LoadAll();
+            SeedProofOfLoopNpc();
+        
+            // NMT control-channel replies / keep-alive are pushed via this callback
+            // (the server is otherwise a pure request/response handler).
+            _server.SendPacket = (cs, bytes) =>
             {
-                _server.ReplayInitialSeqOverride = replay.InitialSeq;
-                _sequencer.ReplayData = replay;
-                Console.Error.WriteLine($"[Host] SPAWN_REPLAY armed: {replay.LoadedPacketCount} packets, initial_seq={replay.InitialSeq} (InReliableBase={replay.InitialSeq & 0xFFF})");
-            }
-            else
+                if (cs.RemoteEndpoint != null)
+                {
+                    _transport.Send(cs.RemoteEndpoint, bytes);
+                }
+            };
+            _sequencer.WireHandshake();
+
+            // Possession-handshake probe config echo (PcRpcProbe): makes an env var set in the
+            // wrong shell / after launch visible immediately instead of silently no-op'ing.
+            Console.Error.WriteLine($"[Host] RPC probe: {Net.PcRpcProbe.DescribeConfig()}");
+
+            // ── SPAWN_REPLAY: arm the full captured-stream replay path ──
+            // Loaded ONCE here (before any client connects) because the handshake
+            // cookie must carry the captured initial_seq (StatelessConnect patches
+            // cookie[0:2] → InReliableBase=1977). The replay stream then carries the
+            // captured NetGUID registration context our synthetic path lacks.
+            // Synthetic path stays the default; this is purely additive and gated.
+        
+        
+            if (Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
             {
-                Console.Error.WriteLine("[Host] SPAWN_REPLAY set but replay_data.bin could not be loaded — falling back to synthetic spawn");
+                ReplayData? replay = TryLoadReplay();
+                if (replay != null)
+                {
+                    _server.ReplayInitialSeqOverride = replay.InitialSeq;
+                    _sequencer.ReplayData = replay;
+                    Console.Error.WriteLine($"[Host] SPAWN_REPLAY armed: {replay.LoadedPacketCount} packets, initial_seq={replay.InitialSeq} (InReliableBase={replay.InitialSeq & 0xFFF})");
+                }
+                else
+                {
+                    Console.Error.WriteLine("[Host] SPAWN_REPLAY set but replay_data.bin could not be loaded — falling back to synthetic spawn");
+                }
             }
+
+            // Register clients with the broadcast manager only once the world is
+            // ready (after the player spawn is delivered), so property/movement
+            // deltas fan out after LoadMap — not before. Spawn bunches are delivered
+            // directly by the sequencer; OnClientWorldReady fires at that point.
+            _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
         }
 
-        // Register clients with the broadcast manager only once the world is
-        // ready (after the player spawn is delivered), so property/movement
-        // deltas fan out after LoadMap — not before. Spawn bunches are delivered
-        // directly by the sequencer; OnClientWorldReady fires at that point.
-        _sequencer.OnClientWorldReady += cs => _broadcast.AddClient(cs.ClientKey);
-    }
-
-    /// <summary>
-    /// Phase 6a proof-of-loop: seed one NPC into the world (opt-in via AOC_SPAWN_NPC=1) so the
-    /// 20 Hz tick emits it to every connecting client through the real emitter. The NPC reuses the
-    /// known-good PlayerPawn archetype/class path so the real client reliably renders it; 6e swaps
-    /// in real creature classes from the SDK dump. Registry.Spawn fires ActorSpawned → BroadcastManager
-    /// → VisibilityManager, so the next tick opens the actor channel on the client.
-    /// </summary>
-    private void SeedProofOfLoopNpc()
-    {
-        if (Environment.GetEnvironmentVariable("AOC_SPAWN_NPC") != "1") { return; }
-
-        ulong npcGuid = _alloc.AllocateNpcGuid();
-        SimulationActor npc = new SimulationActor
+        /// <summary>
+        /// Phase 6a proof-of-loop: seed one NPC into the world (opt-in via AOC_SPAWN_NPC=1) so the
+        /// 20 Hz tick emits it to every connecting client through the real emitter. The NPC reuses the
+        /// known-good PlayerPawn archetype/class path so the real client reliably renders it; 6e swaps
+        /// in real creature classes from the SDK dump. Registry.Spawn fires ActorSpawned → BroadcastManager
+        /// → VisibilityManager, so the next tick opens the actor channel on the client.
+        /// </summary>
+        private void SeedProofOfLoopNpc()
         {
-            NetGuid = npcGuid,
-            Type = ActorType.NPC,
-            OwnerClientKey = "",
-        };
+            if (Environment.GetEnvironmentVariable("AOC_SPAWN_NPC") != "1") { return; }
 
-        ActorRuntime rt = npc.Runtime;
-        rt.ActorNetGuid = npcGuid;
-        rt.ActorServerId = 60;
-        rt.ActorRandomizer = SpawnEmitters.RndFor(npcGuid);
-        rt.ArchetypeNetGuid = SpawnEmitters.PawnArchetypeObj;
-        rt.ArchetypeServerId = 60;
-        rt.ArchetypeRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PawnArchetypeObj);
-        rt.LevelNetGuid = SpawnEmitters.PcLevelObj;
-        rt.LevelServerId = 60;
-        rt.LevelRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PcLevelObj);
-        rt.SerializeLocation = true;
-        rt.QuantizeLocation = true;
-        // Fixed 6a spawn point = the Phase 5 fixture ground truth (see
-        // SpawnEmitters.ProofOfLoop*), so the emitter decode-back test asserts the
-        // exact location the real client must render in M7.
-        rt.LocationScaledX = SpawnEmitters.ProofOfLoopScaledX;
-        rt.LocationScaledY = SpawnEmitters.ProofOfLoopScaledY;
-        rt.LocationScaledZ = SpawnEmitters.ProofOfLoopScaledZ;
-        rt.LocationMaxBits = SpawnEmitters.ProofOfLoopLocationMaxBits;
-
-        _registry.Spawn(npc);
-    }
-
-    /// <summary>
-    /// Locate + load replay_data.bin. Resolution order:
-    ///   SPAWN_REPLAY_FILE (explicit path) → Resources\replay_data.bin under
-    ///   AppContext.BaseDirectory (matches the captured_*.bin fixture convention)
-    ///   → replay_data.bin in the current directory.
-    /// </summary>
-    private static ReplayData? TryLoadReplay()
-    {
-        string? explicitPath = null;
-        string[] candidates = explicitPath is { Length: > 0 }
-            ? [explicitPath]
-            : [
-                Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin"),
-                Path.Combine(Directory.GetCurrentDirectory(), "replay_data.bin"),
-            ];
-
-        foreach (string candidate in candidates)
-        {
-            if (!File.Exists(candidate))
+            ulong npcGuid = _alloc.AllocateNpcGuid();
+            SimulationActor npc = new SimulationActor
             {
-                Console.WriteLine($"{candidate} MISSING");
-                continue;
-            }
-            ReplayData? replay = ReplayData.TryLoad(candidate);
-            if (replay != null) { return replay; }
+                NetGuid = npcGuid,
+                Type = ActorType.NPC,
+                OwnerClientKey = "",
+            };
+
+            ActorRuntime rt = npc.Runtime;
+            rt.ActorNetGuid = npcGuid;
+            rt.ActorServerId = 60;
+            rt.ActorRandomizer = SpawnEmitters.RndFor(npcGuid);
+            rt.ArchetypeNetGuid = SpawnEmitters.PawnArchetypeObj;
+            rt.ArchetypeServerId = 60;
+            rt.ArchetypeRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PawnArchetypeObj);
+            rt.LevelNetGuid = SpawnEmitters.PcLevelObj;
+            rt.LevelServerId = 60;
+            rt.LevelRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PcLevelObj);
+            rt.SerializeLocation = true;
+            rt.QuantizeLocation = true;
+            // Fixed 6a spawn point = the Phase 5 fixture ground truth (see
+            // SpawnEmitters.ProofOfLoop*), so the emitter decode-back test asserts the
+            // exact location the real client must render in M7.
+            rt.LocationScaledX = SpawnEmitters.ProofOfLoopScaledX;
+            rt.LocationScaledY = SpawnEmitters.ProofOfLoopScaledY;
+            rt.LocationScaledZ = SpawnEmitters.ProofOfLoopScaledZ;
+            rt.LocationMaxBits = SpawnEmitters.ProofOfLoopLocationMaxBits;
+
+            _registry.Spawn(npc);
         }
 
-        return null;
-    }
+        /// <summary>
+        /// Locate + load replay_data.bin. Resolution order:
+        ///   SPAWN_REPLAY_FILE (explicit path) → Resources\replay_data.bin under
+        ///   AppContext.BaseDirectory (matches the captured_*.bin fixture convention)
+        ///   → replay_data.bin in the current directory.
+        /// </summary>
+        private static ReplayData? TryLoadReplay()
+        {
+            string? explicitPath = null;
+            string[] candidates = explicitPath is { Length: > 0 }
+                ? [explicitPath]
+                : [
+                    Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin"),
+                    Path.Combine(Directory.GetCurrentDirectory(), "replay_data.bin"),
+                ];
+
+            foreach (string candidate in candidates)
+            {
+                if (!File.Exists(candidate))
+                {
+                    Console.WriteLine($"{candidate} MISSING");
+                    continue;
+                }
+                ReplayData? replay = ReplayData.TryLoad(candidate);
+                if (replay != null) { return replay; }
+            }
+
+            return null;
+        }
     
-    /// <summary>
-    /// Start the game server: begin listening on UDP and start the 20 Hz replication tick.
-    /// Idempotent — calling multiple times has no effect.
-    /// </summary>
-    public void Start()
-    {
-        if (_started) return;
+        /// <summary>
+        /// Start the game server: begin listening on UDP and start the 20 Hz replication tick.
+        /// Idempotent — calling multiple times has no effect.
+        /// </summary>
+        public void Start()
+        {
+            if (_started) return;
         
-        _started = true;
-        _transport.Start();
+            _started = true;
+            _transport.Start();
         
-        // Replication tick at the configured cadence (default 20 Hz).
-        TickConfig tick = new TickConfig();
-        int intervalMs = (int) (1_000_000 / tick.ReplicationHz / 1000);
-        _replicationTick = new Timer(_ => _broadcast.Tick(), null, 0, intervalMs);
-    }
+            // Replication tick at the configured cadence (default 20 Hz).
+            TickConfig tick = new TickConfig();
+            int intervalMs = (int) (1_000_000 / tick.ReplicationHz / 1000);
+            _replicationTick = new Timer(_ => _broadcast.Tick(), null, 0, intervalMs);
+        }
 
-    /// <summary>
-    /// Stop the game server: dispose the replication tick timer, dispose the sequencer, and stop UDP transport.
-    /// </summary>
-    public void Stop()
-    {
-        _replicationTick?.Dispose();
-        _replicationTick = null;
-        _sequencer.Dispose();
+        /// <summary>
+        /// Stop the game server: dispose the replication tick timer, dispose the sequencer, and stop UDP transport.
+        /// </summary>
+        public void Stop()
+        {
+            _replicationTick?.Dispose();
+            _replicationTick = null;
+            _sequencer.Dispose();
         
-        if (!_started) { return; }
+            if (!_started) { return; }
         
-        _transport.Stop();
-        _started = false;
-    }
+            _transport.Stop();
+            _started = false;
+        }
 
-    /// <summary>Disposes resources by calling Stop(). Implements IDisposable.</summary>
-    public void Dispose() => Stop();
+        /// <summary>Disposes resources by calling Stop(). Implements IDisposable.</summary>
+        public void Dispose() => Stop();
+    }
 }

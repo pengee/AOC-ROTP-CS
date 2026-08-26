@@ -11,70 +11,71 @@ using Aoc.GameServer.Net;
 using Aoc.Protocol.Wire;
 using Xunit;
 
-namespace Aoc.GameServer.Tests;
-
-public class SpawnWirePacketLevelTests
+namespace Aoc.GameServer.Tests
 {
-    private readonly ITestOutputHelper _output;
-    public SpawnWirePacketLevelTests(ITestOutputHelper output) => _output = output;
-
-    private static ClientSession MakeSession()
+    public class SpawnWirePacketLevelTests
     {
-        return new ClientSession
+        private readonly ITestOutputHelper _output;
+        public SpawnWirePacketLevelTests(ITestOutputHelper output) => _output = output;
+
+        private static ClientSession MakeSession()
         {
-            MagicHeader = GamePacketConstants.MagicHeader,
-            SessionId = 1,
-            ClientId = 2,
-            OutSeq = 1,
-            InAckSeq = 0,
-            CustomFieldCaptured = true,
-            CustomField = [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF],
-        };
-    }
+            return new ClientSession
+            {
+                MagicHeader = GamePacketConstants.MagicHeader,
+                SessionId = 1,
+                ClientId = 2,
+                OutSeq = 1,
+                InAckSeq = 0,
+                CustomFieldCaptured = true,
+                CustomField = [0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF],
+            };
+        }
 
-    private static byte[] BuildPc(bool capturedInputs)
-    {
-        ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
-        uint srv = 60;
-        uint rnd = SpawnEmitters.RndFor(pcObj);
-        SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
-        return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile);
-    }
+        private static byte[] BuildPc(bool capturedInputs)
+        {
+            ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
+            uint srv = 60;
+            uint rnd = SpawnEmitters.RndFor(pcObj);
+            SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
+            return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile);
+        }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void PcSpawn_PacketWrapped_PassesClientOverflowGuard(bool capturedInputs)
-    {
-        byte[] pc = BuildPc(capturedInputs);
-        ClientSession session = MakeSession();
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void PcSpawn_PacketWrapped_PassesClientOverflowGuard(bool capturedInputs)
+        {
+            byte[] pc = BuildPc(capturedInputs);
+            ClientSession session = MakeSession();
 
-        byte[] packet = new GamePacketBuilder().BuildGamePacket(session, pc);
+            byte[] packet = new GamePacketBuilder().BuildGamePacket(session, pc);
 
-        Assert.True(GamePacketParser.TryParse(packet, out GamePacketParser p, GamePacketConstants.ScCustomFieldBits),
-            "packet failed to parse");
-        Assert.False(p.IsHandshake);
+            Assert.True(GamePacketParser.TryParse(packet, out GamePacketParser p, GamePacketConstants.ScCustomFieldBits),
+                "packet failed to parse");
+            Assert.False(p.IsHandshake);
 
-        var reader = p.CreateBunchReader();
-        ParsedBunch? b = PacketParser.ParseBunchHeader(ref reader, p.EffectiveBits);
-        Assert.NotNull(b);
+            var reader = p.CreateBunchReader();
+            ParsedBunch? b = PacketParser.ParseBunchHeader(ref reader, p.EffectiveBits);
+            Assert.NotNull(b);
 
-        int availableForPayload = p.EffectiveBits - b.DataStartBit;
-        int over = availableForPayload - (int)b.BunchDataBits;
+            int availableForPayload = p.EffectiveBits - b.DataStartBit;
+            int over = availableForPayload - (int)b.BunchDataBits;
 
-        _output.WriteLine($"[capturedInputs={capturedInputs}] ch={b.Channel} open={b.IsOpen} pme={b.HasPackageMapExports} " +
-                          $"seq={b.CheckSequence} bdb={b.BunchDataBits} dataStart={b.DataStartBit} effectiveBits={p.EffectiveBits} " +
-                          $"available={availableForPayload} over={over}");
+            _output.WriteLine($"[capturedInputs={capturedInputs}] ch={b.Channel} open={b.IsOpen} pme={b.HasPackageMapExports} " +
+                              $"seq={b.CheckSequence} bdb={b.BunchDataBits} dataStart={b.DataStartBit} effectiveBits={p.EffectiveBits} " +
+                              $"available={availableForPayload} over={over}");
 
-        Assert.True(b.BunchDataBits <= (uint)availableForPayload,
-            $"[capturedInputs={capturedInputs}] BUNCH HEADER OVERFLOW: bdb={b.BunchDataBits} > available={availableForPayload} " +
-            $"(effectiveBits={p.EffectiveBits} dataStart={b.DataStartBit}). Prefix misalignment?");
+            Assert.True(b.BunchDataBits <= (uint)availableForPayload,
+                $"[capturedInputs={capturedInputs}] BUNCH HEADER OVERFLOW: bdb={b.BunchDataBits} > available={availableForPayload} " +
+                $"(effectiveBits={p.EffectiveBits} dataStart={b.DataStartBit}). Prefix misalignment?");
 
-        Assert.True(over is >= 0 and <= 7,
-            $"[capturedInputs={capturedInputs}] trailing overhang {over} bits (expected 0..7).");
+            Assert.True(over is >= 0 and <= 7,
+                $"[capturedInputs={capturedInputs}] trailing overhang {over} bits (expected 0..7).");
 
-        Assert.Equal(3u, b.Channel);
-        Assert.True(b.IsOpen);
-        Assert.True(b.HasPackageMapExports);
+            Assert.Equal(3u, b.Channel);
+            Assert.True(b.IsOpen);
+            Assert.True(b.HasPackageMapExports);
+        }
     }
 }

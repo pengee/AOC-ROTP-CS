@@ -20,143 +20,144 @@ using Aoc.GameServer.Replay;
 using Aoc.Protocol.Wire;
 using Xunit;
 
-namespace Aoc.GameServer.Tests;
-
-public sealed class BunchKindHistogramTests
+namespace Aoc.GameServer.Tests
 {
-    private static readonly string FixturePath =
-        Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
-
-    // correlate.py BUNCH_LINE_RE — the bunch line format replay_decoder.py writes.
-    private static readonly Regex BunchLineRe = new(
-        @"\[bunch\d+\]\s+ch=(\d+)\s+kind=(\S+)\s+bits=\d+\s+rel=\d+\s+part=\d+[IF-][IF-]\s+chSeq=\d+\s+name=\S+",
-        RegexOptions.Compiled);
-
-    /// <summary>Find the repo root (the dir containing AOC-ROTP-CS.sln).</summary>
-    private static string RepoRoot
+    public sealed class BunchKindHistogramTests
     {
-        get
+        private static readonly string FixturePath =
+            Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
+
+        // correlate.py BUNCH_LINE_RE — the bunch line format replay_decoder.py writes.
+        private static readonly Regex BunchLineRe = new(
+            @"\[bunch\d+\]\s+ch=(\d+)\s+kind=(\S+)\s+bits=\d+\s+rel=\d+\s+part=\d+[IF-][IF-]\s+chSeq=\d+\s+name=\S+",
+            RegexOptions.Compiled);
+
+        /// <summary>Find the repo root (the dir containing AOC-ROTP-CS.sln).</summary>
+        private static string RepoRoot
         {
-            foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            get
             {
-                for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+                foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
                 {
-                    if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
-                        return d.FullName;
+                    for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+                    {
+                        if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
+                            return d.FullName;
+                    }
                 }
+                return AppContext.BaseDirectory;
             }
-            return AppContext.BaseDirectory;
-        }
-    }
-
-    private static string ReportPath => Path.Combine(RepoRoot, "Debugging", "output", "bunch_kinds.txt");
-
-    private static string CppDecodedPath =>
-        Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS_CPP_DECODED")
-        ?? Path.Combine(RepoRoot, "..", "AOC-ROTP", "tools", "replay_decoded.txt");
-
-    [Fact]
-    public void BunchKindHistogram_ReportsFile()
-    {
-        if (Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS") != "1")
-        {
-            return; // not in histogram mode; pass trivially
         }
 
-        Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
-        ReplayData? replay = ReplayData.TryLoad(FixturePath);
-        Assert.NotNull(replay);
+        private static string ReportPath => Path.Combine(RepoRoot, "Debugging", "output", "bunch_kinds.txt");
 
-        // Walk the full replay; classify every parsed bunch by (channel, kind).
-        var ours = new Dictionary<int, Dictionary<BunchType, int>>();
-        int totalBunches = 0, zeroBunchPackets = 0, failedPackets = 0;
+        private static string CppDecodedPath =>
+            Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS_CPP_DECODED")
+            ?? Path.Combine(RepoRoot, "..", "AOC-ROTP", "tools", "replay_decoded.txt");
 
-        void CountBunch(int channel, BunchType kind)
+        [Fact]
+        public void BunchKindHistogram_ReportsFile()
         {
-            totalBunches++;
-            if (!ours.TryGetValue(channel, out var byKind))
-                ours[channel] = byKind = new Dictionary<BunchType, int>();
-            byKind[kind] = byKind.GetValueOrDefault(kind) + 1;
-        }
-
-        foreach (ReplayPacket rpkt in replay.Packets)
-        {
-            if (rpkt.BunchBits == 0) continue;
-            var chunks = BunchFramingWalker.FramePacket(rpkt);
-            if (chunks.Count == 0) { zeroBunchPackets++; continue; }
-            foreach (var c in chunks)
-                CountBunch(c.Channel, c.Kind);
-        }
-
-        var sb = new StringBuilder();
-        sb.AppendLine("=== per-channel bunch kind histogram (C# walker, full replay) ===");
-        sb.AppendLine($"packets: {replay.Packets.Count}  bunches classified: {totalBunches}  " +
-            $"packets w/ 0 bunches: {zeroBunchPackets}  channels: {ours.Count}");
-        sb.AppendLine("channel -> kind -> count");
-        foreach (var (ch, byKind) in ours.OrderBy(kv => kv.Key))
-            sb.AppendLine($"  ch{ch,5}: {string.Join(", ", byKind.OrderBy(k => k.Key).Select(k => $"{k.Key}->{k.Value}"))}");
-
-        // Diff against the C++ reference decoder output when available.
-        if (File.Exists(CppDecodedPath))
-        {
-            var cpp = new Dictionary<int, Dictionary<string, int>>();
-            foreach (string line in File.ReadLines(CppDecodedPath))
+            if (Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS") != "1")
             {
-                Match m = BunchLineRe.Match(line);
-                if (!m.Success) continue;
-                // The reference decode contains misparsed channels that overflow
-                // int — clamp (garbage channels are still worth reporting).
-                int ch = (int)Math.Min(long.Parse(m.Groups[1].Value), int.MaxValue);
-                string kind = m.Groups[2].Value;
-                if (!cpp.TryGetValue(ch, out var byKind))
-                    cpp[ch] = byKind = new Dictionary<string, int>();
+                return; // not in histogram mode; pass trivially
+            }
+
+            Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
+            ReplayData? replay = ReplayData.TryLoad(FixturePath);
+            Assert.NotNull(replay);
+
+            // Walk the full replay; classify every parsed bunch by (channel, kind).
+            var ours = new Dictionary<int, Dictionary<BunchType, int>>();
+            int totalBunches = 0, zeroBunchPackets = 0, failedPackets = 0;
+
+            void CountBunch(int channel, BunchType kind)
+            {
+                totalBunches++;
+                if (!ours.TryGetValue(channel, out var byKind))
+                    ours[channel] = byKind = new Dictionary<BunchType, int>();
                 byKind[kind] = byKind.GetValueOrDefault(kind) + 1;
             }
 
-            sb.AppendLine();
-            sb.AppendLine("=== vs C++ reference decoder (replay_decoded.txt) ===");
-            sb.AppendLine($"cpp bunches: {cpp.Values.Sum(d => d.Values.Sum())}  cpp channels: {cpp.Count}");
-            sb.AppendLine("kind totals  ours vs cpp:");
-            foreach (string kind in cpp.Values.SelectMany(d => d.Keys)
-                .Concat(Enum.GetNames<BunchType>()).Distinct().OrderBy(k => k))
+            foreach (ReplayPacket rpkt in replay.Packets)
             {
-                int oursCount = ours.Values.Sum(d => d.GetValueOrDefault(Enum.TryParse(kind, out BunchType t) ? t : 0));
-                int cppCount = cpp.Values.Sum(d => d.GetValueOrDefault(kind));
-                sb.AppendLine($"  {kind,-14} ours={oursCount,7}  cpp={cppCount,7}  diff={oursCount - cppCount}");
+                if (rpkt.BunchBits == 0) continue;
+                var chunks = BunchFramingWalker.FramePacket(rpkt);
+                if (chunks.Count == 0) { zeroBunchPackets++; continue; }
+                foreach (var c in chunks)
+                    CountBunch(c.Channel, c.Kind);
             }
 
-            int mismatchedChannels = 0;
-            var mismatchLines = new List<string>();
-            foreach (int ch in ours.Keys.Union(cpp.Keys).OrderBy(c => c))
+            var sb = new StringBuilder();
+            sb.AppendLine("=== per-channel bunch kind histogram (C# walker, full replay) ===");
+            sb.AppendLine($"packets: {replay.Packets.Count}  bunches classified: {totalBunches}  " +
+                          $"packets w/ 0 bunches: {zeroBunchPackets}  channels: {ours.Count}");
+            sb.AppendLine("channel -> kind -> count");
+            foreach (var (ch, byKind) in ours.OrderBy(kv => kv.Key))
+                sb.AppendLine($"  ch{ch,5}: {string.Join(", ", byKind.OrderBy(k => k.Key).Select(k => $"{k.Key}->{k.Value}"))}");
+
+            // Diff against the C++ reference decoder output when available.
+            if (File.Exists(CppDecodedPath))
             {
-                var oursK = ours.GetValueOrDefault(ch)?.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value) ?? new();
-                var cppK = cpp.GetValueOrDefault(ch) ?? new();
-                bool same = oursK.Count == cppK.Count &&
-                    oursK.All(kv => cppK.GetValueOrDefault(kv.Key) == kv.Value);
-                if (same) continue;
-                mismatchedChannels++;
-                if (mismatchLines.Count < 30)
+                var cpp = new Dictionary<int, Dictionary<string, int>>();
+                foreach (string line in File.ReadLines(CppDecodedPath))
                 {
-                    string oursS = string.Join(",", oursK.OrderBy(k => k.Key).Select(k => $"{k.Key}:{k.Value}"));
-                    string cppS = string.Join(",", cppK.OrderBy(k => k.Key).Select(k => $"{k.Key}:{k.Value}"));
-                    mismatchLines.Add($"  ch{ch,5}: ours=[{oursS}]  cpp=[{cppS}]");
+                    Match m = BunchLineRe.Match(line);
+                    if (!m.Success) continue;
+                    // The reference decode contains misparsed channels that overflow
+                    // int — clamp (garbage channels are still worth reporting).
+                    int ch = (int)Math.Min(long.Parse(m.Groups[1].Value), int.MaxValue);
+                    string kind = m.Groups[2].Value;
+                    if (!cpp.TryGetValue(ch, out var byKind))
+                        cpp[ch] = byKind = new Dictionary<string, int>();
+                    byKind[kind] = byKind.GetValueOrDefault(kind) + 1;
                 }
+
+                sb.AppendLine();
+                sb.AppendLine("=== vs C++ reference decoder (replay_decoded.txt) ===");
+                sb.AppendLine($"cpp bunches: {cpp.Values.Sum(d => d.Values.Sum())}  cpp channels: {cpp.Count}");
+                sb.AppendLine("kind totals  ours vs cpp:");
+                foreach (string kind in cpp.Values.SelectMany(d => d.Keys)
+                             .Concat(Enum.GetNames<BunchType>()).Distinct().OrderBy(k => k))
+                {
+                    int oursCount = ours.Values.Sum(d => d.GetValueOrDefault(Enum.TryParse(kind, out BunchType t) ? t : 0));
+                    int cppCount = cpp.Values.Sum(d => d.GetValueOrDefault(kind));
+                    sb.AppendLine($"  {kind,-14} ours={oursCount,7}  cpp={cppCount,7}  diff={oursCount - cppCount}");
+                }
+
+                int mismatchedChannels = 0;
+                var mismatchLines = new List<string>();
+                foreach (int ch in ours.Keys.Union(cpp.Keys).OrderBy(c => c))
+                {
+                    var oursK = ours.GetValueOrDefault(ch)?.ToDictionary(kv => kv.Key.ToString(), kv => kv.Value) ?? new();
+                    var cppK = cpp.GetValueOrDefault(ch) ?? new();
+                    bool same = oursK.Count == cppK.Count &&
+                                oursK.All(kv => cppK.GetValueOrDefault(kv.Key) == kv.Value);
+                    if (same) continue;
+                    mismatchedChannels++;
+                    if (mismatchLines.Count < 30)
+                    {
+                        string oursS = string.Join(",", oursK.OrderBy(k => k.Key).Select(k => $"{k.Key}:{k.Value}"));
+                        string cppS = string.Join(",", cppK.OrderBy(k => k.Key).Select(k => $"{k.Key}:{k.Value}"));
+                        mismatchLines.Add($"  ch{ch,5}: ours=[{oursS}]  cpp=[{cppS}]");
+                    }
+                }
+                sb.AppendLine($"per-channel kind mismatches: {mismatchedChannels}");
+                sb.AppendLine("first 30:");
+                foreach (string l in mismatchLines) sb.AppendLine(l);
             }
-            sb.AppendLine($"per-channel kind mismatches: {mismatchedChannels}");
-            sb.AppendLine("first 30:");
-            foreach (string l in mismatchLines) sb.AppendLine(l);
-        }
-        else
-        {
-            sb.AppendLine();
-            sb.AppendLine($"C++ reference decode not found at {CppDecodedPath} — skipped (set AOC_SPAWN_BUNCH_KINDS_CPP_DECODED)");
-        }
+            else
+            {
+                sb.AppendLine();
+                sb.AppendLine($"C++ reference decode not found at {CppDecodedPath} — skipped (set AOC_SPAWN_BUNCH_KINDS_CPP_DECODED)");
+            }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(ReportPath)!);
-        File.WriteAllText(ReportPath, sb.ToString());
-        Console.WriteLine($"[bunch-kinds] {totalBunches} bunches over {ours.Count} channels -> {ReportPath}");
+            Directory.CreateDirectory(Path.GetDirectoryName(ReportPath)!);
+            File.WriteAllText(ReportPath, sb.ToString());
+            Console.WriteLine($"[bunch-kinds] {totalBunches} bunches over {ours.Count} channels -> {ReportPath}");
 
-        // Pure diagnostic — never a hard failure. The report is the artifact.
-        Assert.True(true);
+            // Pure diagnostic — never a hard failure. The report is the artifact.
+            Assert.True(true);
+        }
     }
 }

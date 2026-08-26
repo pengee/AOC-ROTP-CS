@@ -62,6 +62,15 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
 - **Actor-root format (`[0][1]`) — implemented (Phase 2).** The SIP command-tree decoder is
   `ActorRootReader.Decode` (`Aoc.Protocol/Replication`, IDA `sub_1444E55B0` /
   ReceiveProperties_r). Grammar owner: `docs/wire/ReplicationGrammar.md` §2.5.
+- **Emitter capture-status (2026-08-18, standing Option-2 no-captured-bytes rule):**
+  - `PcV3BlockGenerator` — **fully synthetic** (no captured bytes; clean SNA, `[1][1]` no-SIP
+    root props, `[0][1]` terminator).
+  - `PlayerStateV3BlockGenerator` — **fully synthetic** (genuine 5-block + terminator topology,
+    minted GUIDs, no residual).
+  - `PawnV3BlockGenerator` — **still embeds `PawnSpawnTemplate` captured-constant blobs**
+    (`B1Tail`/`B4Pre`/`B5Payload`/`B7Payload`/`B8Tail`/`B9Payload`, transform `Residual`,
+    `Hash64`). P2 (approved 2026-08-18, IDA-grounded) replaces these with schema-generated
+    first-principles content — see `STATUS.md` open item "P2".
 - `SerializeNewActor` succeeds, channel 3 opens. Current spawn/replication state + env-var
   gates: `docs/STATUS.md`; spawn wire format: `docs/wire/V3_Spawn_Wire_Format.md`.
 

@@ -4,104 +4,160 @@ using Aoc.GameServer.Net;
 // ReSharper disable IdentifierTypo
 // ReSharper disable InconsistentNaming
 
-namespace Aoc.GameServer.Wire;
-
-/// <summary>
-/// Result of scanning all bunches in a single game-data packet (Phase 6 — M5 ACK feasibility spike,
-/// Active_Plans.md §2 Task 1). Extracts metadata without consuming the reader.
-/// </summary>
-public sealed class BunchScanResult
+namespace Aoc.GameServer.Wire
 {
-    public List<NmtOpcode>                          NmtOpcodes           = [];
-    public List<uint>                               ChIndexes            = [];
-    public List<bool>                               IsReliable           = [];
-    public List<int>                                BunchDataBitsList    = [];
-    public List<ulong>                              ServerMoveTimestamps = [];
-    public List<(string PackageName, uint ChIndex)> SULVAcks             = [];
-}
-
-/// <summary>
-/// Multi-bunch scanner for a single game-data packet. Parses every FNetBunch header (via
-/// <see cref="PacketParser"/>), identifies the NMT opcode from each bunch payload, and extracts
-/// ServerMove / ServerUpdateLevelVisibility signatures. Does not consume or mutate the input bytes.
-/// This is the foundation the M5 ACK subsystem needs to observe the ServerMove / ServerUpdateLevelVisibility
-/// bunches that the C# server currently reads only the first of. (Active_Plans.md §2 Task 1.)
-/// </summary>
-public static class BunchScanner
-{
-    public static BunchScanResult Scan(ReadOnlySpan<byte> packetData)
+    /// <summary>
+    /// Result of scanning all bunches in a single game-data packet (Phase 6 — M5 ACK feasibility spike,
+    /// Active_Plans.md §2 Task 1). Extracts metadata without consuming the reader.
+    /// </summary>
+    public sealed class BunchScanResult
     {
-        BunchScanResult result = new();
-        ParsedPacket? packet = PacketParser.ParsePacket(packetData, PacketDirection.ClientToServer);
-        if (packet == null) { return result; }
+        public List<NmtOpcode>                          NmtOpcodes           = [];
+        public List<uint>                               ChIndexes            = [];
+        public List<bool>                               IsReliable           = [];
+        public List<int>                                BunchDataBitsList    = [];
+        public List<ulong>                              ServerMoveTimestamps = [];
+        public List<(string PackageName, uint ChIndex)> SULVAcks             = [];
+    }
 
-        foreach (ParsedBunch bunch in packet.Bunches)
+    /// <summary>
+    /// Multi-bunch scanner for a single game-data packet. Parses every FNetBunch header (via
+    /// <see cref="PacketParser"/>), identifies the NMT opcode from each bunch payload, and extracts
+    /// ServerMove / ServerUpdateLevelVisibility signatures. Does not consume or mutate the input bytes.
+    /// This is the foundation the M5 ACK subsystem needs to observe the ServerMove / ServerUpdateLevelVisibility
+    /// bunches that the C# server currently reads only the first of. (Active_Plans.md §2 Task 1.)
+    /// </summary>
+    public static class BunchScanner
+    {
+        public static BunchScanResult Scan(ReadOnlySpan<byte> packetData)
         {
-            result.ChIndexes.Add(bunch.Channel);
-            result.IsReliable.Add(bunch.IsReliable);
-            result.BunchDataBitsList.Add((int)bunch.BunchDataBits);
+            BunchScanResult result = new();
+            ParsedPacket? packet = PacketParser.ParsePacket(packetData, PacketDirection.ClientToServer);
+            if (packet == null) { return result; }
 
-            byte[] payload = GetBunchPayload(packetData, bunch);
-
-            // NMT opcode = first payload byte of a CONTROL-CHANNEL bunch (ch_idx == 0),
-            // matching the C++ reference (AOC-ROTP game_server.h try_parse_bunch:
-            // "First byte of bunch payload = NMT message type (for control channel)").
-            // Do NOT gate on bunch.IsControl: the bControl flag is only set on the
-            // opening bunch of a channel (the Hello). Real C→S Login/NetSpeed/Join
-            // bunches have bControl=0 but ch=0, so gating on IsControl silently drops
-            // every NMT opcode after Hello and the handshake stalls (M7 smoke, 2026-08-10
-            // capture: login payload @bit216 = 0x05, header bdb=952 == client "Bits: 952").
-            // Also do NOT re-parse the header via NmtDispatcher here — bunch.DataStartBit
-            // is the PAYLOAD start (after the header), so Identify would read payload
-            // bytes as a header.
-            if (bunch.Channel == 0 && payload.Length > 0)
+            foreach (ParsedBunch bunch in packet.Bunches)
             {
-                result.NmtOpcodes.Add((NmtOpcode)payload[0]);
-            }
+                result.ChIndexes.Add(bunch.Channel);
+                result.IsReliable.Add(bunch.IsReliable);
+                result.BunchDataBitsList.Add((int)bunch.BunchDataBits);
 
-            if (bunch is { IsReliable: false, IsControl: false } && (int) bunch.BunchDataBits == 230)
-            {
-                DetectServerMove(payload, result);
-            }
+                byte[] payload = GetBunchPayload(packetData, bunch);
+
+                // NMT opcode = first payload byte of a CONTROL-CHANNEL bunch (ch_idx == 0),
+                // matching the C++ reference (AOC-ROTP game_server.h try_parse_bunch:
+                // "First byte of bunch payload = NMT message type (for control channel)").
+                // Do NOT gate on bunch.IsControl: the bControl flag is only set on the
+                // opening bunch of a channel (the Hello). Real C→S Login/NetSpeed/Join
+                // bunches have bControl=0 but ch=0, so gating on IsControl silently drops
+                // every NMT opcode after Hello and the handshake stalls (M7 smoke, 2026-08-10
+                // capture: login payload @bit216 = 0x05, header bdb=952 == client "Bits: 952").
+                // Also do NOT re-parse the header via NmtDispatcher here — bunch.DataStartBit
+                // is the PAYLOAD start (after the header), so Identify would read payload
+                // bytes as a header.
+                if (bunch.Channel == 0 && payload.Length > 0)
+                {
+                    result.NmtOpcodes.Add((NmtOpcode)payload[0]);
+                }
+
+                if (bunch is { IsReliable: false, IsControl: false } && (int) bunch.BunchDataBits == 230)
+                {
+                    DetectServerMove(payload, result);
+                }
             
-            DetectServerUpdateLevelVisibility(payload, result, bunch.Channel);
+                DetectServerUpdateLevelVisibility(payload, result, bunch.Channel);
+            }
+
+            return result;
         }
 
-        return result;
-    }
+        private static byte[] GetBunchPayload(ReadOnlySpan<byte> packetData, ParsedBunch bunch)
+        {
+            int bits = (int)bunch.BunchDataBits;
+            if (bits <= 0) { return Array.Empty<byte>(); }
+            Ue5BitReader reader = new Ue5BitReader(packetData);
+            return reader.GetBytesAt(bunch.DataStartBit, bits);
+        }
 
-    private static byte[] GetBunchPayload(ReadOnlySpan<byte> packetData, ParsedBunch bunch)
-    {
-        int bits = (int)bunch.BunchDataBits;
-        if (bits <= 0) { return Array.Empty<byte>(); }
-        Ue5BitReader reader = new Ue5BitReader(packetData);
-        return reader.GetBytesAt(bunch.DataStartBit, bits);
-    }
+        // ServerMove detection (Active_Plans.md §2 lines 4633-4651): an unreliable, non-control bunch of
+        // exactly 230 data bits whose payload carries a 36-bit timestamp (ts_lo 32-bit from bytes 7-10,
+        // ts_hi 4-bit from byte 11).
+        private static void DetectServerMove(byte[] payload, BunchScanResult result)
+        {
+            if (payload.Length < 12) { return; }
+            ulong tsLo = (ulong)payload[7] | ((ulong)payload[8] << 8) | ((ulong)payload[9] << 16) | ((ulong)payload[10] << 24);
+            ulong tsHi = (ulong)(payload[11] & 0x0F);
+            result.ServerMoveTimestamps.Add(tsLo | (tsHi << 32));
+        }
 
-    // ServerMove detection (Active_Plans.md §2 lines 4633-4651): an unreliable, non-control bunch of
-    // exactly 230 data bits whose payload carries a 36-bit timestamp (ts_lo 32-bit from bytes 7-10,
-    // ts_hi 4-bit from byte 11).
-    private static void DetectServerMove(byte[] payload, BunchScanResult result)
-    {
-        if (payload.Length < 12) { return; }
-        ulong tsLo = (ulong)payload[7] | ((ulong)payload[8] << 8) | ((ulong)payload[9] << 16) | ((ulong)payload[10] << 24);
-        ulong tsHi = (ulong)(payload[11] & 0x0F);
-        result.ServerMoveTimestamps.Add(tsLo | (tsHi << 32));
-    }
+        // SULV detection (Active_Plans.md §2 lines 4459-4469): payload >= 32 bytes containing the 12-byte
+        // ASCII signature "_Generated_/". Extract the package name (read forward to a non-printable byte).
+        private static void DetectServerUpdateLevelVisibility(byte[] payload, BunchScanResult result, uint channel)
+        {
+            if (payload.Length < 32) { return; }
+            ReadOnlySpan<byte> sig = "_Generated_/"u8;
+            int idx = payload.AsSpan().IndexOf(sig);
+            if (idx < 0)
+            {
+                // Live-run #7 fallback: real-world bunch payloads are extracted at arbitrary bit
+                // offsets, so the signature is usually NOT byte-aligned (e.g. the 834-bit
+                // ServerUpdateLevelVisibility cells arrived with the string shifted mid-byte).
+                // Scan the payload's BITSTREAM for the signature and read names out bit-by-bit.
+                DetectSulvBitShifted(payload, result, channel);
+                return;
+            }
 
-    // SULV detection (Active_Plans.md §2 lines 4459-4469): payload >= 32 bytes containing the 12-byte
-    // ASCII signature "_Generated_/". Extract the package name (read forward to a non-printable byte).
-    private static void DetectServerUpdateLevelVisibility(byte[] payload, BunchScanResult result, uint channel)
-    {
-        if (payload.Length < 32) { return; }
-        ReadOnlySpan<byte> sig = "_Generated_/"u8;
-        int idx = payload.AsSpan().IndexOf(sig);
-        if (idx < 0) { return; }
+            int nameStart = idx + sig.Length;
+            int nameEnd = nameStart;
+            while (nameEnd < payload.Length && payload[nameEnd] >= 0x20 && payload[nameEnd] < 0x7F) { nameEnd++; }
+            string name = Encoding.ASCII.GetString(payload, nameStart, Math.Max(0, nameEnd - nameStart));
+            result.SULVAcks.Add((name, channel));
+        }
 
-        int nameStart = idx + sig.Length;
-        int nameEnd = nameStart;
-        while (nameEnd < payload.Length && payload[nameEnd] >= 0x20 && payload[nameEnd] < 0x7F) { nameEnd++; }
-        string name = Encoding.ASCII.GetString(payload, nameStart, Math.Max(0, nameEnd - nameStart));
-        result.SULVAcks.Add((name, channel));
+        /// <summary>Signature length in bytes.</summary>
+        private const int SulvSigLen = 12;
+
+        /// <summary>
+        /// Bit-shift-tolerant SULV detection: scans every bit offset for the "_Generated_/"
+        /// signature (chars assembled LSB-first), then reads the package name that follows,
+        /// also bit-wise. Each distinct name becomes one SULV ack entry.
+        /// </summary>
+        private static void DetectSulvBitShifted(byte[] payload, BunchScanResult result, uint channel)
+        {
+            int totalBits = payload.Length * 8;
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int start = 0; start + SulvSigLen * 8 <= totalBits; start++)
+            {
+                bool match = true;
+                for (int i = 0; i < SulvSigLen * 8 && match; i++)
+                {
+                    int bit = (payload[(start + i) >> 3] >> ((start + i) & 7)) & 1;
+                    byte expected = (byte)(("_Generated_/"[i >> 3] >> (i & 7)) & 1);
+                    if (bit != expected) { match = false; }
+                }
+                if (!match) { continue; }
+
+                int nameStart = start + SulvSigLen * 8;
+                var nameChars = new List<byte>();
+                for (int off = nameStart; off + 8 <= totalBits; off += 8)
+                {
+                    byte c = 0;
+                    for (int b = 0; b < 8; b++)
+                    {
+                        if (((payload[(off + b) >> 3] >> ((off + b) & 7)) & 1) != 0)
+                            c |= (byte)(1 << b);
+                    }
+                    if (c < 0x20 || c >= 0x7F) { break; }
+                    nameChars.Add(c);
+                }
+                if (nameChars.Count == 0) { continue; }
+
+                string name = Encoding.ASCII.GetString(nameChars.ToArray());
+                if (seen.Add(name))
+                {
+                    result.SULVAcks.Add((name, channel));
+                }
+            }
+        }
     }
 }

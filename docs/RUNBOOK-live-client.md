@@ -142,3 +142,9 @@ content-block failure).
 - Rotated spawns — this run spawns with yaw=0 to sidestep the known
   `WriteCompressedShort` rotation divergence (open for M2).
 - Broad world population.
+- **Player-character spawn (PC/Pawn/PlayerState) live render** — this runbook gates the
+  proof-of-loop *NPC* (M6, `AOC_SPAWN_NPC` / `AOC_SPAWN_NPC=1`). The player pawn spawn is a
+  **separate** live gate: PC + PlayerState emitters are fully synthetic (no captured bytes,
+  2026-08-18); the Pawn emitter is mid-rework (P2, IDA-grounded, to remove `PawnSpawnTemplate`
+  captured constants). Player-pawn no-fail (P3) + render (P4) status lives in `docs/STATUS.md` /
+  `plans/PLAN - Roadmap.md` (M5).

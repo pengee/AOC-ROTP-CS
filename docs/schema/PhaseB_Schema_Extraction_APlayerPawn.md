@@ -1,6 +1,6 @@
 # Phase B – Schema Extraction: APlayerPawn (player pawn) Net Properties
 
-> **Status:** CONFIRMED (SDK-header grounded, 2026-08-14).
+> **Status:** CONFIRMED (SDK-header grounded, 2026-08-14) · **P2 rework IN PROGRESS (2026-08-18):** this SDK-derived root handle map (H0–H30) is the seed for the first-principles pawn emitter; the per-component handle maps + 72-bit `ObjectRefCodec` will be derived from the binary (IDA) and folded into `PawnSchema` to replace the `PawnSpawnTemplate` captured-constant blobs (see `STATUS.md` open item "P2").
 > **Evidence:** Dumper-7 SDK headers under `D:\DEV\AOC\SDK\`:
 > `Engine_classes.hpp` (AActor @470, APawn @1140, ACharacter @30937),
 > `GameSystemsPlugin_classes.hpp` (ABaseCharacter @2779, APlayerCharacter @3397),
@@ -83,6 +83,15 @@ appends them (parent `GetLifetimeReplicatedProps` called first).
   guaranteed identical. The M2 BitDiff oracle (a captured pawn post-V3 property stream) is the
   authority — and is currently BLOCKED on pawn V3→post-V3 topology verification + a reassembled
   pawn fixture (see `STATUS.md`).
+* **P2 (2026-08-18):** the current `PawnV3BlockGenerator` emits byte-faithful pawn bunches via
+  `PawnSpawnTemplate` **captured-constant blobs** (`B1Tail`/`B4Pre`/`B5Payload`/`B7Payload`/
+  `B8Tail`/`B9Payload`, transform `Residual`, `Hash64`). This violates the standing Option-2
+  no-captured-bytes rule for the synthetic run path. P2 will (a) derive the 6 component
+  sub-object identities + their `RepLayout` handle maps from the binary (`APlayerPawn`/
+  `ABaseCharacter` `ReplicateSubobjects` / `GetLifetimeReplicatedProps`, via IDA MCP), (b) fold
+  the 72-bit `ObjectRefCodec` + 5-bit post-V3 handle width into `PawnSchema`, and (c) regenerate
+  every Pawn block from the schema with **minted** GUIDs. This SDK-derived root map (H0–H30) is
+  the base layer of that `PawnSchema`; the component layers are the P2 IDA work.
 
 ## Data backing
 

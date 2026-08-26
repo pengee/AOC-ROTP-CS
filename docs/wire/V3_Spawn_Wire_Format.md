@@ -1,10 +1,16 @@
 # V3 Spawn Wire Format — Consolidated Reference
 
-> **Status:** CONFIRMED (2026-08-12 Phase A; re-synced 2026-08-13).
+> **Status:** PARTIALLY SUPERSEDED (2026-08-24) — the §1 "current framing" (2-block
+> @4126/4140, `captured_pc_spawn_reassembled.bin`), the 16-block Appendix E model, and
+> the 6-block trailing note are mutually contradictory AND all predate the 2026-08-18
+> phantom-fixture retirement and the 2026-08-24 post-SNA trace. Current grammar owner:
+> `wire/ReplicationGrammar.md` §2–§3 (+ `evidence/2026-08-23_postSNA_trace.md`); code
+> constants now: `SpawnHeaderReader.ContentBlockStart = 4013`, `SpawnTailResidualBits = 0`.
+> Full in-file consolidation into `## Superseded` is pending the emitter-fix landing (P5b).
 > **Evidence:** IDA decompiles (`sub_3F2C340` / `sub_3F2DA40` — dumps in `docs/ida/`);
 > code `src/Aoc.GameServer/Replay/SpawnHeaderReader.cs` (offset constants),
 > `src/Aoc.GameServer/Protocol/Emit/PcV3BlockGenerator.cs`; live x64dbg parse
-> 2026-08-03 (15,685/15,685 batches); fixture `captured_pc_spawn_reassembled.bin`.
+> 2026-08-03 (15,685/15,685 batches).
 > **Scope:** Deep V3 reference for the PC ActorOpen: block map, per-block formats,
 > SIP encodings, actor-root + post-V3 grammar, generator history. The grammar
 > owner (one owner per fact) is `wire/ReplicationGrammar.md`; this doc is the
@@ -1532,6 +1538,25 @@ commands at inner[4]) was based on misaligned walker data and has been supersede
 bit-walk of `captured_pc_spawn_reassembled.bin`.
 
 #### Possession Commands Inside Inner[4]
+
+> **SUPERSEDED 2026-08-25 (raw-byte + bit-scan proofs; see memory pc-field-table-derived).**
+> Three independent results retire this entire possession-command model and its handles
+> (45 / 173 / 13 — all derived from the disowned phantom reassembly):
+>
+> 1. **Genuine root block is FIFTEEN bits.** A direct raw walk of the genuine ch3 open
+>    (captured_pc_spawn_reassembled_ch3.bin, 1314 bits) parses: SNA 3×128 GUIDs → 84-bit
+>    transform → 40 zero bits → ROOT `[1][1]` SIP(15) + payload `000100000010000` → three
+>    ~275-bit sub-object blocks → EOF. There is no room for any RPC/property stream, and
+>    no "519-bit root payload" exists.
+> 2. **No pawn/PC/PS object-ref anywhere on the wire.** An encoding-agnostic bit-scan of all
+>    29010 replay packets (ReplayPcPawnBitScan) found zero pawn/PC/PS GUIDs on ch3 in any form,
+>    while bare cross-actor refs demonstrably occur elsewhere — so PC.Pawn possession is never
+>    pushed S→C.
+> 3. **Possession is a client-requested handshake.** SDK: AAoCPlayerController has
+>    RequestInitializeCharacter (C→S) and ClientInitializeCharacter (S→C), both PARAMETERLESS.
+>    .rdata function-link ordinals: CIC=181, RIC=941 (own array, 1935 fns); engine
+>    ServerUpdateLevelVisibility=132 calibrates the wire-offset rule from live captures
+>    (Debugging/scan_function_links.py + Debugging/analyze_rpc_hunt.py).
 
 | Command | Handle | Field Index | Value | Maps to |
 |---------|--------|-------------|-------|---------|

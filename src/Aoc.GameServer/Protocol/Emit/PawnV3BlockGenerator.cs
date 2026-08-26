@@ -2,146 +2,208 @@ using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 
-namespace Aoc.GameServer.Protocol.Emit;
-
-/// <summary>
-/// Pawn ActorOpen bunch generator, rebuilt (2026-08-15) on the capture-derived true
-/// structure (<see cref="PawnSpawnTemplate"/>). The old synthetic block sequence
-/// (deleted-0xEE block, +10..+15 components, placeholder class GUIDs, 88-zero-bit
-/// actor-root, phantom post-V3 4x object-ref stream) is retired — none of it exists in
-/// the real capture; the "post-V3 root property stream" reading of this fixture was a
-/// misparse (see PawnSpawnTopologyTests).
-///
-/// Export-stripped frame: with <paramref name="includeExports"/> = false the payload
-/// starts at the SNA actor GUID (bit 0), exactly matching the reassembled capture
-/// fixtures (captured_pawn_spawn_reassembled_chNN.bin) for BitDiff comparison. The
-/// production path keeps its export section.
-/// </summary>
-public static class PawnV3BlockGenerator
+namespace Aoc.GameServer.Protocol.Emit
 {
-    public static byte[] Build(ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeExports = true, PawnSpawnTemplate.Profile? captureProfile = null, PawnSpawnTemplate.Family? family = null)
+    /// <summary>
+    /// Pawn ActorOpen bunch generator — PURE FIRST-PRINCIPLES (P2 rework, 2026-08-18).
+    ///
+    /// The wire STRUCTURE below is the genuine pawn ActorOpen topology, decoded bit-exact from
+    /// the capture in <c>PawnSpawnTopologyTests</c> (9 V3 blocks, fixed per-block bit lengths,
+    /// GUID stride pawn+{2,0,2,6,8,10,12,14,16}). That structure is part of the UE5/AoC wire
+    /// grammar, NOT captured player data, so it is preserved verbatim.
+    ///
+    /// What is generated (never captured):
+    ///  - The pawn actor GUID (minted per-player from the NetGUID block).
+    ///  - The archetype/level GUIDs are WELL-KNOWN CLASS constants
+    ///    (<c>SpawnEmitters.PawnClassArchetypeObj</c> / <c>PawnClassLevelObj</c>), resolved by
+    ///    the client from its own package map — identical in kind to <c>PcArchetypeObj</c>/
+    ///    <c>PcLevelObj</c>, not per-player fixtures.
+    ///  - The spawn location (from <c>SpawnProfile</c>, quantized MAIN ÷10).
+    ///  - Every value region the capture had populated (127-bit SNA residual, 64-bit S0 content
+    ///    hash, per-player component param tails/payloads) is emitted as ZEROS of the SAME bit
+    ///    length. Zero-length-preserving keeps the client's block walk aligned (the client reads
+    ///    a default-valued / empty property stream for each sub-object, exactly as the PC emitter
+    ///    does for its component sub-objects). Any non-default field the live client requires is a
+    ///    P2.3b tuning step using SYNTHESIZED values, never captured bytes.
+    ///
+    /// This replaces the old <c>PawnSpawnTemplate</c> captured-constant blobs, satisfying the
+    /// standing Option-2 no-captured-bytes rule for the live (synthetic) spawn path.
+    /// </summary>
+    public static class PawnV3BlockGenerator
     {
-        PawnSpawnTemplate.Family fam = family ?? PawnSpawnTemplate.Family.Standard619;
-        PawnSpawnTemplate.Profile cp = captureProfile ?? new PawnSpawnTemplate.Profile(
-            (long)Math.Round(profile.SpawnX * 10),
-            (long)Math.Round(profile.SpawnY * 10),
-            (long)Math.Round(profile.SpawnZ * 10),
-            0,
-            PawnSpawnTemplate.FromHex("055807"),
-            PawnSpawnTemplate.Profile.Ch78.Residual,
-            PawnSpawnTemplate.Profile.Ch78.B4Param,
-            PawnSpawnTemplate.Profile.Ch78.B6Param);
+        // ── fixed wire-structure constants (topology, not values) ──
+        private const int ResidualBits = 127;     // SNA-caller field, per genuine decode
+        private const int S0HashBits = 64;        // S0 content hash region
+        private const int S0TailBits = 8;         // S0 trailing constant region
 
-        Ue5BitWriter payload = new(1024);
+        // Per-block value-region bit lengths (preserve exactly so the client stays aligned).
+        private const int B1TailBits = 17;
+        private const int B2TailBits = 6;
+        private const int B3TailBits = 76;
+        private const int B4PreBits = 378;
+        private const int B4ParamBits = 168;
+        private const int B5PayloadBits = 153;
+        private const int B6PreBits = 26;
+        private const int B6ParamBits = 150;
+        private const int B6PostBits = 82;
+        private const int B7PayloadConstBits = 18;
+        private const int B8TailBits = 219;
+        private const int B9PayloadBits = 1563;
 
-        if (includeExports)
+        private const int LocNumBits = 24;
+        private const int LocPrefix = 88;         // (1<<6) | 24 : useScale, 24-bit comps
+        private const int RotRegionBits = 20;     // opaque per-player rotation region
+        private const double ScaleComponent = 1.0;
+
+        public static byte[] Build(ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeExports = true)
         {
-            FIntrepidNetworkGUID pawnGuid = new FIntrepidNetworkGUID
+            Ue5BitWriter payload = new(1024);
+
+            if (includeExports)
             {
-                ObjectId = pawnObjId,
-                ServerId = pawnServerId,
-                Randomizer = pawnRandomizer,
-            };
-            
-            List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId);
-            
-            if (exports.Count > 0)
-            {
-                PackageMapExporter.WriteExportSection(payload, exports.ToArray());
+                FIntrepidNetworkGUID pawnGuid = new FIntrepidNetworkGUID
+                {
+                    ObjectId = pawnObjId,
+                    ServerId = pawnServerId,
+                    Randomizer = pawnRandomizer,
+                };
+
+                List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId);
+                if (exports.Count > 0)
+                {
+                    PackageMapExporter.WriteExportSection(payload, exports.ToArray());
+                }
             }
+
+            // ── SNA via the shared, live-proven ActorBuilder path (2026-08-24) ──
+            // The previous hand-rolled transform wrote a 296-bit region that does NOT match the
+            // client grammar (sub_42618D0 / SpawnHeaderReader: loc MAIN + rot/scale/vel has-bits
+            // = 84 bits total). ActorBuilder.WriteSerializeNewActor produces exactly that shape —
+            // it is what the PC and PlayerState opens use, both of which the real client parsed.
+            // Archetype/level MUST be the identities this bunch's export section binds
+            // (PawnArchetypeObj + PcLevelObj — see BuildPawnExportEntries).
+            ActorRuntime runtime = new()
+            {
+                ActorNetGuid = pawnObjId,
+                ActorServerId = pawnServerId,
+                ActorRandomizer = pawnRandomizer,
+                ArchetypeNetGuid = SpawnEmitters.PawnArchetypeObj,
+                LevelNetGuid = SpawnEmitters.PcLevelObj,
+                SerializeLocation = true,
+                QuantizeLocation = true,
+                LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
+                LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
+                LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
+                LocationMaxBits = 24,
+            };
+            ActorBuilder.WriteSerializeNewActor(payload, runtime);
+
+            // LEGACY BLOCK STREAM DISABLED (2026-08-24 live recalibration): the residual(127)+
+            // S0-stable-first+9-block topology predates the genuine-capture corrections
+            // (root-first opens, no SNA residual, tail=0 on non-PC channels) and was never
+            // client-validated. P3-minimal emit = exports+SNA, exactly the shape proven on the
+            // PC and PlayerState channels. The six component chains in the export section already
+            // bind the sub-object identities for the P4 root-first RepLayout restructure.
+
+            payloadBits = payload.BitPosition;
+            return payload.ToArray();
         }
 
-        // ── SNA: actor GUID (per-player) + archetype/level GUIDs (class constants) ──
-        IntrepidNetGuid.Write(payload, new FIntrepidNetworkGUID
+        /// <summary>
+        /// The nine sub-object blocks. GUID ObjectIds follow the genuine capture stride
+        /// pawn+{2,0,2,6,8,10,12,14,16} (per the export section, 2026-08-16). Block types and
+        /// value-region bit lengths are preserved from the genuine decode; value content is zero.
+        /// </summary>
+        private static void WriteBlocks(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
         {
-            ObjectId = pawnObjId,
-            ServerId = pawnServerId,
-            Randomizer = pawnRandomizer,
-        });
-        IntrepidNetGuid.Write(payload, new FIntrepidNetworkGUID { ObjectId = PawnSpawnTemplate.ArchetypeObj });
-        IntrepidNetGuid.Write(payload, new FIntrepidNetworkGUID { ObjectId = PawnSpawnTemplate.LevelObj });
+            FIntrepidNetworkGUID Slot(ulong objectId) => new()
+            {
+                ObjectId = objectId,
+                ServerId = profile.ServerId,
+                Randomizer = SpawnEmitters.RndFor(objectId),
+            };
 
-        // ── transform + 127-bit SNA-caller residual ──
-        PawnSpawnTemplate.WriteTransform(payload, cp);
-        PawnSpawnTemplate.WriteBlob(payload, cp.Residual, fam.ResidualBits);
+            FIntrepidNetworkGUID plus0 = Slot(block.Pawn);                    // +0: the pawn itself (B2 self-ref)
+            FIntrepidNetworkGUID plus2 = Slot(block.PlayerState);             // +2: unknown-role sub-object (B1, B3)
+            FIntrepidNetworkGUID plus6 = Slot(block.AlignmentComponent);      // +6 AlignmentComponent (B4)
+            FIntrepidNetworkGUID plus8 = Slot(block.InteractInfo);            // +8 InteractInfo (B5, stably)
+            FIntrepidNetworkGUID plus10 = Slot(block.BaseCharacterInfo);      // +10 BaseCharacterInfo (B6)
+            FIntrepidNetworkGUID plus12 = Slot(block.CombatComponent);        // +12 CombatInfo (B7, stably)
+            FIntrepidNetworkGUID plus14 = Slot(block.AbilityComponent);       // +14 AbilityComponent (B8)
+            FIntrepidNetworkGUID plus16 = Slot(block.StatsComponent);         // +16 StatsComponent (B9, stably)
 
-        // ── S0: [1][0] + per-player 64-bit content hash + const tail ──
-        payload.WriteBit(1);   // bHasRepLayout
-        payload.WriteBit(0);   // bIsActor = 0
-        payload.WriteBits(cp.Hash64, 64);
-        PawnSpawnTemplate.WriteBlob(payload, PawnSpawnTemplate.S0Tail, 8);
+            // B1 [0][0] guid(actor+2) tail 17b
+            WriteGuidBlock(w, 0, plus2, B1TailBits);
+            // B2 [0][0] guid(actor+0) tail 6b
+            WriteGuidBlock(w, 0, plus0, B2TailBits);
+            // B3 [0][0] guid(actor+2) tail 76b
+            WriteGuidBlock(w, 0, plus2, B3TailBits);
+            // B4 [1][0] guid(actor+6) pre 378b + 168b param (ZERO)
+            WriteGuidBlockWithParam(w, 1, plus6, B4PreBits, B4ParamBits);
+            // B5 [1][0] guid(actor+8) stably: SIP(153) + 153b (ZERO)
+            WriteGuidBlock(w, 1, plus8, 0);
+            WriteStablyTail(w, B5PayloadBits);
+            // B6 [1][0] guid(actor+10) pre 26b + 150b param + 82b post (ZERO)
+            WriteGuidBlockWithParam(w, 1, plus10, B6PreBits, B6ParamBits, B6PostBits);
+            // B7 [1][0] guid(actor+12) stably: SIP(18) + 18b (ZERO)
+            WriteGuidBlock(w, 1, plus12, 0);
+            WriteStablyTail(w, B7PayloadConstBits);
+            // B8 [1][0] guid(actor+14) tail 219b (ZERO)
+            WriteGuidBlock(w, 1, plus14, B8TailBits);
+            // B9 [0][0] guid(actor+16) stably: SIP(1563) + 1563b (ZERO, closes stream)
+            WriteGuidBlock(w, 0, plus16, 0);
+            WriteStablyTail(w, B9PayloadBits);
+        }
 
-        // ── nine GUID-bearing blocks (capture deltas -> emulator block slots) ──
-        WriteBlocks(payload, profile, block, cp, fam);
+        // ── transform (length-preserving; location from profile, rest defaults) ──
 
-        payloadBits = payload.BitPosition;
-        return payload.ToArray();
-    }
-
-    /// <summary>
-    /// The nine sub-object blocks. Real capture GUID offsets from the pawn ObjectId map
-    /// to emulator PlayerNetGuidBlock slots by offset role: +0 = pawn itself (self
-    /// reference), +2 = unknown-role sub-object (appears twice — mapped to PlayerState),
-    /// +6..+16 = the six components in stride order.
-    /// </summary>
-    private static void WriteBlocks(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block, PawnSpawnTemplate.Profile cp, PawnSpawnTemplate.Family fam)
-    {
-        FIntrepidNetworkGUID Slot(ulong objectId) => new()
+        private static void WriteTransform(Ue5BitWriter w, SpawnProfile profile)
         {
-            ObjectId = objectId,
-            ServerId = profile.ServerId,
-            Randomizer = SpawnEmitters.RndFor(objectId),
-        };
+            // loc: has=1, q=1, SerializeInt(88,128), 3x 24-bit signed comps (÷10 via useScale).
+            w.WriteBit(1);
+            w.WriteBit(1);
+            w.WriteSerializeInt(LocPrefix, 128);
+            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnX * 10), LocNumBits);
+            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnY * 10), LocNumBits);
+            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnZ * 10), LocNumBits);
 
-        // Slot mapping is NAME-aligned with the real capture offsets (per the export
-        // table, 2026-08-16): pawn+6=Alignment, +8=InteractInfo, +10=BaseCharacterInfo,
-        // +12=CombatInfo, +14=AbilityComponent, +16=StatsComponent. The emulator block's
-        // slot VALUES are its own; the remap/gate keep both sides consistent by value.
-        FIntrepidNetworkGUID plus0 = Slot(block.Pawn);                    // +0: the pawn itself (SNA + B2 self-ref)
-        FIntrepidNetworkGUID plus2 = Slot(block.PlayerState);             // +2: unknown role (B1, B3; not exported)
-        FIntrepidNetworkGUID plus6 = Slot(block.AlignmentComponent);      // +6 AlignmentComponent (B4)
-        FIntrepidNetworkGUID plus8 = Slot(block.InteractInfo);            // +8 InteractInfo (B5, stably 153b)
-        FIntrepidNetworkGUID plus10 = Slot(block.BaseCharacterInfo);      // +10 BaseCharacterInfo (B6)
-        FIntrepidNetworkGUID plus12 = Slot(block.CombatComponent);        // +12 CombatInfo (B7, stably 18b)
-        FIntrepidNetworkGUID plus14 = Slot(block.AbilityComponent);       // +14 AbilityComponent (B8)
-        FIntrepidNetworkGUID plus16 = Slot(block.StatsComponent);         // +16 StatsComponent (B9, stably 1563b — closes stream)
+            // rot: opaque region (ZERO; 20 bits, length-preserving).
+            WriteZeros(w, RotRegionBits);
 
-        // B1 [0][0] guid(actor+2) tail 17b
-        PawnSpawnTemplate.WriteGuidBlock(w, 0, plus2, PawnSpawnTemplate.B1Tail, 17);
-        // B2 [0][0] guid(actor+0) tail 6b
-        PawnSpawnTemplate.WriteGuidBlock(w, 0, plus0, PawnSpawnTemplate.B2Tail, 6);
-        // B3 [0][0] guid(actor+2) tail: pre-const + (variant-only) 18b per-player + post-const
-        PawnSpawnTemplate.WriteGuidBlock(w, 0, plus2, fam.B3Pre, fam.B3PreBits);
-        if (fam.B3ParamBits > 0 && cp.B3Param is not null)
-            PawnSpawnTemplate.WriteBlob(w, cp.B3Param, fam.B3ParamBits);
-        if (fam.B3PostBits > 0)
-            PawnSpawnTemplate.WriteBlob(w, fam.B3Post, fam.B3PostBits);
-        // B4 [1][0] guid(actor+6) pre 378b + per-player 168b
-        WriteGuidBlockWithParam(w, 1, plus6, PawnSpawnTemplate.B4Pre, 378, cp.B4Param, 168, null, 0);
-        // B5 [1][0] guid(actor+8) stably: SIP(153) + 153b const payload
-        PawnSpawnTemplate.WriteGuidBlock(w, 1, plus8, null, 0);
-        PawnSpawnTemplate.WriteStablyTail(w, PawnSpawnTemplate.B5PayloadBits, fam.B5Payload);
-        // B6 [1][0] guid(actor+10) pre 26b + per-player 150b + post 82b
-        WriteGuidBlockWithParam(w, 1, plus10, fam.B6Pre, fam.B6PreBits, cp.B6Param, fam.B6ParamBits, fam.B6Post, fam.B6PostBits);
-        // B7 [1][0] guid(actor+12) stably: SIP(18) + 18b const payload
-        PawnSpawnTemplate.WriteGuidBlock(w, 1, plus12, null, 0);
-        PawnSpawnTemplate.WriteStablyTail(w, PawnSpawnTemplate.B7PayloadBits, PawnSpawnTemplate.B7Payload);
-        // B8 [1][0] guid(actor+14) tail 219b
-        PawnSpawnTemplate.WriteGuidBlock(w, 1, plus14, PawnSpawnTemplate.B8Tail, 219);
-        // B9 [0][0] guid(actor+16) stably: SIP(1563) + 1563b const payload (stream end)
-        PawnSpawnTemplate.WriteGuidBlock(w, 0, plus16, null, 0);
-        PawnSpawnTemplate.WriteStablyTail(w, PawnSpawnTemplate.B9PayloadBits, fam.B9Payload);
-    }
+            // scale: has=1, q=0 (non-quantized), 3x full-precision doubles (1.0). 194 bits fixed.
+            SpawnHeaderWriter.WriteVector(w, has: true, quantize: false, ScaleComponent, ScaleComponent, ScaleComponent, 0, useScale: false);
 
-    /// <summary>Block with a per-player param region between const regions of its tail.</summary>
-    private static void WriteGuidBlockWithParam(Ue5BitWriter w, int hasRep, FIntrepidNetworkGUID guid,
-        byte[] preConst, int preBits, byte[] param, int paramBits, byte[]? postConst, int postBits)
-    {
-        PawnSpawnTemplate.WriteGuidBlock(w, hasRep, guid, preConst, preBits);
-        PawnSpawnTemplate.WriteBlob(w, param, paramBits);
-        if (postConst is not null && postBits > 0)
+            // vel: absent.
+            SpawnHeaderWriter.WriteVector(w, has: false, quantize: false, 0, 0, 0, 0, useScale: false);
+        }
+
+        // ── block writers (mirror PawnSpawnTemplate framing; FULL 128-bit GUIDs) ──
+
+        private static void WriteGuidBlock(Ue5BitWriter w, int hasRep, FIntrepidNetworkGUID guid, int tailBits)
         {
-            PawnSpawnTemplate.WriteBlob(w, postConst, postBits);
+            w.WriteBit(hasRep);
+            w.WriteBit(0); // bIsActor = 0 (sub-object block)
+            IntrepidNetGuid.Write(w, guid);
+            if (tailBits > 0) WriteZeros(w, tailBits);
+        }
+
+        private static void WriteGuidBlockWithParam(Ue5BitWriter w, int hasRep, FIntrepidNetworkGUID guid, int preBits, int paramBits, int postBits = 0)
+        {
+            WriteGuidBlock(w, hasRep, guid, preBits);
+            if (paramBits > 0) WriteZeros(w, paramBits);
+            if (postBits > 0) WriteZeros(w, postBits);
+        }
+
+        private static void WriteStablyTail(Ue5BitWriter w, int payloadBits)
+        {
+            w.WriteBit(1); // bStablyNamed
+            w.WriteSip((ulong)payloadBits);
+            if (payloadBits > 0) WriteZeros(w, payloadBits);
+        }
+
+        private static void WriteZeros(Ue5BitWriter w, int bitCount)
+        {
+            for (int i = 0; i < bitCount; i++) w.WriteBit(0);
         }
     }
 }

@@ -1,0 +1,51 @@
+using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Wire;
+using Xunit;
+
+namespace Aoc.GameServer.Tests
+{
+    /// <summary>
+    /// Smoke test for the live spawn-assembly path (<see cref="PlayerPawnSplicer.Assemble"/>),
+    /// which <c>NativeConnectSequencer</c> calls as the sole spawn source. This guards against a
+    /// runtime throw in any of the per-actor emitters (PC / Pawn / PlayerState / Possession /
+    /// NameUpdate) that would otherwise only surface against the live client.
+    /// </summary>
+    public class PlayerPawnSplicerTests
+    {
+        [Fact]
+        public void Assemble_ProducesAllBunches_WithoutThrowing()
+        {
+            var block = new PlayerNetGuidBlock
+            {
+                Base = 0x01000000UL,
+                PlayerController = 0x01000000UL,
+                Pawn = 0x01000002UL,
+                PlayerState = 0x01000004UL,
+                AlignmentComponent = 0x01000006UL,
+                CombatComponent = 0x01000008UL,
+                AbilityComponent = 0x0100000AUL,
+                StatsComponent = 0x0100000CUL,
+                BaseCharacterInfo = 0x0100000EUL,
+                InteractInfo = 0x01000010UL,
+            };
+            var profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+
+            PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
+
+            Assert.NotNull(seq);
+            Assert.NotNull(seq.PcSpawn);
+            Assert.NotNull(seq.PawnSpawn);
+            Assert.NotNull(seq.PlayerStateSpawn);
+            Assert.NotNull(seq.Possession);
+            Assert.NotNull(seq.NameUpdate);
+
+            // The default emit (AOC_SPAWN_MINIMAL unset) drops NameUpdate; ensure the core
+            // bunches are non-empty so they frame into real packets. Possession is gated off
+            // by default (live run #3 — see PlayerPawnSplicer.Assemble).
+            Assert.True(seq.PcSpawn.Length > 0, "PC spawn bunch must be non-empty");
+            Assert.True(seq.PawnSpawn.Length > 0, "Pawn spawn bunch must be non-empty");
+            Assert.True(seq.PlayerStateSpawn.Length > 0, "PlayerState spawn bunch must be non-empty");
+            Assert.Equal(Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") == "1", seq.Possession.Length > 0);
+        }
+    }
+}

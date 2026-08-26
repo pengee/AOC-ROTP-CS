@@ -5,7 +5,15 @@
 > update this file (and the owning canonical doc) in the same commit — that's the
 > keep-current contract.
 >
-> Updated: 2026-08-17 (C→S gameplay grammar — `ServerUpdateLevelVisibility` decode + first-principles BitDiff over 11 captures; `ServerMove` C→S emitter added, closure deferred; owner doc `wire/CS_Gameplay_Wire_Format.md`)
+> Updated: 2026-08-25 (late) — **actor-open root-payload reader map completed by IDA**
+> (dispatcher `sub_3F2F820` error-site semantics; two-mode `sub_3F2DC60`; PreInit custom =
+> discard-bit + `sub_44E55B0` command tree; **SIP length prefix is read for EVERY
+> non-deleted block incl. the channel actor — §2.2 corrected, see ReplicationGrammar
+> Superseded**). Genuine 519-bit root payload decodes as `[discard][cmd idx0 empty]END@25`
+> + ~494 bits that fit no property sweep ⇒ root-payload emission stays BLOCKED on the
+> AoCPlayerControllerBP_C field-TABLE derivation (`sub_1769070`/`sub_426EF80` chain);
+> re-tests #9/#10's "Invalid replicated field 0" fully explained (Mode-A h≥Count = hard
+> error). Prior entry: 2026-08-24 evening 40-bit post-transform tail.
 >
 > **Milestone/phase tracking** (current milestone, its Definition-of-Done, what blocks it) lives in
 > `plans/PLAN - Roadmap.md`. This page stays the owner of *current state* only; the roadmap is the
@@ -33,12 +41,13 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 | Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **BLOCKING GATE** — next live session |
 | Chat novel-message emission + live render gate (M3 follow-on): mapping `field0`/`field1`/`field2` + 3/11-bit gap + 26-bit `0x32` tail for an arbitrary message (vs the GameSystemsPlugin SDK header `FClientSendChatData`), and the real-client chat render gate | 2026-08-15 | `wire/Chat_Wire_Format.md` §7 | **DEFERRED** — M3 closed on byte-fidelity only; writer is reader-inverse (round-trips decoded capture values), not a from-scratch encoder |
 | V3 → post-V3 boundary rule (no explicit terminator; hand-off after actor-root block) not formally proven for all actor types | 2026-08-12 | `wire/ReplicationGrammar.md` §3 | Open — IDA trace of `sub_3F2F820`→`ReceiveProperties_r` pending for Pawn/PlayerState |
-| Post-V3 root property substream: handle maps for PC/Pawn/PlayerState not extracted from `Z_Construct_UClass_*` (symbols stripped; using SDK headers) | 2026-08-12 | `wire/ReplicationGrammar.md` §5, `schema/PhaseB_Schema_Extraction_AoCPlayerController.md` | Partial — **PC derived** (`AoCPlayerControllerSchema.cs`, 2026-08-12); **Pawn derived** (`APlayerPawnSchema.cs` + `PhaseB_Schema_Extraction_APlayerPawn.md`, 2026-08-14, 31 root props base-first AActor→APawn→ACharacter→ABaseCharacter) — but note the pawn *spawn* carries no post-V3 stream (§3.3), so the root map is only testable against future delta captures; **PlayerState still placeholder**. The 2026-08-15 a.m. claim "72-bit ObjectRefCodec byte-exact vs ch78 PlayerState ref" is **superseded** (misparse; codec kept as round-trip unit only). |
+| Post-V3 root property substream: handle maps for PC/Pawn/PlayerState not extracted from `Z_Construct_UClass_*` (symbols stripped; using SDK headers) | 2026-08-12 | `wire/ReplicationGrammar.md` §5, `schema/PhaseB_Schema_Extraction_AoCPlayerController.md` | Partial — **PC: handle map derived from the genuine capture decode and a working synthetic emit now exists** (`PcV3BlockGenerator.Build`, 2026-08-18): emits `NetDormancy(13)=114` + `bAlwaysRelevant(12)=True` via the OPEN no-SIP grammar; `SpawnLocation(17)` and NetGUID/struct root props (PlayerState/Pawn/CaravanLaunchNode 14/15/20) are deferred (partial root stream is valid). **Pawn derived** (`APlayerPawnSchema.cs` + `PhaseB_Schema_Extraction_APlayerPawn.md`, 2026-08-14, 31 root props base-first AActor→APawn→ACharacter→ABaseCharacter) — but note the pawn *spawn* carries no post-V3 stream (§3.3), so the root map is only testable against future delta captures; **PlayerState emitter RESOLVED 2026-08-18** (synthetic `PlayerStateV3BlockGenerator`, no captured bytes). The 2026-08-15 a.m. claim "72-bit ObjectRefCodec byte-exact vs ch78 PlayerState ref" is **superseded** (misparse; codec kept as round-trip unit only). **Pawn emitter still embeds `PawnSpawnTemplate` captured-constant blobs — see open item below (P2 approved).** |
 | Pawn post-V3 end-to-end validation (M2 follow-on): full **delta-bunch** BitDiff first-diff-bit = −1 + V3→post-V3 boundary proof via IDA trace `sub_3F2F820→ReceiveProperties_r` (actor-root decode on pawn/PS capture) | 2026-08-15 | `wire/ReplicationGrammar.md` §5/§7 | **RESCOPED 2026-08-15 p.m.** — the *spawn* side of this row is CLOSED: pawn spawn BitDiff `Passed=true` (FirstDiffBit −1, 619 B) on ch78+94+111 (`PawnSpawnBitDiffTests`) with GUID-remap + export-stripped frame alignment (preconditions (c)+(d) done). The earlier "72-bit ref / post-V3 stream" mechanism claim was a misparse (superseded in ReplicationGrammar). Remaining gated parts: (a) IDA session (0 open), (b) a **delta** capture byte file (none exists), (e) delta-bunch distinction. |
-| `SpawnTailResidualBits` (127) / `CloseReason` / `LocationMaxBits` are capture-derived, not first-principles | 2026-08-09 | `wire/ReplicationGrammar.md` §1.2 | Open |
+| `SpawnTailResidualBits` (127) / `CloseReason` / `LocationMaxBits` are capture-derived, not first-principles | 2026-08-09 | `wire/ReplicationGrammar.md` §1.2 | **Partial — the live synthetic PC path (`PcV3BlockGenerator.Build`) emits NO captured residual; since 2026-08-24 (evening) it writes the genuine-proven `PostTransformTailBits` (40 zero bits, PC-only) after the transform.** The shared `ActorBuilder.WriteSerializeNewActor` still calls `SpawnHeaderWriter.WriteSpawnTailResidual` (127 captured bits) on the **legacy captured-replay** paths only (`BuildPcSpawnFromCaptured` / `BuildPawnSpawnFromCaptured`); those are the byte-faithful replay mode, not the synthetic run path. **ELIGIBLE FOR RETIREMENT** now that P2 (2026-08-18 p.m.) landed the synthetic pawn — no captured-byte writer must survive on the run path; retirement is a cleanup step (low priority). |
 | NetGUID export interaction with V3 blocks: SIP-peek/rewind discriminator retained as heuristic | 2026-08-04 | `wire/ReplicationGrammar.md` §4 (open items) | Open |
 | Possession/NameUpdate RPC handles + channel/sequence constants are capture-derived | 2026-08-09 | `wire/ReplicationGrammar.md` §6 | Open |
-| Pawn / PlayerState spawn V3 topology unverified (only PC has verified 2-block topology) | 2026-08-09 | `wire/ReplicationGrammar.md` §7 | **Pawn RESOLVED 2026-08-15** (§3.3: 9-GUID block topology, BitDiff-certified on 3 channels; PlayerState still open) |
+| Pawn / PlayerState spawn V3 topology unverified (only PC has verified 2-block topology) | 2026-08-09 | `wire/ReplicationGrammar.md` §7 | **PlayerState RESOLVED 2026-08-18** (synthetic `PlayerStateV3BlockGenerator`, 5 content blocks + `[0][1]` terminator, no captured bytes, wired via `BuildPlayerStateSpawn`). **Pawn RESOLVED 2026-08-18 p.m.** — 9-GUID V3 topology now emitted first-principles (`PawnV3BlockGenerator`, zero captured bytes, 4950 b / 619 B standard path), replacing the old `PawnSpawnTemplate` captured-constant blobs. **P2 COMPLETE.** |
+| **P2 — Pawn emitter rework (IDA-grounded, first-principles)** replaces `PawnSpawnTemplate` captured-constant blobs (`B1Tail`/`B4Pre`/`B5Payload`/`B7Payload`/`B8Tail`/`B9Payload`, transform `Residual`, `Hash64`) with generated content. Approved 2026-08-18 (user chose "IDA-grounded full rework") to honor the standing Option-2 no-captured-bytes rule. Requires: pawn V3 block topology from the binary, pawn `RepLayout` handle map (root + 6 component sub-objects) + 72-bit `ObjectRefCodec` + 5-bit post-V3 handle width — all derivable via IDA MCP on `AOCClient-Win64-Shipping.exe` (same approach that resolved PC SNA `sub_17740E0` and the content-block grammars). | 2026-08-18 | `wire/ReplicationGrammar.md` §3.3, `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | **COMPLETE (2026-08-18 p.m.)** — `PawnV3BlockGenerator` rewritten zero-captured: preserves the genuine 9-block V3 topology + per-block bit lengths (from `PawnSpawnTopologyTests`, 4950 b / 619 B standard path), emits the spawn location from `SpawnProfile` (MAIN ÷10), mints sub-object GUIDs via `FIntrepidNetworkGUID{ObjectId,ServerId,RndFor}`, and uses the well-known class constants `PawnClassArchetypeObj`/`PawnClassLevelObj` (cf. `PcArchetypeObj`/`PcLevelObj`). Every captured value region (127 b SNA residual, 64 b S0 hash, all component tails/payloads B1–B9) is emitted as ZEROS of identical bit length so the client's block walk stays aligned. **Capture-comparison gates retired**: `PawnSpawnBitDiffTests` / `PawnSpawnFullBunchTests` / `PawnVariant646Tests` deleted (they required byte-faithful capture, incompatible with the no-captured-bytes rule); replaced by `PawnSpawnEmitterTests` (first-principles: structural fidelity at genuine offsets, location round-trip, and explicit zero-value-region assertions). GameServer.Tests 236/236 pass. **Handle-map correction (2026-08-18):** the player-pawn post-V3 handle map is `APlayerPawnSchema` (31 handles, SDK+ch78 grounded) — NOT 205. The 205-handle repindex map (`Debugging/aoccharacter_repindex_map.json`) is the C++ `AoCCharacter` base class, a DISTINCT class absent from the `APlayerPawn_C` chain, so its props are not the player pawn's. The legacy `PawnSchema` (10 guessed props) is marked SUPERSEDED in-code; `PlayerPawnSchema`/`APlayerPawnSchema` is authoritative. The 72-bit `ObjectRefCodec` was already unit-verified (`PostV3ObjectRefTests` 2/2). |
 | Character appearance emission (pawn channel, stably-named sub-object) | 6a | `plans/PLAN - Emit Character Appearance.md` | Active plan; prereq = PC ContentBlockFail fix |
 | Full-replay oracle parity: MALFORMED count + channel parity vs 362, `actor_path` null pending export-FString | Phase 3 | `wire/ReplicationGrammar.md` (full-replay section) | Open — re-measured 2026-08-16 on the fixed `BunchFramingWalker`: 37,942 malformed / 373 channels (buggy walker: 28,614 / 208; the rise is more real content the analysis-only reader now receives, not a framing regression — see Resolved entry). `actor_path` still null pending export-FString. |
 | vtable[832] / GlobalGMCommands "SubObj: Null" root cause | 2026-08-03 | `ida/TRACE - ReadSubObject Registration.md` §7 | Untraced |
@@ -47,6 +56,143 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 
 ## Resolved (recent)
 
+- **2026-08-25: live re-test #6 — ALL THREE ACTOR OPENS SUCCEED on the real client
+  (PC + Pawn `PlayerPawn_C` SetChannelActor ch4 + PlayerState ch5), and the client SENT
+  GAMEPLAY RPCs back on ch3** (28/241/834-bit bunches). New failure decoded to one field:
+  while serializing those RPC references, `GetObjectFromNetGUID` hit
+  `Network checksum mismatch … [pawn]InteractInfo, 3806965137(stored), 3257521646(computed)`
+  → `NetChecksumMismatch` → disconnect. Our six pawn component chains replayed CAPTURED
+  checksum constants; those hash runtime object identity, which differs for our freshly
+  instantiated components. Fix: omit the checksum field entirely (flags 0x03 hasPath|noLoad)
+  — binding without checksums is proven by the PS archetype/level chains. Keepalive kept
+  the session alive well past the old 60 s starvation point. Next gate: live re-test #7 —
+  the emulator must now HANDLE the client→server RPCs (possession/ClientRestart territory,
+  P4) instead of failing bunches.
+
+- **2026-08-24 (late night): live re-test #5 — NO bunch failures at all; connection survived
+  world entry; failure mode changed to a 60 s starvation timeout, root-caused + fixed.**
+  PC and PS opens stable; pawn open processed but `Unresolved Archetype …
+  9327572450991073355` — decoding OUR OWN sent bunch (spawn dump) showed its export section
+  carried ONLY the six component chains: `BuildPawnExportEntries` was capture-derived
+  (genuine resolves archetype via cache assigns) and never bound the SNA identities. Fixed:
+  arch+level chains prepended (PC-shaped; identities = PawnArchetypeObj/PcLevelObj, path
+  CONFIRMED genuine from the unpacked exports
+  the unpacked export at D:DEVAOCxtractedxportsAOCContentThirdPersonCPPBlueprintsPlayerPawn.json, which also
+  verifies all six sub-object names). ALSO fixed en route: the pawn generator's hand-rolled
+  transform wrote 296 bits that do NOT match the client grammar (84) — pawn SNA now goes
+  through `ActorBuilder.WriteSerializeNewActor` (the live-proven path). Pawn legacy block
+  stream (residual+S0+9 blocks) retired as pre-recalibration. **Starvation fix:** the server
+  sent nothing after the spawn burst, so the client's packets went unacked and
+  `UNetConnection::Tick` killed the session at its 60 s threshold ("waiting for async
+  loading" → back to character select). Continuous post-spawn keepalive loop added (1 s).
+  Tests reconciled. Next gate: live re-test #6.
+
+- **2026-08-24 (late night): live re-test #4 — the fresh-channel sequence rule CONFIRMED
+  (pawn/PS opens processed for the first time); PS open SUCCEEDED end-to-end; two new
+  defects decoded and fixed.** (1) Pawn (ch4): `Unresolved Archetype GUID … 7880045279628352919`
+  → Actor NULL/NOT_IN_CACHE — the pawn SNA wrote the unexported "well-known" class constants
+  (`PawnClassArchetypeObj`/`PawnClassLevelObj`) while the bunch's export section binds
+  different identities. RULE: an actor-open's SNA archetype/level MUST be GUIDs its own
+  export section registers. Fixed: SNA now writes `PawnArchetypeObj` + `PcLevelObj`
+  (both bound by `BuildPawnExportEntries`). (2) PlayerState (ch5) open SUCCEEDED
+  (SetChannelActor + replicator), then its stub stably-named block ("DefaultSceneRoot",
+  hypothesized class) failed client resolution → "Stably named sub-object not found" →
+  engine `RequestExit` = the hard crash. Fix: PS emitter is now P3-minimal
+  exports(arch+level)+SNA ONLY — stub sub-object chains/blocks removed (the genuine PS
+  topology remains unverified; root props are P4). Tests reconciled
+  (`PawnSpawnEmitterTests` archetype/level expectations, PS test rewritten to the
+  SNA-only contract). Next gate: live re-test #5 — expect all three opens to process;
+  remaining unknowns are the pawn's capture-derived stably-named blocks against the real
+  PlayerPawn BP and post-spawn state.
+
+- **2026-08-24 (late night): live re-test #3 — the PC open SUCCEEDS END-TO-END on the real
+  client** (class chains bind via the level-chain shape; `Instantiating sub-object.
+  Class: ActionResponseComponent/LevelingComponent/CombatProfileComponent` + instance-GUID
+  registrations in AOC.log frame 541), and the failure moved PAST the PC bunch entirely.
+  Two new defects decoded and fixed: (1) **fresh-channel sequence rule** — IDA
+  `sub_3F34BA0` (`UChannel::ReceivedNextBunch`): a reliable bunch is processed only when
+  `ChSequence == *(conn+5232)[chIdx] + 1`; every fresh channel initializes to the same
+  connection base, so ALL three opens must carry the identical first sequence
+  (`InReliableBase+1`, e.g. 253) — our pawn(+1)/PS(+2) offsets queued them forever
+  ("unreceived dependency: 254 / 253"). Pawn/PS now use `profile.PcChSequence` directly.
+  (2) **Possession bunch retired from default emission** — its raw ClientRestart RPC bytes
+  arrive on the PC channel AFTER the open, i.e. in DELTA mode where ProcessBunch parses
+  them as V3 content blocks → garbage sub-object GUIDs → ContentBlockFail. Genuine
+  delivers possession inside the RepLayout RPC stream (P4); gated behind
+  `AOC_SEND_POSSESSION=1`. Emission set is now PC/Pawn/PlayerState (3 bunches).
+  Tests reconciled. Next gate: live re-test #4 (expect pawn+PS opens to process).
+
+- **2026-08-24 (night): live re-test #1 — the 40-bit tail fix CONFIRMED on the real client;
+  failure advanced from "SNA desync" to "component class resolution", then fixed.** The client
+  now consumes our PC open cleanly through the SNA: archetype + level GUIDs resolve from the
+  inline exports, `RegisterNetGUID_Client` spawns `AoCPlayerControllerBP_C_…`, `SetChannelActor`
+  fires (AOC.log frame 581 — previously impossible). The new failure decoded exactly:
+  `ReadContentBlockHeader: Unable to read sub-object class` with SubObj/ClassObj = our minted
+  component GUIDs. IDA (`sub_42740F0` InternalLoadObject export mode) explains both halves:
+  (a) UNPATHED export entries can never yield an object (cache lookup only) — the standalone
+  unpathed INSTANCE exports are retired (the genuine carries none; the client constructs each
+  component FROM ITS CLASS and binds the SubObj GUID itself); (b) PATHED entries pass flags
+  bit1 (bNoLoad) into the resolver (`sub_427EF30`) — with NoLoad=true the class paths were
+  registered but never loaded. Fix: component CLASS exports are now pathed + **NoLoad=false**
+  with a bare `/Script/GameSystemsPlugin` module-GUID stub outer (genuine GMCommands-chain
+  shape). **Budget discovery:** BunchDataBits is `SerializeInt(8192)` (13-bit cap) — the first
+  cut of the class chains pushed the payload to 8489 bits, which silently wrapped to 297 and
+  the bunch header underflowed; stub outers brought it back to 7017 bits and `BuildBunch` now
+  throws past 8191 instead of shipping corrupt wire. Also: the NMT-18 `NetGuidAssign` control
+  bunches are an unvalidated construct (client registered ZERO of the 11 assignments; flagged
+  their packet corrupted at seq 6762) and are DISABLED by default (`AOC_SEND_NETGUID_ASSIGN=1`
+  re-enables). Tests 203/3/4 (3 fails = deleted trace file, env loss). Owner:
+  `wire/Game_Packet_Wire_Format.md` §Spawn Debugging + `evidence/2026-08-23_postSNA_trace.md`.
+  Next gate: live re-test #2.
+
+- **2026-08-24 (evening): PC ContentBlockFail root cause PROVEN from the genuine capture — the
+  missing 40-bit post-transform tail.** The ChSeq=954 PC open in `replay_data.bin` carries a
+  40-bit ALL-ZERO field between the SNA transform end (bit 468, SNA-relative) and its first
+  content block (bit 508); the live client consumes exactly those 40 bits (x64dbg: post-velocity
+  trap @6445 → block-loop call site @6485 on our emitted bunch). A full-replay sweep (~150 opens)
+  shows the tail is PC-channel-specific — every pawn/PlayerState/NPC open has tail = 0. The
+  genuine decode also forced two structural corrections: **the genuine stream has NO terminal
+  marker** (the client's block loop exits on reader exhaustion; our `[0][1]`+SIP(0) terminator is
+  retired) and **genuine opens are root-first** ([1][1] ActorRootRepLayout carrying a real
+  RepLayout payload — PC: 519 bits — followed by sub-object blocks; our component-only topology
+  is an accepted P3 divergence, root-first restructure = P4 follow-up). Fix shipped:
+  `PcV3BlockGenerator.PostTransformTailBits = 40` written after the transform; tests reconciled.
+  The same-day-earlier "remaining desync is runtime state / dual-cursor" conclusion below is
+  **superseded** by this proof (the dual-cursor offset IS the bunch header; the +40 was this tail).
+  Owner: `wire/ReplicationGrammar.md` §3 + `evidence/2026-08-23_postSNA_trace.md`.
+  Next gate: live-client re-test (P3 no-fail), then the client-exact decoder oracle.
+
+- **2026-08-24: post-SNA reader trace — the actor-open grammar facts F1/F2/F3 are
+  settled by IDA; the live `ObjectReplicatorReceivedBunchFail` mechanism is now
+  understood.** Owner: `wire/ReplicationGrammar.md` §2–§3 +
+  `evidence/2026-08-23_postSNA_trace.md`. (F1) `ProcessBunch` (`sub_3F2A2A0`)
+  consumes ALL post-SNA bits via its content-block loop — there is no separate
+  ReceiveProperties pass; the "ReceiveProperties: Invalid property terminator
+  handle" log site is inside `ActorRootPreInit` (`sub_44E4A40`), the channel-actor
+  inline handler. (F2) Content-block sub-object refs are **raw 128-bit
+  FIntrepidNetworkGUIDs** (`sub_42740F0` opens with an unconditional 4×u32 read;
+  export-mode flags byte is scoped strictly inside `ReceiveNetGUIDBunch`;
+  SNA resolves through the same vtable+832 live). The 2026-08-19 small-SIP
+  `(idx<<1)|1` conclusion below is **superseded**. (F3) The channel-actor tail is
+  `[magicBit][SIP cmdCount][tree]` and succeeds only when cmdCount==0; the logged
+  `Handle=54384` IS a garbage cmdCount read from out-of-bounds memory (bit-scans:
+  not present in any emitted byte under any encoding). The current emitted PC bunch
+  parses CLEAN end-to-end under the traced grammar. ~~Next gate: x64dbg logging-breakpoint
+  session (P1.2)…~~ — **superseded same day (evening entry above): the desync was the missing
+  40-bit PC post-transform tail, proven from the genuine capture and fixed in
+  `PcV3BlockGenerator`.**
+
+- **2026-08-17:** **Prereq B (character-selection linkage) RESOLVED.** The char-selection token now
+  resolves the correct character end-to-end. The write side already persisted the `GuidToHex`-swapped
+  token (`CharacterStore.AddSelection` → `NormalizeToken`); the read side `GetSelectionByToken` was
+  comparing the raw `PlayReply.game_connection_token` literally and missing, so the live handshake
+  path (swapped `session.Token`) could silently fall back to `GetLatestSelection`. Fix:
+  `GetSelectionByToken` now matches the token OR its swapped form. `XClientStoreTests
+  .Play_Writes_Selection_And_Character_To_Store` is GREEN (Services 35/35); `SpawnNameResolutionTests`
+  (token-hit over latest + fallback warning) stay green. The silent-fallback warning and the
+  token / byToken / charId / name log line were already present in `NativeConnectSequencer
+  .ResolveCharacterName`. `Selection.ClientKey`/`CharId` remain empty at `AddSelection` time (the UDP
+  CharId is only known later in the handshake — captured where available, per plan item #4).
 - **2026-08-17:** **C→S gameplay grammar — `ServerUpdateLevelVisibility` (SULV) decoded + first-principles BitDiff oracle GREEN.**
   The client→server `SULV` RPC (reliable, channel 3) is fully reverse-engineered from 11 captured
   datagrams (6×964B + 5×130B) and re-encoded byte-faithful: 152-bit game-data transport + 45-bit
@@ -177,33 +323,86 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 - **2026-08-01:** `PcV3BlockGenerator.cs` compiles; no trailing block SIP in
   `WriteSubobjDynamic`. (Earlier "does not compile" claims are stale.)
 
+- **2026-08-18 a.m.:** **PC spawn emitter rewritten — fully synthetic, no captured data (Option 2).** `PcV3BlockGenerator.Build` no longer clones the pawn emitter (its `V3StartBit=4126` pawn start) nor replays the 608 B `captured_pc_spawn_reassembled.bin` fixture / 492-bit baked `PcPostV3` substream. It now emits: (a) a clean `SerializeNewActor` (3 GUIDs + MAIN location + rot/scale/vel has-bits = 0) with **no pawn-only SNA residual**; (b) one `[1][1]` actor-root V3 block carrying the two scalar root props whose exact wire encoding is known — `NetDormancy(13)=114` (UInt8) and `bAlwaysRelevant(12)=True` (Bool) — using the **OPEN no-SIP grammar** (`WriteSerializeInt(37)` + `ActorBuilder.EmitProperty`, terminating on block exhaustion); (c) a `[0][1]` zero-payload block as the content-block-walk terminator. `SpawnLocation(17)` (client serializes it as 93 wire bits, not the naïve 96-bit `EmitProperty` form) and all NetGUID/struct root props are intentionally omitted — UE5 reads properties until block payload exhaustion, so a partial root stream is valid. **Ground truth:** the genuine PC ActorOpen in `replay_data.bin` (pkt#22) is 444 B / 8 V3 blocks / content @1230 (clean SNA, no residual); the 608 B / 4126 fixture was a hand-stitched reassembly never present in the raw capture, and its `PcPostV3` used the *update* `[SIP(payloadBits)]` grammar — wrong for an actor-OPEN. The retired `PcSpawnFullBunchTests` 608 B BitDiff gate was **circular** (fixture == emitter output) and is deleted; the `AOC_SPAWN_V3_VERBATIM` / `AOC_SPAWN_REPLAY` / `verbatimCapturePath` paths are removed. New oracle: `PcV3BlockGeneratorTests.GeneratePc_*` (block-structure assertion + a no-SIP round-trip that decodes `NetDormancy=114` and `bAlwaysRelevant=True`). Owning doc: `wire/ReplicationGrammar.md` §3.1. **Live no-fail gate (`ObjectReplicatorReceivedBunchFail`) deferred to M6** (`docs/RUNBOOK-live-client.md`) — the running emitter now carries zero captured bytes.
+
+- **2026-08-18 p.m. — PAWN SPAWN EMITTER REWRITTEN FULLY SYNTHETIC (P2 COMPLETE, Option 2).** `PawnV3BlockGenerator.Build` no longer embeds `PawnSpawnTemplate` captured-constant blobs. It preserves the genuine 9-block V3 topology + per-block bit lengths (from `PawnSpawnTopologyTests`, 4950 b / 619 B standard path) and emits: SNA actor GUID minted per-player + well-known class constants `PawnClassArchetypeObj` (0x6D5B8B6E7A3DDD97) / `PawnClassLevelObj` (0xE42F6AFE6AC5E219) [cf. `PcArchetypeObj`/`PcLevelObj`, both ServerId/Randomizer=0]; spawn location from `SpawnProfile` (MAIN ÷10, 24-bit); nine sub-object GUIDs via the genuine stride pawn+{2,0,2,6,8,10,12,14,16} mapped onto the emulator NetGUID block, each `FIntrepidNetworkGUID{ObjectId,ServerId,RndFor}`. **Every captured value region is ZEROED** at identical bit length (127 b SNA residual, 64 b S0 hash, B1–B9 component tails/payloads) so the client's block walk stays aligned (empty/default property streams, like the PC emitter). **Capture-comparison gates retired:** `PawnSpawnBitDiffTests` / `PawnSpawnFullBunchTests` / `PawnVariant646Tests` + `PawnGuidRemap` deleted (they required byte-faithful capture, incompatible with the no-captured-bytes rule); replaced by `PawnSpawnEmitterTests` (first-principles structural fidelity at genuine offsets, location round-trip, explicit zero-value-region assertions). GameServer.Tests 236/236 pass. **Handle-map correction:** the player-pawn post-V3 handle map is `APlayerPawnSchema` (31 handles, SDK+ch78 grounded) — NOT 205. The 205-handle repindex map (`Debugging/aoccharacter_repindex_map.json`) is the C++ `AoCCharacter` base class, a DISTINCT class absent from the `APlayerPawn_C` chain (AActor→APawn→ACharacter→ABaseCharacter→APlayerCharacter→APlayerPawn_C), so its 205 props are not the player pawn's. Legacy `PawnSchema` (10 guessed props) marked SUPERSEDED in-code; `PlayerPawnSchema`/`APlayerPawnSchema` is authoritative; the 72-bit `ObjectRefCodec` was already unit-verified (`PostV3ObjectRefTests` 2/2). **Live no-fail gate deferred to M6** (`docs/RUNBOOK-live-client.md`).
+
+- **2026-08-18 p.m. — GENUINE PC ACTOR-OPEN STRUCTURE RE-DERIVED (overturns the "2-block partial stream is valid" assumption above):** re-running the client-truth decode over the raw capture (`PcGenuineCaptureRepLayoutTests` → `genuine_pc_ground_truth.txt`) shows the real PC spawn is **8 V3 blocks + 6 export entries**, NOT 2 blocks. Exact topology (from `replay_data.bin` pkt#22, 3552 bits):
+  - **Exports (6):** `obj=7007512969639917670 f=0x0A`, `obj=8148170414286792914 f=0x0A`, `obj=0 f=0x00` (terminator), `obj=15763318180128227436 f=0xCA`, `obj=6818626336930588388 f=0xE8`, `obj=14040148339446669030 f=0xDE`. **None set `hasPath` (bit0=0)** — the client resolves component/sub-object CLASSES from the *global* package map (assigned earlier in the level-load / prior NetGUIDAssign bunches), NOT from these export paths.
+  - **Blk0 `[1][1]`** @1230: `CaravanLaunchNode(h20, NetGUID) = 31b`.
+  - **Blk1 `[0][1]`** @1276: 44b command-tree (RPC / script struct).
+  - **Blk2 `[0][0]`** @1330: sub-obj `subGuid=9475573615987523584` `cls=16140901064495857664` — 5b payload.
+  - **Blk3 `[0][0]`** @1612: sub-obj `subGuid=246290604621824` `cls=114841790497947648` — 24b payload.
+  - **Blk4 `[1][0]`** @1905: **stably-named** sub-obj `subGuid=7021800548587238252` — 88b payload.
+  - **Blk5 `[1][1]`** @2132: `NetDormancy(h13)=114`, `bAlwaysRelevant(h12)=True`, `SpawnLocation(h17)=FVector 93b`.
+  - **Blk6 `[0][0]`** @2259: **stably-named** sub-obj `subGuid=11284144349597664448` — 0b.
+  - **Blk7 `[0][1]`** @2414: 0b terminator.
+  - **Handle map VERIFIED:** `PcSchema` (h12=bAlwaysRelevant, h13=NetDormancy, h17=SpawnLocation, h20=CaravanLaunchNode) matches the genuine wire handles exactly → the schema handle ordering is correct; the open `[1][1]` no-SIP grammar is confirmed.
+  - **Root cause of the live `ContentBlockHeaderNoSubObjectClass → ContentBlockFail` is now narrowed:** the genuine actor-open carries **4 component/sub-object blocks (Blk2/3/4/6)** whose `cls=` GUIDs must be resolvable in the client's package map. Our 2-block emitter produces none, and our single `[1][1]` block omits `SpawnLocation(17)` + `CaravanLaunchNode(20)`, so the client's `ReceiveProperties` overruns the payload and misreads the tail as a phantom `[0][0]` sub-object → class-resolution failure → disconnect. The "partial root stream is valid" claim is **WRONG for an actor-OPEN**: the real server emits the full block set.
+  - **Pure-first-principles P0 plan (gates):** (1) emit the genuine 8-block topology with **synthesized** GUIDs (mint fresh actor/archetype/level/sub-obj/component-class GUIDs; do NOT copy capture GUIDs — per Option 2); (2) pre-populate the **global package map** with the 4 component sub-object class GUIDs → their blueprint/asset paths (from the SDK/AssetRegistry) so the client resolves `cls=` refs; (3) derive the 4 component sub-object identities + their RepLayouts (handle maps) from `Dumper-7 SDK header` / `Z_Construct_UClass_AAoCPlayerController` `PropPointers` — this is the IDA/SDK work the user authorized; (4) emit root `[1][1]` props via verified handle grammar: `CaravanLaunchNode(20)=null-NetGUID`, `NetDormancy(13)=114`, `bAlwaysRelevant(12)=True`, `SpawnLocation(17)=FVector(spawn point)`. The 6-export section must carry the synthesized component-class GUIDs with `no-path` flags matching the genuine `0x0A/0xCA/0xE8/0xDE` shape. **Oracle:** P3 = live client no-fail on all spawn bunches; P4 = client enters world + renders pawn.
+
+- **2026-08-18 (late) — PlayerState spawn emitter rewritten fully synthetic (Option 2, no captured bytes).** `PlayerStateV3BlockGenerator.Build` now emits the genuine PS ActorOpen topology derived from the raw capture (`replay_data.bin` pkt#22 PC-adjacent channel): Blk0 `[0][0]` stably-named (DefaultSceneRoot) · Blk2 `[0][0]` dynamic sub-object (class export #0) · Blk3 `[1][1]` EMPTY rep-layout root (must NOT terminate the walk) · Blk4 `[1][0]` dynamic sub-object WITH rep layout (class export #1) · Blk6 `[0][0]` dynamic sub-object (class export #2) · `[0][1]` 0-payload terminator. The two genuine `[0][1]` command-tree blocks (Blk1 127b, Blk5 82b) and the Blk7 tail artifact are omitted (Blk7 was a 35-bit desync artifact — a real `[0][0]` sub-object needs ≥261 bits). GUIDs are **minted** (never captured); the SNA is exactly 388 bits (3×128 GUIDs + 4 has-bits loc/rot/scale/vel all 0), with NO location and NO `WriteSpawnTailResidual` (the 127-bit captured residual is a PC-only artifact and is correctly absent for PS). The 3 dynamic sub-object **class** identities are hypothesized to mirror the PC's component classes (`/Script/GameSystemsPlugin.{ActionResponseComponent,LevelingComponent,IntrepidSocialComponent}`) — `AAoCPlayerState` (SDK) has ZERO component members, so the real class names are unknown and documented as a hypothesis to resolve via IDA (`PlayerState::ReplicateSubobjects`) or the live client. **Wired into the spawn path:** `PlayerPawnSplicer.Assemble` → `SpawnEmitters.BuildPlayerStateSpawn` (channel `PcChannel+2`). Oracle: `PlayerStateV3BlockGeneratorTests.Build_EmitsGenuinePsTopology_NoOverflow` — round-trips the synthetic payload through `FindV3Boundary` + `WalkV3`, asserts 5 content blocks + correct `[bHasRep][bIsActor]` types + no overflow. The emitter carries **zero captured bytes**. Known limitation (same as PC/PS): the per-sub-object class identity is modeled, not yet verified — the live P3/P4 run is the oracle.
+
+- **2026-08-19 — PC/PS sub-object wire desync FIXED (client `ContentBlockFail` root cause, first-principles).** The sub-object references inside the V3 content blocks must be written as **SMALL SIP package-map export indices**, NOT full-128-bit `FIntrepidNetworkGUID`s. The export section (`PackageMapExporter.WriteExportSection`) assigns indices 0..N-1 in array order, and the genuine AOC wire has the client read `ReadSip()` first, expanding to a full 128-bit `FIntrepidNetworkGUID` only when the value exceeds 65535. The previous writer emitted full-128 GUIDs inline; the client then interpreted the trailing bits as `bHasPayload=1` + a bogus ~121-bit payload, desyncing `ReadContentBlockPayload` → `ContentBlockFail` (the live failure the 2026-08-18 a.m. analysis in the P0 entry narrowed to "client overruns payload and misreads the tail as a phantom sub-object"). Both generators were fixed to the same rule: `PcV3BlockGenerator.WriteSubObjectDynamic` (Blk2–Blk5, export indices 3–6) and `PlayerStateV3BlockGenerator.WriteSubObjectDynamic`/`WriteSubObjectStably` (Blk0 stably=export 2, Blk2 export 3, Blk4 export 4, Blk6 export 5) now emit `WriteBit(bHasRepLayout) + WriteBit(0 bIsActor) + WriteSip(exportIndex) + stable/dynamic/hasPayload` — no inline GUID. The inline export sections (`BuildPcExportEntries` / `BuildPlayerStateExportEntries`) carry the component instance GUIDs + paths + PS/PC outer so the client resolves each `cls=`/`sub=` ref from the same index. **No captured bytes** — indices and GUIDs are minted. Regression oracle: `PcV3BlockGenerator_BuiltSpawnsParseWithoutOverflow` (builds the synthetic PC spawn → skips header+SNA (no residual) → consensus V3 walk → asserts `!overflow`, `foundEndMarker`, `blockIndex >= 6`). The PC/PS test `WalkV3` decoders were updated to the SIP sub-ref rule (stable==1 reads NO payload field; full-128 only if value >65535). All substantive legs green (GameServer 237 passed / 5 skipped, 0 attributable failures).
+
+  > **SUPERSEDED (2026-08-19 evening) by the entry below.** The "SMALL SIP export index" rule alone is *necessary but not sufficient*: the genuine sub-object refs are **global** package-map indices (they reach 4873 in the genuine capture), assigned at level load — NOT indices into this bunch's handful of exports. Our refs at 2–5 therefore pointed at the wrong objects in the client's global cache → `SubObj: Null` → `ContentBlockFail`. The corrected fix references each component by its **full 128-bit GUID value** (resolved from the global cache we populate via `NetGuidAssign`) and sets the component export `hasPath=0`.
+
+- **2026-08-19 (p.m.) — GlobalGMCommands export UNHOOKED from the default PC spawn (gated on GM flag).** Root cause of the 2026-08-19 client disconnect (`InternalLoadObject: Unable to resolve object from path. Path: GlobalGMCommands, Outer: NULL` → `Bunch.IsError()` → `ReadContentBlockHeader` fails → `ContentBlockFail`): the PC export section shipped a `GlobalGMCommands` entry (ObjectId `485698175673737329`, bare path, outer = GmCommandOuter module GUID `158953490572197689`) with `noLoad: false`, so the client eagerly tried to instantiate it, failed (the module NetGUID is never assigned — we only `NetGuidAssign` the 3 actor GUIDs), and poisoned the bunch before any content block parsed. **Fix:** the GMCommands export is *kept* in `SpawnEmitters.BuildPcExportEntries` but is now **omitted by default** and only appended when `includeGmCommands: true`. The flag threads `ClientSession.IsGm` → `SpawnProfile.IsGm` (set in `NativeConnectSequencer.OnHandshakeComplete`) → `PlayerPawnSplicer.Assemble` → `PcV3BlockGenerator.Build(includeGmCommands)`. (The PC component V3 refs are now resolved by **GUID value**, so no per-bunch export index tracks the GM gating.) No captured bytes. Oracle: `PcSpawn_ExportsGlobalGmCommandsClassGuid` now asserts 2 entries (no GM) by default and 3 (with GM) only when requested. **Known limitation (GM path, NOT fixed here):** a GM-flagged account still cannot resolve the GMCommands export on the client, because the `GmCommandOuter` module NetGUID + `GlobalGMCommands` path are never `NetGuidAssign`-ed (only the 3 actor GUIDs are). To make the GM path actually work, `NativeConnectSequencer.AssignPlayerGuids` (or an equivalent) must also assign that module/object path — a follow-up, out of scope for the "unhook it" ask.
+
+- **2026-08-19 (evening) — PC sub-object `ContentBlockFail` ROOT CAUSE RESOLVED (IDA-confirmed, first-principles).** The client disconnect at frame 538 (`ContentBlockHeaderObjFail | ContentBlockHeaderFail | ContentBlockFail`, cascade from `ReadContentBlockHeader` → `SerializeObject` returning `SubObj: Null`) is now fixed. **IDA evidence chain:** `UActorChannel::ReadContentBlockHeader` (sub_3F2C340) calls the package-map `SerializeObject` (vtable+832) for each sub-object; that reader reads the NetGUID via the standard `FNetworkGUID` wire format (`[1 bit exported][index if exported / full 128-bit GUID if not]`). The genuine capture's block table confirms it — `sub=63 → index 31` is exactly `exported=1 (bit0) + index 31` (`63>>1=31`); genuine refs reach `sub=4873 → index 2436`, i.e. they are **global** package-map indices assigned at level load, not indices into this bunch's ~6 exports. `UPackageMapClient::InternalLoadObject` (sub_42740F0) confirms bit0 of the export flag byte = `hasPath`: with `hasPath=0` the client resolves the GUID from the **global** package-map cache (sub_4288D60); the genuine PC exports carry `hasPath=0` (flags `0x0A/0xCA/0xE8/0xDE` all have bit0=0). **Why our emitter failed:** it set `hasPath=1` + `/Script/...` paths on the component exports AND referenced the components by local export indices 2–5 — but those indices resolve against the client's *global* cache (which in our emulator holds only the 3 actor GUIDs), so the ref landed on the wrong object / Null → `SubObj: Null`. **Three-part fix (all minted, no captured bytes):**
+  1. `NativeConnectSequencer.AssignPlayerGuids` now `NetGuidAssign`s the 4 PC component instance GUIDs (minted via `SpawnEmitters.DeriveComponentObjId(pcObjId, salt)`) + their `/Script/GameSystemsPlugin.*` class paths to the client's **global** package-map cache during the spawn handshake — mirroring the genuine level-load assignment.
+  2. `SpawnEmitters.BuildPcExportEntries` component entries now set `HasPath = false` (no path), matching the genuine `hasPath=0`; the client resolves them from the global cache populated in step 1.
+  3. `PcV3BlockGenerator.WriteSubObjectDynamic` references each component by its **full 128-bit GUID value** via `EmitGuidHelper.EmitSubGuid` (the canonical SerializeObject "new GUID" form: `WriteSip(0x10000)` sentinel + full GUID). The client resolves it from the global cache by GUID value — the same `SerializeObject` path the SNA uses for the archetype/level full-GUID refs (which already resolve). This sidesteps the global-index ambiguity entirely. **Tests:** `WalkV3` / inline walkers in `PcV3BlockGeneratorTests` and `SpawnWireTailDecodeTests` were corrected to read the `WriteSip(0x10000)` sentinel + full GUID from the *current* position (not reset to before the sentinel, which previously mis-read the sentinel bytes as GUID). All substantive legs green (GameServer **237 passed / 5 skipped**, 0 attributable failures). **Oracle:** P3 = live client no-fail on all spawn bunches; P4 = client enters world + renders pawn. (Cannot run the live client here — the live P3/P4 re-test is the remaining gate.)
+
+- **2026-08-19 (final) — PC/PS sub-object wire REVERTED to SMALL-SIP-with-packing, superseding the evening "full-128 GUID value" decision (entry above).**
+  > **SUPERSEDED (2026-08-24, IDA):** the `(index<<1)|1` small-SIP conclusion below is
+  > **wrong** — `sub_42740F0` reads an unconditional 128-bit IntrepidNetGuid; the
+  > export flags byte exists only inside `ReceiveNetGUIDBunch`'s scope or for
+  > ObjectId==1; SNA resolves raw-128 through the same vtable+832. The genuine-capture
+  > "sub=63 → index 31" readings were reassembly-framing artifacts. See Resolved
+  > 2026-08-24 and `evidence/2026-08-23_postSNA_trace.md`. The shipped emitter's
+  > raw-128 encoding is correct. The evening full-128 decision was itself a misread: the genuine AOC content-block sub-object reference is a **SMALL SIP package-map export index**, and AOC folds the `isExported` flag into the **low bit of a single `SerializeIntPacked` value** — `[value = (exportIndex << 1) | 1]`. The original oracle evidence (`sub=63 → index 31` = `(31<<1)|1`; genuine subGuids 0/31/2436/24 far too small to be 128-bit GUIDs) is decisive; plain `WriteSip(index)` (low bit 0) makes the live client read `isExported=0` and treat the next bits as a full 128-bit GUID → desync. **Final wire format (`WriteSubObjectDynamic`):**
+  - `[bHasRepLayout=0][bIsActor=0]` + `WriteSip((instanceExportIndex<<1)|1)` + `bStablyNamed=0` + `bIsDynamic=1` + `WriteSip((classExportIndex<<1)|1)` + `bHasPayload=0`.
+  - The component **instance** export stays `HasPath=false` (resolved via the global NetGUID cache, matching genuine `hasPath=0`); the component **CLASS** export is now `HasPath=true` (with the `/Script/...` path, PC as outer) so the inline class SIP resolves through the local export section. `BuildPcExportEntries(pcGuid, compInstance, includeGmCommands)` appends both the 4 instance and 4 class exports after PC/Level/[GM].
+  - `PlayerStateV3BlockGenerator.WriteSubObjectDynamic`/`WriteSubObjectStably` got the identical `(index<<1)|1` packing fix for the same reason (PC and PS share the content-block sub-object serialization). PS Blk4's `bHasRepLayout=1` sub-object structure is a *separate, documented* unverified assumption, not changed here.
+  - **No captured bytes** — every GUID/export index is minted (Option-2 pure first-principles). Regression oracle: `PcV3BlockGenerator_BuiltSpawnsParseWithoutOverflow` (synthetic PC spawn → consensus V3 walk → `!overflow`, `foundEndMarker`, `blockIndex >= 6`) now GREEN; full GameServer suite **237 passed / 5 skipped**, 0 attributable failures. **Remaining gate:** live client P3 (no-fail on all spawn bunches) + P4 (enters world + renders pawn) re-test — cannot run here.
+
 ## Test status (single home for counts)
 
-Verified green on this box (full-sln run 2026-08-16 p.m.):
-DocTests 9/9, Store 7/7, Protocol 141/141, Tether 19/19, GameServer 224/224,
-Services 34/35, Server 3/4. The only two failures are pre-existing and out of
-Prereq-A scope (see bullets below).
+Verified on this box:
+
+- **2026-08-24 (evening, post 40-bit-tail fix):** `Aoc.GameServer.Tests` **203 passed /
+  3 failed / 4 skipped (210 total)** — the 3 failures are ALL
+  `FramingTraceAlignmentTests.*` hard-requiring `ClientLogs/x64dbg_TraceExecLogger.txt`,
+  which is no longer on disk (environment loss; the file was absent before the tail-fix
+  commit). Includes the new `GenuinePostTransformProbe` (2 tests: post-transform window
+  decode + all-opens tail sweep).
+- **2026-08-24:** `Aoc.GameServer.Tests` **204 passed / 4 skipped / 0 failed (208 total)**;
+  `Aoc.DocTests` **9/9**. Supersedes the 2026-08-19 totals below for GameServer
+  (237/5/242 and the later "246/5/251" bullet were both stale — suites changed since).
+- Full-sln run 2026-08-19 (other projects, not re-run since): Store 7/7, Protocol
+  141/141, Tether 19/19, Services 35/35, Server 3/4. The only known failure is
+  pre-existing and infra-only — `ClearTextGrpcTests` (needs live :5001, CI-excluded).
+- The GameServer skips are the retired 608 B / 4126 / 4372 topology assertions in
+  `PcSpawnGroundTruthTest` — superseded by the synthetic emitter;
+  `PcV3BlockGeneratorTests.GeneratePc_*` is the current oracle.
+- Deleted with the P2 pawn rework (2026-08-18): `PawnSpawnBitDiffTests`,
+  `PawnSpawnFullBunchTests`, `PawnVariant646Tests` (capture-comparison gates,
+  incompatible with the no-captured-bytes rule). Historical bullets about them
+  below describe retired oracles.
 
 - `FramingPhantomTests` (2026-08-16): 3/3 pass — the `BunchFramingWalker` off-by-one framing
   fix (shift-candidate {0, ±1, ±2} window search); closes the gate=1 RepLayout-export
   misdiagnosis. FullReplay re-measure on the fixed walker: 37,942 malformed / 373 channels
   (buggy walker: 28,614 / 208). See Resolved entry 2026-08-16.
-- `PawnSpawnBitDiffTests` (2026-08-15): 3/3 pass — **pawn spawn BitDiff `Passed=true`,
-  `FirstDiffBit=-1`, `TotalDiffBits=0`, 619 B = 619 B** on ch78 + siblings ch94/ch111
-  (remapped capture vs by-construction emit).
-- `PawnSpawnTopologyTests` (2026-08-15): 3/3 pass — anchors, deltas, stably-tail closures,
-  cross-channel constancy, template dump.
-- **M5 Prereq A RESOLVED (2026-08-16):** the previously-failing PC-spawn/V3 ground-truth
-  walkthrough tests (`PcSpawnGroundTruthTest`, `PcV3BlockGeneratorTests`,
-  `V3BlockDecodeTests`, `V3SipWalkTests`) are GREEN — the `V3PostV3Validator`
-  actor-root bound fixed the content-block walk (§3.1 `ReplicationGrammar.md`).
-  GameServer is now **224/224**. Gate: `BitDiff.Compare(startBit:0, v3StartBit:4126,
-  maxHandle:31)` → `Passed=true`, `FirstDiffBit=−1`, `TotalDiffBits=0`, 608 B = 608 B
-  (`PcSpawnFullBunchTests.FullBunch_RemappedVsEmit_Passes`).
-- The 1 remaining `Services` failure is `XClientStoreTests.Play_Writes_Selection_And_Character_To_Store`
-  (char-selection token-normalization in the XClient play flow — **Prereq B**, a separate
-  slice owned by the char-selection linkage work; `CharacterStore.NormalizeToken` asymmetry
-  vs the live `BuildPlayReplyFinal` token path). Untouched by Prereq A.
+- ~~`PawnSpawnBitDiffTests` (2026-08-15): 3/3~~ — **file deleted 2026-08-18 (P2)**; was the
+  capture-parity pawn oracle (619 B = 619 B on ch78/94/111), retired with the no-captured-bytes rule.
+- `PawnSpawnTopologyTests` (2026-08-15): anchors/deltas/stably-tail closures — file still present;
+  capture-derived assertions retained as diagnostics only.
+- M5 Prereq A content-block walk fix RETAINED (`V3PostV3Validator` break on
+  `ActorRoot*`, §3.1 `ReplicationGrammar.md`); the circular 608 B BitDiff gate
+  (`PcSpawnFullBunchTests`) is deleted; `PcV3BlockGeneratorTests.GeneratePc_*` is the current oracle.
+- **RESOLVED 2026-08-17 (Prereq B — character-selection linkage):** the 1 remaining `Services` failure `XClientStoreTests.Play_Writes_Selection_And_Character_To_Store` is now GREEN (Services 35/35). Root cause was read-side: `CharacterStore.GetSelectionByToken` compared the raw `PlayReply.game_connection_token` literally, but `AddSelection` persists the `GuidToHex`-swapped form (matching the live handshake's `session.Token`). Fix: `GetSelectionByToken` now matches the supplied token OR its `NormalizeToken` swapped form, so both the direct PlayReply-token lookup and the live swapped handshake lookup hit. The silent-fallback warning and two-character token-hit tests were already present (`NativeConnectSequencer.ResolveCharacterName` + `SpawnNameResolutionTests`). See Resolved entry 2026-08-17.
 - The 1 `Server` failure is `ClearTextGrpcTests` (needs a live :5001 server; CI-excluded).
 - `PostV3ObjectRefTests` (2026-08-15): 2/2 pass — round-trip only; the former
   "byte-exact vs ch78 `PlayerState` ref" interpretation is superseded (misparse — see
@@ -228,7 +427,8 @@ Prereq-A scope (see bullets below).
 | `AOC_SEND_ACK_GOODMOVE` | off | reply to client ServerMove acks (M4). Emit bytes first-principles BitDiff-verified 2026-08-16 (`AckBitDiffTests.GoodMove_AckBitDiff_Passed`) |
 | `AOC_SEND_SULV_ACK` | off | ack level-visibility (SULV) changes (M4). Emit bytes first-principles BitDiff-verified 2026-08-16 (`AckBitDiffTests.Sulv_AckBitDiff_Passed`; SULV builder fixed: BDB `114+8N`, single sentinel) |
 | `AOC_DUMP_CS` | off | dump first 30 post-handshake C→S packets to `Debugging/output/cs_capture_<ts>.log` |
-| `AOC_SPAWN_V3_DUMP` / `AOC_SPAWN_V3_JSON` / `AOC_SPAWN_V3_DUMP_FILE` / `AOC_SPAWN_V3_VERBATIM` | off | V3 per-block dump pipeline (CSV/JSON) + verbatim capture region |
+| `AOC_SPAWN_V3_DUMP` / `AOC_SPAWN_V3_JSON` / `AOC_SPAWN_V3_DUMP_FILE` | off | V3 per-block dump pipeline (CSV/JSON) |
+| `AOC_SPAWN_V3_VERBATIM` | **removed** | *Retired 2026-08-18* — the PC spawn no longer splices captured V3 bytes; `PcV3BlockGenerator.Build` is fully synthetic. The `SPAWN_REPLAY` command-line arg and `verbatimCapturePath` path are also removed. |
 | `AOC_SPAWN_V3_DIFF_REPLAY` | off | offline re-gen of V3 dump from replay without a running server |
 | `AOC_SPAWN_V3_REPLAY_FILE` / `AOC_SPAWN_V3_SPAWN_FILE` | default | fixture paths for the V3 dump pipeline |
 | `AOC_SPAWN_REPLAY_MAX_PACKETS` | unset | cap packets in replay mode |

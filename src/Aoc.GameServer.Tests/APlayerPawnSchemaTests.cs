@@ -7,67 +7,68 @@
 using Aoc.GameServer.Protocol.Schemas;
 using Xunit;
 
-namespace Aoc.GameServer.Tests;
-
-public class APlayerPawnSchemaTests
+namespace Aoc.GameServer.Tests
 {
-    private static IReadOnlyList<ReplicationProperty> Props => APlayerPawnSchema.Properties;
-
-    [Fact]
-    public void HandleMap_IsNonEmpty()
+    public class APlayerPawnSchemaTests
     {
-        Assert.Equal(31, Props.Count);
-    }
+        private static IReadOnlyList<ReplicationProperty> Props => APlayerPawnSchema.Properties;
 
-    [Fact]
-    public void Handles_AreZeroBasedSequentialAndUnique()
-    {
-        var seen = new HashSet<int>();
-        for (int i = 0; i < Props.Count; i++)
+        [Fact]
+        public void HandleMap_IsNonEmpty()
         {
-            Assert.Equal(i, Props[i].Handle);
-            Assert.True(seen.Add(Props[i].Handle), $"duplicate handle {Props[i].Handle}");
+            Assert.Equal(31, Props.Count);
         }
-    }
 
-    [Fact]
-    public void Handles_AreBaseFirst()
-    {
-        // AActor (0-13) → APawn (14-16) → ACharacter (17-27) → ABaseCharacter (28-30)
-        Assert.Equal("bIsPromotingReplicated", Props[0].Name);   // AActor first
-        Assert.Equal("ReplicatedMovement", Props[7].Name);        // AActor FRepMovement
-        Assert.Equal("PlayerState", Props[15].Name);              // APawn
-        Assert.Equal("RepRootMotion", Props[27].Name);           // ACharacter last
-        Assert.Equal("CurrentMovementInput", Props[28].Name);     // ABaseCharacter first
-        Assert.Equal("bWantsToWalk", Props[30].Name);            // ABaseCharacter last
-    }
-
-    [Fact]
-    public void EveryProperty_HasNameTypeOffsetSizeAndNetFlag()
-    {
-        foreach (var p in Props)
+        [Fact]
+        public void Handles_AreZeroBasedSequentialAndUnique()
         {
-            Assert.False(string.IsNullOrWhiteSpace(p.Name));
-            Assert.False(string.IsNullOrWhiteSpace(p.Type));
-            Assert.True(p.Offset >= 0);
-            Assert.True(p.Size >= 0);
-            Assert.Contains("Net", p.Flags, StringComparison.Ordinal);
+            var seen = new HashSet<int>();
+            for (int i = 0; i < Props.Count; i++)
+            {
+                Assert.Equal(i, Props[i].Handle);
+                Assert.True(seen.Add(Props[i].Handle), $"duplicate handle {Props[i].Handle}");
+            }
         }
-    }
 
-    [Fact]
-    public void BitfieldProperties_ShareContainerOffset()
-    {
-        // bHidden/bTearOff share 0x00E0; bIsCrouched/bProxyIsJumpForceApplied share 0x052C.
-        var byOffset = Props.GroupBy(p => p.Offset).ToDictionary(g => g.Key, g => g.ToList());
-        Assert.Equal(2, byOffset[0x00E0].Count);
-        Assert.Equal(2, byOffset[0x052C].Count);
-    }
+        [Fact]
+        public void Handles_AreBaseFirst()
+        {
+            // AActor (0-13) → APawn (14-16) → ACharacter (17-27) → ABaseCharacter (28-30)
+            Assert.Equal("bIsPromotingReplicated", Props[0].Name);   // AActor first
+            Assert.Equal("ReplicatedMovement", Props[7].Name);        // AActor FRepMovement
+            Assert.Equal("PlayerState", Props[15].Name);              // APawn
+            Assert.Equal("RepRootMotion", Props[27].Name);           // ACharacter last
+            Assert.Equal("CurrentMovementInput", Props[28].Name);     // ABaseCharacter first
+            Assert.Equal("bWantsToWalk", Props[30].Name);            // ABaseCharacter last
+        }
 
-    [Fact]
-    public void APlayerCharacter_And_APlayerPawn_C_AddNoNetProperties()
-    {
-        // Verified: the APlayerCharacter and APlayerPawn_C class blocks contain 0 (Net) members.
-        Assert.DoesNotContain(Props, p => p.Name.Contains("PlayerPawn") || p.Name.Contains("PlayerCharacter"));
+        [Fact]
+        public void EveryProperty_HasNameTypeOffsetSizeAndNetFlag()
+        {
+            foreach (var p in Props)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(p.Name));
+                Assert.False(string.IsNullOrWhiteSpace(p.Type));
+                Assert.True(p.Offset >= 0);
+                Assert.True(p.Size >= 0);
+                Assert.Contains("Net", p.Flags, StringComparison.Ordinal);
+            }
+        }
+
+        [Fact]
+        public void BitfieldProperties_ShareContainerOffset()
+        {
+            // bHidden/bTearOff share 0x00E0; bIsCrouched/bProxyIsJumpForceApplied share 0x052C.
+            var byOffset = Props.GroupBy(p => p.Offset).ToDictionary(g => g.Key, g => g.ToList());
+            Assert.Equal(2, byOffset[0x00E0].Count);
+            Assert.Equal(2, byOffset[0x052C].Count);
+        }
+
+        [Fact]
+        public void APlayerCharacter_And_APlayerPawn_C_AddNoNetProperties()
+        {
+            // Verified: the APlayerCharacter and APlayerPawn_C class blocks contain 0 (Net) members.
+            Assert.DoesNotContain(Props, p => p.Name.Contains("PlayerPawn") || p.Name.Contains("PlayerCharacter"));
+        }
     }
 }

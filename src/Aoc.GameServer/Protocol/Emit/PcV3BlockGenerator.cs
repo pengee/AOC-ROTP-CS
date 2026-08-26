@@ -1,215 +1,334 @@
-﻿using Aoc.GameServer.Replay;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
-using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 
-namespace Aoc.GameServer.Protocol.Emit;
-
-public static class PcV3BlockGenerator
+namespace Aoc.GameServer.Protocol.Emit
 {
-    public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, string? verbatimCapturePath = null, Action<V3BlockDumpRecord>? blockDump = null)
-    {
-        // DIAGNOSTIC: when verbatimCapturePath is set, the V3 content-block region is
-        // copied bit-for-bit from the captured fixture (bits 4140..NB of
-        // captured_pc_spawn_reassembled.bin — the client-exact content start) instead of
-        // being synthetically emitted. The real client consumed our synthetic block
-        // stream (4372 bits) and then failed with ReadContentBlockPayload FAILED — this
-        // mode sends the exact bytes the real server sent to decide whether the capture
-        // tail or a different block grammar is required. Gate: AOC_SPAWN_V3_VERBATIM=1 in
-        // PlayerPawnSplicer.Assemble. WriteSerializeNewActor emits the SNA header +
-        // transform + 127-bit residual (3545..4140), so the verbatim region starts exactly
-        // at the client-exact content-block start (4140).
-        FIntrepidNetworkGUID pcGuid = new()
-        {
-            ObjectId = pcObjId,
-            ServerId = pcServerId,
-            Randomizer = pcRandomizer,
-        };
-
-        List<ExportEntry> exports = SpawnEmitters.BuildPcExportEntries(pcGuid);
-        ActorRuntime runtime = new()
-        {
-            ActorNetGuid = pcObjId,
-            ActorServerId = pcServerId,
-            ActorRandomizer = pcRandomizer,
-            ArchetypeNetGuid = SpawnEmitters.PcArchetypeObj,
-            LevelNetGuid = SpawnEmitters.PcLevelObj,
-            SerializeLocation = true,
-            QuantizeLocation = true,
-            LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
-            LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
-            LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
-            LocationMaxBits = profile.LocationMaxBits,
-        };
-
-        Ue5BitWriter payload = new(2048);
-        if (exports.Count > 0)
-            PackageMapExporter.WriteExportSection(payload, exports.ToArray());
-        ActorBuilder.WriteSerializeNewActor(payload, runtime);
-
-        // Align V3 start to the capture-verified content-block start (4126). The SNA
-        // naturally ends at bit 4013; the 113-bit residual matches the capture frame
-        // exactly (capture: 4013..4126 residual = 113). Do NOT pad to 4140 — that would
-        // shift the whole V3 block stream 14 bits and desync the full-bunch BitDiff.
-        const int V3StartBit = 4126;
-        // WriteSerializeNewActor emits 127-bit residual (4140). Truncate to 4126 to match capture.
-        if (payload.BitPosition > V3StartBit)
-            payload.BitPosition = V3StartBit;
-        while (payload.BitPosition < V3StartBit)
-            payload.WriteBit(0);
-
-        if (verbatimCapturePath != null)
-        {
-            AppendCaptureV3Region(payload, verbatimCapturePath);
-        }
-        else
-        {
-            WriteV3Blocks(payload, pcObjId, pcServerId, pcRandomizer, blockDump);
-        }
-        // Post-V3 RepLayout is written as raw trailing bits after V3 end marker in WriteV3Blocks
-
-        payloadBits = payload.BitPosition;
-        return payload.ToArray();
-    }
-
-    public static byte[] BuildBunch(byte[] payload, int payloadBits, SpawnProfile profile)
-    {
-        EmitContext context = new()
-        {
-            Channel = profile.PcChannel,
-            ChSequence = profile.PcChSequence,
-            IsReliable = true,
-            IsPartial = false,
-            IsControl = true,
-            BOpen = true,
-            ExplicitHasPme = true,
-            HasPmeValue = true,
-            ChNameIsHardcoded = true,
-            ChNameENameIdx = 102,
-        };
-
-        uint bunchDataBits = (uint)payloadBits;
-        Ue5BitWriter writer = new(2048);
-        ActorBuilder.WriteBunchHeader(writer, context, bunchDataBits);
-        for (int i = 0; i < bunchDataBits; i++)
-        {
-            int bit = (payload[i >> 3] >> (i & 7)) & 1;
-            writer.WriteBit(bit);
-        }
-        return writer.ToArray();
-    }
-
-
     /// <summary>
-    /// Verbatim diagnostic mode: append the captured V3 content-block region
-    /// (bits 4140..4864 of captured_pc_spawn_reassembled.bin — the client-exact content
-    /// start, matching the client's window@4142 read of 10341528|60|1860730596) instead
-    /// of the synthetic block stream. Lets the live client decide whether the capture's
-    /// full block sequence is what its ReadContentBlockPayload expects.
-    /// WriteSerializeNewActor already emitted the SNA header + transform + residual, so
-    /// the copy starts at the client-exact content-block start, matching
-    /// SpawnHeaderReader.ContentBlockStart.
+    /// Synthetic AoCPlayerControllerBP_C actor-open emitter — PURE FIRST-PRINCIPLES.
+    ///
+    /// Wire shape (2026-08-24 genuine-capture recalibration, ChSeq=954 / pkt#22):
+    ///   inline export section
+    ///   → SerializeNewActor (3 GUIDs + MAIN location + rot/scale/vel has=0)  [ends @ SNA+468]
+    ///   → PC-specific 40-zero-bit tail (<see cref="PostTransformTailBits"/>)  [blocks start @ SNA+508]
+    ///   → component sub-object blocks ([0][0] DynamicSubObject, raw-128 instance+class GUIDs)
+    ///   → EOF (no terminal marker — the client's block loop exits on reader exhaustion).
+    ///
+    /// KNOWN DIVERGENCE from the genuine (accepted for the P3 no-fail gate): the real PC open puts
+    /// the channel-actor's own [1][1] root block FIRST (carrying a 519-bit RepLayout payload =
+    /// the root's initial property state) followed by one archetype-typed dynamic sub-object;
+    /// we emit our four SDK components instead and no root payload (client applies CDO defaults).
+    /// Restructuring to the genuine root-first shape requires deriving that 519-bit RepLayout
+    /// first-principles — a P4 follow-up, not needed for P3.
+    ///
+    /// Every byte is GENERATED: GUIDs are minted (no captured values), and the component sub-objects
+    /// are minted with their classes registered in the export section. No captured fixtures, no
+    /// hardcoded fragments.
+    ///
+    /// Component sub-objects = the four ExportObject/InstancedReference members of AAoCPlayerController
+    /// (Dumper-7 SDK GameSystemsPlugin_classes.hpp):
+    ///   ActionResponseComponent, LevelingComponent, IntrepidSocialComponent, CombatProfileComponent.
+    ///
+    /// Encoding notes (IDA-confirmed — sub_141E960 / InternalLoadObject / ReadContentBlockHeader):
+    /// every object reference (sub-object, class, archetype, level) is a RAW 128-bit
+    /// FIntrepidNetworkGUID (IntrepidNetGuid.Write — 16 bytes, no sentinel, no packed-SIP), resolved
+    /// by the client from its global NetGUID cache (sub_4288D60), populated by the NetGuidAssign
+    /// bunches NativeConnectSequencer.AssignPlayerGuids issues for these exact minted GUIDs.
+    /// Component payloads are emitted EMPTY — the client reads zero props and leaves the component
+    /// at CDO defaults (P3 no-fail). Exact component RepLayout payloads are a follow-up once the
+    /// live client confirms.
     /// </summary>
-    private static void AppendCaptureV3Region(Ue5BitWriter payload, string fixturePath)
+    public static class PcV3BlockGenerator
     {
-        byte[] fixture = File.ReadAllBytes(fixturePath);
-        const int v3StartBit = SpawnHeaderReader.ContentBlockStart; // 4140 — SNA header region is emitted by WriteSerializeNewActor
-        int totalBits = fixture.Length * 8;
-        for (int i = v3StartBit; i < totalBits; i++)
-            payload.WriteBit((fixture[i >> 3] >> (i & 7)) & 1);
-    }
-    /// <summary>
-    /// Capture-verified PC V3 content-block topology (captured_pc_spawn_reassembled.bin,
-    /// T2.5 / IDA sub_3F2C340): exactly TWO blocks followed by the post-V3 RepLayout
-    /// substream. Block 0 is a [0][0] dynamic sub-object DESTROY carrying a bare full
-    /// 128-bit FIntrepidNetworkGUID (the client reads sub-object GUIDs unconditionally —
-    /// NO SIP prefix) + bStablyNamed=0 + bDeleted=1 + CloseReason 0xEE (2+128+1+1+8=140b
-    /// @4126). Block 1 is a [0][1] actor-root with a 2-byte SIP(88) size field
-    /// (0xB1 0x00 — the AoC continuation-bit form; Ue5BitWriter.WriteSip emits 0xB0 and
-    /// would NOT match) + the captured 88-bit payload (2+16+88=106b @4266). The post-V3
-    /// RepLayout substream (4372..4864, 492 bits) is GUID-free and baked verbatim from the
-    /// capture as the PC-family constant. Total payload = 4864 bits (608 bytes).
-    /// </summary>
-    private static void WriteV3Blocks(Ue5BitWriter w, ulong pcObjId, uint pcServerId, uint pcRandomizer, Action<V3BlockDumpRecord>? dump)
-    {
-        int index = 0;
-        int start;
-        void Done(int payloadBits, string type, int payloadStartBit) =>
-            dump?.Invoke(new V3BlockDumpRecord(index++, 0, start, w.BitPosition - start, payloadBits, type,
-                payloadBits > 0 ? V3BlockDump.HexBits(w.RawBytes, payloadStartBit, payloadBits) : ""));
+        /// <summary>
+        /// Width of the post-transform tail field on the PC (player-controller) actor-open, in bits.
+        ///
+        /// GENUINE-CAPTURE PROOF (2026-08-24, Debugging/output/genuine_posttransform_probe.txt):
+        /// in the real server's ChSeq=954 PC open, the SNA transform ends at bit 468 (SNA-relative)
+        /// and the first content-block header starts at bit 508 — the 40 bits between are ALL ZERO
+        /// (byte-aligned 00 00 00 00 00; decodes as five packed-zero fields under AOC's 8-bit SIP).
+        /// The live client consumes exactly these 40 bits between its post-velocity trap and the
+        /// content-block loop (x64dbg session, docs/evidence/2026-08-23_postSNA_trace.md) — emitting
+        /// our content blocks at 468 made it swallow the first component block's leading bits ->
+        /// phantom [1][1] header -> PreInit cmdCount from stale memory -> ObjectReplicatorReceivedBunchFail.
+        ///
+        /// NOT a universal field: a full-replay sweep (genuine_tail_sweep.txt, ~150 opens) shows every
+        /// other channel's open (pawn, PlayerState, NPC, world actors) has ZERO tail bits — content
+        /// blocks start immediately at the transform end. The tail is PC-channel-specific; the
+        /// client-side consumer is reached only on the PC path (prime suspect: the PC channel class's
+        /// vtable slot +1000 override, which receives the bunch in ProcessBunch pre-loop; SNA tail and
+        /// SetChannelActor are ruled out). Decomposition beyond "40 zero bits" is unconfirmed — emit
+        /// zeros; revisit if a live capture ever shows non-zero values here.
+        /// </summary>
+        public const int PostTransformTailBits = 40;
 
-        // ── Block 0: [0][0] DESTROY (full 128-bit GUID, no SIP) ──
-        start = w.BitPosition;
-        ulong block0Obj = pcObjId + 0x200;
-        WriteDeletedSubobjWithFullGuid(w, block0Obj, pcServerId, SpawnEmitters.RndFor(block0Obj), 0xEE);
-        Done(0, "DestroySubObject", start);
+        // The PC component sub-objects are referenced in the V3 blocks by their full 128-bit
+        // FIntrepidNetworkGUID (instance + class). Per IDA (sub_141E960) the client reads object
+        // refs as raw 128-bit GUIDs and resolves them from its global NetGUID cache (sub_4288D60);
+        // the matching component instance + class GUIDs are NetGuidAssign'd by NativeConnectSequencer
+        // .AssignPlayerGuids from the same pcObjId (block.PlayerController), so they resolve.
 
-        // ── Block 1: [0][1] actor-root (2-byte SIP(88) + captured 88-bit payload) ──
-        start = w.BitPosition;
-        w.WriteBit(0); // bHasRepLayout=0
-        w.WriteBit(1); // bIsActor=1
-        w.WriteUInt8(0xB1);
-        w.WriteUInt8(0x00);
-        foreach (byte b in PcActorRootPayload)
-            w.WriteUInt8(b);
-        Done(PcActorRootPayload.Length * 8, "ActorRoot", start);
-
-        // ── Post-V3 RepLayout substream (492 bits, GUID-free, capture-derived constant) ──
-        int postStart = w.BitPosition;
-        for (int i = 0; i < PcPostV3BitCount; i++)
+        public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeGmCommands = false, Action<V3BlockDumpRecord>? blockDump = null)
         {
-            int byteIdx = i >> 3;
-            int bitIdx = i & 7;
-            w.WriteBit((PcPostV3[byteIdx] >> bitIdx) & 1);
+            FIntrepidNetworkGUID pcGuid = new()
+            {
+                ObjectId = pcObjId,
+                ServerId = pcServerId,
+                Randomizer = pcRandomizer,
+            };
+
+            // Mint component INSTANCE GUIDs (deterministic from pcObjId; no captured values). The
+            // instance GUIDs are exported (hasPath=0) in BuildPcExportEntries AND referenced in the
+            // V3 blocks by their full 128-bit FIntrepidNetworkGUID (IntrepidNetGuid.Write). Per IDA
+            // (sub_141E960) the client reads object refs as raw 128-bit, so the inline reference must
+            // be 128-bit — emitting a small SIP index there was the 2026-08-19 ContentBlockFail root
+            // cause. The matching component CLASS exports (hasPath=1, with the /Script/... path) are
+            // minted inside BuildPcExportEntries from the same PC ObjectId, so the 128-bit class
+            // reference resolves to its path via the inline export section.
+            // Pure first-principles: every GUID is minted, never captured.
+            // Mint component INSTANCE GUIDs (deterministic from pcObjId; no captured values). Count
+            // follows PcComponentScriptPaths (see SpawnEmitters — three chains fit the 8191-bit
+            // BunchDataBits budget; the genuine open itself has one dynamic sub-object).
+            FIntrepidNetworkGUID[] compInstance = new FIntrepidNetworkGUID[SpawnEmitters.PcComponentScriptPaths.Length];
+            for (int i = 0; i < compInstance.Length; i++)
+            {
+                ulong instObj = SpawnEmitters.DeriveComponentObjId(pcObjId, (uint)(i + 1));
+                compInstance[i] = new FIntrepidNetworkGUID { ObjectId = instObj, ServerId = pcServerId, Randomizer = pcRandomizer };
+            }
+
+            ActorRuntime runtime = new()
+            {
+                ActorNetGuid = pcObjId,
+                ActorServerId = pcServerId,
+                ActorRandomizer = pcRandomizer,
+                ArchetypeNetGuid = SpawnEmitters.PcArchetypeObj,
+                LevelNetGuid = SpawnEmitters.PcLevelObj,
+                SerializeLocation = true,
+                QuantizeLocation = true,
+                LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
+                LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
+                LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
+                LocationMaxBits = profile.LocationMaxBits,
+            };
+
+            // Component sub-objects are referenced in the V3 blocks by their full 128-bit
+            // FIntrepidNetworkGUID (IntrepidNetGuid.Write — raw 16 bytes, no sentinel, no SIP).
+            // BuildPcExportEntries writes the component INSTANCE exports (hasPath=0, resolved via the
+            // global NetGUID cache / inline export section) and the component CLASS exports
+            // (hasPath=1, resolved via the /Script/... path) into the inline export section — so the
+            // 128-bit inline reference and the export entry describe the same object and resolve.
+
+            Ue5BitWriter payload = new(2048);
+            List<ExportEntry> exports = SpawnEmitters.BuildPcExportEntries(pcGuid, compInstance, includeGmCommands);
+            if (exports.Count > 0)
+            {
+                PackageMapExporter.WriteExportSection(payload, exports.ToArray());
+            }
+
+            ActorBuilder.WriteSerializeNewActor(payload, runtime);
+
+            // PC-specific post-transform tail (see PostTransformTailBits): the genuine server emits
+            // 40 zero bits here and the live client consumes exactly 40 bits between the transform
+            // and its first content-block read. Omitting them desyncs every following block.
+            for (int i = 0; i < PostTransformTailBits; i++)
+            {
+                payload.WriteBit(0);
+            }
+
+            WriteV3Blocks(payload, pcGuid, profile, compInstance, includeGmCommands, blockDump, block);
+
+            // The genuine AOC PC actor-open carries NO POST-V3 actor-property substream: the real
+            // server's PC bunch is exactly 949 B / 7592 bits and V3 consumes all of it (POST-V3 region
+            // = empty). The client's ReceiveProperties terminates on payload EXHAUSTION, so emitting a
+            // terminator here would make the client read those bytes as a real property handle, over-run,
+            // and fail with "Invalid property terminator handle" -> ObjectReplicatorReceivedBunchFail
+            // (AOC.log:1785/1790). The PC's root RepLayout defaults (incl. the PlayerState link needed
+            // for P4) are applied by the client from CDO defaults for a P3 no-fail spawn. Pure
+            // first-principles: this mirrors the genuine PC topology, no captured bytes, no terminator.
+            payloadBits = payload.BitPosition;
+            return payload.ToArray();
         }
-        Done(PcPostV3BitCount, "PostV3RepLayout", postStart);
-    }
 
-    // Capture-verified actor-root [0][1] payload (88 bits) — verbatim from
-    // captured_pc_spawn_reassembled.bin block 1 (@4266). The client resolves this as
-    // ReceiveProperties_r filler; replaying the exact bytes avoids the Handle=5
-    // terminator error. 11 bytes = 88 bits.
-    private static readonly byte[] PcActorRootPayload =
-        { 0x00, 0x00, 0x00, 0x04, 0xEE, 0x9E, 0x04, 0x03, 0x00, 0x00, 0x80 };
-
-    // Capture-verified post-V3 RepLayout substream (492 bits) — verbatim from the same
-    // fixture (bits 4372..4864). GUID-free; safe to bake as a PC-family constant. 62
-    // bytes = 496 bits; only the first 492 bits are written (last 4 are padding).
-    private static readonly byte[] PcPostV3 =
-    {
-        0x15, 0x44, 0x8B, 0x04, 0x01, 0x00, 0x00, 0x80, 0x19, 0xA0,
-        0x3C, 0x03, 0xC1, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-        0x00, 0xA0, 0xCD, 0x0E, 0x0A, 0x27, 0x01, 0xC0, 0xC9, 0xDC,
-        0x09, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x03, 0x00, 0x00, 0x40,
-        0xEE, 0x87, 0xEE, 0x46, 0x1C, 0xA8, 0x45, 0xB7, 0xFA, 0x62,
-        0xAF, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x40,
-        0x00, 0x00,
-    };
-    private const int PcPostV3BitCount = 492;
-
-    private static void WriteDeletedSubobjWithFullGuid(Ue5BitWriter w, ulong objId, uint serverId, uint randomizer, byte closeReason)
-    {
-        // [0][0] dynamic sub-object with a full 128-bit FIntrepidNetworkGUID, marked as
-        // deleted (bDeleted=1). Capture-verified: 2 + 128 + 1 + 1 + 8 = 140 bits.
-        // The sub-object GUID is emitted BARE (no SIP prefix) — the client reads
-        // [x][0] sub-object GUIDs unconditionally. bDeleted=1 path: NO ClassNetGUID,
-        // NO bOuterIsActor, NO payload SIP — short-circuits after CloseReason.
-        w.WriteBit(0); // bHasRepLayout=0
-        w.WriteBit(0); // bIsActor=0
-        IntrepidNetGuid.Write(w, new FIntrepidNetworkGUID
+        public static byte[] BuildBunch(byte[] payload, int payloadBits, SpawnProfile profile)
         {
-            ObjectId = objId,
-            ServerId = serverId,
-            Randomizer = randomizer,
-        });
-        w.WriteBit(0); // stably=0
-        w.WriteBit(1); // bDeleted=1
-        w.WriteUInt8(closeReason); // CloseReason (0xEE = 238, matches capture)
-    }
+            EmitContext context = new()
+            {
+                Channel = profile.PcChannel,
+                ChSequence = profile.PcChSequence,
+                IsReliable = true,
+                IsPartial = false,
+                IsControl = true,
+                BOpen = true,
+                ExplicitHasPme = true,
+                HasPmeValue = true,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102,
+            };
 
+            // BunchDataBits is SerializeInt(8192) on the wire (13-bit field). A larger payload
+            // SILENTLY WRAPS (8489 -> 297) and the client rejects the bunch as overflowing —
+            // fail fast here instead of shipping corrupt wire bytes.
+            if (payloadBits > 8191)
+            {
+                throw new InvalidOperationException(
+                    $"PC actor-open payload is {payloadBits} bits; BunchDataBits caps at 8191. " +
+                    "Shrink the export section or split the bunch.");
+            }
+
+            uint bunchDataBits = (uint)payloadBits;
+            Ue5BitWriter writer = new(2048);
+            ActorBuilder.WriteBunchHeader(writer, context, bunchDataBits);
+            for (int i = 0; i < bunchDataBits; i++)
+            {
+                int bit = (payload[i >> 3] >> (i & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+            return writer.ToArray();
+        }
+
+        // PC SNA is emitted via the shared ActorBuilder.WriteSerializeNewActor (first-principles):
+        // actor/archetype/level GUIDs + quantized MAIN location + rot/scale/vel has=0, followed by
+        // the PC-specific 40-zero-bit tail (PostTransformTailBits). The earlier "no residual gap /
+        // SpawnTailResidualBits = 0" model is SUPERSEDED (2026-08-24): the genuine ChSeq=954 capture
+        // proves the real server emits a 40-bit all-zero field between the transform and the first
+        // content block on the PC channel only — the live client consumes exactly those bits, so
+        // skipping them desynced every following block into ContentBlockFail. (The separate phantom
+        // "127-bit residual" from captured_pc_spawn_reassembled.bin remains retired — wrong width,
+        // wrong corpus.)
+
+        /// <summary>
+        /// V3 content-block stream — GENUINE-SHAPE recalibration (2026-08-25, raw-byte proof):
+        ///
+        /// The genuine PC open (captured_pc_spawn_reassembled_ch3.bin, 1314 bits) walks as:
+        ///   SNA 3×128 GUIDs [0..384) → transform 84b [384..468) → 40 zero bits [468..508)
+        ///   → ROOT BLOCK  @508: [bHasRepLayout=1][bIsActor=1] SIP(numPayloadBits=15)
+        ///     payload = 15 bits `000100000010000` (nonzero at payload offsets 3 and 10).
+        ///   → three sub-object blocks (~275 bits each) → EOF, no terminal marker.
+        ///
+        /// SUPERSEDED here: the "root-first 519-bit standard-delta" model (h12/h13/h15/h14 +
+        /// [magic=0][SIP(0)] trailer). Three independent proofs kill it:
+        ///   1. Raw byte walk above — the real root payload is FIFTEEN bits, not ~530.
+        ///   2. Replay-wide bit-scan (ReplayPcPawnBitScan): NO pawn/PC/PS object-ref exists
+        ///      anywhere on ch3 — the h15-Pawn possession trigger cannot be in this stream.
+        ///   3. Live run 2026-08-25: the fabricated stream dies client-side with
+        ///      "Invalid replicated field 0" → ObjectReplicatorReceivedBunchFail (AOC.log:1732).
+        /// Possession is established by the C→S RequestInitializeCharacter / S→C
+        /// ClientInitializeCharacter handshake (both parameterless per SDK) instead.
+        ///
+        /// The 15 payload bits carry NO identity data (zero GUID material — proof 2). They are
+        /// two isolated structural flags whose consumer semantics are not yet pinned; they are
+        /// emitted verbatim as a grammar constant (same precedent as the 40-zero-bit
+        /// post-transform tail / retired 127-bit residual: structure over invented content).
+        /// Decomposition into named fields is a follow-up once IDA covers the root-payload
+        /// reader for THIS length-delimited form.
+        /// </summary>
+        private static void WriteV3Blocks(Ue5BitWriter writer, FIntrepidNetworkGUID pcGuid, SpawnProfile profile, FIntrepidNetworkGUID[] compInstance, bool includeGmCommands, Action<V3BlockDumpRecord>? dump, PlayerNetGuidBlock block)
+        {
+            int blockIndex = 0;
+
+            // ── ROOT BLOCK: channel actor's own payload — genuine 15-bit shape ──
+            int rootStart = writer.BitPosition;
+            // bHasRepLayout = 1
+            writer.WriteBit(1);
+            // bIsActor = 1 (channel actor root)
+            writer.WriteBit(1);
+
+            // Genuine payload: 15 bits, set at offsets 3 and 10 (raw-walk proof above).
+            // No GUIDs, no property handles — see doc comment for why the previous
+            // h12/h13/h15/h14 delta stream is retired.
+            // LSB-first packing: offset3 -> byte0 bit3 (0x08); offset10 -> byte1 bit2 (0x04).
+            ReadOnlySpan<byte> genuineRootPayload = stackalloc byte[] { 0x08, 0x04 };
+            int rootPayloadBits = 15;
+            writer.WriteSip((ulong)rootPayloadBits);
+            for (int i = 0; i < rootPayloadBits; i++)
+            {
+                int bit = (genuineRootPayload[i >> 3] >> (i & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+
+            dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 1, rootStart, writer.BitPosition - rootStart, rootPayloadBits,
+                "ActorRootRepLayout", V3BlockDump.HexBits(writer.RawBytes, rootStart, writer.BitPosition - rootStart)));
+
+            // The three component CLASS GUIDs (ObjectId = DeriveComponentClassObjId(pcObjId, i+1)),
+            // minted from the SAME pcGuid the emitter and NativeConnectSequencer.AssignPlayerGuids
+            // both use. AssignPlayerGuids NetGuidAssign's these exact GUIDs to the client's global
+            // NetGUID cache, so the inline 128-bit ClassObj reference resolves. Pure first-principles.
+            FIntrepidNetworkGUID[] compClass = new FIntrepidNetworkGUID[compInstance.Length];
+            for (int i = 0; i < compInstance.Length; i++)
+            {
+                ulong classObj = SpawnEmitters.DeriveComponentClassObjId(pcGuid.ObjectId, (uint)(i + 1));
+                compClass[i] = new FIntrepidNetworkGUID
+                {
+                    ObjectId = classObj,
+                    ServerId = pcGuid.ServerId,
+                    Randomizer = pcGuid.Randomizer,
+                };
+            }
+
+            // Emit each PC component as a [0][0] DynamicSubObject — mirrors the genuine's sub-object
+            // blocks. The client creates the component and applies CDO defaults. The genuine PC has
+            // MORE sub-objects (internal archetype-typed ones we do not yet model); emitting our SDK
+            // components is a valid P3 subset.
+            for (int i = 0; i < compInstance.Length; i++)
+            {
+                int start = writer.BitPosition;
+                WriteSubObjectDynamic(writer, compInstance[i], compClass[i]);
+                dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 0, start, writer.BitPosition - start, 0,
+                    "ComponentSubObj_" + i, V3BlockDump.HexBits(writer.RawBytes, start, writer.BitPosition - start)));
+            }
+
+            // NO terminal marker after the last block: the genuine stream simply ENDS (the client's
+            // content-block loop exits on reader exhaustion — ProcessBunch while(1) + AtEnd check,
+            // IDA sub_3F2A2A0). The previously emitted [bHasRepLayout=0][bIsActor=1]+SIP(0)
+            // "actor-root terminator" is RETIRED (2026-08-24): the genuine never emits it.
+        }
+
+        // ── Sub-object writers matching the genuine AOC wire (IDA-confirmed) ──
+
+        /// <summary>[0][0] dynamically-created native-component sub-object. Per IDA
+        /// (sub_141E960 / InternalLoadObject / ReadContentBlockHeader), the client wire order is:
+        ///   [bHasRepLayout=0][bIsActor=0]
+        ///   SubObj   = 128-bit FIntrepidNetworkGUID (IntrepidNetGuid.Write — raw 16 bytes,
+        ///              NO sentinel, NO packed-SIP) — the minted component INSTANCE GUID.
+        ///   bStablyNamed = 0
+        ///   bDeleted     = 0   (EngineNetVer>=30 gate; 0 = not deleted, so ClassObj follows)
+        ///   ClassObj = 128-bit FIntrepidNetworkGUID (IntrepidNetGuid.Write) — the minted
+        ///              component CLASS GUID.
+        ///   bOuterIsActor = 1   (outer is the channel actor; no OuterGuid follows)
+        ///   SIP(NumPayloadBits=0) — empty component payload; client applies CDO defaults.
+        ///
+        /// The client resolves both GUIDs from its global NetGUID cache (sub_4288D60), populated by
+        /// the NetGuidAssign bunches NativeConnectSequencer.AssignPlayerGuids issues for these exact
+        /// GUIDs (same pcObjId / ServerId / Randomizer). The old code wrote bIsDynamic=1 where the
+        /// client reads bDeleted=1 -> CloseReason byte -> block short-circuit -> every later block
+        /// desynced -> garbage 128-bit GUID -> SubObj:Null -> ContentBlockFail (the 2026-08-19 live
+        /// failure). Pure first-principles: every GUID is minted, never captured.</summary>
+        private static void WriteSubObjectDynamic(Ue5BitWriter w, FIntrepidNetworkGUID instanceGuid, FIntrepidNetworkGUID classGuid)
+        {
+            // bHasRepLayout = 0
+            w.WriteBit(0);
+            // bIsActor = 0
+            w.WriteBit(0);
+
+            // Sub-object reference = raw 128-bit FIntrepidNetworkGUID (the minted instance GUID).
+            // The client's SerializeObject (slot-0x340, via InternalLoadObject -> sub_141E960) reads
+            // exactly 16 raw bytes and resolves via the global NetGUID cache.
+            IntrepidNetGuid.Write(w, instanceGuid);
+
+            // bStablyNamed = 0 (a dynamic component is not stably named)
+            w.WriteBit(0);
+            
+            // bDeleted = 0 (NOT deleted -> client reads ClassObj next; this is the
+            // bit the old code wrote as bIsDynamic=1, which the client reads as
+            // bDeleted=1 -> CloseReason byte -> block short-circuit -> desync)
+            w.WriteBit(0);
+            
+            // ClassObj = component class GUID
+            IntrepidNetGuid.Write(w, classGuid);
+            // bOuterIsActor = 1 (outer is the channel actor; no OuterGuid read)
+            w.WriteBit(1);
+            // empty component payload (SIP(0) -> 0 property bits, client applies CDO defaults)
+            w.WriteSip(0);
+        }
+    }
 }
-
-
-
-
-

@@ -191,7 +191,8 @@ public sealed class NativeConnectSequencer : IDisposable
         SpawnProfile profile = new SpawnProfile
         {
             CharacterName = ResolveCharacterName(session),
-            PcChSequence = (ushort) ((session.InReliableBase + 1) & 0x3FF)
+            PcChSequence = (ushort) ((session.InReliableBase + 1) & 0x3FF),
+            IsGm = session.IsGm,
         };
 
         PlayerPawnSequence sequence;
@@ -265,6 +266,31 @@ public sealed class NativeConnectSequencer : IDisposable
                 Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
 
                 ScheduleArrivalProbe(session, spawnSequence);
+
+                // CONTINUOUS POST-SPAWN KEEPALIVE (2026-08-24 live run #5): after the spawn burst
+                // the server previously went silent, so the client's packets went unacknowledged
+                // and UNetConnection::Tick killed the session at its 60 s threshold
+                // ("Connection TIMED OUT … Threshold: 60.00") — the "returned to character
+                // select" symptom. Each keep-alive packet carries the current inbound ack state,
+                // keeping both sides' ack clocks fed for the life of the session.
+                _ = Task.Run(async () =>
+                {
+                    while (!_cancellationToken.IsCancellationRequested)
+                    {
+                        try
+                        {
+                            await Task.Delay(1000, _cancellationToken.Token);
+                            if (session.RemoteEndpoint != null)
+                                SendKeepAlive(session);
+                        }
+                        catch (OperationCanceledException) { break; }
+                        catch (Exception ex)
+                        {
+                            await Console.Error.WriteLineAsync($"[Sequencer] !! post-spawn keepalive failed: {ex}");
+                            break;
+                        }
+                    }
+                });
             }
             catch (Exception ex)
             {
@@ -289,7 +315,10 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Pkt78Emitted = true;
         session.WorldBootstrapComplete = true;
 
-        if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") != "1") { return; }
+        // SULV ACKs default-ON since 2026-08-25 (live run #6): the client's world-load flow
+        // sends ServerUpdateLevelVisibility and waits for the ack through its loading screen.
+        // Set AOC_SEND_SULV_ACK=0 to disable.
+        if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") == "0") { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
@@ -428,12 +457,61 @@ public sealed class NativeConnectSequencer : IDisposable
     /// <param name="session">The target client session.</param>
     /// <param name="block">The minted per-player NetGUID block.</param>
     /// <param name="profile">The spawn profile (carries ServerId).</param>
-    private void AssignPlayerGuids(ClientSession session, PlayerNetGuidBlock block, SpawnProfile profile)
-    {
-        AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
-        AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
-        AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
-    }
+        private void AssignPlayerGuids(ClientSession session, PlayerNetGuidBlock block, SpawnProfile profile)
+        {
+            // DISABLED by default (2026-08-24 live run): these NMT-18 control bunches are an
+            // UNVALIDATED construct — the real client registered NONE of the 11 assignments
+            // (zero RegisterNetGUID_Client lines for them in AOC.log) and flagged their packet
+            // "Received corrupted packet data with SequenceId 6762". Component resolution now
+            // rides entirely on the PC open's inline export section: class GUIDs bind eagerly
+            // (NoLoad=false /Script/... chains, IDA sub_427EF30 passes bNoLoad into the resolver),
+            // and instance GUIDs are bound by the client itself when it constructs each component
+            // from its class during ReadContentBlockHeader (same flow as the channel actor).
+            // Set AOC_SEND_NETGUID_ASSIGN=1 to re-enable for experiments.
+            if (Environment.GetEnvironmentVariable("AOC_SEND_NETGUID_ASSIGN") != "1")
+            {
+                Console.Error.WriteLine("[Sequencer] >> NetGuidAssign skipped (AOC_SEND_NETGUID_ASSIGN unset; inline exports carry component classes)");
+                return;
+            }
+
+            AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
+            AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
+            AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
+
+            // Assign the four native PC component INSTANCE GUIDs to the client's GLOBAL NetGUID
+            // cache. The genuine server assigns these at level load; the PC spawn's V3 content-block
+            // sub-object refs then resolve each component by GUID VALUE (full 128-bit GUID, the
+            // exported=0 SerializeObject path) rather than by a local export index. Without this the
+            // client's SerializeObject returns SubObj:Null -> ReadContentBlockHeader fails ->
+            // ContentBlockFail -> disconnect (see 2026-08-19 root cause). Pure first-principles:
+            // the instance GUIDs are deterministically minted from the PC ObjectId via
+            // SpawnEmitters.DeriveComponentObjId, never captured.
+            ulong pcObjId = block.PlayerController;
+            uint pcServerId = profile.ServerId;
+            uint pcRandomizer = SpawnEmitters.RndFor(pcObjId);
+            for (int i = 0; i < SpawnEmitters.PcComponentScriptPaths.Length; i++)
+            {
+                // Instance GUID — the new sub-object's identity (content-block SubObj reference).
+                ulong compObj = SpawnEmitters.DeriveComponentObjId(pcObjId, (uint)(i + 1));
+                FIntrepidNetworkGUID compGuid = new FIntrepidNetworkGUID
+                {
+                    ObjectId = compObj,
+                    ServerId = pcServerId,
+                    Randomizer = pcRandomizer,
+                };
+                SendNetGuidAssign(session, compGuid, SpawnEmitters.PcComponentScriptPaths[i]);
+
+                // CLASS GUID — the content-block ClassObj reference; resolves to the component UClass.
+                ulong classObj = SpawnEmitters.DeriveComponentClassObjId(pcObjId, (uint)(i + 1));
+                FIntrepidNetworkGUID classGuid = new FIntrepidNetworkGUID
+                {
+                    ObjectId = classObj,
+                    ServerId = pcServerId,
+                    Randomizer = pcRandomizer,
+                };
+                SendNetGuidAssign(session, classGuid, SpawnEmitters.PcComponentScriptPaths[i]);
+            }
+        }
 
     private void AssignOne(ClientSession session, ulong objId, string path, uint serverId)
     {

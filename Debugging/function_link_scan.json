@@ -1,0 +1,257 @@
+{
+ "image_base": "0x140000000",
+ "chains": [
+  {
+   "array_ea": "0x14aa40a18",
+   "count": 165,
+   "first5": [
+    "ActivateTouchInterface",
+    "AddPitchInput",
+    "AddRollInput",
+    "AddYawInput",
+    "BroadcastExec"
+   ],
+   "targets": {
+    "ClientRestart": {
+     "ordinal": 36
+    },
+    "ClientRetryClientRestart": {
+     "ordinal": 37
+    },
+    "ServerAcknowledgePossession": {
+     "ordinal": 112
+    },
+    "ServerCheckClientPossession": {
+     "ordinal": 116
+    },
+    "ServerRestartPlayer": {
+     "ordinal": 123
+    }
+   },
+   "names_around_targets": {
+    "ClientRestart": [
+     "ClientReceiveLocalizedMessage",
+     "ClientRepObjRef",
+     "ClientReset",
+     "ClientRestart",
+     "ClientRetryClientRestart",
+     "ClientReturnToMainMenuWithTextReason",
+     "ClientSetBlockOnAsyncLoading"
+    ],
+    "ClientRetryClientRestart": [
+     "ClientRepObjRef",
+     "ClientReset",
+     "ClientRestart",
+     "ClientRetryClientRestart",
+     "ClientReturnToMainMenuWithTextReason",
+     "ClientSetBlockOnAsyncLoading",
+     "ClientSetCameraFade"
+    ],
+    "ServerAcknowledgePossession": [
+     "ResetControllerTriggerReleaseThresholds",
+     "RestartLevel",
+     "SendToConsole",
+     "ServerAcknowledgePossession",
+     "ServerBlockPlayer",
+     "ServerCamera",
+     "ServerChangeName"
+    ],
+    "ServerCheckClientPossession": [
+     "ServerBlockPlayer",
+     "ServerCamera",
+     "ServerChangeName",
+     "ServerCheckClientPossession",
+     "ServerCheckClientPossessionReliable",
+     "ServerExec",
+     "ServerExecRPC"
+    ],
+    "ServerRestartPlayer": [
+     "ServerMutePlayer",
+     "ServerNotifyLoadedWorld",
+     "ServerPause",
+     "ServerRestartPlayer",
+     "ServerSendLatestAsyncPhysicsTimestamp",
+     "ServerSetSpectatorLocation",
+     "ServerSetSpectatorWaiting"
+    ]
+   }
+  },
+  {
+   "array_ea": "0x14aa54580",
+   "count": 165,
+   "first5": [
+    "ActivateTouchInterface",
+    "AddPitchInput",
+    "AddRollInput",
+    "AddYawInput",
+    "BroadcastExec"
+   ],
+   "targets": {
+    "ClientRestart": {
+     "ordinal": 36
+    },
+    "ClientRetryClientRestart": {
+     "ordinal": 37
+    },
+    "ServerAcknowledgePossession": {
+     "ordinal": 112
+    },
+    "ServerCheckClientPossession": {
+     "ordinal": 116
+    },
+    "ServerRestartPlayer": {
+     "ordinal": 123
+    }
+   },
+   "names_around_targets": {
+    "ClientRestart": [
+     "ClientReceiveLocalizedMessage",
+     "ClientRepObjRef",
+     "ClientReset",
+     "ClientRestart",
+     "ClientRetryClientRestart",
+     "ClientReturnToMainMenuWithTextReason",
+     "ClientSetBlockOnAsyncLoading"
+    ],
+    "ClientRetryClientRestart": [
+     "ClientRepObjRef",
+     "ClientReset",
+     "ClientRestart",
+     "ClientRetryClientRestart",
+     "ClientReturnToMainMenuWithTextReason",
+     "ClientSetBlockOnAsyncLoading",
+     "ClientSetCameraFade"
+    ],
+    "ServerAcknowledgePossession": [
+     "ResetControllerTriggerReleaseThresholds",
+     "RestartLevel",
+     "SendToConsole",
+     "ServerAcknowledgePossession",
+     "ServerBlockPlayer",
+     "ServerCamera",
+     "ServerChangeName"
+    ],
+    "ServerCheckClientPossession": [
+     "ServerBlockPlayer",
+     "ServerCamera",
+     "ServerChangeName",
+     "ServerCheckClientPossession",
+     "ServerCheckClientPossessionReliable",
+     "ServerExec",
+     "ServerExecRPC"
+    ],
+    "ServerRestartPlayer": [
+     "ServerMutePlayer",
+     "ServerNotifyLoadedWorld",
+     "ServerPause",
+     "ServerRestartPlayer",
+     "ServerSendLatestAsyncPhysicsTimestamp",
+     "ServerSetSpectatorLocation",
+     "ServerSetSpectatorWaiting"
+    ]
+   }
+  },
+  {
+   "array_ea": "0x14b6d4958",
+   "count": 1935,
+   "first5": [
+    "AbilitiesRequireClickTargetInActionCameraMode",
+    "AbilitiesRequireClickTargetInTabCameraMode",
+    "ActionBufferDuration",
+    "ActionBufferEnabled",
+    "ActionBufferLimit"
+   ],
+   "targets": {
+    "ClientInitializeCharacter": {
+     "ordinal": 181
+    },
+    "RequestInitializeCharacter": {
+     "ordinal": 941
+    },
+    "ServerSetSpectator": {
+     "ordinal": 1526
+    }
+   },
+   "names_around_targets": {
+    "ClientInitializeCharacter": [
+     "ClientHitConfirmations",
+     "ClientHitConfirmationsReliable",
+     "ClientInactiveSpawnsReport",
+     "ClientInitializeCharacter",
+     "ClientInterruptCraft",
+     "ClientInterruptInteractionWithFoliage",
+     "ClientItemEnchantmentStatusResult"
+    ],
+    "RequestInitializeCharacter": [
+     "RequestGMCommandDump",
+     "RequestGuildStorageDump",
+     "RequestGuildStorageLedger",
+     "RequestInitializeCharacter",
+     "RequestNodeUIData",
+     "RequestNotifyAntiCheatState",
+     "RequestRegisterWithEACServer"
+    ],
+    "ServerSetSpectator": [
+     "ServerSetServerVehicleInfoDebug",
+     "ServerSetSky",
+     "ServerSetSpawningStrategy",
+     "ServerSetSpectator",
+     "ServerSetSpeed",
+     "ServerSetSquadEnableMemberShouts",
+     "ServerSetSquadLeader"
+    ]
+   }
+  },
+  {
+   "array_ea": "0x14b71aa50",
+   "count": 1904,
+   "first5": [
+    "AbilitiesRequireClickTargetInActionCameraMode",
+    "AbilitiesRequireClickTargetInTabCameraMode",
+    "ActionBufferDuration",
+    "ActionBufferEnabled",
+    "ActionBufferLimit"
+   ],
+   "targets": {
+    "ClientInitializeCharacter": {
+     "ordinal": 180
+    },
+    "RequestInitializeCharacter": {
+     "ordinal": 913
+    },
+    "ServerSetSpectator": {
+     "ordinal": 1496
+    }
+   },
+   "names_around_targets": {
+    "ClientInitializeCharacter": [
+     "ClientHitConfirmations",
+     "ClientHitConfirmationsReliable",
+     "ClientInactiveSpawnsReport",
+     "ClientInitializeCharacter",
+     "ClientInterruptCraft",
+     "ClientInterruptInteractionWithFoliage",
+     "ClientItemEnchantmentStatusResult"
+    ],
+    "RequestInitializeCharacter": [
+     "RequestGMCommandDump",
+     "RequestGuildStorageDump",
+     "RequestGuildStorageLedger",
+     "RequestInitializeCharacter",
+     "RequestNodeUIData",
+     "RequestNotifyAntiCheatState",
+     "RequestRegisterWithEACServer"
+    ],
+    "ServerSetSpectator": [
+     "ServerSetServerVehicleInfoDebug",
+     "ServerSetSky",
+     "ServerSetSpawningStrategy",
+     "ServerSetSpectator",
+     "ServerSetSpeed",
+     "ServerSetSquadEnableMemberShouts",
+     "ServerSetSquadLeader"
+    ]
+   }
+  }
+ ]
+}

@@ -16,10 +16,12 @@
 ## Superseded
 
 - **V3 block topology** — this document's V3 sections predate the 2026-07-30 bit-walk and
-  the 2026-08-09 P5 resolution; where they conflict, the verified 2-block PC topology
-  (destroy 140b + actor-root 106b, fixture-anchored @4126, client-exact start @4140)
-  governs. Owner: `wire/ReplicationGrammar.md` + `wire/V3_Spawn_Wire_Format.md`.
-  The prior 16-block model came from misaligned walkers.
+  later re-derivations; the "verified 2-block PC topology (destroy 140b + actor-root
+  106b, fixture-anchored @4126, client-exact start @4140)" referenced here is itself
+  **superseded (2026-08-24)** — that fixture was a hand-stitched phantom and the offsets
+  were phantom-residual artifacts. Owner: `wire/ReplicationGrammar.md` §2–§3
+  (+ `evidence/2026-08-23_postSNA_trace.md`). The prior 16-block model came from
+  misaligned walkers.
 - **S>C custom field "zero-padded to 7 bytes"** (§3, corrected 2026-08-13) — the field is
   exactly 48 bits / 6 bytes in both directions (`GamePacketConstants.ScCustomFieldBits = 48`).
   The 7-byte value was a stale narrative, not a code state.
@@ -515,6 +517,8 @@ Handles 1-10 with types, OnRep addresses, and CPF flags. Key properties:
 
 ## §11 Export Section
 
+**Owner: `NetGUID_Exports_Wire_Format.md`** (this section is a summary for in-bunch context).
+
 **RESOLVED 2026-08-04** — IDA decompile of `ReceiveNetGUIDBunch` (`sub_427E810`) +
 `InternalLoadObject` (`sub_42740F0`) + bit-exact validation on all 15 oracle chains.
 The wire is **plain, no shift**:
@@ -535,6 +539,10 @@ per entry:
 
 - NET_CHECKSUM is a no-op in shipping builds, but the checksum **is** on the wire
   (inside the hasPath branch only).
+- 2026-08-24 (IDA): the InternalLoadObject flags byte is read only while
+  `*(packagemap+336) = 1`; `sub_427E810` sets that around its entry loop and restores it
+  after — content-block refs outside the export section are plain 128-bit GUIDs
+  (`evidence/2026-08-23_postSNA_trace.md`).
 - Full grammar, function map, null-GUID rule and validation evidence:
   `NetGUID_Exports_Wire_Format.md`.
 - The old "uint32 NumExports → 411-bit field mask" model is **overturned** (no mask
@@ -778,7 +786,7 @@ The 16-block structure (0-15) was confirmed across `pc-spawn-handle-catalog.md`,
 - PME=1 on PC bunch
 - PC V3 bit-length framing — FIXED: `PcV3BlockGenerator.Build` no longer appends a synthetic V3 end marker and returns exact `out int payloadBits`; `BuildBunch` declares `bunchDataBits = (uint)payloadBits`
 - PC bunch `bHasPackageMapExports=1` — FIXED: `BuildBunch` now sets `ExplicitHasPme = true, HasPmeValue = true` (PC always emits exports via `BuildPcExportEntries`)
-- PC V3 block-frame SIP/payloadBits framing – FIXED (IDA confirmed): `ReadContentBlockPayload` (`sub_3F2DA40`) ALWAYS reads `SIP(payloadBits)` after the block header + sub-path for `[0][0]`/`[1][0]` blocks. The generator was missing this per-block SIP, causing the reader to consume the next block's header bits as the SIP value, misaligning all subsequent blocks and eventually reading past the bunch end → `ContentBlockFail`. Fixed: `WriteSubobjDynamic` and `WriteStablyNamedSubobj` now emit `w.WriteSip(payloadBits)` after sub-path data (always `SIP(0)` for blocks without payload). IDA bit order confirmed: first read bit = isChannelActor, second bit = hasRep (comments updated to match).
+- PC V3 block-frame SIP/payloadBits framing – FIXED (IDA confirmed): `ReadContentBlockPayload` (`sub_3F2DA40`) ALWAYS reads `SIP(payloadBits)` after the block header + sub-path for `[0][0]`/`[1][0]` blocks. The generator was missing this per-block SIP, causing the reader to consume the next block's header bits as the SIP value, misaligning all subsequent blocks and eventually reading past the bunch end → `ContentBlockFail`. Fixed: `WriteSubobjDynamic` and `WriteStablyNamedSubobj` now emit `w.WriteSip(payloadBits)` after sub-path data (always `SIP(0)` for blocks without payload). ~~IDA bit order confirmed: first read bit = isChannelActor, second bit = hasRep~~ — **corrected 2026-08-24 (`sub_3F2C340` decompile): bit0 is an out-flag consumed by the payload reader, bit1=1 returns the channel actor; owner `wire/ReplicationGrammar.md` §2.1.**
 - `SerializeNewActor` succeeds — channel 3 opens. The client resolves `AoCPlayerControllerBP_C` (NetGUID 16777216, replicator created). PC channel 3 is open.
 
 ### What Is NOT Done / Out of Scope
@@ -792,7 +800,13 @@ The 16-block structure (0-15) was confirmed across `pc-spawn-handle-catalog.md`,
 ### Spawn Debugging Status (Current)
 > **`AOC_SPAWN_SOURCE` is retired.** The *generated* path is the **only** spawn source: `NativeConnectSequencer.OnHandshakeComplete` calls `PlayerPawnSplicer.Assemble` unconditionally. The captured-replay paths (`AssembleWithCapturedTail`, `PossessionBunch.BuildVerbatim`) are retained for diagnostics only. The one live spawn env var is **`AOC_SPAWN_MINIMAL`** (`NativeConnectSequencer.cs`): unset/default emits 4 bunches `{PC, Pawn, PlayerState, Possession}`; `AOC_SPAWN_MINIMAL=0` emits all 5 (adds NameUpdate).
 
-- `PcV3BlockGenerator.cs` **compiles** (`WriteSubobjDynamicWithFullGuid` defined @line 173, called @line 123; `WriteSubobjDynamic` emits no trailing block SIP). RESOLVED 2026-08-01. See `docs/archive/INFO - V3 [1][0] Block Format.md` for the verified topology.
+- `PcV3BlockGenerator.cs` compiles and is the current PC spawn emitter (fully synthetic:
+  SNA + the genuine-proven 40-zero-bit PC post-transform tail (`PostTransformTailBits`,
+  2026-08-24) + 4 raw-128 component blocks, EOF — **no terminator block** (the former
+  `[0][1]`+`bit(0)`+`SIP(0)` PreInit terminator was retired 2026-08-24: the genuine
+  stream never emits one and the client's block loop exits on reader exhaustion; the old
+  `WriteSubobjDynamicWithFullGuid` helper also no longer exists). Grammar owner:
+  `wire/ReplicationGrammar.md` §2–§3 (the archive INFO doc is historical only).
 - Pawn and PlayerState spawn bunches: Generated by `SpawnEmitters.BuildPawnSpawn` / `BuildPlayerStateSpawn` with correct export + SNA structure. The actor-root format is decoded now (Phase 2: `ActorRootReader.Decode`); a live-client re-test confirming the full spawn sequence is still pending.
 - Phase B (delta updates): `ActorState` + `PropertyEmitter` implemented, per-channel flush policy active (reliable channels emit, unreliable discard). Not yet tested end-to-end.
 - Channel-3 reliable ordering is load-bearing. `PlayerPawnSplicer.AllBunches` emits Possession (seq 955) BEFORE NameUpdate (seq 956) so the PC channel sequence is monotonic `954 → 955 → 956`. An out-of-order Possession (955 after 956) makes the client drop the channel.

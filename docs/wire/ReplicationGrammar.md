@@ -1,8 +1,11 @@
 # Replication Grammar – AOC-ROTP-CS
 
-> **Status:** CONFIRMED (2026-08-12 Phase A; re-synced 2026-08-13; pawn topology §3.3 added 2026-08-15).
+> **Status:** CONFIRMED (2026-08-12 Phase A; re-synced 2026-08-13; pawn topology §3.3 added 2026-08-15; post-SNA reader trace §2/§3 re-synced 2026-08-24 — see `evidence/2026-08-23_postSNA_trace.md`).
 > **Evidence:** IDA decompiles (`sub_3F2C340`, `sub_3F2DA40`, `sub_3F2F820`,
 > `sub_3F2DC60`, `sub_44E55B0`, `sub_4285F10`, `sub_1D30010` — dumps in `docs/ida/`);
+> 2026-08-23 session: `sub_3F2A2A0` ProcessBunch, `sub_42740F0` InternalLoadObject,
+> `sub_427E810` ReceiveNetGUIDBunch, `sub_44E4A40` ActorRootPreInit
+> (`evidence/2026-08-23_postSNA_trace.md`);
 > code `src/Aoc.GameServer/Replay/SpawnHeaderReader.cs` (offset constants),
 > `src/Aoc.Protocol/Replication/ContentBlockReader.cs` + `ActorRootReader.cs` (reader ports);
 > live x64dbg parse 2026-08-03 (15,685/15,685 batches).
@@ -11,6 +14,50 @@
 
 ## Superseded
 
+- **"Channel-actor blocks carry no SIP payload length (0-bit sub-reader)"** (§2.2) —
+  corrected 2026-08-25 from `sub_3F2DA40` + `sub_3F2C340` verbatim: the no-SIP 0-bit
+  carve belongs to the **bDeleted-block flag byte**, not the channel actor; the
+  `SIP(numPayloadBits)` prefix is read for every non-deleted block, channel actor
+  included. Also corrected there: the dispatcher's reader is the CARVED SUB-READER and
+  its PreInit gate is the header's FIRST bit (`hasInit` out-param), not isChannelActor.
+- **"The `[x][1]` channel-actor block is the terminal V3 block / the PC open ends
+  with an explicit zero-payload terminator"** (§3.1/§3.2, 2026-08-18..24) —
+  corrected 2026-08-24 evening from the genuine decode: the real stream has NO
+  terminal marker (ProcessBunch's loop exits on reader exhaustion) and the genuine
+  PC open has the channel-actor's `[1][1]` root block FIRST with a 519-bit payload,
+  followed by sub-object blocks. The "terminator" reading came from walking at the
+  transform end instead of transform-end+40 (`PcV3BlockGenerator
+  .PostTransformTailBits`). See `evidence/2026-08-23_postSNA_trace.md`.
+- **"Content-block sub-object refs are SMALL SIP package-map export indices
+  `(index<<1)|1`"** (2026-08-19 a.m./p.m./"final" entries, also mirrored in
+  `ClientLogs/pc_genuine_blocks.md`) — overturned 2026-08-24 by IDA:
+  `sub_42740F0` opens with an unconditional 128-bit `sub_141E960` read; the flags
+  byte exists only when ObjectId==1 or during `ReceiveNetGUIDBunch`
+  (`sub_427E810` scopes `*(pm+336)=1` strictly around its own loop); SNA resolves
+  through the same vtable+832 from raw-128 bytes (live-proven). The genuine-capture
+  "sub=63 → index 31" readings were reassembly-framing artifacts. See
+  `evidence/2026-08-23_postSNA_trace.md` fact F2.
+- **§3.2 transition rule "after last V3 block, next bits consumed by
+  `ReceiveProperties_r`; no SIP(0) terminator required"** (2026-08-12) — overturned
+  2026-08-24 by IDA: `ProcessBunch` (`sub_3F2A2A0`) consumes ALL post-SNA bits via
+  the content-block loop itself; there is no separate ReceiveProperties pass over
+  remaining bunch bits. The channel actor's properties are the `[x][1]` block's
+  INLINE data, consumed by `ActorRootPreInit sub_44E4A40` as
+  `[magicBit][SIP cmdCount][if magic: u32 0xABADBE0D][tree]`, and success requires
+  `cmdCount == 0` (nonzero ⇒ the "ReceiveProperties: Invalid property terminator
+  handle - Handle=<count>" log + bunch fail). See evidence file facts F1/F3.
+- **§2.1 legacy header reading ("bit0=isChannelActor", "bNew"/"hasPayload"
+  bits)** — corrected 2026-08-24 against the `sub_3F2C340` decompile: bit0 is an
+  OUTPUT flag (`*a4`), bit1=1 returns the channel actor immediately;
+  `bStablyNamed` follows the SubObj GUID; EngineNetVer>=30 gates
+  `bDeleted`+CloseReason-byte vs a second vtable+832 ClassObj read;
+  EngineNetVer>=18 gates `bOuterIsActor` (+outer via vtable+352 only when 0).
+  Matches `ContentBlockReader.cs`.
+- **§1.2 "Total residual: 127 bits SNA tail, stock UE5.6"** (2026-08-12) — wrong.
+  The genuine capture has NO SNA-caller residual gap; the 127-bit value was an
+  artifact of the phantom `captured_pc_spawn_reassembled.bin`. Code constant is
+  `SpawnHeaderReader.SpawnTailResidualBits = 0` (2026-08-19 re-baseline);
+  `WriteSpawnTailResidual` emits nothing on the synthetic run path.
 - **"Pawn post-V3 root property stream + 72-bit compressed NEW-ref byte-exact vs the
   ch78 `PlayerState` ref"** (2026-08-15 a.m.) — misparse. The ch78 pawn ActorOpen has NO
   post-V3 property substream: the entire 807..4950 region is V3 content blocks (§3.3),
@@ -47,7 +94,17 @@
 * Vector per property: `has(1) + quantize(1) + slot69(0 bits) + SMALL/MAIN`
 * MAIN codec `sub_1D30010`: `SerializeInt(128)` prefix, scale `>>6 1bit`, `numbits &0x3F`, `sdec(x^(1<<n-1))-(1<<n-1)`, div-by-a1
 * Rotation `has+value`, 3×128-bit GUIDs at 3545/3673/3801
-* Total residual: 127 bits SNA tail, stock UE5.6
+* ~~Total residual: 127 bits SNA tail, stock UE5.6~~ — **corrected (2026-08-24): no
+  residual exists on the genuine wire; `SpawnTailResidualBits = 0`** (see Superseded).
+* **PC-channel post-transform tail (2026-08-24, genuine-capture proven):** the real
+  PC open carries **40 all-zero bits between the transform end and the first content
+  block** (`PcV3BlockGenerator.PostTransformTailBits = 40`; decodes as five
+  packed-zero fields under AOC's 8-bit SIP). The live client consumes exactly 40 bits
+  there (x64dbg post-velocity → block-loop traps). The full-replay sweep shows every
+  OTHER channel's open has a ZERO-width tail — this field is PC-specific; client-side
+  consumer unattributed (SNA tail + SetChannelActor ruled out; prime suspect the PC
+  channel class's vtable+1000 override at ProcessBunch `0x3F2A666`).
+  See `evidence/2026-08-23_postSNA_trace.md`.
 
 ### 1.3 NetGUID Minting
 * `ObjectId / ServerId / Randomizer = SpawnEmitters.RndFor(obj)`
@@ -56,20 +113,26 @@
 ## 2. V3 Content Block Grammar
 
 ### 2.1 Header
-`ReadContentBlockHeader sub_3F2C340`
-* Bit 0: `isChannelActor`
-* Bit 1: `hasRep` – output param never written, always 0
-* Sub-object NetGUID read via `vtable[832]`
-* `bStablyNamed` 1 bit
-* If `bStablyNamed == 0`:
-  * `bNew` 1 bit, class GUID if needed
-  * `hasPayload` 1 bit if `bNew==1`
-* `*a3` out param set to 1 only on dynamic creation → 0-bit sub-reader
+`ReadContentBlockHeader sub_3F2C340` (re-synced 2026-08-24 to the decompile; matches `ContentBlockReader.cs`):
+* Bit 0: out param `*a4` (consumed by the payload reader)
+* Bit 1: if 1 → return channel actor immediately, nothing further read
+* Sub-object NetGUID via vtable+832 (`sub_42740F0`): **raw 128-bit FIntrepidNetworkGUID**;
+  flags byte only when ObjectId==1 or export mode (`ReceiveNetGUIDBunch` scope only)
+* `bStablyNamed` 1 bit; if 1 → early-return paths (no class/outer reads)
+* If `bStablyNamed == 0`, EngineNetVer >= 30:
+  * `bDeleted` 1 bit → if deleted: CloseReason raw byte, block done (no payload SIP)
+  * else ClassObj = second vtable+832 read (raw 128-bit)
+* EngineNetVer >= 18: `bOuterIsActor` 1 bit; only if 0 an Outer GUID follows (vtable+352)
+* On success the client `StaticConstructObject_Internal`s the component and registers it
 
 ### 2.2 Payload
-`ReadContentBlockPayload sub_3F2DA40`
-* If `*a3 == 1` → create 0-bit sub-reader, NO SIP read
-* Else `NumPayloadBits = ReadSip(vtable[408])` → sub-reader
+`ReadContentBlockPayload sub_3F2DA40` (re-synced 2026-08-25 against the decompile):
+* If the header's out-flag byte is set (the **bDeleted** path only) → 0-bit sub-reader, NO SIP.
+* Else `NumPayloadBits = ReadSip(vtable+408)` → carve that many bits into a SUB-READER.
+* **This applies to EVERY non-deleted block — including the channel-actor block** (the earlier
+  "channel actor ⇒ no SIP length" reading is in `## Superseded`). The dispatcher receives the
+  CARVED SUB-READER (`ProcessBunch` passes `v106`), so leftover unread bits inside a block
+  payload are legal and simply skipped when the parent cursor moves to the next block header.
 
 ### 2.3 Block Types
 * `[0][0]` Dynamic sub-object stub
@@ -92,34 +155,112 @@
 ## 3. V3 → Post-V3 Transition
 
 ### 3.1 PC ActorOpen verified topology
-* Block 0 @4126 `[0][0]` destroy 140b full NetGUID + stably0 + bDeleted1 + CloseReason 0xEE, no payload SIP
-* Block 1 @4266 `[0][1]` actor-root SIP(88) `0xB1 0x00` + 88-bit payload, ends @4372
-* No explicit terminator block in real server capture
-* Post-V3 root property substream starts immediately at 4372
+
+**Genuine-capture ground truth (re-swept 2026-08-24 evening, `GenuinePostTransformProbe`
++ all-opens tail sweep; supersedes the 2026-08-18 "8 blocks + explicit terminator +
+~1098 trailing bits" reading of pkt#22):** reassembling the ChSeq=954 chain
+(contentBits=1314) and walking from the SNA gives — transform ends @bit **468**
+(SNA-relative), then the **PC-specific 40-zero-bit tail** (§1.2), first block @**508**:
+a `[1][1]` ActorRootRepLayout carrying SIP(519)+519-bit payload (the channel actor's
+root RepLayout initial state, ends @1045), then ONE `[0][0]` DynamicSubObject
+(instance = PC ObjectId+2, class = export10 GUID, raw-128 scan hit @1177), ending at
+EXACTLY 1314 with zero slack. **The genuine stream has NO terminal marker and is NOT
+root-last** — the earlier "explicit zero-payload terminator" was a walker-anchor
+artifact (the +40 bias). The old "SNA ends ~1228 / root props ride a `[1][1]` block in
+OPEN no-SIP grammar (`NetDormancy(13)=114`, `bAlwaysRelevant(12)=True`,
+93-bit `SpawnLocation`)" decode predates this recalibration; those handle-map facts
+remain the best available model for the root payload CONTENT, but the frame they were
+derived in carried the +40 bias — treat as provisional until re-derived in the
+508-anchored frame.
+
+> **The 608 B / 4126 / 2-block `captured_pc_spawn_reassembled.bin` fixture is a
+> PHANTOM** - a reassembly never present in the raw capture. An all-ch3-actor-open
+> survey found only pkt#22 (444 B / content region) in `replay_data.bin`;
+> the 608 B fixture was a hand-stitched reassembly. The PC spawn emitter was
+> originally cloned from the pawn emitter (its `V3StartBit=4126` is the pawn's
+> start) and replayed a 492-bit baked `PcPostV3` substream that used the *update*
+> grammar - wrong for an actor-OPEN.
+
+**Synthetic emitter (re-synced 2026-08-24 evening to the shipped `PcV3BlockGenerator`):**
+fully first-principles — **no captured bytes are read or replayed**. It emits:
+
+* a clean SNA (3 GUIDs + MAIN location + rot/scale/vel has-bits = 0; **no residual**),
+* the **PC-specific 40-zero-bit post-transform tail** (`PostTransformTailBits`, §1.2),
+* four `[0][0]` DynamicSubObject component blocks (ActionResponse/Leveling/
+  IntrepidSocial/CombatProfile), each: raw 128-bit instance GUID + `bStablyNamed=0`
+  + `bDeleted=0` + raw 128-bit class GUID + `bOuterIsActor=1` + `SIP(0)` empty
+  payload — instance/class GUIDs minted from the PC ObjectId and pre-assigned via
+  `AssignPlayerGuids`,
+* EOF — **no terminator block**. The genuine never emits one and the client's block
+  loop exits on reader exhaustion; the former `[0][1] + bit(0) + SIP(0)` terminator
+  is retired (2026-08-24 evening).
+
+KNOWN P3 divergence (accepted): the genuine puts the channel-actor's own `[1][1]`
+root block FIRST with a real 519-bit RepLayout payload followed by archetype-typed
+sub-objects; we emit our four SDK components with no root payload (client applies CDO
+defaults). Restructuring to root-first requires deriving that payload first-principles
+(P4 follow-up).
+
+`SpawnLocation` (93-bit quantized FVector) and all NetGUID/struct root props
+(PlayerState/Pawn/CaravanLaunchNode handles 14/15/20, ...) are **intentionally
+omitted**: UE5's `ReceiveProperties_r` reads properties until the block payload is
+exhausted, so a partial root stream is valid and the client leaves those fields at
+their defaults. Full sub-object / RPC fidelity is deferred (the project deliberately
+avoids splicing captured data into the running emitter). The oracle is
+`PcV3BlockGeneratorTests.GeneratePc_*` (block-structure assertion + a no-SIP
+round-trip that decodes `NetDormancy=114` and `bAlwaysRelevant=True`), not the
+retired circular `BitDiff` gate.
 * Dual-offset arithmetic (Phase A, 2026-08-12): client-exact V3 start = **4140** =
   4013 + 127 (after the 127-bit `SpawnTailResidualBits`); the fixture-walker anchor
   **4126** = 4140 − 14 carries the 113-bit `FixtureResidualBits` (a reassembly artifact
   of the reassembled capture). Code constant:
-  `SpawnHeaderReader.ContentBlockStart = 4140`.
+  `SpawnHeaderReader.ContentBlockStart = 4140`. *(Retained for the PAWN path only —
+  the synthetic PC emitter no longer uses the residual or the 4126 anchor; see above.)*
 
-**Resolved (2026-08-16, M5 Prereq A — ContentBlockFail):** the root cause of the
-pre-fix walk failures was that the V3 content-block walker did not recognize the
-channel-actor `[0][1]` block as the final V3 block, so it re-walked the
-492-bit post-V3 RepLayout substream as a phantom V3 block (overflow). Per the
-Option-A constraint, `V3PostV3Validator.Validate` now `break`s the content-block
-loop the moment `ContentBlockReader.ReadBlock` returns an `ActorRootNoRepLayout`
-/ `ActorRootRepLayout` block (the channel-actor root). `ContentBlockReader.ReadBlock`
-termination was **not** altered (its existing `bIsActor && PayloadBits==0` rule is
-untouched). Full-bunch `BitDiff.Compare(startBit:0, v3StartBit:4126, maxHandle:31)`
-→ `Passed=true`, `FirstDiffBit=−1`, `TotalDiffBits=0`, 608 B = 608 B
-(`PcSpawnFullBunchTests.FullBunch_RemappedVsEmit_Passes`, gate green). With the walk
-bounded at the actor-root, the post-V3 substream is consumed exactly once (492
-bits) and is no longer double-walked.
+**Retired 608 B / 4126 approach (2026-08-16 M5 Prereq A — ContentBlockFail):**
+its real fix was recognizing the channel-actor `[0][1]` block as the final V3 block
+(`V3PostV3Validator.Validate` `break`s on `ActorRoot*`); the *BitDiff gate*
+(`PcSpawnFullBunchTests`, 608 B = 608 B) was circular — the fixture was byte-identical
+to what the emitter was tuned to match, so `Passed=true` proved nothing about the
+live client. That gate and the `AOC_SPAWN_V3_VERBATIM` / `AOC_SPAWN_REPLAY` paths are
+removed (2026-08-18).
 
-### 3.2 Transition rule
-* Client `sub_3F2A2A0` loop processes V3 blocks via `ReadContentBlockPayload`
-* After last V3 block, next bits are consumed by `ReceiveProperties_r` / `ReadPropertyChangeHeader`
-* No SIP(0) terminator required
+### 3.2 Transition rule (re-synced 2026-08-25, IDA `sub_3F2A2A0`/`sub_44E4A40`/`sub_3F2DC60`; full reader-map memo in session memory replayout-reader-map-2026-08-25)
+
+* `ProcessBunch` (`sub_3F2A2A0`) loops: header → `SIP(len)` carve → dispatch
+  (`sub_3F2F820`) on the **carved sub-reader** with the header's first bit as
+  `hasInit`. `hasInit=1` runs PreInit; then — unconditionally — the property loop
+  (`sub_3F2DC60`) over what remains of that sub-reader.
+* Property loop is TWO-MODE via `*(connState+240)&1` (custom flag, empirically SET
+  against real servers per the prior project's PM95 live probes):
+  * Mode A (custom): `SI(handle, max(2,TableCount))` fixed-width; entry lookup
+    `TableEntries+40*h` (+20 parentId nonzero required); **handle ≥ TableCount is an
+    ERROR (FlagSetter), NOT a terminator** — Mode-A streams terminate only on READER
+    EXHAUSTION of their carved region; unmappable parents yield record=null ⇒ the
+    property value is consumed and silently dropped.
+  * Mode B (legacy UE): chunked `First+Num` bounds; out-of-chunk handle ⇒ error;
+    unmapped handles skipped.
+* Channel-actor inline consumption (`hasInit=1`, custom mode) = PreInit
+  (`sub_44E5420`): **discard 1 bit**, resolve the per-class command TABLE
+  (`sub_426EF80`), walk `sub_44E55B0`: `{SIP cmdPlus1; 0 ⇒ clean END; idx bounds vs
+  TableCount@+32; entry@TableEntries+40*idx, +20 parentId nonzero; SIP nBits; copy
+  nBits bits}` then leaf/element logic (secondary table 32-byte stride, `sub_44E6B90`
+  standard RepLayout applier over the copied buffer).
+* The earlier "channel-actor properties are INLINE parent-reader bits" reading below is
+  thus refined: they ride the carved SUB-READER, bounded by the block's SIP length.
+* **Genuine-payload decode status (2026-08-25):** the ChSeq=954 PC root payload parses
+  its head as the custom tree `[discard=0][cmd idx0, nBits=0][terminator]` (END @ bit
+  25); the remaining ~494 bits fit NO uniform-width Mode-A/B property sweep (W=5..10,
+  both ground truths incl. `PossessionBunch._capturedTailBytes` with raw128 GUID
+  anchors at bits 126/576). Leading hypothesis: those bits are never bit-consumed by
+  the client (legal under the length prefix). Emission of the root payload therefore
+  stays BLOCKED pending the AoCPlayerControllerBP_C field-TABLE derivation
+  (`sub_1769070` name + `sub_426EF80` registration chain → index→property + Count);
+  do not guess handles again (live re-tests #9/#10 failed exactly there).
+* ~~The emitter terminator `[0][1] + bit(0) + SIP(0)` is exactly PreInit's success
+  form~~ — **retired (2026-08-24 evening)**: no terminator is emitted anymore (the
+  genuine never emits one); PreInit's success form describes what the CLIENT reads
+  on a real channel-actor block, not something we synthesize as a standalone block.
 
 ### 3.3 Pawn ActorOpen verified topology (2026-08-15, BitDiff-certified)
 
@@ -226,12 +367,27 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 
 ## 7. Known Open Items
 
-* Exact V3 termination rule per actor type — **PC RESOLVED (2026-08-16, M5 Prereq A)**
-  via the `V3PostV3Validator` actor-root bound (§3.1); the walk stops at the
-  channel-actor `[0][1]` block. Pawn already resolved (§3.3). Remaining:
+* Exact V3 termination rule per actor type — **PC RESOLVED (2026-08-16, M5 Prereq A;
+  corrected 2026-08-24 evening: no terminal marker exists — the walk/emit ends at
+  region exhaustion, §3.1/§3.2)**. Pawn already resolved (§3.3). Remaining:
   PlayerState / dynamic sub-object termination for full-replay parity.
 * First-principles derivation of CloseReason, LocationMaxBits, SpawnTailResidualBits
-* NetGUID export interaction: full 128-bit vs SIP index
+* NetGUID export interaction: full 128-bit vs SIP index — **RESOLVED (2026-08-24,
+  IDA): content-block refs are always raw 128-bit** (`sub_42740F0` unconditional
+  `sub_141E960` read); the SIP-index reading of genuine captures was a reassembly
+  framing artifact (see Superseded + `evidence/2026-08-23_postSNA_trace.md`).
+* ~~Post-SNA desync trigger on the live client~~ — **RESOLVED 2026-08-24 evening**:
+  the genuine PC open carries a 40-bit all-zero post-transform tail that our emitter
+  omitted (`PcV3BlockGenerator.PostTransformTailBits`, §1.2); the "dual-cursor"
+  suspicion is moot (the +48-byte view offset IS the bunch header; the +40-bit gap
+  was this tail). Remaining gate: live-client P3 no-fail re-test.
+* Genuine PC root-first topology — OPEN (P4 follow-up): derive the channel-actor
+  `[1][1]` root block's 519-bit RepLayout payload first-principles and restructure
+  the emitter to the genuine root-first shape (accepted P3 divergence for now).
+* Client-side attribution of the PC 40-bit tail — decomposition unconfirmed (fits
+  5×packed-zero fields); prime suspect the PC channel class's vtable+1000 override
+  (ProcessBunch `0x3F2A666`). Only needed if a live capture ever shows non-zero
+  values there.
 * Pawn V3 topology — **RESOLVED 2026-08-15** (§3.3; BitDiff −1 on ch78/94/111). PlayerState V3
   topology still unverified.
 * Semantic decode of the pawn B1–B9 tail field streams (S0 hash64, B4/B6 per-player params,
@@ -241,7 +397,15 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 
 * `sub_3F2C340` ReadContentBlockHeader
 * `sub_3F2DA40` ReadContentBlockPayload
+* `sub_3F2A2A0` ProcessBunch (post-SNA block-loop owner)
+* `sub_3F2F820` ProcessContentBlock dispatcher
+* `sub_44E4A40` ActorRootPreInit (channel-actor inline consumer; "ReceiveProperties" log site)
+* `sub_44E6570` ActorRootMainLoop
+* `sub_42740F0` InternalLoadObject / SerializeObject callee (raw-128 first)
+* `sub_141E960` IntrepidNetGuid read (byte fast-path cursor)
+* `sub_427E810` ReceiveNetGUIDBunch (export-mode flag scope)
 * `sub_44E55B0` ActorRootProcess
 * `sub_3F2DC60` ReadPropertyChangeHeader
 * `sub_4285F10` SNA
 * `sub_1D30010` MAIN codec
+* Full trace + address table: `evidence/2026-08-23_postSNA_trace.md`

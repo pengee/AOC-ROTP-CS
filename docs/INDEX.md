@@ -44,6 +44,7 @@
 | File | Cited by |
 |------|----------|
 | `evidence/T2.5_content_block_region.md` | AGENTS.md, `wire/V3_Spawn_Wire_Format.md` |
+| `evidence/2026-08-23_postSNA_trace.md` | `wire/ReplicationGrammar.md` §3 (post-SNA grammar re-sync, P5b) |
 | `evidence/replay_alignment_T2.md` | AGENTS.md (PacketId alignment) |
 | `evidence/v3_block_dump.md` | AGENTS.md (V3 per-block dump findings) |
 | `evidence/OnlineSession_Live.xml`, `evidence/PlayerController_Live.xml` | Live-capture exports (pre-replay-pipeline era) |
@@ -60,8 +61,9 @@
 
 Every file under `archive/`, with its disposition:
 
-- `archive/INFO - V3 [1][0] Block Format.md` — **still authoritative** for the verified V3
-  block topology; canonical docs point here for the IDA-confirmed `ReadContentBlockPayload` behavior.
+- `archive/INFO - V3 [1][0] Block Format.md` — historical IDA notes; **live grammar is
+  owned by `wire/ReplicationGrammar.md`** (archive is read-only history and does not own
+  current facts). Its vtable-slot numbering predates the 2026-08-24 byte-offset correction.
 - `archive/Active_Plans.md` — former consolidated plans; §3 V3 spec content is superseded
   by `wire/ReplicationGrammar.md`; §6 x64dbg procedures still cited by
   `RUNBOOK-live-client.md`; open items live in `STATUS.md`.

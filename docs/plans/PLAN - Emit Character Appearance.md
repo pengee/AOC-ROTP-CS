@@ -1,5 +1,9 @@
 # Plan: Emit Character Appearance on the Pawn Channel
 
+> **Status:** BLOCKED (2026-08-24) · prereq = live PC spawn no-fail (post-SNA desync
+> under dynamic confirmation, see `evidence/2026-08-23_postSNA_trace.md`); grammar
+> facts below pre-date the 2026-08-24 sub-object-ref re-sync (`ReplicationGrammar.md` §2.1).
+
 ## Context / current state
 - `RawProfileBytes` (Aoc.Store.Character) is the **creation-time protobuf** `create_character_info_raw` (~4.6–7 KB), sent only over **XClient gRPC** (`GetCharactersReply`/`PlayReply`). `Aoc.GameServer` never reads it — the only store read at spawn (`NativeConnectSequencer.ResolveCharacterName`) returns just `.Name`.
 - The live 2026-07-31 capture (`AOC.LogNetPackageMap.log` + `replay_data.bin`) shows the real server replicates appearance as a **stably-named** sub-object **"Character Appearance"** (class `CharacterAppearanceComponent`), the 8th/final content block of the **pawn ActorOpen, channel 19, ChSeq 954**. Payload = bit-packed morph array (~90 entries: `FString` name + floats, ~25k bits).
@@ -39,7 +43,7 @@ and the 2026-08-16 Resolved entry in `docs/STATUS.md`.
 ### Prereq B — Character-selection linkage (NEW, from this question)
 The selected character reaches the game server as: XClient `PlayRequest.character_id` → `XClientEmulator.Play` mints a 32-hex token, returns it in `PlayReply.game_connection_token` **and** calls `_store.AddSelection(characterId, token)` (`XClientEmulator.cs:593-606`). The game client carries that token into the **UDP StatelessConnect handshake custom-extension** (`HandshakePacket.cs:142-176`); the server parses it into `session.Token`, and `ResolveCharacterName` does `GetSelectionByToken(session.Token)` → `GetCharacter(...)` (`NativeConnectSequencer.cs:490-508`).
 
-It is **broken and masked today**:
+It was **broken and masked** (RESOLVED 2026-08-17 — see note below):
 - **Token format mismatch:** store holds `RandomHex(32)` (e.g. `dc2a11ff…`); the handshake parser `GuidToHex(TokenRaw)` byte-swaps each 4-byte group (`ff112adc…`), so exact string compare fails.
 - **Silent global fallback:** `selection ??= _store.GetLatestSelection()` — wrong character for concurrent clients, no error.
 - **No observability / no discriminating test.**
@@ -50,7 +54,15 @@ It is **broken and masked today**:
 3. Make the `GetLatestSelection()` fallback log a warning so a miss is visible.
 4. Populate `Selection.ClientKey`/`CharId` at `AddSelection` time where available (overload already accepts them) for future per-client disambiguation.
 5. Unit test: seed two characters, assert token-hit returns the correct one (not the latest), and that a wrong/missing token logs a fallback warning.
-This must land before the appearance threading (M3) so the correct character's `RawProfileBytes` is emitted.
+**RESOLVED 2026-08-17 (Prereq B):** implemented. `CharacterStore.GetSelectionByToken` now matches the
+raw token OR its `GuidToHex`-swapped form, so the live handshake path (`session.Token`, swapped) and
+direct `PlayReply.game_connection_token` lookups both hit. The silent `GetLatestSelection()` fallback
+already logs a warning and the token / byToken / charId / name hit line is present in
+`NativeConnectSequencer.ResolveCharacterName`; two-character token-hit + fallback-warning coverage
+exists in `SpawnNameResolutionTests`, and `XClientStoreTests.Play_Writes_Selection_And_Character_To_Store`
+(the Services Oracle) is now green. `Selection.ClientKey`/`CharId` remain empty at `AddSelection` time
+(the UDP CharId is known only later in the handshake). Prereq B is therefore no longer a gate for
+appearance threading (M3).
 
 ## Milestones
 
