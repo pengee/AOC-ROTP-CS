@@ -261,9 +261,10 @@ namespace Aoc.GameServer.Tests
             Assert.True(seq.PawnSpawn.Length > 6);
             Assert.True(seq.PlayerStateSpawn.Length > 6);
             Assert.True(seq.NameUpdate.Length > 6);
-            // Possession gated off by default (live run #3: raw RPC on a delta-mode channel
-            // misparses as content blocks); AOC_SEND_POSSESSION=1 re-enables it.
-            Assert.Equal(Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") == "1", seq.Possession.Length > 0);
+            // Possession (F1, 2026-08-29) is ALWAYS emitted: the ch3 PC.Pawn property-change
+            // that makes the client possess the pawn. It replaced the retired ClientRestart-RPC
+            // PossessionBunch (which misparsed as V3 content blocks on the delta-mode channel).
+            Assert.True(seq.Possession.Length > 0, "PC.Pawn possession bunch must be non-empty (F1)");
 
             // PC/Pawn/PlayerState opens are control bunches (bControl=1, bOpen=1).
             Assert.Equal(1, seq.PcSpawn[0] & 1);
@@ -278,10 +279,8 @@ namespace Aoc.GameServer.Tests
             Assert.True(seq.PcSpawn.Length > 40,
                 "PC with V3 content blocks should be materially larger than an empty-content PC");
 
-            // Four non-empty bunches by default (Possession gated off — live run #3;
-            // AOC_SEND_POSSESSION=1 restores the fifth).
-            int expectedNonEmpty = Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") == "1" ? 5 : 4;
-            Assert.Equal(expectedNonEmpty, seq.AllBunches().Count(b => b.Length > 0));
+            // All five bunches are non-empty (F1: possession is now always emitted).
+            Assert.Equal(5, seq.AllBunches().Count(b => b.Length > 0));
         }
 
         private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>

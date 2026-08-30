@@ -34,6 +34,7 @@
 | `GNames` | `0xD5C5E10` | `0x7FF6BF985E10` | Name table |
 | `GWorld` | `0xD868E98` | `0x7FF6C0628E98` | Current world pointer |
 | `GUObjectArray` | `0xD6D20E0` | `0x7FF6683620E0` (session-dependent) | Object array manager |
+| `FNamePool` | `0x0D5EDEC0` | session-dependent | **UE5.6 FName system pool** — `Blocks[]` at `pool+0x10`; `FNameEntry = Blocks[index>>16] + (index&0xFFFF)*2`. The reliable name-resolution path in this build (the UE4 `GNames` global reads zero here). See `ida/TRACE - ch3 Command Dispatch.md` §5. |
 | `GNatives` | `0xD550A70` | `0x7FF668360A70` | Native class registry (from project AGENTS.md) |
 | `ProcessEvent` | `0x1745670` | `0x7FF6B4505670` | From `docs/archive/INFO - Offsets.md` |
 | `AppendString` | `0x1503A70` | `0x7FF6B42C3A70` | From `docs/archive/INFO - Offsets.md` |
@@ -743,3 +744,23 @@ see `wire/NetGUID_Exports_Wire_Format.md` "Overturned claims" item 5.
 > (`sub_1505900` is a ~18-instruction utility with ~468 callers, unrelated to this path).
 
 
+
+---
+
+## §N ch3 Command Dispatch — live trace (2026-08-26)
+
+Canonical owner of the live-trace findings and FName-resolution method: `ida/TRACE - ch3 Command Dispatch.md`.
+
+| RVA | Symbol | Role |
+|-----|--------|------|
+| `0x34E4620` | `sub_34E4620` | ch3 command-dispatch function. **Property-replication command processor** (resolved command FNames are `StatRep*Proxy` / replicated-property names — see §6.1 of the TRACE doc). NOT the RPC dispatcher; `ClientRestart` (Possession) is on the separate RPC/ReceivedRPC path. |
+| `0x34E47C0` | (array-init loop) | `mov [rdx+rax*4],0xFFFFFFFF` loop head — **NOT the command reader** (TRACE §9 ERRATA). Mid-instruction hazard at `0x34E47C2`. |
+| `0x34E48C0` | (CMD loop head) | command-reader loop; `ecx` = command index; `r10 = [rbx] + ecx*24` (entry). Corrected CMD bp at `0x34E48CE`. |
+| `0x34E48F7` | (hash-mix loop) | `mov eax,edx` inside the `0x9E3779B9` hash — `eax` is a **hash**, not a map id. Prior CMD bp here logged garbage (TRACE §9). |
+| `0x150CFA0` | `FName::ToString` | FName → string (pool at RVA `0x0D5EDEC0`) |
+| `0x3F33E80` | `sub_3F33E80` (`UActorChannel::ReceivedRPC`) | **RPC dispatcher** — reads RPC **FName** from bunch (`sub_1637EE0`), resolves `UFunction` via `sub_1741E70(Object, FName)`, invokes via `sub_44E4D20` (ProcessEvent). Called from `sub_3F2F820` (`ProcessContentBlock`) and `sub_3F444D0`. **This is where `ClientRestart` (Possession) is dispatched on ch3** (FName-based, not index-based). |
+| `0x44E4D20` | `sub_44E4D20` | `ProcessEvent` (RPC/UFunction invocation) — called from `sub_3F33E80` |
+| `0x1741E70` | `sub_1741E70` | `FindFunctionByName(Object, FName)` — RPC name→UFunction resolution in `sub_3F33E80` |
+| `0x1637EE0` | `sub_1637EE0` | reads the RPC **FName** from the bunch into `v70` in `sub_3F33E80` |
+
+Command-table entry stride **`0x18` (24 bytes)**; FName index candidate at `entry+0x00` (±`+0x08` — capture both); resolve offline via the `FNamePool` (`Blocks[]` at `pool+0x10`, `FNameEntry = Blocks[index>>16] + (index&0xFFFF)*2`). "map 0–6 + hit counts" from the prior mis-slotted run are unreliable (TRACE §4/§9). RPC path (`sub_3F33E80`) reads FName `v70` from `[rsp+0x48]` (corrected from `[rsp+0x50]`).

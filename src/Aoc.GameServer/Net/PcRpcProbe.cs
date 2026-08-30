@@ -1,6 +1,7 @@
+// ReSharper disable StringLiteralTypo
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
+using static System.String;
 
 namespace Aoc.GameServer.Net
 {
@@ -33,34 +34,23 @@ namespace Aoc.GameServer.Net
     /// </summary>
     public static class PcRpcProbe
     {
-        public static bool HuntEnabled =>
-            Environment.GetEnvironmentVariable("AOC_RPC_HUNT") == "1";
+        public static bool HuntEnabled => GameServerHost.GetCommandLineArg("AOC_RPC_HUNT", false);
 
         /// <summary>One-line echo of the probe env config — printed at server startup so a
         /// misconfigured env (var set in the wrong shell / after launch) is visible instantly.</summary>
-        public static string DescribeConfig() =>
-            $"AOC_RPC_HUNT={(HuntEnabled ? "1" : "unset")} " +
-            $"AOC_CIC_HANDLE={(CicHandleOverride?.ToString() ?? "<UNSET>")} " +
-            $"AOC_CIC_SWEEP={(Sweep is var sw && sw.HasValue ? $"{sw.Value.Start}:{sw.Value.Count}" : "<UNSET>")} " +
-            $"AOC_CIC_MAXHANDLE={CicMaxHandle}";
-
-        public static uint? CicHandleOverride
+        public static string DescribeConfig()
         {
-            get
-            {
-                string? s = Environment.GetEnvironmentVariable("AOC_CIC_HANDLE");
-                return uint.TryParse(s, out uint v) ? v : null;
-            }
+            string outputString = Empty;
+            outputString += $"AOC_RPC_HUNT={(HuntEnabled ? "TRUE" : "FALSE")}";
+            outputString += $" AOC_CIC_HANDLE={(CicHandleOverride > 0 ? CicHandleOverride : "<UNSET>")}";
+            outputString += $" AOC_CIC_SWEEP={(Sweep is var sw && sw.HasValue ? $"{sw.Value.Start}:{sw.Value.Count}" : "<UNSET>")}";
+            outputString += $" AOC_CIC_MAXHANDLE={CicMaxHandle}";
+            return outputString;
         }
 
-        public static uint CicMaxHandle
-        {
-            get
-            {
-                string? s = Environment.GetEnvironmentVariable("AOC_CIC_MAXHANDLE");
-                return uint.TryParse(s, out uint v) && v >= 2 ? v : 512u;
-            }
-        }
+        public static uint? CicHandleOverride => (uint) GameServerHost.GetCommandLineArg("AOC_CIC_HANDLE", 0);
+
+        public static uint CicMaxHandle => (uint) GameServerHost.GetCommandLineArg("AOC_CIC_MAXHANDLE", 512);
 
         /// <summary>
         /// AOC_CIC_SWEEP="start:count" — send <paramref/> count candidate handles starting at
@@ -73,13 +63,20 @@ namespace Aoc.GameServer.Net
         {
             get
             {
-                string? s = Environment.GetEnvironmentVariable("AOC_CIC_SWEEP");
-                if (string.IsNullOrWhiteSpace(s)) return null;
-                var parts = s.Split(':');
-                if (parts.Length != 2 ||
-                    !uint.TryParse(parts[0], out uint start) ||
-                    !uint.TryParse(parts[1], out uint count) || count == 0)
+                string sweepValue = Empty;
+                sweepValue = GameServerHost.GetCommandLineArg("AOC_CIC_SWEEP", sweepValue);
+                
+                if (IsNullOrEmpty(sweepValue))
+                {
                     return null;
+                }
+                
+                string[] parts = sweepValue.Split(':');
+                if (parts.Length != 2 || !uint.TryParse(parts[0], out uint start) || !uint.TryParse(parts[1], out uint count) || count == 0)
+                {
+                    return null;
+                }
+                
                 return (start, count);
             }
         }
@@ -91,16 +88,29 @@ namespace Aoc.GameServer.Net
         /// "Bunch data overflowed … 8219/204" from t+1s — its reliable-send window toward us),
         /// so pacing stretches session lifetime per run.
         /// </summary>
-        public static int PaceMs
-        {
-            get
-            {
-                string? s = Environment.GetEnvironmentVariable("AOC_CIC_PACE_MS");
-                return int.TryParse(s, out int v) && v >= 0 ? v : 400;
-            }
-        }
+        public static int PaceMs => GameServerHost.GetCommandLineArg("AOC_CIC_PACE_MS", 400);
 
         private static string? _huntLogPath;
+
+        /// <summary>Debugging/output dir for progress artifacts (public for log helpers).</summary>
+        public static string ResolveOutDirPublic() => ResolveOutDir();
+
+        // Process-wide sweep cursor: survives client reconnects. Lethal commands kill the
+        // CLIENT connection mid-sweep (expected); the operator just reconnects and the next
+        // session continues from where the previous one died. Initialized from
+        // AOC_CIC_SWEEP start on first use; ends at start+count.
+        private static uint? _sweepCursor;
+
+        public static uint? NextSweepCandidate()
+        {
+            (uint Start, uint Count)? sw = Sweep;
+            if (sw is not var (start, count)) return null;
+            _sweepCursor ??= start;
+            uint cur = _sweepCursor.Value;
+            if (cur >= start + count) return null;
+            _sweepCursor = cur + 1;
+            return cur;
+        }
 
         /// <summary>
         /// Append one captured reliable C→S bunch to the hunt log. Never throws — logging
@@ -110,10 +120,8 @@ namespace Aoc.GameServer.Net
         {
             try
             {
-                _huntLogPath ??= Path.Combine(ResolveOutDir(),
-                    $"live_rpc_hunt_{DateTime.Now:yyyyMMdd_HHmmss}.log");
-                string line = $"ch={channel} seq={seq} open={open} bits={bits} " +
-                    $"hex={Convert.ToHexString(payload)}" + (bits <= 64 ? "  TINY" : "");
+                _huntLogPath ??= Path.Combine(ResolveOutDir(), $"live_rpc_hunt_{DateTime.Now:yyyyMMdd_HHmmss}.log");
+                string line = $"ch={channel} seq={seq} open={open} bits={bits} " + $"hex={Convert.ToHexString(payload)}" + (bits <= 64 ? "  TINY" : "");
                 File.AppendAllText(_huntLogPath, line + Environment.NewLine);
             }
             catch { /* diagnostics only */ }
@@ -129,26 +137,18 @@ namespace Aoc.GameServer.Net
         ///   "sip"           = SIP(handle) + SIP(0) without delete bit  [legacy A/B — KNOWN
         ///                     BAD: first bit eaten as delete flag → giant index → crash]
         /// </summary>
-        public static string CicEnvelope
-        {
-            get
-            {
-                string? s = Environment.GetEnvironmentVariable("AOC_CIC_ENVELOPE")?.Trim().ToLowerInvariant();
-                return s switch { "si" => "si", "sip" => "sip", _ => "dsp" };
-            }
-        }
+        public static string CicEnvelope => GameServerHost.GetCommandLineArg("AOC_CIC_ENVELOPE", "dsp");
 
         /// <summary>
         /// AOC_CIC_WRAP=root|raw (default <c>root</c>). LIVE PROOF (sweep run): raw bodies are
-        /// reinterpreted by the client's V3 content-block walker — most candidates misparse
+        /// reinterpreted by the client's V3 content-block walker — most candidates mis-parse
         /// silently, but unlucky handle bit patterns declare oversized block payloads and kill
         /// the connection (ContentBlockPayloadBitsFail / forced close at handle≈384). "root"
         /// wraps the body as a channel-actor block [1][1][SIP(len)][body] — the exact shape of
         /// the genuine PC root block that the walker provably consumes cleanly — so the handle
         /// bits can never be misread as block headers.
         /// </summary>
-        public static bool WrapRoot =>
-            Environment.GetEnvironmentVariable("AOC_CIC_WRAP")?.Trim().ToLowerInvariant() != "raw";
+        public static bool WrapRoot => GameServerHost.GetCommandLineArg("AOC_CIC_WRAP", true);
 
         /// <summary>
         /// Build a parameterless client-RPC bunch on channel 3:
@@ -160,14 +160,15 @@ namespace Aoc.GameServer.Net
             uint maxHandle = CicMaxHandle;
             bool sipMode = CicEnvelope == "sip";
             if (!sipMode && handle >= maxHandle)
+            {
                 throw new ArgumentOutOfRangeException(nameof(handle),
                     $"handle {handle} >= maxHandle {maxHandle}: the client's reader would decode " +
                     "it as stream terminator. Raise AOC_CIC_MAXHANDLE (e.g. 1024/2048) for " +
-                    "large offset-adjusted candidates.");
+                    "large offset-adjusted candidates.");}
 
             int bodyBits = sipMode ? SipBitCount(handle) + 8 : BitsFor(maxHandle) + 8;
 
-            var ctx = new EmitContext
+            EmitContext ctx = new EmitContext
             {
                 Channel = 3,
                 ChSequence = chSequence,
@@ -178,12 +179,59 @@ namespace Aoc.GameServer.Net
                 IsPartial = false,
             };
 
-            var w = new Ue5BitWriter();
-            ActorBuilder.WriteBunchHeader(w, ctx, (uint)bodyBits);
-            if (sipMode) w.WriteSip(handle);
-            else w.WriteSerializeIntFull(handle, maxHandle);
-            w.WriteSip(0);
-            return w.ToArray();
+            Ue5BitWriter writer = new Ue5BitWriter();
+            ActorBuilder.WriteBunchHeader(writer, ctx, (uint)bodyBits);
+            if (sipMode) writer.WriteSip(handle);
+            else writer.WriteSerializeIntFull(handle, maxHandle);
+            writer.WriteSip(0);
+            return writer.ToArray();
+        }
+
+        /// <summary>
+        /// Build a named client-RPC bunch on a channel (default 3) by RPC FName — the inverse of
+        /// <see cref="Ch3FNameDecoder.ReadRpcFName"/> and the human-readable entry point for the
+        /// generative pipeline (emit an RPC by name instead of a raw wire handle).
+        ///
+        /// Wire shape: [reliable bunch header][FName::Serialize(rpcFName)] + byte termination. The
+        /// RPC function name is written with <see cref="FNameResolver.Write"/> (UE5's generic
+        /// FName::Serialize form that UActorChannel::ReceivedRPC reads via sub_3F33E80) — NOT
+        /// ParseStaticName. The channel name is "Actor" (EName 102) resolved through the resolver.
+        ///
+        /// Throws <see cref="ArgumentException"/> when the FName is not in the loaded dictionary.
+        /// </summary>
+        public static byte[] BuildRpcBunch(string rpcFName, ushort chSequence, uint channel = 3)
+        {
+            if (!FNameResolver.TryGetIndex(rpcFName, out int idx))
+                throw new ArgumentException(
+                    $"RPC FName '{rpcFName}' not found in the FName dictionary (AOC_FNAME_DICTIONARY).",
+                    nameof(rpcFName));
+
+            // Measure the on-wire FName length, then emit it verbatim after the header.
+            var fnameWriter = new Ue5BitWriter();
+            FNameResolver.Write(fnameWriter, idx);
+            int payloadBits = fnameWriter.BitPosition;
+
+            EmitContext ctx = new EmitContext
+            {
+                Channel = channel,
+                ChSequence = chSequence,
+                IsReliable = true,
+                IsControl = false,
+                BOpen = false,
+                BClose = false,
+                IsPartial = false,
+                ChName = "Actor",
+            };
+
+            var writer = new Ue5BitWriter();
+            ActorBuilder.WriteBunchHeader(writer, ctx, (uint)payloadBits);
+
+            var fr = new Ue5BitReader(fnameWriter.ToArray());
+            for (int i = 0; i < payloadBits; i++)
+                writer.WriteBit(fr.ReadBit());
+
+            writer.AddTermination();
+            return writer.ToArray();
         }
 
         /// <summary>
@@ -200,10 +248,10 @@ namespace Aoc.GameServer.Net
             bool sipMode = env == "sip";
             bool dspMode = env == "dsp";
             if (!sipMode && !dspMode && handle >= maxHandle)
-                throw new ArgumentOutOfRangeException(nameof(handle),
-                    $"handle {handle} >= maxHandle {maxHandle}: raise AOC_CIC_MAXHANDLE.");
+            {
+                throw new ArgumentOutOfRangeException(nameof(handle), $"handle {handle} >= maxHandle {maxHandle}: raise AOC_CIC_MAXHANDLE.");}
 
-            var inner = new Ue5BitWriter();
+            Ue5BitWriter inner = new Ue5BitWriter();
             if (dspMode)
             {
                 // dispatcher native: [bDelete=0][SIP(handle)][SIP(0 params)]
@@ -223,9 +271,10 @@ namespace Aoc.GameServer.Net
 
         private static byte[] WrapAndBuild(Ue5BitWriter inner, int innerBits, ushort chSequence)
         {
-            int outerBits = 2 + 8 + innerBits; // [1][1] + SIP(len) single group + inner
+            // [1][1] + SIP(len) single group + inner
+            int outerBits = 2 + 8 + innerBits;
 
-            var ctx = new EmitContext
+            EmitContext ctx = new EmitContext
             {
                 Channel = 3,
                 ChSequence = chSequence,
@@ -236,15 +285,19 @@ namespace Aoc.GameServer.Net
                 IsPartial = false,
             };
 
-            var w = new Ue5BitWriter();
-            ActorBuilder.WriteBunchHeader(w, ctx, (uint)outerBits);
-            w.WriteBit(1);              // bHasRepLayout = 1
-            w.WriteBit(1);              // bIsChannelActor = 1
-            w.WriteSip((ulong)innerBits);
+            Ue5BitWriter writer = new Ue5BitWriter();
+            ActorBuilder.WriteBunchHeader(writer, ctx, (uint)outerBits);
+            // bHasRepLayout = 1
+            writer.WriteBit(1); 
+            // bIsChannelActor = 1
+            writer.WriteBit(1);
+            writer.WriteSip((ulong)innerBits);
             byte[] ib = inner.ToArray();
             for (int i = 0; i < innerBits; i++)
-                w.WriteBit((ib[i >> 3] >> (i & 7)) & 1);
-            return w.ToArray();
+            {
+                writer.WriteBit((ib[i >> 3] >> (i & 7)) & 1);
+            }
+            return writer.ToArray();
         }
 
         private static int BitsFor(uint max) { int b = 1; while ((1u << b) < max) b++; return b; }
@@ -252,16 +305,28 @@ namespace Aoc.GameServer.Net
         private static int SipBitCount(uint v)
         {
             int bits = 0;
-            do { bits += 8; v >>= 7; } while (v > 0);
+            do
+            {
+                bits += 8; v >>= 7;
+            } 
+            while (v > 0);
+            
             return bits;
         }
 
         private static string ResolveOutDir()
         {
             foreach (string start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+            {
                 for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+                {
                     if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
+                    {
                         return Path.Combine(d.FullName, "Debugging", "output");
+                    }
+                }
+            }
+
             return Directory.GetCurrentDirectory();
         }
     }

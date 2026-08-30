@@ -11,6 +11,16 @@
 > block 16" claims are **not supported by the clean capture region** — HYPOTHESIS. Clean V3
 > parse ends at bit 4372.
 
+> ## 🔒 SUPERSEDED (2026-08-28) — possession mechanism resolved elsewhere
+>
+> This archive predates the 2026-08-28 finding that **possession is PC.Pawn property replication**, not
+> the `ClientRestart` RPC / embedded-command model sketched below. The authoritative wire spec is now
+> `wire/ReplicationGrammar.md` §6: the PC's `Pawn` property (wire **handle 90**) is set to the pawn's
+> 129-bit `FIntrepidNetworkGUID` on ch3 (confirmed from `ClientLogs/AOC.log` frame 575 + the capture
+> re-scan in `Debugging/output/pc_pawn_handle_confirm.txt`). The `captured_pc_spawn_reassembled.bin`
+> fixture referenced above is a PHANTOM (never present in the raw capture). Do not derive possession from
+> this file.
+
 ## What this document covers
 
 V3 content block headers, field encoding, and the AOC-intrepid field-loop format used in

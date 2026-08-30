@@ -348,22 +348,60 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
   `SerializeIntFull(maxHandle, maxHandle)`. Handle uses full-width `SerializeIntFull` (so the terminator
   `== maxHandle` is representable); the per-property SIP is the LSB-continuation `WriteSip` (NOT the MSB
   `WritePackedUInt32`). `maxHandle` is the pawn's handle bound (31).
+* **Production decode alignment (2026-08-27):** the live replay value decoder
+  (`Aoc.GameServer.Replay.PropertyValueDecoder.ReadTypedPropertyValue`) is desync-safe. FString reads
+  `SerializeInt(1<<20)` length with `len<=0 → ""` and `len>1024 → (FString too long)` guards, then
+  `ConsumeRemainder` forces the reader to `propStart+payloadBits`; the 72-bit `ObjectRef` (64-bit LSB-first
+  ObjectId + flag byte) ends with the same `ConsumeRemainder`. A misread property length therefore cannot
+  desync the rest of the actor-root block — the stream always lands on its declared payload boundary.
 * **Status (2026-08-15 p.m.):** PC derived (`AoCPlayerControllerSchema.cs`); Pawn handle map derived
   (`APlayerPawnSchema.cs`) — note the pawn ActorOpen carries **no post-V3 property stream** (§3.3), so
   the 31-handle root map is validated only against future *delta*-bunch captures, not the spawn;
-  **PlayerState still placeholder** (`PcSchema.BuildPlayerState` is hand-guessed).
+  **PlayerState + NPC now derived (2026-08-27):** `PlayerStateSchema.Build()` carries a base-first
+  handle map (AActor14 + AInfo0 + APlayerState10 = 24 → leaf starts 25; 210 leaf props from
+  `Debugging/aocplayerstate_repindex_map.json`), and `NpcSchema.Build()` carries the `AoCCharacter`
+  map (AActor14 + APawn3 + ACharacter11 + ABaseCharacter3 = 31 → leaf starts 32; 205 leaf props from
+  `Debugging/aoccharacter_repindex_map.json`); `PcSchema.BuildPlayerState` now delegates to
+  `PlayerStateSchema.Build()`. Leaf-prop TYPES are name-derived (the SDK dump here lacks the
+  `AoCCharacter`/`AoCPlayerState` class headers), so leaf VALUE decode is partial; full semantic
+  leaf decode needs IDA `.rdata` `PropPointers` type recovery (see STATUS open item).
 * The pawn spawn's per-property semantics live inside the B1–B9 block tails (opaque capture-derived
   constants + per-player params in `PawnSpawnTemplate`) — byte-verified as a whole by the §3.3 BitDiff
   gate; semantic decode of the tail field streams remains open (M7 / RepLayout work).
 * Component sub-object property sets (CharacterInformation/CombatInfo/Ability/Stats/Alignment/InteractInfo)
   are appended after the root in UE5's RepLayout; their handle ranges are NOT yet byte-verified.
 
-## 6. Possession / NameUpdate
+## 6. Possession (PC.Pawn property replication — VERIFIED 2026-08-28)
 
-* RPC handles derived from `Z_Construct_UFunction_*`
-* Encoding (RPC / NetGUID path): `SerializeInt(handle,MAX) + SIP(128) + FIntrepidNetworkGUID`. (The
-  post-V3 `ObjectRef` root property uses the 72-bit compressed NEW-ref — see §5 — not this 128-bit form.)
-* Bunch header flags from static analysis
+> **CORRECTION (2026-08-28):** the prior possession model — a `ClientRestart` RPC carried as a field
+> command (`SerializeInt(handle,MAX) + SIP(128) + FIntrepidNetworkGUID`, `ClientRestart=36` / handle 45)
+> — is **WRONG for initial spawn possession**. Ground truth from `ClientLogs/AOC.log` (frame 575) plus a
+> capture re-scan (`Debugging/output/pc_pawn_handle_confirm.txt`): possession is ordinary **PC.Pawn
+> property replication** — a property-change bunch on ch3 that sets the PC's `Pawn` property to the
+> pawn's `FIntrepidNetworkGUID`. The client's `OnNewPawn` fires and it answers with the C→S
+> `ServerAcknowledgePossession` RPC (observed at frame 575, immediately after `SerializeObject` loads
+> the pawn).
+
+* **Wire handle = `90`** in the `AoCPlayerController` RepLayout (base-first: `AActor → AController →
+  APlayerController → APlayerControllerBP → AoCPlayerControllerBP_C`). Confirmed on **ch3 Seq 992
+  (`ActorReliable`)** — the exact frame-575 bunch the log flags (`Channel[3] Seq 992 … SerializeObject
+  loaded PlayerPawn_C … from NetGUID {ObjectId: 10341538 | ServerId: 60 | Randomizer: 1860730596}`).
+* **Value = 129 bits**: a 1-bit export-control flag (present because the pawn is flagged as an export on
+  first send — per the verified object-ref wire format: bare 128-bit `FIntrepidNetworkGUID` for normal
+  known refs, control bit only when the export flag is set) **+** the bare 128-bit `FIntrepidNetworkGUID`
+  (`IntrepidNetGuid`): `ObjectId=10341538 / ServerId=60 / Randomizer=1860730596`. Captured as
+  `payloadBits=129, guidIntraOffset=1` (the 128-bit value starts at bit 1; the control bit is bit 0).
+* **Bunch shape**: a normal ch3 property-change bunch — **no RPC header, no `bRPC` flag**. The property
+  stream is `[SerializeIntFull(handle=90, maxHandle)][WriteSip(payloadBits=129)][129-bit value]` using the
+  §4 post-V3 property framing — i.e. identical to any other ch3 property update.
+* **`ClientRestart` is a real UFunction** (in the `APlayerController` RPC table at `+0x03b40`, xref'd to
+  `sub_3F33E80` `UActorChannel::ReceivedRPC`, see TRACE - ch3 Command Dispatch.md §8) but is **not on the
+  initial-spawn possession path** in AOC — it is simply never sent for first possession (absent from the
+  run-3 RPC FName capture, and the replay possesses without it). Treat it as a respawn/restart path.
+* **Emitter action:** replicate `PC.Pawn` (handle 90) with the pawn's `FIntrepidNetworkGUID` in the
+  129-bit form on ch3. No `ClientRestart` RPC, no `PossessionBunch` field-command, no `AOC_SEND_POSSESSION`
+  gate is required for the spawn-possession oracle (client leaves Spectating + possesses).
+* NameUpdate path is unchanged by this correction.
 
 ## 7. Known Open Items
 

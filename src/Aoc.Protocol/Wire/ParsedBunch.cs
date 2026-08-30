@@ -29,6 +29,11 @@
         // The human-readable channel name (e.g., "NetworkMessageTransport").
         public string ChannelName = string.Empty;
 
+        // The channel name resolved to a human-readable FName via FNameResolver
+        // (e.g. "EName[102]" -> "Actor"). Additive: ChannelName keeps the raw token so
+        // header-only assertions stay valid; use this for decoded/transcript output.
+        public string ChannelNameResolved => FNameResolver.ResolveEName(ChannelName);
+
         // True if this bunch contains package map export entries.
         public bool HasPackageMapExports;
         

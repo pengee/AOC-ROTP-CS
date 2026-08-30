@@ -1,12 +1,13 @@
-using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Wire;
+using Aoc.GameServer;
 using Aoc.GameServer.Net;
-using Aoc.Protocol.Wire;
-using System.Diagnostics;
-using System.Text;
+using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Replay;
+using Aoc.GameServer.Wire;
+using Aoc.Protocol.Wire;
 using Aoc.Store;
+using System.Diagnostics;
+using System.Text;
 
 /// <summary>
 /// On handshake-complete we do NOT emit the player spawn immediately — wait a fixed
@@ -318,7 +319,7 @@ public sealed class NativeConnectSequencer : IDisposable
         // SULV ACKs default-ON since 2026-08-25 (live run #6): the client's world-load flow
         // sends ServerUpdateLevelVisibility and waits for the ack through its loading screen.
         // Set AOC_SEND_SULV_ACK=0 to disable.
-        if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") == "0") { return; }
+        if (!GameServerHost.GetCommandLineArg("AOC_SEND_SULV_ACK", false)) { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
@@ -337,7 +338,7 @@ public sealed class NativeConnectSequencer : IDisposable
     /// </summary>
     private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
     {
-        List<byte[]> bunches = Environment.GetEnvironmentVariable("AOC_SPAWN_MINIMAL") == "0"
+        List<byte[]> bunches = GameServerHost.GetCommandLineArg("AOC_SPAWN_MINIMAL", false)
             ? sequence.AllBunches()
             : [sequence.PcSpawn, sequence.PawnSpawn, sequence.PlayerStateSpawn, sequence.Possession];
         // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
@@ -468,7 +469,7 @@ public sealed class NativeConnectSequencer : IDisposable
             // and instance GUIDs are bound by the client itself when it constructs each component
             // from its class during ReadContentBlockHeader (same flow as the channel actor).
             // Set AOC_SEND_NETGUID_ASSIGN=1 to re-enable for experiments.
-            if (Environment.GetEnvironmentVariable("AOC_SEND_NETGUID_ASSIGN") != "1")
+            if (!GameServerHost.GetCommandLineArg("AOC_SEND_NETGUID_ASSIGN", false))
             {
                 Console.Error.WriteLine("[Sequencer] >> NetGuidAssign skipped (AOC_SEND_NETGUID_ASSIGN unset; inline exports carry component classes)");
                 return;

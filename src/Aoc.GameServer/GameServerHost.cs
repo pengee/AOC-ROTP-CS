@@ -1,12 +1,11 @@
-using Aoc.GameServer.Replication;
-using Aoc.GameServer.World;
-using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
+using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Replay;
+using Aoc.GameServer.Replication;
+using Aoc.GameServer.Wire;
+using Aoc.GameServer.World;
 using Aoc.Store;
-using System.Linq;
-using Aoc.GameServer.Protocol.Emit;
 
 namespace Aoc.GameServer
 {
@@ -84,9 +83,10 @@ namespace Aoc.GameServer
             // cookie[0:2] → InReliableBase=1977). The replay stream then carries the
             // captured NetGUID registration context our synthetic path lacks.
             // Synthetic path stays the default; this is purely additive and gated.
+
+            bool spawnReplay = GetCommandLineArg("SPAWN_REPLAY", false);
         
-        
-            if (Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
+            if (spawnReplay)
             {
                 ReplayData? replay = TryLoadReplay();
                 if (replay != null)
@@ -94,6 +94,27 @@ namespace Aoc.GameServer
                     _server.ReplayInitialSeqOverride = replay.InitialSeq;
                     _sequencer.ReplayData = replay;
                     Console.Error.WriteLine($"[Host] SPAWN_REPLAY armed: {replay.LoadedPacketCount} packets, initial_seq={replay.InitialSeq} (InReliableBase={replay.InitialSeq & 0xFFF})");
+
+                    // AOC_DECODE_REPLAY=1: decode the entire loaded replay into a resolved-name
+                    // transcript (Debugging/output/replay_full.json) in the background, so live
+                    // replay runs self-document. A full decode is ~3.5 min, so it runs off the
+                    // startup path and just logs when finished.
+                    if (GetCommandLineArg("AOC_DECODE_REPLAY", false))
+                    {
+                        _ = Task.Run(() =>
+                        {
+                            try
+                            {
+                                var emitter = new ReplayJsonEmitter();
+                                new FullReplayReader().Run(replay!, emitter);
+                                Console.Error.WriteLine($"[Host] AOC_DECODE_REPLAY: wrote transcript ({emitter.ChannelCount} channels) to Debugging/output/replay_full.json");
+                            }
+                            catch (Exception ex)
+                            {
+                                Console.Error.WriteLine($"[Host] AOC_DECODE_REPLAY failed: {ex.Message}");
+                            }
+                        });
+                    }
                 }
                 else
                 {
@@ -117,7 +138,7 @@ namespace Aoc.GameServer
         /// </summary>
         private void SeedProofOfLoopNpc()
         {
-            if (Environment.GetEnvironmentVariable("AOC_SPAWN_NPC") != "1") { return; }
+            if (!GetCommandLineArg("AOC_SPAWN_NPC", false)) { return; }
 
             ulong npcGuid = _alloc.AllocateNpcGuid();
             SimulationActor npc = new SimulationActor
@@ -214,5 +235,25 @@ namespace Aoc.GameServer
 
         /// <summary>Disposes resources by calling Stop(). Implements IDisposable.</summary>
         public void Dispose() => Stop();
+        
+        /// <summary>
+        /// Handles named arguments safely (e.g., --key value)
+        /// </summary>
+        /// <param name="key"></param>
+        /// <param name="defaultValue"></param>
+        /// <returns></returns>
+        public static string GetCommandLineArg(string key, string defaultValue)
+        {
+            int index = Array.IndexOf(Environment.GetCommandLineArgs(), key);
+            if (index != -1 && Environment.GetCommandLineArgs().Length > index + 1)
+            {
+                return Environment.GetCommandLineArgs()[index + 1];
+            }
+            return defaultValue;
+        }
+        
+        public static bool GetCommandLineArg(string key, bool defaultValue) => GetCommandLineArg(key, defaultValue.ToString()) == "TRUE";
+
+        public static int GetCommandLineArg(string key, int defaultValue) => int.TryParse(GetCommandLineArg(key, defaultValue.ToString()), out int result) ? result : defaultValue;
     }
 }

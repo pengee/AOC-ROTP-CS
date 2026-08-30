@@ -139,6 +139,8 @@ namespace Aoc.GameServer.Wire
         public bool IsControl;
         public bool IsReliable;
         public uint Channel;
+        /// <summary>Resolved channel-name for the captured name index via <see cref="FNameResolver"/>.</summary>
+        public string? Name;
         public int BunchDataBits;
         public ulong Timestamp;
     }
@@ -176,7 +178,8 @@ namespace Aoc.GameServer.Wire
             r.ReadBit();                                // hasMustMapGuids
             r.ReadBit();                                // isPartial
             r.ReadBit();                                // nameIsHardcoded
-            r.ReadSip();                                // name index
+            var nameIdx = (uint)r.ReadSip()!.Value;     // name index (was discarded)
+            d.Name = FNameResolver.Resolve((int)nameIdx);
             d.BunchDataBits = (int)r.ReadSerializeInt(8192);
 
             if (d.BunchDataBits != ClientServerMoveEmitter.ServerMoveBunchDataBits)

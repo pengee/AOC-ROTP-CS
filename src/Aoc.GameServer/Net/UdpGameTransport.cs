@@ -22,6 +22,9 @@ namespace Aoc.GameServer.Net
         // Whether the transport is currently running.
         private volatile bool _running;
 
+        // TickCount64 of the last rate-limited receive-error log line.
+        private long _lastRecvErrMs;
+
         // The actual port the socket is bound to (may differ from Config.Port if 0 was specified).
         public int Port { get; private set; }
 
@@ -42,6 +45,18 @@ namespace Aoc.GameServer.Net
         public void Start()
         {
             _sock.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
+            if (OperatingSystem.IsWindows())
+            {
+                // SIO_UDP_CONNRESET=false: without this, Windows surfaces ICMP port-unreachable
+                // (client gone) as WSAECONNRESET on the next ReceiveFrom — one spam line per
+                // packet we try to send to the dead endpoint.
+                try
+                {
+                    const int sioUdpConnReset = unchecked((int)0x9800000C); // IOC_IN|IOC_VENDOR|12
+                    _sock.IOControl(sioUdpConnReset, new byte[] { 0 }, null);
+                }
+                catch { /* best-effort; rate-limited logging below still covers it */ }
+            }
             IPEndPoint endPoint = new IPEndPoint(IPAddress.Any, _server.Config.Port);
             _sock.Bind(endPoint);
             Port = ((IPEndPoint) _sock.LocalEndPoint!).Port;
@@ -88,7 +103,15 @@ namespace Aoc.GameServer.Net
                 {
                     if (_running)
                     {
-                        Console.Error.WriteLine($"[GameServer] receive error: {ex.Message}");
+                        // rate-limit: transport-level errors (e.g. resets not covered by the
+                        // ioctl above) repeat per packet to a dead endpoint.
+                        long now = Environment.TickCount64;
+                        if (now - _lastRecvErrMs > 10_000)
+                        {
+                            _lastRecvErrMs = now;
+                            Console.Error.WriteLine(
+                                $"[GameServer] receive error: {ex.Message} (suppressing repeats for 10s)");
+                        }
                     }
                 }
             }

@@ -52,13 +52,13 @@ namespace Aoc.GameServer.Tests
         private static string ReportPath => Path.Combine(RepoRoot, "Debugging", "output", "bunch_kinds.txt");
 
         private static string CppDecodedPath =>
-            Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS_CPP_DECODED")
+            GameServerHost.GetCommandLineArg("AOC_SPAWN_BUNCH_KINDS_CPP_DECODED", string.Empty)
             ?? Path.Combine(RepoRoot, "..", "AOC-ROTP", "tools", "replay_decoded.txt");
 
         [Fact]
         public void BunchKindHistogram_ReportsFile()
         {
-            if (Environment.GetEnvironmentVariable("AOC_SPAWN_BUNCH_KINDS") != "1")
+            if (!GameServerHost.GetCommandLineArg("AOC_SPAWN_BUNCH_KINDS", false))
             {
                 return; // not in histogram mode; pass trivially
             }

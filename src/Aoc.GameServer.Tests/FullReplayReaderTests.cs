@@ -46,7 +46,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void FullReplay_RunsAndEmitsJson_WhenEnvSet()
         {
-            if (Environment.GetEnvironmentVariable("AOC_SPAWN_V3_JSON") != "1")
+            if (!GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_JSON", false))
             {
                 return; // not in JSON mode; pass trivially
             }
@@ -76,6 +76,14 @@ namespace Aoc.GameServer.Tests
                 ch3Class = ch3.GetProperty("actor_class").ValueKind == JsonValueKind.Null
                     ? null
                     : ch3.GetProperty("actor_class").GetString();
+
+            // Step 1: the channel name must be resolved to a human-readable FName, not an
+            // EName[n] token. (ch3 may itself be null in fixtures where channel 3 isn't opened.)
+            if (ch3Class != null)
+            {
+                Assert.False(ch3Class.StartsWith("EName[", StringComparison.Ordinal),
+                    $"ch3 actor_class was not FName-resolved: {ch3Class}");
+            }
 
             Console.WriteLine($"[FullReplay] packets={replay.Packets.Count} channels={channelCount} (schema 359)");
             Console.WriteLine($"[FullReplay] ch3 actor_class={ch3Class ?? "<null>"} (schema AoCPlayerControllerBP_C)");

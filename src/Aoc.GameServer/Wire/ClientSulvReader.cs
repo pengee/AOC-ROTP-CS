@@ -48,6 +48,8 @@ namespace Aoc.GameServer.Wire
         public int CheckSeq;
         public bool NameIsHardcoded;
         public uint NameIndex;
+        /// <summary>Resolved name for <see cref="NameIndex"/> via <see cref="FNameResolver"/> (e.g. "Actor").</summary>
+        public string? Name;
         public int BunchDataBits;
 
         // ---- payload: N cells x 834 bits ----
@@ -109,6 +111,7 @@ namespace Aoc.GameServer.Wire
             d.CheckSeq = (int)r.ReadSerializeInt(1024);
             d.NameIsHardcoded = r.ReadBit() == 1;
             d.NameIndex = (uint)r.ReadSip()!.Value;
+            d.Name = FNameResolver.Resolve((int)d.NameIndex);
             d.BunchDataBits = (int)r.ReadSerializeInt(8192);
 
             // ---- payload: N cells x 834 bits (count derived from BunchDataBits) ----

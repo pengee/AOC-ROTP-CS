@@ -10,19 +10,19 @@ namespace Aoc.GameServer.Replay
     /// Byte-faithful port of replay_loop (game_server.h:6367-6913).
     ///
     /// Design invariants ported from the C++:
-    ///   - Map-load wait (Fix #36): hold with keepalives until the client's game
+    ///   - Map-load wait (Fix #36): hold with keep-alive until the client's game
     ///     thread signals load complete (ClientSession.MapLoaded), else the OS UDP
     ///     receive buffer fills while the client loads and PC ActorOpen is dropped.
     ///   - Window-aware pacing: never let ahead exceed MAX_WINDOW (200, below UE5's
     ///     256 hard limit). Old code let ahead reach 4000; packets 257+ were silently
-    ///     dropped → client stops ACKing. While blocked we send keepalives every 2s.
+    ///     dropped → client stops ACKing. While blocked we send keep-alive every 2s.
     ///   - Stall detection: if ahead ≥ STALL_AHEAD and the client has not acked for
     ///     STALL_TIMEOUT_S, the client is dead — stop.
     ///   - Tiered delay within the window: 1ms burst below ahead 50; 5/15/50ms tiers
     ///     above. This keeps actor channels fed even during slow client ticks.
     ///   - out_seq advances ONLY on successful build (advancing on failure causes
     ///     phantom `ahead` growth and premature throttle).
-    ///   - After the stream ends, enter a post-replay keepalive loop (every 200ms)
+    ///   - After the stream ends, enter a post-replay keep-alive loop (every 200ms)
     ///     gated on the cancellation token so the UE5 connection survives.
     ///
     /// Env gates:
@@ -36,10 +36,7 @@ namespace Aoc.GameServer.Replay
         private const int LoadWaitTimeoutS = 120;
 
         /// <summary>Start the replay loop for one client. Fire-and-forget; uses its own task.</summary>
-        public static void Start(ClientSession session, ReplayData replay, UdpGameTransport transport, CancellationToken token)
-        {
-            _ = Task.Run(() => RunAsync(session, replay, transport, token), token);
-        }
+        public static void Start(ClientSession session, ReplayData replay, UdpGameTransport transport, CancellationToken token) => _ = Task.Run(() => RunAsync(session, replay, transport, token), token);
 
         private static async Task RunAsync(ClientSession session, ReplayData replay, UdpGameTransport transport, CancellationToken token)
         {
@@ -50,7 +47,7 @@ namespace Aoc.GameServer.Replay
             }
 
             // ── Fix #36: wait for the client to finish loading the map ────
-            // Keep the connection alive with keepalives; only start once MapLoaded.
+            // Keep the connection alive with keep-alive; only start once MapLoaded.
             await Console.Error.WriteLineAsync("[Replay]  Waiting for client to finish map load (Fix #36)...");
             {
                 Stopwatch wait = Stopwatch.StartNew();
@@ -74,14 +71,9 @@ namespace Aoc.GameServer.Replay
             await Console.Error.WriteLineAsync("[Replay]  Map load complete — starting replay now");
 
             // Honor AOC_SPAWN_REPLAY_MAX_PACKETS: truncate the replay after N packets.
-            int maxPackets = replay.Packets.Count;
-            string? capEnv = Environment.GetEnvironmentVariable("AOC_SPAWN_REPLAY_MAX_PACKETS");
-            if (int.TryParse(capEnv, out int cap) && cap > 0 && cap < maxPackets)
-            {
-                maxPackets = cap;
-                await Console.Error.WriteLineAsync($"[Replay]  AOC_SPAWN_REPLAY_MAX_PACKETS: truncating to {maxPackets} packets");
-            }
-
+            int maxPackets = GameServerHost.GetCommandLineArg("AOC_SPAWN_REPLAY_MAX_PACKETS", replay.Packets.Count);
+            await Console.Error.WriteLineAsync($"[Replay]  AOC_SPAWN_REPLAY_MAX_PACKETS: truncating to {maxPackets} packets");
+            
             int sentCount = 0;
             int skipCount = 0;
             int errorCount = 0;
@@ -123,7 +115,7 @@ namespace Aoc.GameServer.Replay
 
                         if (aheadNow < MaxWindow) { break; } // safe to send next packet
 
-                        // Window full — send keepalive and wait
+                        // Window full — send keep-alive and wait
                         if ((DateTime.UtcNow - lastKeepaliveTime).TotalMilliseconds >= 2000)
                         {
                             SendKeepAlive(session, transport);
@@ -135,13 +127,17 @@ namespace Aoc.GameServer.Replay
 
                     // ── Fine-grained delay within the window ─────────────
                     int ahead = Ahead(session);
-                    int delayMs = 1;
-                    if      (ahead >= 150) delayMs = 50;   // ~20 pkt/s
-                    else if (ahead >= 100) delayMs = 15;   // ~67 pkt/s
-                    else if (ahead >= 50)  delayMs = 5;    // ~200 pkt/s
+                    
+                    int delayMs = ahead switch
+                    {
+                        >= 150 => 50,
+                        >= 100 => 15,
+                        >= 50 => 5,
+                        _ => 1
+                    };
                     // < 50: 1ms burst
 
-                    // Keepalive at slow tiers (extra safety)
+                    // keep-alive at slow tiers (extra safety)
                     if (delayMs >= 50 && (DateTime.UtcNow - lastKeepaliveTime).TotalMilliseconds >= 2000)
                     {
                         SendKeepAlive(session, transport);
@@ -168,7 +164,8 @@ namespace Aoc.GameServer.Replay
 
                 if (packet == null || session.RemoteEndpoint == null)
                 {
-                    skipCount++; // keepalive (bunch_bits==0) — caller sends its own
+                    // keep-alive (bunch_bits==0) — caller sends its own
+                    skipCount++;
                     continue;
                 }
 
@@ -207,7 +204,7 @@ namespace Aoc.GameServer.Replay
             // Flush + close the content-block dump once the replay stream ends.
             V3BlockDump.Close();
 
-            // ── Post-replay keepalive loop ────────────────────────────────
+            // ── Post-replay keep-alive loop ────────────────────────────────
             // After the replay finishes the world state is frozen but the client is
             // still connected and running client-side movement prediction. Keep the
             // UE5 connection alive with an empty data packet every 200ms. Gated on
@@ -215,13 +212,24 @@ namespace Aoc.GameServer.Replay
             int kaCount = 0;
             while (!token.IsCancellationRequested)
             {
-                try { await Task.Delay(200, token); } catch (OperationCanceledException) { break; }
-                if (session.RemoteEndpoint == null) { break; }
+                try
+                {
+                    await Task.Delay(200, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+
+                if (session.RemoteEndpoint == null)
+                {
+                    break;
+                }
                 SendKeepAlive(session, transport);
                 kaCount++;
                 if (kaCount % 150 == 0) // every 30s
                 {
-                    await Console.Error.WriteLineAsync($"[Replay] Post-replay: alive, {kaCount} keepalives sent (~{kaCount / 5}s)");
+                    await Console.Error.WriteLineAsync($"[Replay] Post-replay: alive, {kaCount} keep-alive sent (~{kaCount / 5}s)");
                 }
             }
         }
@@ -234,13 +242,19 @@ namespace Aoc.GameServer.Replay
         private static int Ahead(ClientSession session)
         {
             int ahead = (session.OutSeq - session.ClientAckOfServerSeq) & GamePacketConstants.SeqMask;
-            if (ahead > 8192) { ahead -= 16384; }
+            if (ahead > 8192)
+            {
+                ahead -= 16384;
+            }
             return ahead;
         }
 
         private static void SendKeepAlive(ClientSession session, UdpGameTransport transport)
         {
-            if (session.RemoteEndpoint == null) { return; }
+            if (session.RemoteEndpoint == null)
+            {
+                return;
+            }
             byte[] packet = new GamePacketBuilder().BuildKeepAlive(session);
             transport.Send(session.RemoteEndpoint, packet);
         }

@@ -89,13 +89,16 @@ namespace Aoc.GameServer.Replay
             [property: JsonPropertyName("destroyed")] bool Destroyed,
             [property: JsonPropertyName("open_close")] List<OpenCloseDto> OpenClose,
             [property: JsonPropertyName("fixture_bunches")] List<BunchDto> FixtureBunches,
-            [property: JsonPropertyName("blocks")] List<BlockDto> Blocks)
+            [property: JsonPropertyName("blocks")] List<BlockDto> Blocks,
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            [property: JsonPropertyName("actor_class_path")] string? ActorClassPath = null)
         {
             public static ChannelDto From(ChannelRecord r) => new(
                 r.ChIndex, r.Type, r.ActorClass, r.ActorPath, r.NetGuid, r.Destroyed,
                 r.OpenClose.Select(OpenCloseDto.From).ToList(),
                 r.Bunches.Select(BunchDto.From).ToList(),
-                r.Blocks.Select(BlockDto.From).ToList());
+                r.Blocks.Select(BlockDto.From).ToList(),
+                r.ActorClassPath);
         }
 
         private sealed record OpenCloseDto(
@@ -135,11 +138,18 @@ namespace Aoc.GameServer.Replay
             [property: JsonPropertyName("element_count")] uint ElementCount,
             [property: JsonPropertyName("value_bits")] int ValueBits,
             [property: JsonPropertyName("bits_consumed")] int BitsConsumed,
-            [property: JsonPropertyName("nested")] List<PropertyDto>? Nested)
+            [property: JsonPropertyName("nested")] List<PropertyDto>? Nested,
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            [property: JsonPropertyName("name")] string? Name = null,
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            [property: JsonPropertyName("type")] string? TypeName = null,
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            [property: JsonPropertyName("value")] string? Value = null)
         {
             public static PropertyDto From(PropertyRecord r) => new(
                 r.CmdIndex, r.ElementCount, r.ValueBits, r.BitsConsumed,
-                r.Nested?.Select(From).ToList());
+                r.Nested?.Select(From).ToList(),
+                r.Name, r.TypeName, r.Value);
         }
 
         /// <summary>

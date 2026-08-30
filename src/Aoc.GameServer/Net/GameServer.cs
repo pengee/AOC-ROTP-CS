@@ -1,7 +1,7 @@
-using Aoc.GameServer.Wire;
-using Aoc.Protocol.Handshake;
-using Aoc.Protocol.Wire;
 using System.Collections.Concurrent;
+using Aoc.Protocol.Handshake;
+using Aoc.GameServer.Wire;
+using Aoc.Protocol.Wire;
 using System.Net;
 
 namespace Aoc.GameServer.Net
@@ -99,15 +99,12 @@ namespace Aoc.GameServer.Net
                 return HandleGameData(key, data.Span, remote);
             }
 
-            switch (packet.PacketType)
+            return packet.PacketType switch
             {
-                case (byte) HandshakePacketType.Initial:
-                    return HandleInitial(packet, key, remote);
-                case (byte) HandshakePacketType.Response:
-                    return HandleResponse(packet, key, remote);
-                default:
-                    return null;
-            }
+                (byte)HandshakePacketType.Initial => HandleInitial(packet, key, remote),
+                (byte)HandshakePacketType.Response => HandleResponse(packet, key, remote),
+                _ => null
+            };
         }
 
         /// <summary>
@@ -239,17 +236,25 @@ namespace Aoc.GameServer.Net
                 else
                 {
                     int advance = (short)(parsed.AckedSeq - clientSession.LastClientAckOfUs);
-                    if (advance > 0)
+                    switch (advance)
                     {
-                        if (advance >= 32) clientSession.OutNotifyHistory = 0xFFFFFFFFu;
-                        else clientSession.OutNotifyHistory =
-                            (clientSession.OutNotifyHistory << advance) | ((1u << advance) - 1u);
-                        clientSession.LastClientAckOfUs = parsed.AckedSeq;
-                    }
-                    else if (advance < 0)
-                    {
-                        // client seq wrapped (14-bit): reset the baseline, keep history
-                        clientSession.LastClientAckOfUs = parsed.AckedSeq;
+                        case > 0:
+                        {
+                            if (advance >= 32)
+                            {
+                                clientSession.OutNotifyHistory = 0xFFFFFFFFu;
+                            }
+                            else
+                            {
+                                clientSession.OutNotifyHistory = (clientSession.OutNotifyHistory << advance) | ((1u << advance) - 1u);
+                            }
+                            clientSession.LastClientAckOfUs = parsed.AckedSeq;
+                            break;
+                        }
+                        case < 0:
+                            // client seq wrapped (14-bit): reset the baseline, keep history
+                            clientSession.LastClientAckOfUs = parsed.AckedSeq;
+                            break;
                     }
                 }
             }
@@ -266,7 +271,7 @@ namespace Aoc.GameServer.Net
             // AOC_DUMP_CS=1: capture the first post-handshake C→S packets (hello/login/
             // netspeed/join) as hex + parse diagnostics, so the C→S header misparse can be
             // pinned against real client bytes (M7 smoke, plan Step 1).
-            if (Environment.GetEnvironmentVariable("AOC_DUMP_CS") == "1")
+            if (GameServerHost.GetCommandLineArg("AOC_DUMP_CS", false))
             {
                 DumpClientToServerPacket(data, parsed, scan);
             }
@@ -274,10 +279,10 @@ namespace Aoc.GameServer.Net
             // AOC_RPC_HUNT=1 every reliable bunch (any channel, no cap) also lands in
             // Debugging/output/live_rpc_hunt_<ts>.log for offline handle calibration
             // (SULV=132 anchor + RequestInitializeCharacter hunt — PcRpcProbe doc).
-            if (clientSession.WorldBootstrapComplete)
+            if (clientSession.WorldBootstrapComplete ||  GameServerHost.GetCommandLineArg("AOC_RPC_HUNT", false))
             {
-                var packet = PacketParser.ParsePacket(data, PacketDirection.ClientToServer);
-                foreach (var bs in packet?.Bunches ?? new List<ParsedBunch>())
+                ParsedPacket? packet = PacketParser.ParsePacket(data, PacketDirection.ClientToServer);
+                foreach (ParsedBunch bs in packet?.Bunches ?? [])
                 {
                     // Reliable ch3 → console + full hunt log. With AOC_RPC_HUNT=1, UNRELIABLE
                     // ch3 bunches are ALSO logged: ServerSetSpectatorLocation (APC ord 125) is
@@ -285,9 +290,15 @@ namespace Aoc.GameServer.Net
                     // sample for calibrating the RPC wire grammar.
                     if (!bs.IsReliable)
                     {
-                        if (!PcRpcProbe.HuntEnabled || bs.Channel != 3 || bs.BunchDataBits == 0) continue;
+                        if (!PcRpcProbe.HuntEnabled || bs.Channel != 3 || bs.BunchDataBits == 0)
+                        {
+                            continue;
+                        }
                     }
-                    else if (bs.Channel == 0 || bs.BunchDataBits == 0) continue;
+                    else if (bs.Channel == 0 || bs.BunchDataBits == 0)
+                    {
+                        continue;
+                    }
 
                     int byteCount = ((int)bs.BunchDataBits + 7) / 8;
                     byte[] payload = new byte[byteCount];
@@ -297,16 +308,27 @@ namespace Aoc.GameServer.Net
                         if (((data[abs >> 3] >> (abs & 7)) & 1) != 0)
                             payload[bi >> 3] |= (byte)(1 << (bi & 7));
                     }
-                    if (bs.Channel == 3 && bs.IsReliable)
+                    if (bs is { Channel: 3, IsReliable: true })
                     {
+                        string rpcName = "";
+                        if (FNameResolver.IsLoaded)
+                        {
+                            try
+                            {
+                                Ue5BitReader pr = new Ue5BitReader(payload, (int)bs.BunchDataBits);
+                                string? name = Ch3FNameDecoder.ReadRpcFName(ref pr);
+                                if (name != null) rpcName = $" rpc={name}";
+                            }
+                            catch { /* diagnostics only */ }
+                        }
+
                         Console.Error.WriteLine(
                             $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} " +
-                            $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}");
+                            $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}{rpcName}");
                     }
                     if (PcRpcProbe.HuntEnabled)
                     {
-                        PcRpcProbe.LogBunch((int)bs.Channel, bs.CheckSequence, bs.IsOpen,
-                            bs.BunchDataBits, payload);
+                        PcRpcProbe.LogBunch((int)bs.Channel, bs.CheckSequence, bs.IsOpen, bs.BunchDataBits, payload);
                     }
 
                     // Possession-response experiments (PcRpcProbe):
@@ -314,62 +336,70 @@ namespace Aoc.GameServer.Net
                     //   AOC_CIC_SWEEP=start:count → one candidate per inbound ch3 bunch; wrong
                     //     handles are silently ignored by the client (proven), the right one
                     //     ends "waiting for async loading".
-                    if (bs.Channel == 3 && PcRpcProbe.CicMaxHandle > 0)
+                    if (bs.Channel != 3 || PcRpcProbe.CicMaxHandle <= 0) { continue; }
+                    
+                    uint? candidate = null;
+                    string mode = "";
+                    if (PcRpcProbe.Sweep is var sw && sw.HasValue)
                     {
-                        uint? candidate = null;
-                        string mode = "";
-                        if (PcRpcProbe.Sweep is var sw && sw.HasValue &&
-                            clientSession.CicSweepNext < sw.Value.Count)
+                        // Process-wide cursor: survives client reconnects so lethal
+                        // commands (which drop the client) don't lose sweep progress.
+                        candidate = PcRpcProbe.NextSweepCandidate();
+                        if (candidate is uint c)
                         {
-                            candidate = sw.Value.Start + clientSession.CicSweepNext;
-                            clientSession.CicSweepNext++;
-                            mode = $"sweep[{clientSession.CicSweepNext}/{sw.Value.Count}]";
+                            mode = $"sweep[{c - sw.Value.Start + 1}/{sw.Value.Count}]";
                         }
-                        else if (!clientSession.CicResponseSent &&
-                                 PcRpcProbe.CicHandleOverride is uint fixedHandle)
-                        {
-                            candidate = fixedHandle;
-                            clientSession.CicResponseSent = true;
-                            mode = "single";
-                        }
+                    }
+                    else if (!clientSession.CicResponseSent &&
+                             PcRpcProbe.CicHandleOverride is uint fixedHandle)
+                    {
+                        candidate = fixedHandle;
+                        clientSession.CicResponseSent = true;
+                        mode = "single";
+                    }
 
-                        if (candidate is uint handle)
-                        {
-                            // pace: sweep candidates go out no faster than PaceMs apart
-                            long now = Environment.TickCount64;
-                            if (mode.StartsWith("sweep") &&
-                                now - clientSession.LastProbeMs < PcRpcProbe.PaceMs)
-                            {
-                                continue;
-                            }
-                            clientSession.LastProbeMs = now;
+                    if (candidate is not uint handle) { continue; }
+                        
+                    // pace: sweep candidates go out no faster than PaceMs apart
+                    long now = Environment.TickCount64;
+                    if (mode.StartsWith("sweep") &&
+                        now - clientSession.LastProbeMs < PcRpcProbe.PaceMs)
+                    {
+                        continue;
+                    }
+                    clientSession.LastProbeMs = now;
 
-                            ushort chSeq = clientSession.LastOutgoingReliableChSeq.TryGetValue(3, out ushort last3)
-                                ? (ushort) ((last3 + 1) & 0x3FF)
-                                : (ushort) ((clientSession.InReliableBase + 2) & 0x3FF);
-                            clientSession.LastOutgoingReliableChSeq[3] = chSeq;
-                            try
-                            {
-                                byte[] bunch = PcRpcProbe.WrapRoot
-                                    ? PcRpcProbe.BuildParameterlessRpcBunchWrapped(handle, chSeq)
-                                    : PcRpcProbe.BuildParameterlessRpcBunch(handle, chSeq);
-                                SendPacket?.Invoke(clientSession,
-                                    new GamePacketBuilder().BuildGamePacket(clientSession, bunch));
-                                Console.Error.WriteLine(
-                                    $"[GameServer] >> ClientInitializeCharacter probe {mode} " +
-                                    $"handle={handle} env={PcRpcProbe.CicEnvelope} " +
-                                    $"wrap={(PcRpcProbe.WrapRoot ? "root" : "raw")} chSeq={chSeq} " +
-                                    $"-> {clientSession.ClientKey}");
-                            }
-                            catch (ArgumentOutOfRangeException ex)
-                            {
-                                Console.Error.WriteLine(
-                                    $"[GameServer] !! probe skipped handle={handle}: {ex.Message}");
-                            }
+                    ushort chSeq = clientSession.LastOutgoingReliableChSeq.TryGetValue(3, out ushort last3)
+                        ? (ushort) ((last3 + 1) & 0x3FF)
+                        : (ushort) ((clientSession.InReliableBase + 8) & 0x3FF); // +8: clear of the 3 spawn-open bunches so the probe can't be dropped as a duplicate
+                    clientSession.LastOutgoingReliableChSeq[3] = chSeq;
+                    try
+                    {
+                        byte[] bunch = PcRpcProbe.WrapRoot
+                            ? PcRpcProbe.BuildParameterlessRpcBunchWrapped(handle, chSeq)
+                            : PcRpcProbe.BuildParameterlessRpcBunch(handle, chSeq);
+                        SendPacket?.Invoke(clientSession,
+                            new GamePacketBuilder().BuildGamePacket(clientSession, bunch));
+                        Console.Error.WriteLine(
+                            $"[GameServer] >> ClientInitializeCharacter probe {mode} " +
+                            $"handle={handle} env={PcRpcProbe.CicEnvelope} " +
+                            $"wrap={(PcRpcProbe.WrapRoot ? "root" : "raw")} chSeq={chSeq} " +
+                            $"-> {clientSession.ClientKey}");
+                        try
+                        {
+                            File.AppendAllText(
+                                Path.Combine(PcRpcProbe.ResolveOutDirPublic(), "sweep_progress.txt"),
+                                $"{DateTime.Now:HH:mm:ss} {mode} handle={handle}\n");
                         }
+                        catch { /* diagnostics only */ }
+                    }
+                    catch (ArgumentOutOfRangeException ex)
+                    {
+                        Console.Error.WriteLine($"[GameServer] !! probe skipped handle={handle}: {ex.Message}");
                     }
                 }
             }
+            
             Ue5BitReader bunchReader = parsed.CreateBunchReader();
 
             // Process NMT opcodes — ONLY the FIRST advances the state machine. Subsequent
@@ -411,8 +441,7 @@ namespace Aoc.GameServer.Net
 
             // Send ClientAckGoodMove for each ServerMove timestamp detected above.
             // Gated by AOC_SEND_ACK_GOODMOVE=1 to avoid breaking the spawn path (PLAN Task 7).
-            if (Environment.GetEnvironmentVariable("AOC_SEND_ACK_GOODMOVE") == "1"
-                && clientSession.NmtState >= 4 && clientSession.CustomFieldCaptured)
+            if (GameServerHost.GetCommandLineArg("AOC_SEND_ACK_GOODMOVE", false) && clientSession is { NmtState: >= 4, CustomFieldCaptured: true })
             {
                 foreach (ulong ts in clientSession.CollectedServerMoveTimestamps)
                 {
@@ -579,7 +608,7 @@ namespace Aoc.GameServer.Net
         /// </summary>
         private void DrainSulvAcks(ClientSession session)
         {
-            if (Environment.GetEnvironmentVariable("AOC_SEND_SULV_ACK") == "0") { return; }
+            if (!GameServerHost.GetCommandLineArg("AOC_SEND_SULV_ACK", false)) { return; }
 
             foreach ((string packageName, _) in session.SulvAcksAfterBootstrap)
             {

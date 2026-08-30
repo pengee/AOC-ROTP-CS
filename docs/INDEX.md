@@ -30,6 +30,8 @@
 | `APlayerPawn` (player pawn) net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | CONFIRMED (SDK-header grounded) |
 | UE4SS signatures, global offsets, IDA function map | `ida/IDA_Functions_And_Offsets.md` | Re-synced 2026-08-01 |
 | x64dbg trace spec for sub-object registration | `ida/TRACE - ReadSubObject Registration.md` | Live-validated 2026-08-03 |
+| x64dbg trace spec for ch3 (PlayerController) command dispatch | `ida/TRACE - ch3 Command Dispatch.md` | LIVE-PARTIAL (2026-08-26) — property-replication path; RPC/ClientRestart path pending |
+| FNamePool dictionary dump (UE5.6, IDA-grounded) | `ida/FName_Pool_Dump.md` | COMPLETE (2026-08-27) — **851,279 unique FNames** in `ClientLogs/fname_dictionary.tsv`/`.json`; captured via per-block memory dumps + offline parser (x64dbg Python plugin NOT available in this install) |
 
 ## Active plans
 
@@ -56,6 +58,7 @@
 | File | Purpose |
 |------|---------|
 | `reference/client_log_categories.txt` | AOC.log NDJSON log category reference |
+| `reference/fname_dictionary.json` | FNamePool dictionary — 851,279 unique FNames (flat `{index: name}`), bidirectional resolve table consumed by `Aoc.Protocol.Wire.FNameResolver` |
 
 ## Archive (read-only) — 29 files, byte-identical
 

@@ -54,16 +54,12 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Possession_IsSeparateBunch()
         {
-            // Possession is gated OFF by default (live run #3: a raw RPC payload on the PC channel
-            // is parsed as V3 content blocks by the delta-mode channel and fails the bunch).
-            // With AOC_SEND_POSSESSION=1 it must still be its own separate bunch.
+            // F1 (2026-08-29): possession is ALWAYS emitted as its own separate ch3 bunch — the
+            // PC.Pawn property-change (handle 90, 129-bit NetGUID). It is never embedded in the PC
+            // ActorOpen and is no longer gated by AOC_SEND_POSSESSION (which selected the retired
+            // ClientRestart-RPC PossessionBunch).
             byte[] possession = BuildSequence().Possession;
-            if (Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") != "1")
-            {
-                Assert.Empty(possession);
-                return;
-            }
-            Assert.True(possession.Length > 0, "Possession is a separate bunch (not embedded in PC ActorOpen)");
+            Assert.True(possession.Length > 0, "Possession is a separate non-empty bunch (not embedded in PC ActorOpen)");
         }
 
         [Fact]

@@ -40,12 +40,13 @@ namespace Aoc.GameServer.Tests
             Assert.NotNull(seq.NameUpdate);
 
             // The default emit (AOC_SPAWN_MINIMAL unset) drops NameUpdate; ensure the core
-            // bunches are non-empty so they frame into real packets. Possession is gated off
-            // by default (live run #3 — see PlayerPawnSplicer.Assemble).
+            // bunches are non-empty so they frame into real packets. Possession (F1, 2026-08-29)
+            // is ALWAYS emitted: the ch3 PC.Pawn property-change that makes the client possess
+            // the pawn — it replaced the retired ClientRestart-RPC PossessionBunch.
             Assert.True(seq.PcSpawn.Length > 0, "PC spawn bunch must be non-empty");
             Assert.True(seq.PawnSpawn.Length > 0, "Pawn spawn bunch must be non-empty");
             Assert.True(seq.PlayerStateSpawn.Length > 0, "PlayerState spawn bunch must be non-empty");
-            Assert.Equal(Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") == "1", seq.Possession.Length > 0);
+            Assert.True(seq.Possession.Length > 0, "PC.Pawn possession bunch must be non-empty (F1)");
         }
     }
 }

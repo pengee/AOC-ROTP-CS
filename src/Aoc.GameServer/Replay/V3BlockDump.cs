@@ -1,5 +1,6 @@
 using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
+using static System.IO.Path;
 
 namespace Aoc.GameServer.Replay
 {
@@ -41,7 +42,7 @@ namespace Aoc.GameServer.Replay
     /// </summary>
     public static class V3BlockDump
     {
-        public static bool Enabled => IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP"));
+        public static bool Enabled => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP", false);
 
         /// <summary>
         /// True when the dump is being produced for the offline replay diff (Phase 2f): the
@@ -52,16 +53,12 @@ namespace Aoc.GameServer.Replay
         /// reassembler with the default off and is untouched either way.
         /// </summary>
         public static bool FilterNonActorChannels =>
-            IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DIFF_REPLAY"))
-            || IsEnvFlag(Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP"));
+            GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DIFF_REPLAY", false)
+            || GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP", false);
 
-        public static string ReplayFilePath =>
-            Environment.GetEnvironmentVariable("AOC_SPAWN_V3_DUMP_FILE")
-            ?? ResolveRepoOutput("aoc_v3_block_dump.csv");
+        public static string ReplayFilePath => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP_FILE", "aoc_v3_block_dump.csv");
 
-        public static string SpawnFilePath =>
-            Environment.GetEnvironmentVariable("AOC_SPAWN_V3_SPAWN_FILE")
-            ?? ResolveRepoOutput("aoc_v3_spawn_dump.csv");
+        public static string SpawnFilePath => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_SPAWN_FILE", "aoc_v3_spawn_dump.csv");
 
         private static readonly object Gate = new();
         private static StreamWriter? _replay;
@@ -69,13 +66,7 @@ namespace Aoc.GameServer.Replay
         private static int _index;
         private static PartialReassembler? _reassembler;
         private static ushort _currentPacketSeq;
-
-        private static bool IsEnvFlag(string? s)
-        {
-            if (string.IsNullOrWhiteSpace(s)) return false;
-            return s is "1" or "true" or "TRUE" or "on" or "ON";
-        }
-
+        
         /// <summary>
         /// Resolve dump output into the repo's Debugging/output directory so generated
         /// artifacts never land in %TEMP%. Anchors on the solution file (AOC-ROTP-CS.sln),
@@ -88,15 +79,16 @@ namespace Aoc.GameServer.Replay
             {
                 for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
                 {
-                    if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
+                    if (!File.Exists(Combine(d.FullName, "AOC-ROTP-CS.sln")))
                     {
-                        string outDir = Path.Combine(d.FullName, "Debugging", "output");
-                        Directory.CreateDirectory(outDir);
-                        return Path.Combine(outDir, fileName);
+                        continue;
                     }
+                    string outDir = Combine(d.FullName, "Debugging", "output");
+                    Directory.CreateDirectory(outDir);
+                    return Combine(outDir, fileName);
                 }
             }
-            return Path.Combine(Path.GetTempPath(), fileName);
+            return Combine(GetTempPath(), fileName);
         }
 
         /// <summary>

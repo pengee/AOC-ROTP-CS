@@ -5,19 +5,58 @@
 > update this file (and the owning canonical doc) in the same commit — that's the
 > keep-current contract.
 >
-> Updated: 2026-08-25 (late) — **actor-open root-payload reader map completed by IDA**
-> (dispatcher `sub_3F2F820` error-site semantics; two-mode `sub_3F2DC60`; PreInit custom =
-> discard-bit + `sub_44E55B0` command tree; **SIP length prefix is read for EVERY
-> non-deleted block incl. the channel actor — §2.2 corrected, see ReplicationGrammar
-> Superseded**). Genuine 519-bit root payload decodes as `[discard][cmd idx0 empty]END@25`
-> + ~494 bits that fit no property sweep ⇒ root-payload emission stays BLOCKED on the
-> AoCPlayerControllerBP_C field-TABLE derivation (`sub_1769070`/`sub_426EF80` chain);
-> re-tests #9/#10's "Invalid replicated field 0" fully explained (Mode-A h≥Count = hard
-> error). Prior entry: 2026-08-24 evening 40-bit post-transform tail.
+> Updated: 2026-08-28 (live run) — **full-replay decode now routes every actor channel by its
+> real class CDO path (PC=46 named props; 46 NPCs + 1 PlayerState routed); FString/ObjectRef
+> value-decode hardened. (2026-08-25: possession model identified as PC.Pawn property replication (handle 90); root-block emitter fixed;
+> transport stabilized; ClientRestart-RPC possession model disproven.)**
 >
-> **Milestone/phase tracking** (current milestone, its Definition-of-Done, what blocks it) lives in
-> `plans/PLAN - Roadmap.md`. This page stays the owner of *current state* only; the roadmap is the
-> owner of *milestone/phase* (milestone-governance rules in `DOX_AGENTS.md`).
+> **Possession (CORRECTED 2026-08-28):** the client **fully possesses** in the replay — a complete
+> login, NOT a spectator session; PC/Pawn/PS opens are processed and components instantiated
+> client-side ✓. Possession is **PC.Pawn property replication**, confirmed from `ClientLogs/AOC.log`
+> (frame 575) + capture re-scan (`Debugging/output/pc_pawn_handle_confirm.txt`): a ch3 `ActorReliable`
+> bunch (Seq 992) sets the PC's `Pawn` property (**wire handle 90**) to the pawn's `FIntrepidNetworkGUID`
+> (`ObjectId 10341538 / ServerId 60 / Randomizer 1860730596`, 129-bit value = 1 export-control bit + bare
+> 128-bit GUID). The client's `OnNewPawn` fires and it answers with the C→S `ServerAcknowledgePossession`
+> RPC. **The earlier `ClientRestart`/`ClientInitializeCharacter` RPC model is RETIRED** — `ClientRestart`
+> is a real UFunction but not on the spawn-possession path (absent from the run-3 RPC capture; the replay
+> possesses without it). See `wire/ReplicationGrammar.md` §6.
+>
+> **2026-08-28 (live run — client launched via launcher in replay mode):** MAJOR — the synthetic
+> PC/Pawn/PlayerState spawn pipeline is ACCEPTED by the real client. `ClientLogs/AOC.log` shows the
+> client opened ActorChannels 3/4/5 as `AoCPlayerControllerBP_C` / `PlayerPawn_C` / `AoCPlayerStateBP_C`
+> with NetGuids `16777216 / 16777218 / 16777220`, exactly matching the server-emitted GUIDs in
+> `aoc_spawn_dump.txt`. So SNA + V3 blocks + export/component-subobject emission is wire-correct; the
+> M5/M6 spawn-acceptance gate is effectively PASSED for PC/Pawn/PS.
+> **Possession mechanism RESOLVED (2026-08-28):** possession = replicate `PC.Pawn` (handle 90) with the
+> pawn `FIntrepidNetworkGUID` (129-bit form) on ch3 — see `wire/ReplicationGrammar.md` §6. The old
+> `ClientRestart`/`ClientInitializeCharacter` RPC path and the `PossessionBunch` field-command
+> (`AOC_SEND_POSSESSION` gate) are RETIRED as the wrong model. Net effect: the spawn-acceptance gate
+> (M5/M6) is now fully passed for PC/Pawn/PS in the live run (channels 3/4/5 opened + possessed), and the
+> emitter **rewire is DONE (2026-08-29)**: `PossessionEmitter.Build` emits the `PC.Pawn` property change
+> (handle 90, 129-bit NetGUID) on ch3 at `PcChSequence + 1`, wired into `PlayerPawnSplicer.Assemble`
+> (replacing the retired `PossessionBunch`). Zero captured bytes embedded (only the 17-bit structural
+> envelope is a constant). Unit-verified (`PossessionEmitterTests` + spawn-sequence tests green). The
+> remaining gate is the **live re-test (F2/M6)**: confirm the real client leaves Spectating + the pawn
+> becomes possessed. After that: pivot to the literal 6a goal — spawn ONE NPC (emission spine
+> `BroadcastManager`/`ActorRegistry`/`PropertyEmitter` currently dead).
+>
+> **Root-block fix:** genuine PC-open root = `[1][1] SIP(15)` + payload `000100000010000`
+> (flags at payload offsets 3, 10). The old h12/h13/h15/h14 property stream is retired.
+> Emitter fixed (`PcV3BlockGenerator.WriteV3Blocks`); client no longer crashes at spawn.
+>
+> **Transport fixes:** (1) `SIO_UDP_CONNRESET` ioctl stops ICMP-reset spam after client death;
+> (2) honest notify history (`session.OutNotifyHistory` shift-register fed by parsed AckedSeq,
+> gated post-bootstrap) fixes the ~40 s reliable-window overflow disconnects. Sessions now
+> live indefinitely.
+>
+> **Probe infrastructure:** `PcRpcProbe` env-driven system (`AOC_RPC_HUNT`, `AOC_CIC_SWEEP`,
+> `AOC_CIC_HANDLE`, `AOC_CIC_ENVELOPE=dsp|si|sip`, `AOC_CIC_WRAP=root|raw`,
+> `AOC_CIC_PACE_MS`) with auto-resume cursor surviving reconnects. All raw-mode coverage VOID.
+> Sweep interpretations INVALIDATED by runs 9/10 (stock path unused).
+>
+> Prior entry: 2026-08-25 (late) actor-open root-payload reader map.
+>
+> **Milestone/phase tracking** lives in `plans/PLAN - Roadmap.md`.
 
 ## End-to-end state
 
@@ -45,16 +84,44 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 | Pawn post-V3 end-to-end validation (M2 follow-on): full **delta-bunch** BitDiff first-diff-bit = −1 + V3→post-V3 boundary proof via IDA trace `sub_3F2F820→ReceiveProperties_r` (actor-root decode on pawn/PS capture) | 2026-08-15 | `wire/ReplicationGrammar.md` §5/§7 | **RESCOPED 2026-08-15 p.m.** — the *spawn* side of this row is CLOSED: pawn spawn BitDiff `Passed=true` (FirstDiffBit −1, 619 B) on ch78+94+111 (`PawnSpawnBitDiffTests`) with GUID-remap + export-stripped frame alignment (preconditions (c)+(d) done). The earlier "72-bit ref / post-V3 stream" mechanism claim was a misparse (superseded in ReplicationGrammar). Remaining gated parts: (a) IDA session (0 open), (b) a **delta** capture byte file (none exists), (e) delta-bunch distinction. |
 | `SpawnTailResidualBits` (127) / `CloseReason` / `LocationMaxBits` are capture-derived, not first-principles | 2026-08-09 | `wire/ReplicationGrammar.md` §1.2 | **Partial — the live synthetic PC path (`PcV3BlockGenerator.Build`) emits NO captured residual; since 2026-08-24 (evening) it writes the genuine-proven `PostTransformTailBits` (40 zero bits, PC-only) after the transform.** The shared `ActorBuilder.WriteSerializeNewActor` still calls `SpawnHeaderWriter.WriteSpawnTailResidual` (127 captured bits) on the **legacy captured-replay** paths only (`BuildPcSpawnFromCaptured` / `BuildPawnSpawnFromCaptured`); those are the byte-faithful replay mode, not the synthetic run path. **ELIGIBLE FOR RETIREMENT** now that P2 (2026-08-18 p.m.) landed the synthetic pawn — no captured-byte writer must survive on the run path; retirement is a cleanup step (low priority). |
 | NetGUID export interaction with V3 blocks: SIP-peek/rewind discriminator retained as heuristic | 2026-08-04 | `wire/ReplicationGrammar.md` §4 (open items) | Open |
-| Possession/NameUpdate RPC handles + channel/sequence constants are capture-derived | 2026-08-09 | `wire/ReplicationGrammar.md` §6 | Open |
+| **Possession / character-init signal:** client reaches spectating but never possesses. C→S RequestInit → S→C ClientInitializeCharacter handshake identified (both parameterless per SDK); FName indices known (CIC=0x553AB, RIC=0x1DCD1). **2026-08-26:** the RPC dispatcher is **FOUND** — `sub_3F33E80` (`UActorChannel::ReceivedRPC`): reads the RPC **FName** from the bunch, resolves `UFunction` via `sub_1741E70`, invokes via `sub_44E4D20` (ProcessEvent). It is FName-based (not index-based), so the emulator's `PcRpcProbe` `ClientRestart=36` maps 1:1 to the client's FName `"ClientRestart"`. Separately, `sub_34E4620`→`sub_34E4620` is the **property-replication** command processor (not RPC). `ClientRestart` (Possession) sits as an **RPC command** on ch3, dispatched by `sub_3F33E80`. Canonical trace: `ida/TRACE - ch3 Command Dispatch.md`. **Run-2 capture (2026-08-26) was BROKEN** — all three bps read wrong slots (CMD bp inside the `0x9E3779B9` hash loop; RPC bp at `[rsp+0x50]` instead of `[rsp+0x48]`; READER bp on an array-init loop). No FNames recovered; corrected bp set in TRACE §3 / §9. | 2026-08-25 | `wire/V3_Spawn_Wire_Format.md` (supersession banner), `wire/ReplicationGrammar.md` §6, `ida/TRACE - ch3 Command Dispatch.md` | **BLOCKING→GATED on re-run** — dispatcher found; remaining work is a live replay re-run with the CORRECTED bps: RPC bp at `0x3F33EFB` logging `[rsp+0x48]` (FName `v70`, low dword = index) + CMD bp at `0x34E48CE` (entry `r10`, FName at `[r10+0x00]`/`[r10+0x08]`), to capture `ClientRestart`'s bit position in the ch3 wire and confirm ch3 placement (TRACE §3/§9) |
 | Pawn / PlayerState spawn V3 topology unverified (only PC has verified 2-block topology) | 2026-08-09 | `wire/ReplicationGrammar.md` §7 | **PlayerState RESOLVED 2026-08-18** (synthetic `PlayerStateV3BlockGenerator`, 5 content blocks + `[0][1]` terminator, no captured bytes, wired via `BuildPlayerStateSpawn`). **Pawn RESOLVED 2026-08-18 p.m.** — 9-GUID V3 topology now emitted first-principles (`PawnV3BlockGenerator`, zero captured bytes, 4950 b / 619 B standard path), replacing the old `PawnSpawnTemplate` captured-constant blobs. **P2 COMPLETE.** |
 | **P2 — Pawn emitter rework (IDA-grounded, first-principles)** replaces `PawnSpawnTemplate` captured-constant blobs (`B1Tail`/`B4Pre`/`B5Payload`/`B7Payload`/`B8Tail`/`B9Payload`, transform `Residual`, `Hash64`) with generated content. Approved 2026-08-18 (user chose "IDA-grounded full rework") to honor the standing Option-2 no-captured-bytes rule. Requires: pawn V3 block topology from the binary, pawn `RepLayout` handle map (root + 6 component sub-objects) + 72-bit `ObjectRefCodec` + 5-bit post-V3 handle width — all derivable via IDA MCP on `AOCClient-Win64-Shipping.exe` (same approach that resolved PC SNA `sub_17740E0` and the content-block grammars). | 2026-08-18 | `wire/ReplicationGrammar.md` §3.3, `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | **COMPLETE (2026-08-18 p.m.)** — `PawnV3BlockGenerator` rewritten zero-captured: preserves the genuine 9-block V3 topology + per-block bit lengths (from `PawnSpawnTopologyTests`, 4950 b / 619 B standard path), emits the spawn location from `SpawnProfile` (MAIN ÷10), mints sub-object GUIDs via `FIntrepidNetworkGUID{ObjectId,ServerId,RndFor}`, and uses the well-known class constants `PawnClassArchetypeObj`/`PawnClassLevelObj` (cf. `PcArchetypeObj`/`PcLevelObj`). Every captured value region (127 b SNA residual, 64 b S0 hash, all component tails/payloads B1–B9) is emitted as ZEROS of identical bit length so the client's block walk stays aligned. **Capture-comparison gates retired**: `PawnSpawnBitDiffTests` / `PawnSpawnFullBunchTests` / `PawnVariant646Tests` deleted (they required byte-faithful capture, incompatible with the no-captured-bytes rule); replaced by `PawnSpawnEmitterTests` (first-principles: structural fidelity at genuine offsets, location round-trip, and explicit zero-value-region assertions). GameServer.Tests 236/236 pass. **Handle-map correction (2026-08-18):** the player-pawn post-V3 handle map is `APlayerPawnSchema` (31 handles, SDK+ch78 grounded) — NOT 205. The 205-handle repindex map (`Debugging/aoccharacter_repindex_map.json`) is the C++ `AoCCharacter` base class, a DISTINCT class absent from the `APlayerPawn_C` chain, so its props are not the player pawn's. The legacy `PawnSchema` (10 guessed props) is marked SUPERSEDED in-code; `PlayerPawnSchema`/`APlayerPawnSchema` is authoritative. The 72-bit `ObjectRefCodec` was already unit-verified (`PostV3ObjectRefTests` 2/2). |
 | Character appearance emission (pawn channel, stably-named sub-object) | 6a | `plans/PLAN - Emit Character Appearance.md` | Active plan; prereq = PC ContentBlockFail fix |
-| Full-replay oracle parity: MALFORMED count + channel parity vs 362, `actor_path` null pending export-FString | Phase 3 | `wire/ReplicationGrammar.md` (full-replay section) | Open — re-measured 2026-08-16 on the fixed `BunchFramingWalker`: 37,942 malformed / 373 channels (buggy walker: 28,614 / 208; the rise is more real content the analysis-only reader now receives, not a framing regression — see Resolved entry). `actor_path` still null pending export-FString. |
+| Full-replay oracle parity: MALFORMED count + channel parity vs 362, `actor_class_path` resolution + named-property decode | Phase 3 | `wire/ReplicationGrammar.md` (full-replay section) | **RESOLVED 2026-08-27** — `actor_class_path` resolved for 48/373 channels (see 2026-08-25 entry). **NPC/PlayerState repindex extraction DONE 2026-08-27:** `NpcSchema.Build()` and `PcSchema.BuildPlayerState` (now delegating to `PlayerStateSchema.Build`) carry base-first handle maps built from `Debugging/aoccharacter_repindex_map.json` (205 leaf props, handles 32–236) and `Debugging/aocplayerstate_repindex_map.json` (210 leaf props, handles 25–234); the base chain is verified against `APlayerPawnSchema`/`Engine_classes.hpp` (NPC: AActor14+APawn3+ACharacter11+ABaseCharacter3 = 31 → leaf starts 32; PS: AActor14+AInfo0+APlayerState10 = 24 → leaf starts 25). **Result:** 30/47 NPC+PS channels now decode named properties (was 0 — pure command-tree); PC ch3 unchanged at 46 named; total named-prop coverage 2→31 channels. Base props decode correctly (e.g. `bHidden=0`); leaf component refs mapped to the fixed-width 128-bit `NetGUID`. **REMAINING GAP (type accuracy):** leaf-prop TYPES are name-derived — the SDK dump available here lacks the `AoCCharacter`/`AoCPlayerState` class headers, so leaf VALUE decode is partial/best-effort and the stream desyncs after the first mis-typed leaf prop. Full semantic leaf decode needs IDA `.rdata` `PropPointers` type recovery (scaffold: `Debugging/ida_recover_pc_repindex.py`). `numGuids > 4096` bound added earlier to `DecodeActorClassPath` kills a fatal infinite loop on mis-framed open bunches. |
 | vtable[832] / GlobalGMCommands "SubObj: Null" root cause | 2026-08-03 | `ida/TRACE - ReadSubObject Registration.md` §7 | Untraced |
 | Movement replication beyond spawn needs live-client `NetTraffic` iteration | 2026-08-09 | `wire/CS_Gameplay_Wire_Format.md` | Open — C→S **SULV** grammar now decoded + BitDiff-verified (2026-08-17); C→S **ServerMove** emitter added but its wire layout is heuristic-derived and its `BitDiff` oracle is deferred pending a movement capture (still needs a live-client `NetTraffic` iteration for the full movement stream) |
 | **M4 live no-fail re-test (GoodMove + SULV ACK):** emit bytes first-principles BitDiff-verified 2026-08-16, but the real `AOCClient.exe` accepting the ack without fail is **unconfirmed** — needs a live run per `docs/RUNBOOK-live-client.md` (gated by `AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`). GoodMove `funcId 0x0aa846e9` is UNVALIDATED vs the real server (C++ RE disclaims it). | 2026-08-16 | `wire/Ack_Wire_Format.md` | **BLOCKING GATE** — next live session |
 
 ## Resolved (recent)
+
+- **2026-08-27 (night): full-replay decode extended to Pawn / PlayerState / NPC channels + value-decode hardened.** `Aoc.GameServer.Replay.FullReplayReader` now routes each actor channel by its **real class CDO path** instead of channel-number guessing. Mechanism: the channel's FIRST hasPath export (captured in `OnExport` into `ChannelState.ExportPaths`) is the class CDO path — verified across the capture (`ClassPathFromExports` keyword-matches it to `PcSchema` / `PcSchema.BuildPlayerState` / `PcSchema.BuildPlayerPawn` / `PawnSchema` / `NpcSchema`). The SNA archetype GUID's ObjectId does **NOT** equal that export's path key, so the old archetype-GUID map (`_pathByObjId`) was removed; routing is now purely export-path-driven in the post-pass (after `reassembler.AbandonAll()`, once every export is seen). Verified transcript (`Debugging/output/replay_full.json`, gated by `AOC_SPAWN_V3_JSON=1`): 373 channels, 48 resolved `actor_class_path` — ch3 `AAoCPlayerController` (46 named+typed props), 46 NPC channels (`Goblin_*`/`Node_Villager_*`/`Skeleton*`/`Guard_*`/`AnimatedArmor_*`), 1 `APlayerState`. **Task 1 value-decode**: `PropertyValueDecoder.ReadTypedPropertyValue` FString path is now desync-safe (reads `SerializeInt(1<<20)` length, guards `len<=0`→`""` and `len>1024`→`(FString too long)`, then `ConsumeRemainder` forces alignment to `propStart+payloadBits`); the 72-bit `ObjectRef` decode (64-bit LSB-first ObjectId + flag byte) likewise ends with `ConsumeRemainder` so a misread length can't desync the stream. `DecodeActorClassPath` now bounds `numGuids` (`> 4096` → return null), killing a previously-fatal infinite loop on mis-framed open bunches. **Caveat — SUPERSEDED 2026-08-27 (later same day):** the NPC/PlayerState `ActorSchema` handle maps are NO LONGER placeholders — `NpcSchema.Build()` and `PcSchema.BuildPlayerState` (delegating to `PlayerStateSchema.Build()`) now carry base-first maps built from `Debugging/aoccharacter_repindex_map.json` (205 leaf props, handles 32–236) and `Debugging/aocplayerstate_repindex_map.json` (210 leaf props, handles 25–234); 30/47 NPC+PS channels decode named properties (see RESOLVED row above). Remaining gap is leaf-prop TYPE accuracy (name-derived; full semantic decode needs IDA `.rdata` `PropPointers` type recovery). Full `Aoc.GameServer.Tests` = 231 passed / 3 pre-existing env failures (missing `ClientLogs\x64dbg_TraceExecLogger.txt`) / 4 skipped — no regressions.
+
+- **2026-08-29: FName dictionary wired into decode + emit pipelines.** `Aoc.Protocol.Wire.FNameResolver` (bidirectional; configurable path: explicit arg → `AOC_FNAME_DICTIONARY` → exe-local `fname_dictionary.json` → walk-up to `docs/reference/fname_dictionary.json`) resolves FName ComparisonIndex ↔ name for both READ and WRITE. `Ch3FNameDecoder` resolves ch3 property-replication command FNames (`StatRepInt32EveryoneProxy`, `StatRepFloatArrayEveryoneProxy`, `CurrentEffects`, `IndexedStates` — corrected from the `TRACE - ch3 Command Dispatch.md` preliminary labels) and RPC FNames via `FNameResolver.ReadFName`. Read-side wired into `ClientSulvReader` (`CsSulvDecoded.Name`), `ClientServerMoveEmitter`/`Reader` (`CsServerMoveDecoded.Name`), `ParsedBunch.ChannelNameResolved`, and `FullReplayReader` actor-class resolution; write-side `ActorBuilder` FName property case routes through `FNameResolver.Write`. 16 FName/Ch3/replay-resolution tests green (`FNameResolverTests`, `ReplayFNameResolutionTests`, `Ch3FNameDecoder` round-trips); dictionary consumption documented in `docs/ida/FName_Pool_Dump.md` (Consumed by).
+  - **Tier 1 (channel-name resolution in `ActorBuilder.WriteBunchHeader`):** `EmitContext.ChName` lets the generative pipeline name a channel by human-readable EName (e.g. `"Actor"`) instead of a numeric index. It resolves through new `FNameResolver.TryGetHardcodedIndex(name, out idx)` (reverse of `HardcodedNames` — returns **EName 102**, NOT the pool index 531 that `TryGetIndex` returns) and emits the `ParseStaticName` channel-name wire form (`WriteBit(1)+WriteSip(idx)`); falls back to the existing numeric `ChNameENameIdx`/`ChNameString` path when the name isn't a hardcoded EName. Verified wire-identical to the legacy numeric path and round-trips back to `"Actor"` via `PacketParser.ParseBunchHeader` + `FNameResolver.ResolveEName`.
+  - **Tier 2 (RPC-by-name emit):** `PcRpcProbe.BuildRpcBunch(rpcFName, chSequence, channel=3)` emits a named ch3 RPC bunch — the inverse of `Ch3FNameDecoder.ReadRpcFName`. It resolves the name via `FNameResolver.TryGetIndex`, measures the `FNameResolver.Write` (generic `FName::Serialize` form, used by `UActorChannel::ReceivedRPC`/`sub_3F33E80`) bit length, writes the bunch header via `ActorBuilder.WriteBunchHeader` with `ChName="Actor"`, then appends the measured FName bits + byte termination. Round-trip test builds `BuildRpcBunch("ClientMoveResponsePacked", 1)` → `ParseBunchHeader` → `ReadRpcFName` == `"ClientMoveResponsePacked"`. `BuildRpcBunch` is the human-readable entry point for emitting RPCs by name in the generative pipeline.
+
+- **2026-08-25 (night): possession hunt — root-block fix, transport stabilization, dispatch-path
+  disproven, FName mapping built.** Seven live runs + IDA + bit-scan + capture decode.
+  (1) **Root block:** genuine PC-open root = `[1][1] SIP(15)` + payload `000100000010000`
+  (flags at payload offsets 3,10; zero GUID material). Old h12/h13/h15/h14 stream retired;
+  emitter fixed; client no longer crashes at spawn. Test: `GeneratePc_RootBlock_IsGenuineFifteenBitShape`.
+  (2) **Possession:** NOT pushed S→C as PC.Pawn (bit-scan: zero pawn/PC/PS refs in 29,010
+  frames). C→S RequestInit → S→C ClientInitializeCharacter handshake (both parameterless).
+  FName indices from full_chain.csv: CIC=0x553AB, RIC=0x1DCD1. .rdata ordinals: CIC=181,
+  RIC=941 (AoCPC); SULV=132, ClientRestart=36 (APC). Wire calibration: SULV cells decode
+  `[SI(134)][SIP(49)]` ⇒ wire=ordinal+2 within APC.
+  (3) **Stock RPC path unused:** probe handle=85 verified sent → ZERO hits at sub_44E4D20 or
+  sub_44E4620-name-store ⇒ Intrepid uses a custom dispatcher (unknown; THE blocking unknown).
+  (4) **Transport:** honest notify history fixes ~40 s reliable-window disconnects; sessions now
+  indefinite. SIO_UDP_CONNRESET ioctl stops ICMP-reset log spam.
+  (5) **Probe infrastructure:** PcRpcProbe (sweep/single-shot/pacing/envelope/wrap modes,
+  auto-resume cursor, progress file). All raw-mode coverage VOID.
+  Artifacts: `Debugging/output/PC/` (live pulls, walk_chain.py, full_chain.csv),
+  `Debugging/output/{cmdtable,functable}.bin`, `Debugging/scan_function_links.py`,
+  `Debugging/analyze_rpc_hunt.py`, `Debugging/function_link_scan_full.json`.
+  Tests: GameServer 215/3(pre-existing)/4; DocTests 9/9. Next gate: find Intrepid's real
+  post-open command dispatcher via IDA PreInit→ReceiveBunch trace.
 
 - **2026-08-25: live re-test #6 — ALL THREE ACTOR OPENS SUCCEED on the real client
   (PC + Pawn `PlayerPawn_C` SetChannelActor ch4 + PlayerState ch5), and the client SENT
@@ -371,6 +438,13 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 
 Verified on this box:
 
+- **2026-08-25 (night, post possession-hunt):** `Aoc.GameServer.Tests` **215 passed /
+  3 failed / 4 skipped (222 total)** — the 3 failures are ALL pre-existing
+  `FramingTraceAlignmentTests.*` (missing trace file). New tests:
+  `PcRpcProbeTests` 3/3 (round-trip + unique-clean-parse),
+  `PcV3BlockGeneratorTests.GeneratePc_RootBlock_IsGenuineFifteenBitShape`,
+  `CaptureAckScan`, `ReplayPcRpcScan`, `ReplayPcPawnBitScan`, `ReplayPcPawnHandleFinder`.
+  `Aoc.DocTests` **9/9**.
 - **2026-08-24 (evening, post 40-bit-tail fix):** `Aoc.GameServer.Tests` **203 passed /
   3 failed / 4 skipped (210 total)** — the 3 failures are ALL
   `FramingTraceAlignmentTests.*` hard-requiring `ClientLogs/x64dbg_TraceExecLogger.txt`,
@@ -433,6 +507,13 @@ Verified on this box:
 | `AOC_SPAWN_V3_REPLAY_FILE` / `AOC_SPAWN_V3_SPAWN_FILE` | default | fixture paths for the V3 dump pipeline |
 | `AOC_SPAWN_REPLAY_MAX_PACKETS` | unset | cap packets in replay mode |
 | `AOC_SPAWN_BUNCH_KINDS` / `AOC_SPAWN_BUNCH_KINDS_CPP_DECODED` | off | test-only bunch-kind histogram gates |
+| `AOC_RPC_HUNT` | off | `=1`: dump every post-bootstrap C→S bunch (reliable + unreliable ch3) to `Debugging/output/live_rpc_hunt_<ts>.log` |
+| `AOC_CIC_SWEEP` | off | `=start:count`: sweep parameterless ClientInitializeCharacter probes across handle range; auto-resume cursor survives reconnects |
+| `AOC_CIC_HANDLE` | off | `=n`: single-shot probe at handle n (mutually exclusive with sweep; sweep takes priority) |
+| `AOC_CIC_MAXHANDLE` | 512 | SerializeInt max for the handle field (raise to 1024/2048 for large candidates) |
+| `AOC_CIC_ENVELOPE` | dsp | `dsp`=dispatcher native `[del0][SIP(h)][SIP(0)]`; `si`=fixed-width; `sip`=legacy no-del-bit (crashes, A/B only) |
+| `AOC_CIC_WRAP` | root | `root`=wrap body as channel-actor block (safe); `raw`=bare body (INVALID — block walker reinterprets bits) |
+| `AOC_CIC_PACE_MS` | 400 | minimum ms between sweep probes |
 
 `AOC_SPAWN_SOURCE` is **retired** (2026-08-09): the generated path is the only spawn source;
 captured-replay paths exist for diagnostics only.

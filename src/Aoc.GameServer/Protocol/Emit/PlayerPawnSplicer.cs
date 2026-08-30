@@ -33,7 +33,7 @@ namespace Aoc.GameServer.Protocol.Emit
         // The Name-update bunch bytes.
         public byte[] NameUpdate = Array.Empty<byte>();
     
-        // The Possession bunch bytes (ClientRestart RPC + CIC + PC.PlayerState link).
+        // The Possession bunch bytes (PC.Pawn property change at wire handle 90, 129-bit NetGUID).
         public byte[] Possession = Array.Empty<byte>();
 
         /// <summary>
@@ -65,8 +65,8 @@ namespace Aoc.GameServer.Protocol.Emit
         ///   - Pawn ActorOpen via <c>SpawnEmitters.BuildPawnSpawn</c> (PawnV3BlockGenerator).
         ///   - PlayerState ActorOpen via <c>SpawnEmitters.BuildPlayerStateSpawn</c>
         ///     (PlayerStateV3BlockGenerator — currently a placeholder stub, see P1).
-        ///   - Possession via <c>PossessionBunch.Build</c> (ClientRestart RPC as
-        ///     separate bunch on PC channel).
+        ///   - Possession via <c>PossessionEmitter.Build</c> (PC.Pawn property change at
+        ///     wire handle 90 with the pawn's 129-bit NetGUID, on the PC channel).
         ///   - NameUpdate via <c>NameUpdateBunch.BuildBunchV2</c>.
         ///
         /// Returns the ordered bunches; callers frame each into a game packet via GamePacketBuilder.
@@ -87,16 +87,11 @@ namespace Aoc.GameServer.Protocol.Emit
                 PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile),
                 NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A),
 
-                // Possession DISABLED by default (2026-08-24 live run #3): PossessionBunch.Build
-                // emits a raw ClientRestart RPC payload on the PC channel, but after the actor-open
-                // the channel is in DELTA mode — ProcessBunch parses that payload as V3 content
-                // blocks, so the RPC bytes misread as garbage sub-object headers ->
-                // ContentBlockHeaderNoSubObjectClass -> disconnect. The genuine server delivers
-                // possession INSIDE the RepLayout RPC stream (P4 work); standalone is structurally
-                // wrong. Set AOC_SEND_POSSESSION=1 to re-enable for experiments.
-                Possession = Environment.GetEnvironmentVariable("AOC_SEND_POSSESSION") == "1"
-                    ? PossessionBunch.Build(profile, block)
-                    : Array.Empty<byte>(),
+                // Possession (2026-08-28): replicate PC.Pawn (wire handle 90) with the pawn's
+                // 129-bit NetGUID on ch3. This is what makes the live client possess the pawn
+                // (the retired ClientRestart-RPC model in PossessionBunch is wrong). Sent as a
+                // delta bunch immediately after the PC actor-open (PcChSequence + 1).
+                Possession = PossessionEmitter.Build(block, profile),
             };
         }
 

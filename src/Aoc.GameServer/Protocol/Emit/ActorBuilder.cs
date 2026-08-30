@@ -160,6 +160,11 @@ namespace Aoc.GameServer.Protocol.Emit
         public uint ChNameENameIdx = 102;
         public string ChNameString = Empty;
         public int ChNameNumber;
+        // When set, the channel name is resolved through FNameResolver (engine EName form only —
+        // ParseStaticName's channel-name wire form), overriding ChNameENameIdx/ChNameString when the
+        // name maps to a hardcoded EName. This is the human-readable entry point for the generative
+        // pipeline (e.g. ChName = "Actor" => EName 102).
+        public string? ChName;
     }
 
     /// <summary>
@@ -293,15 +298,25 @@ namespace Aoc.GameServer.Protocol.Emit
             bool chNamePresent = context.IsReliable && (!context.IsPartial || context.PartialInitial);
             if (chNamePresent)
             {
-                writer.WriteBit(context.ChNameIsHardcoded ? 1 : 0);
-                if (context.ChNameIsHardcoded)
+                // Prefer the human-readable ChName when it resolves to a hardcoded EName
+                // (channel names use ParseStaticName's EName form; e.g. "Actor" => 102).
+                if (context.ChName != null && FNameResolver.TryGetHardcodedIndex(context.ChName, out int nameIdx))
                 {
-                    writer.WriteSip(context.ChNameENameIdx);
+                    writer.WriteBit(1);
+                    writer.WriteSip((ulong)nameIdx);
                 }
                 else
                 {
-                    NmtBuilder.WriteFStringAnsi(writer, context.ChNameString);
-                    writer.WriteUInt32((uint)context.ChNameNumber);
+                    writer.WriteBit(context.ChNameIsHardcoded ? 1 : 0);
+                    if (context.ChNameIsHardcoded)
+                    {
+                        writer.WriteSip(context.ChNameENameIdx);
+                    }
+                    else
+                    {
+                        NmtBuilder.WriteFStringAnsi(writer, context.ChNameString);
+                        writer.WriteUInt32((uint)context.ChNameNumber);
+                    }
                 }
             }
 
@@ -582,7 +597,13 @@ namespace Aoc.GameServer.Protocol.Emit
                     NmtBuilder.WriteFStringAnsi(writer, value.StringValue);
                     break;
                 case PropType.FName:
-                    writer.WriteSip(value.ULong);
+                    // Property-value FName: route through FNameResolver.Write — the exact inverse of
+                    // FNameResolver.ReadFName and of UE5's generic FName::Serialize (isHardcoded bit
+                    // + SIP for engine/hardcoded names, FString + 32-bit number for pool names). This
+                    // wires the dictionary into the WRITE (emit) pipeline too. The resolved name is
+                    // available for diagnostics via FNameResolver.Resolve((int)value.ULong); an emitter
+                    // that holds a name instead of an index resolves it via FNameResolver.TryGetIndex.
+                    FNameResolver.Write(writer, (int)value.ULong);
                     break;
                 case PropType.FVector:
                 {
