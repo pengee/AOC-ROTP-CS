@@ -131,6 +131,16 @@ namespace Aoc.Protocol.Replication
             /// <summary>Number of bits consumed by this block (header + sub-guid + payload).</summary>
             public int ConsumedBits;
 
+            /// <summary>
+            /// True when the block read hit a hard overflow — the read ran out of bits mid-block
+            /// (e.g. SIP read past the bunch's BDB end, or sub-GUID read underflowed). On a hard
+            /// overflow, <see cref="ReadBlock"/> snaps the reader's cursor to the bunch's BDB end
+            /// (or <see cref="Ue5BitReader.EffectiveBits"/> when no bunch boundary is set) and
+            /// returns the block with this flag set, so the caller can advance cleanly to the next
+            /// bunch's expected start instead of looping over the same under-counted region.
+            /// </summary>
+            public bool HardOverflow;
+
             /// <summary>Bit position where this block starts (before header bits).</summary>
             public int StartBit;
         }
@@ -261,6 +271,29 @@ namespace Aoc.Protocol.Replication
             }
 
             block.ConsumedBits = reader.Position - startBit;
+
+            // Hard-overflow cursor snap (Stage 2.5 fix, 2026-09-03). When the read ran out
+            // of bits mid-block (e.g. SIP or sub-GUID underflowed), the cursor lags the
+            // declared BDB end. Without the snap, the walker loops and reports 2+ blocks
+            // from one real block's bits, inflating the BdbOverflow count. The snap moves
+            // the cursor to the bunch's BDB end (or the byte-rounded end of the buffer
+            // when no bunch boundary is set), so the next iteration's `remaining < 2`
+            // check fires and the walk ends cleanly on the right bit.
+            if (reader.Overflowed)
+            {
+                block.HardOverflow = true;
+                int snapTarget = reader.BunchEndSet
+                    ? reader.BunchEnd
+                    : reader.EffectiveBits;
+                if (snapTarget > reader.Position)
+                {
+                    reader.Position = snapTarget;
+                }
+                // Clear the overflow flag so the next block starts clean; the walker's
+                // loop condition will read the snap as exhausted bits and exit.
+                reader.ClearOverflow();
+            }
+
             return block;
         }
 

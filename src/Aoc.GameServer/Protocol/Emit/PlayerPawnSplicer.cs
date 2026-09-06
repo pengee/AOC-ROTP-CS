@@ -1,7 +1,5 @@
-﻿using System.IO;
-using Aoc.GameServer.Replay;
+﻿using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
-using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit
 {
@@ -77,7 +75,7 @@ namespace Aoc.GameServer.Protocol.Emit
             // Optional V3 block dump for the synthetic PC spawn (no-op unless AOC_SPAWN_V3_DUMP).
             Action<V3BlockDumpRecord>? blockDump = V3BlockDump.Enabled ? V3BlockDump.WriteSpawn : null;
 
-            byte[] pcPayload = PcV3BlockGenerator.Build(block.PlayerController, profile.ServerId, SpawnEmitters.RndFor(block.PlayerController), profile, block, out int payloadBits, profile.IsGm, blockDump);
+            byte[] pcPayload = PcV3BlockGenerator.Build(block.PlayerController, profile.ServerId, SpawnEmitters.RandomHash(block.PlayerController), profile, block, out int payloadBits, profile.IsGm, blockDump);
             byte[] pcBunch = PcV3BlockGenerator.BuildBunch(pcPayload, payloadBits, profile);
 
             return new PlayerPawnSequence

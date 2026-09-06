@@ -52,14 +52,16 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 ObjectId = block.Pawn,
                 ServerId = profile.ServerId,
-                Randomizer = SpawnEmitters.RndFor(block.Pawn),
+                Randomizer = SpawnEmitters.RandomHash(block.Pawn),
             };
 
             Ue5BitWriter w = new(64);
 
             // 17-bit V3 property-block header (structural constant).
             foreach (char c in V3PropertyHeaderBits)
+            {
                 w.WriteBit(c == '1' ? 1 : 0);
+            }
 
             // Post-V3 property change: handle 90 = PC.Pawn.
             w.WriteSerializeIntFull(PawnHandle, PcMaxHandle);
@@ -76,7 +78,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// </summary>
         public static byte[] Build(PlayerNetGuidBlock block, SpawnProfile profile)
         {
-            var (content, bitCount) = BuildContent(block, profile);
+            (byte[] content, int bitCount) = BuildContent(block, profile);
             uint contentBits = (uint)bitCount;
 
             EmitContext context = new()

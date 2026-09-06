@@ -1,10 +1,12 @@
+using System.Text;
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Wire;
-using Aoc.GameServer.Net;
 using Aoc.Protocol.Replication;
+using static System.IO.File;
+using Aoc.GameServer.Wire;
+using Xunit.Abstractions;
 using Aoc.Protocol.Wire;
 using Xunit;
-using Xunit.Abstractions;
+
 
 namespace Aoc.GameServer.Tests
 {
@@ -13,8 +15,7 @@ namespace Aoc.GameServer.Tests
         private readonly ITestOutputHelper _output;
         public SpawnWireTailDecodeTests(ITestOutputHelper output) => _output = output;
 
-        private static byte[] LoadFixture(string name) =>
-            File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
+        private static byte[] LoadFixture(string name) => ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Resources", name));
 
         private static int SkipToSna(byte[] payload, ref Ue5BitReader reader, System.Text.StringBuilder sb)
         {
@@ -22,7 +23,9 @@ namespace Aoc.GameServer.Tests
             uint numGuids = reader.ReadUInt32();
             sb.AppendLine($"export: bHasRepLayoutExport={bHasRepLayoutExport} numGUIDs={numGuids}");
             for (int i = 0; i < numGuids; i++)
+            {
                 SkipExport(ref reader);
+            }
             return reader.Position;
         }
 
@@ -45,9 +48,13 @@ namespace Aoc.GameServer.Tests
                     uint prefix = reader.ReadSerializeInt(128);
                     uint numBits = prefix & 0x3F;
                     if (numBits > 0)
+                    {
                         reader.ReadBits((int)numBits * 3);
+                    }
                     else
+                    {
                         reader.ReadBits(64 * 3); // numBits==0: v7 ? 3x doubles : 3x floats
+}
                 }
             }
             // The writer now emits the 113-bit SNA-caller residual after the flags
@@ -96,8 +103,7 @@ namespace Aoc.GameServer.Tests
             reader.Position += PcV3BlockGenerator.PostTransformTailBits;
         }
 
-        private static void DecodeBlocks(ref Ue5BitReader reader, System.Text.StringBuilder sb,
-            int depth, int origin, byte[] payload, int maxBlocks = 20)
+        private static void DecodeBlocks(ref Ue5BitReader reader, System.Text.StringBuilder sb, int depth, int origin, byte[] payload, int maxBlocks = 20)
         {
             int blockIndex = 0;
             while (reader.RemainingBits > 16 && !reader.Overflowed && blockIndex < maxBlocks)
@@ -233,9 +239,9 @@ namespace Aoc.GameServer.Tests
             byte[] payBytes = new byte[((int)totalBits + 7) / 8];
             for (int i = 0; i < (int)totalBits; i++)
                 if (reader.ReadBit() != 0) payBytes[i >> 3] |= (byte)(1 << (i & 7));
-            var sub = new Ue5BitReader(payBytes, (int)totalBits);
-            var props = ActorRootReader.Decode(ref sub);
-            foreach (var cmd in props)
+            Ue5BitReader sub = new Ue5BitReader(payBytes, (int)totalBits);
+            List<ActorRootReader.ActorRootEntry> props = ActorRootReader.Decode(ref sub);
+            foreach (ActorRootReader.ActorRootEntry cmd in props)
             {
                 int propStart = reader.Position;
                 int remaining = (int)totalBits - (reader.Position - start);
@@ -259,7 +265,7 @@ namespace Aoc.GameServer.Tests
                     if (remaining <= 0) break;
 
                     int chunk = Math.Min(remaining, 64);
-                    var hexParts = new System.Collections.Generic.List<string>();
+                    List<string> hexParts = new System.Collections.Generic.List<string>();
                     for (int i = 0; i < chunk; i += 8)
                     {
                         if (reader.Position + i >= payload.Length * 8) break;
@@ -290,7 +296,7 @@ namespace Aoc.GameServer.Tests
             {
                 // Dump first 16 bytes of payload
                 int bytes = (int)Math.Min((numBits + 7) / 8, 24);
-                var hexParts = new System.Collections.Generic.List<string>();
+                List<string> hexParts = new System.Collections.Generic.List<string>();
                 for (int i = 0; i < bytes; i++)
                 {
                     int saved = reader.Position;
@@ -302,15 +308,15 @@ namespace Aoc.GameServer.Tests
                 sb.AppendLine($"{indent}  hex ({bytes}B): {string.Join(" ", hexParts)}");
 
                 // Decode as RepLayout property-change stream (ReadPropertyChangeHeader handles)
-                var innerReader = new Ue5BitReader(payload, payload.Length * 8);
+                Ue5BitReader innerReader = new Ue5BitReader(payload, payload.Length * 8);
                 innerReader.Position = startPos;
                 string innerIndent = new string(' ', (depth + 1) * 2);
-                var props = ActorRootReader.DecodeProperties(
+                List<ActorRootReader.PropertyChange> props = ActorRootReader.DecodeProperties(
                     ref innerReader, 37, bunchEnd: startPos + (int)numBits);
                 if (props.Count > 0)
                 {
                     sb.AppendLine($"{innerIndent}  RepLayout properties decoded ({props.Count}):");
-                    foreach (var p in props)
+                    foreach (ActorRootReader.PropertyChange p in props)
                         sb.AppendLine($"{innerIndent}    handle={p.Handle} payload={p.PayloadBits}b hex=[{Convert.ToHexString(p.RawValue)}]");
                 }
                 else
@@ -321,7 +327,7 @@ namespace Aoc.GameServer.Tests
                 // Also scan for 128-bit GUID windows inside the payload
                 int payloadStartBit = startPos;
                 int payloadEndBit = Math.Min(startPos + (int)numBits, payload.Length * 8);
-                var guids = new System.Collections.Generic.List<(int off, ulong obj, uint srv)>();
+                List<(int off, ulong obj, uint srv)> guids = new System.Collections.Generic.List<(int off, ulong obj, uint srv)>();
                 for (int off = payloadStartBit; off + 128 <= payloadEndBit; off += 8)
                 {
                     ulong obj = 0;
@@ -353,7 +359,7 @@ namespace Aoc.GameServer.Tests
                 if (guids.Count > 0)
                 {
                     sb.AppendLine($"{indent}  128-bit GUIDs in payload ({guids.Count}):");
-                    foreach (var g in guids)
+                    foreach ((int off, ulong obj, uint srv) g in guids)
                         sb.AppendLine($"{indent}    off={g.off} (rel {g.off - payloadStartBit}) obj={g.obj} srv={g.srv}");
                 }
 
@@ -363,7 +369,7 @@ namespace Aoc.GameServer.Tests
 
         private static void SkipExport(ref Ue5BitReader reader)
         {
-            var g = IntrepidNetGuid.Read(ref reader);
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref reader);
             if (g.ObjectId == 0) return;
             int flags = reader.ReadUInt8();
             if ((flags & 1) != 0)
@@ -391,11 +397,11 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void PcV3BlockGenerator_BuiltSpawnsParseWithoutOverflow()
         {
-            var allocator = new NetGuidAllocator();
+            NetGuidAllocator allocator = new NetGuidAllocator();
             PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("test-player");
             ulong pcObj = block.PlayerController;
             uint pcSrv = 60;
-            uint pcRnd = SpawnEmitters.RndFor(pcObj);
+            uint pcRnd = SpawnEmitters.RandomHash(pcObj);
 
             SpawnProfile profile = new SpawnProfile
             {
@@ -409,8 +415,8 @@ namespace Aoc.GameServer.Tests
             byte[] payload = PcV3BlockGenerator.Build(pcObj, pcSrv, pcRnd, profile, block, out payloadBits);
             byte[] bunch = PcV3BlockGenerator.BuildBunch(payload, payloadBits, profile);
 
-            var r = new Ue5BitReader(bunch, 48 + payloadBits);
-            var sb = new System.Text.StringBuilder();
+            Ue5BitReader r = new Ue5BitReader(bunch, 48 + payloadBits);
+            StringBuilder sb = new System.Text.StringBuilder();
 
             // Skip the 48-bit bunch header, then export section + SNA. The SYNTHETIC PC emitter
             // writes a clean SNA (3 GUIDs + MAIN location + hasRot/hasScale/hasVel) with NO captured
@@ -490,20 +496,20 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void PcSpawn_ExportsGlobalGmCommandsClassGuid()
         {
-            var allocator = new NetGuidAllocator();
+            NetGuidAllocator allocator = new NetGuidAllocator();
             PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("test-player");
             ulong pcObj = block.PlayerController;
             uint pcSrv = 60;
-            uint pcRnd = SpawnEmitters.RndFor(pcObj);
+            uint pcRnd = SpawnEmitters.RandomHash(pcObj);
             FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = pcObj, ServerId = pcSrv, Randomizer = pcRnd };
 
             // Default (normal player): GMCommands export is NOT included.
-            var normalExports = SpawnEmitters.BuildPcExportEntries(pcGuid);
+            List<ExportEntry> normalExports = SpawnEmitters.BuildPcExportEntries(pcGuid);
             Assert.Equal(2, normalExports.Count);
             Assert.DoesNotContain(normalExports, e => e.Guid.ObjectId == 485698175673737329UL);
 
             // GM-flagged account: GMCommands export IS included, with the verified shape.
-            var gmExports = SpawnEmitters.BuildPcExportEntries(pcGuid, includeGmCommands: true);
+            List<ExportEntry> gmExports = SpawnEmitters.BuildPcExportEntries(pcGuid, includeGmCommands: true);
             Assert.Equal(3, gmExports.Count);
 
             ExportEntry leaf2 = Assert.Single(gmExports, e => e.Guid.ObjectId == 485698175673737329UL);
@@ -533,7 +539,9 @@ namespace Aoc.GameServer.Tests
             {
                 int bp = bitOff + i;
                 if (((b[bp >> 3] >> (bp & 7)) & 1) != 0)
+                {
                     v |= 1UL << i;
+                }
             }
             return v;
         }
@@ -545,7 +553,9 @@ namespace Aoc.GameServer.Tests
             {
                 int bp = bitOff + i;
                 if (((b[bp >> 3] >> (bp & 7)) & 1) != 0)
+                {
                     v |= 1U << i;
+                }
             }
             return v;
         }

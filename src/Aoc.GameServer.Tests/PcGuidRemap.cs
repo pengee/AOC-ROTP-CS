@@ -14,12 +14,12 @@ namespace Aoc.GameServer.Tests
         public static byte[] Remap(byte[] capture, IReadOnlyList<(FIntrepidNetworkGUID From, FIntrepidNetworkGUID To)> map)
         {
             byte[] result = (byte[])capture.Clone();
-            foreach (var (from, to) in map)
+            foreach ((FIntrepidNetworkGUID from, FIntrepidNetworkGUID to) in map)
             {
                 int totalBits = capture.Length * 8;
                 for (int pos = 0; pos + 128 <= totalBits; pos++)
                 {
-                    if (!GuidEquals(capture, pos, from)) continue;
+                    if (!GuidEquals(capture, pos, from)) { continue; }
                     WriteGuid(result, pos, to);
                 }
             }
@@ -35,7 +35,7 @@ namespace Aoc.GameServer.Tests
             {
                 ObjectId = emulatorPcObjId,
                 ServerId = emulatorServerId,
-                Randomizer = SpawnEmitters.RndFor(emulatorPcObjId),
+                Randomizer = SpawnEmitters.RandomHash(emulatorPcObjId),
             };
 
             ulong block0Obj = emulatorPcObjId + 0x200;
@@ -43,14 +43,14 @@ namespace Aoc.GameServer.Tests
             {
                 ObjectId = block0Obj,
                 ServerId = emulatorServerId,
-                Randomizer = SpawnEmitters.RndFor(block0Obj),
+                Randomizer = SpawnEmitters.RandomHash(block0Obj),
             };
 
-            var map = new List<(FIntrepidNetworkGUID, FIntrepidNetworkGUID)>
-            {
+            List<(FIntrepidNetworkGUID, FIntrepidNetworkGUID)> map =
+            [
                 (actorFrom, actorTo),
-                (block0From, block0To),
-            };
+                (block0From, block0To)
+            ];
             return map;
         }
 
@@ -96,7 +96,9 @@ namespace Aoc.GameServer.Tests
             for (int i = 0; i < n; i++)
             {
                 if (((d[(pos + i) >> 3] >> ((pos + i) & 7)) & 1) != 0)
+                {
                     v |= 1UL << i;
+                }
             }
             return v;
         }

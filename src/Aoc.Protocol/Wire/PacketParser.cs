@@ -44,7 +44,8 @@ namespace Aoc.Protocol.Wire
             ReadOnlySpan<byte> data,
             PacketDirection direction,
             int bunchStartBit = -1,
-            int bunchBits = -1)
+            int bunchBits = -1,
+            bool enforceChannelCap = true)
         {
             if (data.Length < 4)
             {
@@ -74,53 +75,28 @@ namespace Aoc.Protocol.Wire
             }
             else
             {
-                Ue5BitReader reader = new Ue5BitReader(data, outerBits)
-                {
-                    Position = OuterHdrBits
-                };
+                // Outer header via the shared extraction (Stage 0 ground-truth oracle
+                // uses ParseOuterHeader directly); same reads, same order, same
+                // bounds checks as the pre-extraction inline code.
+                ParsedOuterHeader outer = ParseOuterHeader(data, direction);
+                if (!outer.Ok) { return null; }
 
                 packet = new ParsedPacket
                 {
                     InnerStartBit = OuterHdrBits,
                     InnerEndBit = outerBits,
+                    HistWordCount = outer.HistWordCount,
+                    AckSeq = outer.AckSeq,
+                    Sequence = outer.Sequence,
+                    History = outer.History,
+                    CustomField = outer.CustomField,
+                    HasPacketInfo = outer.HasPacketInfo,
+                    JitterMs = outer.JitterMs,
+                    HasServerFrame = outer.HasServerFrame,
+                    FrameTimeByte = outer.FrameTimeByte,
                 };
 
-                // Packed header (32 bits)
-                if (reader.RemainingBits < 32) { return null; }
-
-                uint packedHdr = reader.ReadUInt32();
-                packet.HistWordCount = ((packedHdr & 0xF) + 1);
-                packet.AckSeq = (ushort) ((packedHdr >> 4) & 0x3FFF);
-                packet.Sequence = (ushort) ((packedHdr >> 18) & 0x3FFF);
-
-                // History words
-                packet.History = new uint[packet.HistWordCount];
-                for (uint i = 0; i < packet.HistWordCount; i++)
-                {
-                    if (reader.RemainingBits < 32) { return null; }
-                    packet.History[i] = reader.ReadUInt32();
-                }
-
-                // AoC custom field (48 bits)
-                if (reader.RemainingBits < CustomFieldBits) { return null; }
-                packet.CustomField = reader.ReadBits(CustomFieldBits);
-
-                // PacketInfo
-                if (reader.RemainingBits == 0) { return packet; }
-
-                packet.HasPacketInfo = reader.ReadBit() != 0;
-                if (packet.HasPacketInfo)
-                {
-                    packet.JitterMs = reader.ReadSerializeInt(1024);
-                }
-
-                packet.HasServerFrame = reader.ReadBit() != 0;
-                if (packet.HasServerFrame && direction == PacketDirection.ServerToClient)
-                {
-                    packet.FrameTimeByte = reader.ReadUInt8();
-                }
-
-                bunchStreamStart = reader.Position;
+                bunchStreamStart = outer.BunchStreamStartBit;
                 bunchStreamEnd = outerBits;
             }
 
@@ -141,7 +117,7 @@ namespace Aoc.Protocol.Wire
             const int maxBunches = 64;
             while (bReader.Position < outerBits && packet.Bunches.Count < maxBunches)
             {
-                ParsedBunch? bunch = ParseBunchHeader(ref bReader, outerBits);
+                ParsedBunch? bunch = ParseBunchHeader(ref bReader, outerBits, enforceChannelCap);
                 if (bunch == null) { break; }
 
                 int nextPos = bunch.DataStartBit + (int) bunch.BunchDataBits;
@@ -158,13 +134,138 @@ namespace Aoc.Protocol.Wire
         }
 
         /// <summary>
+        /// The parsed AoC outer packet header: everything between the 38-bit fixed
+        /// prefix (magic/session/client/handshake) and the bunch stream — the packed
+        /// seq/ack word, the ack-history window, the 48-bit custom field, and
+        /// PacketInfo — plus the derived bunch-stream start bit.
+        /// </summary>
+        public struct ParsedOuterHeader
+        {
+            public ParsedOuterHeader()
+            {
+                History = [];
+            }
+
+            // True when the outer header parsed within bounds (ParsePacket returns non-null).
+            public bool Ok;
+            // Total packet bit count after UE5 termination-bit strip.
+            public int TotalBits;
+            // Number of ack-history window words (packed-word low nibble + 1).
+            public uint HistWordCount;
+            // Last-seen receiver sequence number (packed word bits 4-17, 14 bits).
+            public ushort AckSeq;
+            // Sender sequence number (packed word bits 18-31, 14 bits).
+            public ushort Sequence;
+            // The ack-history window words.
+            public uint[] History = [];
+            // The AoC 48-bit custom field.
+            public ulong CustomField;
+            // True when a PacketInfo (jitter) field is present.
+            public bool HasPacketInfo;
+            // Jitter in milliseconds (present only when HasPacketInfo).
+            public uint JitterMs;
+            // True when a server-frame-time byte is present.
+            public bool HasServerFrame;
+            // The server frame time byte (present only when HasServerFrame and direction is S→C).
+            public byte FrameTimeByte;
+            // Bit offset where the bunch stream starts (reader position after the outer reads).
+            public int BunchStreamStartBit;
+            // Whether any out-of-range read occurred (informational; ParsePacket ignores it,
+            // matching the client reader's overflow-returns-0 semantics).
+            public bool Overflowed;
+        }
+
+        /// <summary>
+        /// Parse the AoC outer header (packed seq/ack word, history window, custom field,
+        /// PacketInfo) from raw packet bytes and return the derived bunch-stream start bit.
+        /// This is a verbatim extraction of the reads <see cref="ParsePacket"/> performs on
+        /// its non-replay path — same reader, same field order, same bounds checks, same
+        /// overflow tolerance — so the model can be diffed field-by-field against the YLPR
+        /// fixture's per-packet metadata (Stage 0 ground-truth oracle) without parsing
+        /// bunches.
+        /// </summary>
+        /// <param name="data">The raw packet bytes (including termination bit).</param>
+        /// <param name="direction">The packet direction (ServerToClient or ClientToServer).</param>
+        /// <returns>The parsed outer header; <see cref="ParsedOuterHeader.Ok"/> is false when the data is too short.</returns>
+        public static ParsedOuterHeader ParseOuterHeader(ReadOnlySpan<byte> data, PacketDirection direction)
+        {
+            ParsedOuterHeader h = new()
+            {
+                TotalBits = Ue5Primitives.StripTermination(data)
+            };
+
+            if (data.Length < 4)
+            {
+                return h;
+            }
+            if (h.TotalBits < OuterHdrBits + 64)
+            {
+                return h;
+            }
+
+            Ue5BitReader reader = new Ue5BitReader(data, h.TotalBits)
+            {
+                Position = OuterHdrBits
+            };
+
+            // Packed header (32 bits)
+            if (reader.RemainingBits < 32) { return h; }
+
+            uint packedHdr = reader.ReadUInt32();
+            h.HistWordCount = ((packedHdr & 0xF) + 1);
+            h.AckSeq = (ushort) ((packedHdr >> 4) & 0x3FFF);
+            h.Sequence = (ushort) ((packedHdr >> 18) & 0x3FFF);
+
+            // History words
+            h.History = new uint[h.HistWordCount];
+            for (uint i = 0; i < h.HistWordCount; i++)
+            {
+                if (reader.RemainingBits < 32) { return h; }
+                h.History[i] = reader.ReadUInt32();
+            }
+
+            // AoC custom field (48 bits)
+            if (reader.RemainingBits < CustomFieldBits) { return h; }
+            h.CustomField = reader.ReadBits(CustomFieldBits);
+
+            // PacketInfo
+            if (reader.RemainingBits > 0)
+            {
+                h.HasPacketInfo = reader.ReadBit() != 0;
+                if (h.HasPacketInfo)
+                {
+                    h.JitterMs = reader.ReadSerializeInt(1024);
+                }
+
+                h.HasServerFrame = reader.ReadBit() != 0;
+                if (h.HasServerFrame && direction == PacketDirection.ServerToClient)
+                {
+                    h.FrameTimeByte = reader.ReadUInt8();
+                }
+            }
+
+            h.BunchStreamStartBit = reader.Position;
+            h.Overflowed = reader.Overflowed;
+            h.Ok = true;
+            return h;
+        }
+
+        /// <summary>
         /// Parse a single FNetBunch header from the bit reader. Reads control flags, channel info,
         /// partial-bunch state, channel name, and data bit count. Returns null if parsing fails.
         /// </summary>
         /// <param name="reader">The bit reader positioned at the bunch header start (passed by ref to preserve cursor advances).</param>
         /// <param name="contentEndBits">The total bit count of the packet payload (used for bounds validation).</param>
+        /// <param name="enforceChannelCap">When true (default), reject ChIndex SIPs above 100000 as a
+        /// defensive desync guard. The shipping client has no such bound — it reads ChIndex as an
+        /// unconditional SIP and lets the channel-creation gate decide. Stage 1's ground-truth
+        /// reader passes false to mirror client-faithful behavior; the shipped pipeline keeps
+        /// the default for safety.</param>
         /// <returns>The parsed bunch, or null if the header is invalid.</returns>
-        public static ParsedBunch? ParseBunchHeader(ref Ue5BitReader reader, int contentEndBits)
+        public static ParsedBunch? ParseBunchHeader(
+            ref Ue5BitReader reader,
+            int contentEndBits,
+            bool enforceChannelCap = true)
         {
             Ue5BitReader.Snapshot start = reader.Save();
 
@@ -193,12 +294,17 @@ namespace Aoc.Protocol.Wire
             // so this bound rejects nothing in-range and is defensive only — it does NOT move
             // the channel count (the inflation is driven by open-detection, B3-ii).
             ulong? channel = reader.ReadSip();
-            if (channel is null or > 100000)
+            if (channel is null)
             {
                 reader.Restore(start);
                 return null;
             }
-        
+            if (enforceChannelCap && channel.Value > 100000)
+            {
+                reader.Restore(start);
+                return null;
+            }
+
             bunch.Channel = (uint) channel.Value;
 
             bunch.HasPackageMapExports = reader.ReadBit() != 0;

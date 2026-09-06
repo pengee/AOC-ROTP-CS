@@ -38,6 +38,10 @@ namespace Aoc.GameServer.Wire
         // InteractInfo actor NetGUID.
         public ulong InteractInfo;
 
+        // CharacterAppearanceComponent sub-object NetGUID (stably-named 'Character Appearance'
+        // sub-object of the pawn; F3 appearance block, see PawnV3BlockGenerator).
+        public ulong Appearance;
+
         // Check if this block has been allocated
         public bool IsValid => Base != 0;
     }
@@ -91,6 +95,7 @@ namespace Aoc.GameServer.Wire
                 CombatComponent = baseGuid + 12,
                 BaseCharacterInfo = baseGuid + 14,
                 InteractInfo = baseGuid + 16,
+                Appearance = baseGuid + 18,
             };
 
             _playerToBlock[playerKey] = block;

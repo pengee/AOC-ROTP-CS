@@ -1,11 +1,8 @@
-using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Protocol.Schema;
-using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
+using Xunit.Abstractions;
 using Aoc.Protocol.Wire;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Aoc.GameServer.Tests
 {
@@ -27,15 +24,15 @@ namespace Aoc.GameServer.Tests
         {
             ulong psObj = 0x9A78_1234_5678_9ABCUL;
             uint serverId = 60;
-            uint random = SpawnEmitters.RndFor(psObj);
-            var profile = new SpawnProfile();
-            var block = default(PlayerNetGuidBlock);
+            uint random = SpawnEmitters.RandomHash(psObj);
+            SpawnProfile profile = new SpawnProfile();
+            PlayerNetGuidBlock block = default(PlayerNetGuidBlock);
 
             byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, serverId, random, profile, block, out int payloadBits);
             _output.WriteLine($"[PS emitter] payloadBits={payloadBits} bytes={payload.Length}");
 
             int v3Start = FindV3Boundary(payload);
-            var (blocks, remaining, overflow) = WalkV3(payload, v3Start, payloadBits - v3Start);
+            (List<Block> blocks, int remaining, bool overflow) = WalkV3(payload, v3Start, payloadBits - v3Start);
 
             _output.WriteLine($"v3Start={v3Start} blocks={blocks.Count} remaining={remaining} overflow={overflow}");
 
@@ -52,7 +49,7 @@ namespace Aoc.GameServer.Tests
 
         private static int FindV3Boundary(byte[] payload)
         {
-            var r = new Ue5BitReader(payload, payload.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(payload, payload.Length * 8);
             r.ReadBit(); // bHasRepLayoutExport
             uint numGuids = r.ReadUInt32();
             for (int i = 0; i < numGuids; i++)
@@ -81,9 +78,11 @@ namespace Aoc.GameServer.Tests
         {
             // Bound the reader at the SNA end (v3Bits): the real client's bunch reader bounds at
             // BunchDataBits, so trailing byte-padding bits are never read as block headers.
-            var r = new Ue5BitReader(payload, startBit + v3Bits);
-            r.Position = startBit;
-            var blocks = new List<Block>();
+            Ue5BitReader r = new Ue5BitReader(payload, startBit + v3Bits)
+            {
+                Position = startBit
+            };
+            List<Block> blocks = [];
             while (r.RemainingBits > 1 && !r.Overflowed)
             {
                 int bhr = r.ReadBit();   // bHasRepLayout
@@ -129,15 +128,15 @@ namespace Aoc.GameServer.Tests
 
         private static void SkipExport(ref Ue5BitReader r)
         {
-            var g = IntrepidNetGuid.Read(ref r);
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
             if (g.ObjectId == 0) return;
             int flags = r.ReadUInt8();
-            if ((flags & 1) != 0)
-            {
-                SkipExport(ref r);
-                r.ReadFString();
-                if ((flags & 4) != 0) r.ReadUInt32();
-            }
+            
+            if ((flags & 1) == 0) { return; }
+            
+            SkipExport(ref r);
+            r.ReadFString();
+            if ((flags & 4) != 0) r.ReadUInt32();
         }
     }
 }

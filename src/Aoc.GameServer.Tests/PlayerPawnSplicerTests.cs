@@ -15,7 +15,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Assemble_ProducesAllBunches_WithoutThrowing()
         {
-            var block = new PlayerNetGuidBlock
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
             {
                 Base = 0x01000000UL,
                 PlayerController = 0x01000000UL,
@@ -28,7 +28,7 @@ namespace Aoc.GameServer.Tests
                 BaseCharacterInfo = 0x0100000EUL,
                 InteractInfo = 0x01000010UL,
             };
-            var profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+            SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
 
             PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
 

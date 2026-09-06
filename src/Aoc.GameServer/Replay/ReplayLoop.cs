@@ -71,7 +71,7 @@ namespace Aoc.GameServer.Replay
             await Console.Error.WriteLineAsync("[Replay]  Map load complete — starting replay now");
 
             // Honor AOC_SPAWN_REPLAY_MAX_PACKETS: truncate the replay after N packets.
-            int maxPackets = GameServerHost.GetCommandLineArg("AOC_SPAWN_REPLAY_MAX_PACKETS", replay.Packets.Count);
+            int maxPackets = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_REPLAY_MAX_PACKETS, replay.Packets.Count);
             await Console.Error.WriteLineAsync($"[Replay]  AOC_SPAWN_REPLAY_MAX_PACKETS: truncating to {maxPackets} packets");
             
             int sentCount = 0;

@@ -42,7 +42,7 @@ namespace Aoc.GameServer.Tests
 
             ulong pawnObjId = block.Pawn;
             uint pawnServerId = profile.ServerId;
-            uint pawnRandomizer = SpawnEmitters.RndFor(pawnObjId);
+            uint pawnRandomizer = SpawnEmitters.RandomHash(pawnObjId);
 
             int payloadBits;
             byte[] emit = PawnV3BlockGenerator.Build(pawnObjId, pawnServerId, pawnRandomizer,

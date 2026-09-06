@@ -1,13 +1,12 @@
-// Phase D — tests for the schema-driven actor builder, per-class spawn emitters,
-// NameUpdateBunch, and PlayerPawnSplicer. The captured RepLayout tails are
-// spliced verbatim (not yet reverse-engineered); see // TODO notes.
-
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
-using System.Numerics;
 using Xunit;
+
+// Phase D — tests for the schema-driven actor builder, per-class spawn emitters,
+// NameUpdateBunch, and PlayerPawnSplicer. The captured RepLayout tails are
+// spliced verbatim (not yet reverse-engineered); see // TODO notes.
 
 namespace Aoc.GameServer.Tests
 {
@@ -43,7 +42,7 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
 
             byte[] generated = SpawnEmitters.BuildPcSpawn(pcObj, 60, rnd, profile);
 
@@ -56,7 +55,7 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
 
             byte[] generated = SpawnEmitters.BuildPcSpawn(pcObj, 60, rnd, profile);
 
@@ -239,8 +238,7 @@ namespace Aoc.GameServer.Tests
             // The payloads land mid-byte (bit-copied), so ASCII bytes and even the KPrefix
             // byte 0x6A are not guaranteed to appear as whole bytes. We search the bit
             // stream instead.
-            byte[] kPrefix = { 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
-                0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x6A };
+            byte[] kPrefix = { 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x6A };
             Assert.True(ContainsBitPattern(v1, kPrefix), "V1 must contain the KPrefix signature");
             byte[] tag = { 0x6A, 0x00, 0x00, 0x00 };
             Assert.True(ContainsBitPattern(v2, tag), "V2 must contain the supplied tag (cmdIndex=0x6A)");

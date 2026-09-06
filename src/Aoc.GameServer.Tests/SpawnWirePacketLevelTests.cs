@@ -1,9 +1,3 @@
-// Packet-level self-consistency (Step 1 cont.): wrap the PC spawn bunch via BuildGamePacket
-// (the EXACT path NativeConnectSequencer uses) and parse it back with GamePacketParser +
-// PacketParser.ParseBunchHeader — the same parse the real client performs. Assert the client's
-// overflow guard (BunchDataBits <= packetEffectiveBits - bunchDataStartBit) holds. This catches a
-// prefix misalignment (custom field / PacketInfo / history) the raw-bunch test could not.
-
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Wire;
 using Xunit.Abstractions;
@@ -11,6 +5,11 @@ using Aoc.GameServer.Net;
 using Aoc.Protocol.Wire;
 using Xunit;
 
+// Packet-level self-consistency (Step 1 cont.): wrap the PC spawn bunch via BuildGamePacket
+// (the EXACT path NativeConnectSequencer uses) and parse it back with GamePacketParser +
+// PacketParser.ParseBunchHeader — the same parse the real client performs. Assert the client's
+// overflow guard (BunchDataBits <= packetEffectiveBits - bunchDataStartBit) holds. This catches a
+// prefix misalignment (custom field / PacketInfo / history) the raw-bunch test could not.
 namespace Aoc.GameServer.Tests
 {
     public class SpawnWirePacketLevelTests
@@ -36,14 +35,12 @@ namespace Aoc.GameServer.Tests
         {
             ulong pcObj = capturedInputs ? 10341530UL : 16777216UL;
             uint srv = 60;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = srv, CharacterName = "StevenSharif" };
             return SpawnEmitters.BuildPcSpawn(pcObj, srv, rnd, profile);
         }
 
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
+        [Theory, InlineData(true), InlineData(false)]
         public void PcSpawn_PacketWrapped_PassesClientOverflowGuard(bool capturedInputs)
         {
             byte[] pc = BuildPc(capturedInputs);
@@ -55,7 +52,7 @@ namespace Aoc.GameServer.Tests
                 "packet failed to parse");
             Assert.False(p.IsHandshake);
 
-            var reader = p.CreateBunchReader();
+            Ue5BitReader reader = p.CreateBunchReader();
             ParsedBunch? b = PacketParser.ParseBunchHeader(ref reader, p.EffectiveBits);
             Assert.NotNull(b);
 

@@ -12,13 +12,15 @@
 // Report-only beyond the parse check: upstream framing divergences (PLAN 2c scope) are
 // expected to show up as channel/region-count deltas, not failures.
 
+using System.Diagnostics;
 using System.Text.Json;
 using Aoc.GameServer.Replay;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Aoc.GameServer.Tests
 {
-    public sealed class FullReplayReaderTests
+    public sealed class FullReplayReaderTests(ITestOutputHelper testOutputHelper)
     {
         private static readonly string FixturePath =
             Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
@@ -40,13 +42,12 @@ namespace Aoc.GameServer.Tests
             }
         }
 
-        private static string SchemaFixturePath =>
-            Path.Combine(RepoRoot, "Debugging", "output", "schema", "channel_open_schema.json");
+        private static string SchemaFixturePath => Path.Combine(RepoRoot, "Debugging", "output", "schema", "channel_open_schema.json");
 
         [Fact]
         public void FullReplay_RunsAndEmitsJson_WhenEnvSet()
         {
-            if (!GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_JSON", false))
+            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_JSON, false))
             {
                 return; // not in JSON mode; pass trivially
             }
@@ -55,9 +56,9 @@ namespace Aoc.GameServer.Tests
             ReplayData? replay = ReplayData.TryLoad(FixturePath);
             Assert.NotNull(replay);
 
-            var sw = System.Diagnostics.Stopwatch.StartNew();
-            var reader = new FullReplayReader();
-            var emitter = new ReplayJsonEmitter();
+            Stopwatch sw = System.Diagnostics.Stopwatch.StartNew();
+            FullReplayReader reader = new FullReplayReader();
+            ReplayJsonEmitter emitter = new ReplayJsonEmitter();
             reader.Run(replay!, emitter);
             sw.Stop();
             double runSec = sw.Elapsed.TotalSeconds;
@@ -67,7 +68,7 @@ namespace Aoc.GameServer.Tests
 
             // Hard check: the emitted JSON must be valid.
             JsonDocument doc;
-            using (var fs = File.OpenRead(outPath))
+            using (FileStream fs = File.OpenRead(outPath))
                 doc = JsonDocument.Parse(fs);
 
             int channelCount = doc.RootElement.EnumerateObject().Count();
@@ -85,34 +86,35 @@ namespace Aoc.GameServer.Tests
                     $"ch3 actor_class was not FName-resolved: {ch3Class}");
             }
 
-            Console.WriteLine($"[FullReplay] packets={replay.Packets.Count} channels={channelCount} (schema 359)");
-            Console.WriteLine($"[FullReplay] ch3 actor_class={ch3Class ?? "<null>"} (schema AoCPlayerControllerBP_C)");
-            Console.WriteLine($"[FullReplay] regions={reader.RegionCount} (client baseline 15247) "
-                              + $"blocks={reader.BlockCount} entries={reader.EntryCount} "
-                              + $"malformed={reader.MalformedCount} (target 0) elapsed={runSec:F1}s");
-            Console.WriteLine($"[FullReplay] opened_channels={reader.OpenedChannelCount} (schema 359 actor) "
+            testOutputHelper.WriteLine($"[FullReplay] packets={replay.Packets.Count} channels={channelCount} (schema 359)");
+            testOutputHelper.WriteLine($"[FullReplay] ch3 actor_class={ch3Class ?? "<null>"} (schema AoCPlayerControllerBP_C)");
+            testOutputHelper.WriteLine($"[FullReplay] regions={reader.RegionCount} (client baseline 15247) "
+                                        + $"blocks={reader.BlockCount} entries={reader.EntryCount} "
+                                        + $"malformed={reader.MalformedCount} (target 0) elapsed={runSec:F1}s");
+            testOutputHelper.WriteLine($"[FullReplay] opened_channels={reader.OpenedChannelCount} (schema 359 actor) "
                               + $"= channels with open_complete; gap to schema is open-detection/ChName-resolution (B3)");
-            Console.WriteLine($"[FullReplay] json={outPath}");
+            testOutputHelper.WriteLine($"[FullReplay] json={outPath}");
 
             // Companion machine-comparable metrics (Phase 3 oracle input).
             string metricsPath = Path.Combine(Path.GetDirectoryName(outPath) ?? ".", "replay_metrics.json");
             if (File.Exists(metricsPath))
-                Console.WriteLine($"[FullReplay] metrics={metricsPath}");
+            {
+                testOutputHelper.WriteLine($"[FullReplay] metrics={metricsPath}");
+            }
 
             // Report-only comparison vs the schema fixture when present.
             if (File.Exists(SchemaFixturePath))
             {
-                using var sdoc = JsonDocument.Parse(File.ReadAllBytes(SchemaFixturePath));
+                using JsonDocument sdoc = JsonDocument.Parse(File.ReadAllBytes(SchemaFixturePath));
                 int schemaChannels = sdoc.RootElement.EnumerateObject().Count();
                 string? schemaCh3Class = sdoc.RootElement.TryGetProperty("3", out JsonElement s3)
                     ? s3.GetProperty("actor_class").GetString()
                     : null;
-                Console.WriteLine($"[FullReplay] schema fixture: channels={schemaChannels} "
-                                  + $"ch3 actor_class={schemaCh3Class ?? "<null>"} (emitted {ch3Class ?? "<null>"})");
+                testOutputHelper.WriteLine($"[FullReplay] schema fixture: channels={schemaChannels} " + $"ch3 actor_class={schemaCh3Class ?? "<null>"} (emitted {ch3Class ?? "<null>"})");
             }
             else
             {
-                Console.WriteLine($"[FullReplay] schema fixture not present: {SchemaFixturePath}");
+                testOutputHelper.WriteLine($"[FullReplay] schema fixture not present: {SchemaFixturePath}");
             }
 
             Assert.True(channelCount >= 0); // JSON parsed and channels enumerated

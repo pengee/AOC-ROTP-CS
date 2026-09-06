@@ -1,0 +1,25 @@
+Log will be redirected to D:\DEV\AOC\AOC-ROTP-CS\ClientLogs\x64dbg_TraceExecLogger.txt.
+[TraceExecLogger] CREATETHREAD ID = 1234
+Thread 1234 created, Entry: ucrtbase.00007FF82FDDCD00, Parameter: 0000019F95EDA810
+DebugString: "{"timestamp":"2026-08-24T05:33:08.786Z","frame":966,"category":"LogCloudServicesXClient","verbosity":"Log","severity":"Info","message":"UAoCICSClientManager::XClient_PlayCharacter succeeded"}"
+DebugString: "{"timestamp":"2026-08-24T05:33:08.803Z","frame":967,"category":"LogNet","verbosity":"Verbose","severity":"Verbose","message":"HDR Ch=3 Seq=42 Pos=100"}"
+DebugString: "{"timestamp":"2026-08-24T05:33:08.820Z","frame":968,"category":"LogNet","verbosity":"Verbose","severity":"Verbose","message":"=== RCP (entry) === reader=7ffd12345678 pos=200 total=4096 buf=7ffdabcdef00"}"
+DebugString: "{"timestamp":"2026-08-24T05:33:08.835Z","frame":969,"category":"LogNet","verbosity":"Verbose","severity":"Verbose","message":"=== Block payload === numBits=128 reader=7ffd12345678 pos=200 total=4096"}"
+DebugString: "{"timestamp":"2026-08-24T05:33:08.850Z","frame":970,"category":"LogNet","verbosity":"Verbose","severity":"Verbose","message":"=== ApplyContentBlock === reader=7ffd12345678 pos=200 total=4096 err=0"}"
+DebugString: "{"timestamp":"2026-08-24T05:33:08.865Z","frame":971,"category":"LogNet","verbosity":"Verbose","severity":"Verbose","message":"=== RepLayoutWalk === idx=10 cnt=20 node=7ffd00"}"
+=== RCP (entry) === reader=7ffd12345678 pos=400 total=8192 buf=7ffdabcdef00
+=== Block payload === numBits=64 reader=7ffd12345678 pos=400 total=8192
+HDR Ch=4 Seq=100 F=1 B=1 Pos=0 Total=8192 R=7ffd12345678
+=== PB entry === Ch=7ffd00000001 Actor=0 B=1 Pos=0 Total=8192 R=7ffd12345678
+=== Export entry === Pos=0 Total=8192 Pm=7ffd00000002 R=7ffd12345678
+=== Export exit === Pos=120 Total=8192 R=7ffd12345678
+=== SNA entry === Pos=120 Total=8192 R=7ffd12345678
+=== SNA postVel === Pos=524 Total=8192 R=7ffd12345678
+=== SNA ret === Actor=7ffd00000003 Pos=564 Total=8192 R=7ffd12345678
+=== PB preBlock === Pos=604 Total=8192 R=7ffd12345678
+=== RCP (entry) === reader=7ffd12345678 pos=604 total=8192 buf=7ffdabcdef00
+=== RCP (entry) === reader=7ffd12345678 pos=700 total=8192 buf=7ffdabcdef00
+=== ApplyContentBlock === reader=7ffd12345678 pos=604 total=8192 err=0
+=== RepLayoutWalk === idx=20 cnt=40 node=7ffd01
+=== FieldHeader (a5=reader) === pos=604 total=8192 obj=7ffd00
+=== SetChannelActor === Ch=7ffd00000001 Actor=7ffd00000003 AtEnd=0

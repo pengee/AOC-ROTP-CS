@@ -1,12 +1,12 @@
 ﻿using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
+using Aoc.Protocol.Replication;
 using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
-using Aoc.Protocol.Replication;
-using Aoc.Protocol.Wire;
-using System.Text;
-using Xunit;
 using Xunit.Abstractions;
+using Aoc.Protocol.Wire;
+using Xunit;
+
 
 namespace Aoc.GameServer.Tests
 {
@@ -56,8 +56,8 @@ namespace Aoc.GameServer.Tests
         private static List<(uint handle, PropType type, SchemaValue sv)> DecodePropStreamSip(
             Ue5BitReader r, int maxBits)
         {
-            var schema = PcSchema.Build();
-            var result = new List<(uint, PropType, SchemaValue)>();
+            ActorSchema schema = PcSchema.Build();
+            List<(uint, PropType, SchemaValue)> result = new List<(uint, PropType, SchemaValue)>();
             int start = r.Position;
             int end = start + maxBits;
 
@@ -66,10 +66,10 @@ namespace Aoc.GameServer.Tests
                 uint handle = r.ReadSerializeInt(37);
                 if (handle == 0) break;
                 if (handle > 36) { result.Add((handle, PropType.UInt32, new SchemaValue())); break; }
-                var prop = schema.RootProperties.FirstOrDefault(p => p.Handle == handle);
+                PropertySchema? prop = schema.RootProperties.FirstOrDefault(p => p.Handle == handle);
                 if (prop == null) { result.Add((handle, PropType.UInt32, new SchemaValue())); break; }
 
-                var sv = new SchemaValue { Type = prop.Type };
+                SchemaValue sv = new SchemaValue { Type = prop.Type };
                 switch (prop.Type)
                 {
                     case PropType.Bool: sv.Bool = r.ReadBit() == 1; break;
@@ -84,7 +84,7 @@ namespace Aoc.GameServer.Tests
                         break;
                     case PropType.ByteArray:
                         ulong len = r.ReadSip() ?? 0;
-                        var buf = new byte[len];
+                        byte[] buf = new byte[len];
                         for (int i = 0; i < (int)len && r.Position < end; i++)
                             buf[i] = r.ReadUInt8();
                         sv.Bytes = buf;
@@ -99,8 +99,22 @@ namespace Aoc.GameServer.Tests
                         r.ReadBit();
                         sv = SchemaValue.GetRotation((short)r.ReadUInt16(), (short)r.ReadUInt16(), (short)r.ReadUInt16());
                         break;
+                    case PropType.UInt64:
+                    case PropType.Int8:
+                    case PropType.Int16:
+                    case PropType.Int32:
+                    case PropType.Int64:
+                    case PropType.Double:
+                    case PropType.FString:
+                    case PropType.FName:
+                    case PropType.FQuat:
+                    case PropType.CustomDelta:
+                    case PropType.FGuid:
+                    case PropType.Enum:
+                    case PropType.ObjectRef:
                     default:
                         r.ReadBits(32);
+                        throw new Exception("Unhandled Prop Type!");
                         break;
                 }
                 result.Add((handle, prop.Type, sv));
@@ -117,10 +131,10 @@ namespace Aoc.GameServer.Tests
         [Fact(Skip = "Retired: asserts the old 2-block/4126/88-bit fixture topology. The PC spawn emitter is now fully synthetic (clean SNA + [1][1] no-SIP root props + [0][1] terminator). See PcV3BlockGeneratorTests.GeneratePc_* for the current oracle.")]
         public void GeneratedActorRootBlock_IsFixturePayload()
         {
-            var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+            (SpawnProfile profile, PlayerNetGuidBlock block, ulong pcObj, uint rnd) = GetDefaultSpawnParams();
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
-            var gr = new Ue5BitReader(generated, generated.Length * 8);
+            Ue5BitReader gr = new Ue5BitReader(generated, generated.Length * 8);
             SkipToV3Start(ref gr, generated: true);
             Assert.Equal(4126, gr.Position);
 
@@ -138,9 +152,11 @@ namespace Aoc.GameServer.Tests
             const int expectedBits = 88;
             int payloadStart = gr.Position;
 
-            var payloadBytes = new byte[11];
+            byte[] payloadBytes = new byte[11];
             for (int i = 0; i < payloadBytes.Length; i++)
+            {
                 payloadBytes[i] = gr.ReadUInt8();
+            }
             Assert.Equal("00-00-00-04-EE-9E-04-03-00-00-80", BitConverter.ToString(payloadBytes));
 
             Assert.Equal(payloadStart + expectedBits, gr.Position);
@@ -155,7 +171,7 @@ namespace Aoc.GameServer.Tests
         private static byte[] EncodeVectorDoubles()
         {
             double[] comps = { -777664.5, 616578.7, 15952.0 };
-            var buf = new byte[24];
+            byte[] buf = new byte[24];
             for (int c = 0; c < 3; c++)
             {
                 ulong raw = (ulong)BitConverter.DoubleToInt64Bits(comps[c]);
@@ -177,9 +193,9 @@ namespace Aoc.GameServer.Tests
         [Fact(Skip = "Retired: asserts the old 2-block/4126/492-bit post-V3 topology. The PC spawn emitter is now fully synthetic. See PcV3BlockGeneratorTests.GeneratePc_* for the current oracle.")]
         public void GeneratedPayload_V3StructureIsValid()
         {
-            var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+            (SpawnProfile profile, PlayerNetGuidBlock block, ulong pcObj, uint rnd) = GetDefaultSpawnParams();
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out int payloadBits);
-            var r = new Ue5BitReader(generated, generated.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8);
             SkipToV3Start(ref r, generated: true);
 
             int v3Start = r.Position;
@@ -227,8 +243,8 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new() { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
-            var block = new PlayerNetGuidBlock
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
             {
                 PlayerController = pcObj,
                 Pawn = 16777218UL,
@@ -320,7 +336,7 @@ namespace Aoc.GameServer.Tests
 
         private static byte[] ExtractBits(byte[] src, int startBit, int bitCount)
         {
-            var result = new byte[(bitCount + 7) / 8];
+            byte[] result = new byte[(bitCount + 7) / 8];
             for (int i = 0; i < bitCount; i++)
             {
                 int srcByte = (startBit + i) >> 3;
@@ -363,21 +379,23 @@ namespace Aoc.GameServer.Tests
                     r.ReadBits(64 * 3); // numBits==0: v7 ? 3x doubles : 3x floats (fixture is always 24)
             }
             r.ReadBit(); r.ReadBit(); r.ReadBit(); // rot-has, scale-has, vel-has
-            r.Position += generated
-                ? SpawnHeaderReader.FixtureResidualBits   // generated now matches capture 113-bit residual
-                : SpawnHeaderReader.FixtureResidualBits;    // capture:    113 (4013..4126)
+            // generated now matches capture 113-bit residual / capture:    113 (4013..4126)
+            r.Position += SpawnHeaderReader.FixtureResidualBits;
         }
 
         private static void SkipExport(ref Ue5BitReader r)
         {
-            var g = IntrepidNetGuid.Read(ref r);
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
             if (g.ObjectId == 0) return;
             int flags = r.ReadUInt8();
-            if ((flags & 1) != 0)
+            
+            if ((flags & 1) == 0) { return; }
+            
+            SkipExport(ref r);
+            r.ReadFString();
+            if ((flags & 4) != 0)
             {
-                SkipExport(ref r);
-                r.ReadFString();
-                if ((flags & 4) != 0) r.ReadUInt32();
+                r.ReadUInt32();
             }
         }
 
@@ -422,11 +440,14 @@ namespace Aoc.GameServer.Tests
 
         private static BlockPayloadInfo WalkBlockAndRecord(ref Ue5BitReader r, bool hasBlockSip = false)
         {
-            var bi = new BlockPayloadInfo { BlockStartBit = r.Position };
-            bi.HasRep = r.ReadBit();
-            bi.IsActor = r.ReadBit();
-            bi.PayloadBits = 0;
-            bi.PayloadStartBit = r.Position;
+            BlockPayloadInfo bi = new BlockPayloadInfo
+            {
+                BlockStartBit = r.Position,
+                HasRep = r.ReadBit(),
+                IsActor = r.ReadBit(),
+                PayloadBits = 0,
+                PayloadStartBit = r.Position
+            };
 
             if (bi.IsActor == 0)
             {
@@ -497,14 +518,14 @@ namespace Aoc.GameServer.Tests
         [Fact(Skip = "Retired: asserts the old 2-block/4372/492-bit topology. The PC spawn emitter is now fully synthetic (clean SNA + [1][1] no-SIP root props + [0][1] terminator). See PcV3BlockGeneratorTests.GeneratePc_* for the current oracle.")]
         public void V3PostV3Boundary_SyntheticBlockWalkStopsAtActorRoot()
         {
-            var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+            (SpawnProfile profile, PlayerNetGuidBlock block, ulong pcObj, uint rnd) = GetDefaultSpawnParams();
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
-            var r = new Ue5BitReader(generated, generated.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8);
             SkipToV3Start(ref r, generated: true);
             int v3Start = r.Position;
             int maxHandle = Aoc.GameServer.Protocol.Schemas.AoCPlayerControllerSchema.Properties.Count;
-            var result = V3PostV3Validator.Validate(generated, v3Start, maxHandle);
+            V3PostV3Result result = V3PostV3Validator.Validate(generated, v3Start, maxHandle);
 
             _output.WriteLine($"V3PostV3 result: BlockCount={result.BlockCount}, V3EndBit={result.V3EndBit}, V3Start={v3Start}, FirstPostV3Handle={result.FirstPostV3Handle}, HasError={result.HasError}, Overflowed={result.Overflowed}, PostV3BitsConsumed={result.PostV3BitsConsumed}");
 
@@ -527,14 +548,14 @@ namespace Aoc.GameServer.Tests
         [Fact(Skip = "Retired: asserts the old 4372/492-bit capture-verified topology. The PC spawn emitter is now fully synthetic. See PcV3BlockGeneratorTests.GeneratePc_* for the current oracle.")]
         public void V3PostV3Boundary_SyntheticPostV3BoundaryIsCaptureVerified()
         {
-            var (profile, block, pcObj, rnd) = GetDefaultSpawnParams();
+            (SpawnProfile profile, PlayerNetGuidBlock block, ulong pcObj, uint rnd) = GetDefaultSpawnParams();
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
-            var r = new Ue5BitReader(generated, generated.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8);
             SkipToV3Start(ref r, generated: true);
             int v3Start = r.Position;
             int maxHandle = Aoc.GameServer.Protocol.Schemas.AoCPlayerControllerSchema.Properties.Count;
-            var result = V3PostV3Validator.Validate(generated, v3Start, maxHandle);
+            V3PostV3Result result = V3PostV3Validator.Validate(generated, v3Start, maxHandle);
 
             // Capture-verified post-V3 boundary (pc_capture_decode_tmp.txt: postV3 start=4372, 492b).
             Assert.Equal(4372, result.V3EndBit);

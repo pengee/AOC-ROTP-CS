@@ -65,14 +65,16 @@ namespace Aoc.GameServer.Protocol.Emit
         /// </summary>
         public static int FindV3Boundary(byte[] capturedPayload)
         {
-            var r = new Ue5BitReader(capturedPayload, capturedPayload.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(capturedPayload, capturedPayload.Length * 8);
 
             // Skip export section — the captured reassembled file includes the
             // bHasRepLayoutExport bit (0 = no RepLayout exports) before numGuids.
             int bHasRepLayout = r.ReadBit();
             uint numGuids = r.ReadUInt32();
             for (int i = 0; i < numGuids; i++)
+            {
                 SkipExport(ref r);
+            }
 
             // Skip SNA: 3 × 128-bit GUIDs
             IntrepidNetGuid.Read(ref r);
@@ -108,13 +110,15 @@ namespace Aoc.GameServer.Protocol.Emit
             int startBit = FindV3Boundary(capturedPayload);
             int totalBits = capturedPayload.Length * 8 - startBit;
 
-            var result = new byte[(totalBits + 7) / 8];
+            byte[] result = new byte[(totalBits + 7) / 8];
             for (int i = 0; i < totalBits; i++)
             {
                 int srcByte = (startBit + i) >> 3;
                 int srcBit = (startBit + i) & 7;
                 if (((capturedPayload[srcByte] >> srcBit) & 1) != 0)
+                {
                     result[i >> 3] |= (byte)(1 << (i & 7));
+                }
             }
 
             return result;
@@ -132,13 +136,15 @@ namespace Aoc.GameServer.Protocol.Emit
         /// <returns>Truncated V3 byte array with end marker appended.</returns>
         public static byte[] TruncateBeforeBlockIndex(byte[] v3Blocks, int stopBeforeBlockIndex)
         {
-            var r = new Ue5BitReader(v3Blocks, v3Blocks.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(v3Blocks, v3Blocks.Length * 8);
             int blockIndex = 0;
 
             while (r.RemainingBits > 16 && !r.Overflowed)
             {
                 if (blockIndex >= stopBeforeBlockIndex)
+                {
                     break;
+                }
 
                 int bhr = r.ReadBit();
                 int bica = r.ReadBit();
@@ -242,7 +248,7 @@ namespace Aoc.GameServer.Protocol.Emit
         public static byte[] SubstituteCapturedGuids(byte[] data, PlayerNetGuidBlock block, uint serverId,
             List<(int startBit, int endBit)>? allowedRanges = null)
         {
-            var result = (byte[])data.Clone();
+            byte[] result = (byte[])data.Clone();
             int totalBits = data.Length * 8;
 
             ulong[] replacements =
@@ -260,7 +266,7 @@ namespace Aoc.GameServer.Protocol.Emit
                 if (allowedRanges != null)
                 {
                     bool inRange = false;
-                    foreach (var (start, end) in allowedRanges)
+                    foreach ((int start, int end) in allowedRanges)
                     {
                         if (off >= start && off + 128 <= end)
                         {
@@ -277,7 +283,7 @@ namespace Aoc.GameServer.Protocol.Emit
                 if (obj < CapturedObjMin || obj > CapturedObjMax) continue;
 
                 ulong newId = ri < replacements.Length ? replacements[ri] : 16777300 + (ulong)(ri * 2);
-                uint newRnd = SpawnEmitters.RndFor(newId);
+                uint newRnd = SpawnEmitters.RandomHash(newId);
                 WriteU64Le(result, off, newId);
                 WriteU32Le(result, off + 64, serverId);
                 WriteU32Le(result, off + 96, newRnd);
@@ -294,13 +300,12 @@ namespace Aoc.GameServer.Protocol.Emit
                 if (allowedRanges != null)
                 {
                     bool inRange = false;
-                    foreach (var (start, end) in allowedRanges)
+                    foreach ((int start, int end) in allowedRanges)
                     {
-                        if (off >= start && off + 128 <= end)
-                        {
-                            inRange = true;
-                            break;
-                        }
+                        if (off < start || off + 128 > end) { continue; }
+                        
+                        inRange = true;
+                        break;
                     }
                     if (!inRange) continue;
                 }
@@ -325,8 +330,8 @@ namespace Aoc.GameServer.Protocol.Emit
         /// </summary>
         public static List<(int startBit, int endBit)> FindBlockBitRanges(byte[] v3Blocks)
         {
-            var ranges = new List<(int startBit, int endBit)>();
-            var r = new Ue5BitReader(v3Blocks, v3Blocks.Length * 8);
+            List<(int startBit, int endBit)> ranges = new List<(int startBit, int endBit)>();
+            Ue5BitReader r = new Ue5BitReader(v3Blocks, v3Blocks.Length * 8);
 
             while (r.RemainingBits > 16 && !r.Overflowed)
             {
@@ -388,15 +393,15 @@ namespace Aoc.GameServer.Protocol.Emit
 
         private static void SkipExport(ref Ue5BitReader r)
         {
-            var g = IntrepidNetGuid.Read(ref r);
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
             if (g.ObjectId == 0) return;
             int flags = r.ReadUInt8();
-            if ((flags & 1) != 0)
-            {
-                SkipExport(ref r);
-                r.ReadFString();
-                if ((flags & 4) != 0) r.ReadUInt32();
-            }
+            
+            if ((flags & 1) == 0) { return; }
+            
+            SkipExport(ref r);
+            r.ReadFString();
+            if ((flags & 4) != 0) r.ReadUInt32();
         }
 
         private static ulong ReadU64Le(byte[] b, int bitOff)
@@ -406,7 +411,9 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 int bp = bitOff + i;
                 if (((b[bp >> 3] >> (bp & 7)) & 1) != 0)
+                {
                     v |= 1UL << i;
+                }
             }
             return v;
         }
@@ -418,7 +425,9 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 int bp = bitOff + i;
                 if (((b[bp >> 3] >> (bp & 7)) & 1) != 0)
+                {
                     v |= 1U << i;
+                }
             }
             return v;
         }
@@ -429,9 +438,13 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 int bp = bitOff + i;
                 if (((val >> i) & 1) != 0)
+                {
                     b[bp >> 3] |= (byte)(1 << (bp & 7));
+                }
                 else
+                {
                     b[bp >> 3] &= (byte)~(1 << (bp & 7));
+                }
             }
         }
 
@@ -441,9 +454,13 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 int bp = bitOff + i;
                 if (((val >> i) & 1) != 0)
+                {
                     b[bp >> 3] |= (byte)(1 << (bp & 7));
+                }
                 else
+                {
                     b[bp >> 3] &= (byte)~(1 << (bp & 7));
+                }
             }
         }
     }

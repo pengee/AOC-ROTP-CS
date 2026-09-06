@@ -91,14 +91,31 @@ namespace Aoc.GameServer.Replay
             [property: JsonPropertyName("fixture_bunches")] List<BunchDto> FixtureBunches,
             [property: JsonPropertyName("blocks")] List<BlockDto> Blocks,
             [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-            [property: JsonPropertyName("actor_class_path")] string? ActorClassPath = null)
+            [property: JsonPropertyName("actor_class_path")] string? ActorClassPath = null,
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+            [property: JsonPropertyName("decoded_bunches")] List<DecodedBunchDto>? DecodedBunches = null)
         {
             public static ChannelDto From(ChannelRecord r) => new(
                 r.ChIndex, r.Type, r.ActorClass, r.ActorPath, r.NetGuid, r.Destroyed,
                 r.OpenClose.Select(OpenCloseDto.From).ToList(),
                 r.Bunches.Select(BunchDto.From).ToList(),
                 r.Blocks.Select(BlockDto.From).ToList(),
-                r.ActorClassPath);
+                r.ActorClassPath,
+                r.DecodedBunches?.Select(DecodedBunchDto.From).ToList());
+        }
+
+        private sealed record DecodedBunchDto(
+            [property: JsonPropertyName("bunch_idx")] int BunchIdx,
+            [property: JsonPropertyName("pkt_seq")] ushort PktSeq,
+            [property: JsonPropertyName("handle")] uint Handle,
+            [property: JsonPropertyName("name")] string Name,
+            [property: JsonPropertyName("type")] string TypeName,
+            [property: JsonPropertyName("payload_bits")] int PayloadBits,
+            [property: JsonPropertyName("value_bits_consumed")] int ValueBitsConsumed,
+            [property: JsonPropertyName("value")] string Value)
+        {
+            public static DecodedBunchDto From(DecodedBunchProperty r) => new(
+                r.BunchIdx, r.PktSeq, r.Handle, r.Name, r.TypeName, r.PayloadBits, r.ValueBitsConsumed, r.Value);
         }
 
         private sealed record OpenCloseDto(
@@ -126,11 +143,18 @@ namespace Aoc.GameServer.Replay
             [property: JsonPropertyName("type")] string Type,
             [property: JsonPropertyName("sub_guid")] string SubGuid,
             [property: JsonPropertyName("payload_bits")] int PayloadBits,
-            [property: JsonPropertyName("properties")] List<PropertyDto>? Properties)
+            [property: JsonPropertyName("properties")] List<PropertyDto>? Properties,
+            // Stage 5 (2026-09-03) — per-bunch block index. Included only when non-zero
+            // so existing JSON consumers (which use Index as a per-channel block index)
+            // continue to work. New consumers (the dual-run diff) can use BunchIdx +
+            // Index to align per-bunch block lists.
+            [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+            [property: JsonPropertyName("bunch_idx")] int BunchIdx = 0)
         {
             public static BlockDto From(ContentBlockRecord r) => new(
                 r.Index, r.Type, r.SubGuid, r.PayloadBits,
-                r.Properties?.Select(PropertyDto.From).ToList());
+                r.Properties?.Select(PropertyDto.From).ToList(),
+                r.BunchIdx);
         }
 
         private sealed record PropertyDto(

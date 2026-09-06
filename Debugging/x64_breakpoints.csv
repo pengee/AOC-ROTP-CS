@@ -1,4 +1,4 @@
-# x64dbg log breakpoints — V3 content-block parse verification (verified 2026-08-03)
+# x64dbg log breakpoints — V3 content-block parse verification (verified 2026-08-03; identity/SNA/export set added 2026-09-05)
 #
 # All addresses are RVAs (image base 0x140000000). At runtime, rebase:
 #   runtime_addr = runtime_base + rva
@@ -8,23 +8,53 @@
 # FBitReader layout (confirmed by decompile + runtime capture):
 #   buf @ +0x90, TotalBits @ +0xA0, Pos @ +0xA8  (all 64-bit qwords)
 #   flags byte @ +0x29, bit 0x02 = error
+# FInBunch aliases the FBitReader layout (bunch ptr == reader ptr), plus:
+#   bunch flags byte @ +0xE8 (bit0=bOpen, bit1=bClose, bit2=dormant, 0xA=bunch-end fast path)
 #
 # Argument mappings (from IDA decompile + disassembly — the reader is NOT always rcx):
 #   ReadContentBlockPayload  (0x3F2DA40): reader = a2 = rdx
 #   ReadFieldHeaderAndPayload(0x3F2DC60): reader = a5 = 5th stack arg, loaded to r12 at 0x3F2DC99
 #   ApplyContentBlock        (0x3F2F820): reader = a2 = rdx (sub-reader built by RCP)
 #   RepLayoutWalk            (0x44E6570):  a2 = idx/cnt struct, 32-BIT fields @ +0x18/+0x1C
+#   Header dispatch / ReceivedBunch (0x4230D50): bunch = a2 = rdx -> r12 ("packetReader"),
+#     manager = a1 = rcx -> r13. Parsed Ch/Seq/flags live in the RBP frame, NOT in the bunch
+#     (every r12 access in the function is +0x29/+0x90/+0xA0/+0xA8 only):
+#       Channel  = dword [rbp+0x68]  (store `44 89 5D 68` at 0x42311E5; IDA renders [rbp+3F0h+var_388])
+#       Sequence = dword [rbp+0x74]
+#       flags    = byte   [rbp+0x78]
+#     Merge point 0x4231CAB is reached by ALL bunch kinds (per-bunch identity BP lives here).
+#   UActorChannel offsets: [ch+0x88] = actor pointer, [ch+0x54] = ChannelSequence
+#     (pinned from the "UActorChannel::ProcessBunch: Creating C..." log arg lea rbx,[rdi+54h])
+#   ProcessBunch (0x3F2A2A0): channel = a1 = rcx -> rdi, bunch = a2 = rdx -> r13;
+#     SNA dispatch `call [rax+0x358]` at 0x3F2A475; SNA return check `test rcx,rcx`
+#     at 0x3F2A488: rcx = actor out, r13 = bunch; block-loop top at 0x3F2A975.
+#   SNA sub_4285F10 (SerializeNewActor): bunch = a2 = rdx -> r12, outActor = a4 = r9 -> r13;
+#     post-velocity check `cmp [r13+0],0` at 0x4286B57 (r12 = bunch there).
+#   ReceiveNetGUIDBunch (0x427E810, export section): pm = a1 = rcx -> r14 (export flag at +0x150),
+#     reader = a2 = rdx; at EXIT 0x427E9EA: rbx = reader (export-flag restore `mov [r14],cl`).
+#   SetChannelActor (0x3F3E000): (channel=rcx, actor=rdx, atEnd=r8d); reads NO bunch bits.
 #
 # Deleted breakpoints (with reason):
+#   0x0991C93  "HDR" — DEAD: address is mid-instruction (last byte of the vmovupd starting at
+#     0x991C8D) inside sub_98F770, a large AVX-512 function unrelated to bunch headers; 0 hits.
+#     Replaced by 0x4231CAB (merge point reached by every bunch, with full Ch/Seq/flags identity).
 #   0x3F2DAFB  "CreateSubReader" — was inside the ERROR path (sub_3F174A0(v18,90)); 0 hits = clean parse
 #   0x3F2DC60  entry "RPC entry" — logged reader via rcx; reader is the 5th stack arg. Moved to 0x3F2DC9D.
 #   0x3F2DB60/0x3F2DD4C/0x3F2E016/0x3F2E1F1  — old-session logs (payload_bits={[rsp+0x24]}, Handle, Handle2, SIP_subpayload)
 #   0x3F4A40   "ActorRootPreInit" — kept only as reference; not in the verified parse set
 #
 Type,Address(RVA),Module,State,Disassembly,Hits,Summary
+,0x4231CAB,aocclient-win64-shipping.exe,Enabled,"movsxd r10,[rbp+0x68]",0,"breakif(0), log(""HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]} F={d:byte:[rbp+0x78]} B={d:byte:[r12+0xE8]} Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")"
+,0x3F2A2A0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x10],rdx",0,"breakif(0), log(""=== PB entry === Ch={p:rcx} Actor={p:[rcx+0x88]} B={d:byte:[rdx+0xE8]} Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}"")"
+,0x4285F10,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== SNA entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}"")"
+,0x3F2A488,aocclient-win64-shipping.exe,Enabled,"test rcx,rcx",0,"breakif(0), log(""=== SNA ret === Actor={p:rcx} Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}"")"
+,0x4286B57,aocclient-win64-shipping.exe,Enabled,"cmp [r13+0],0",0,"breakif(0), log(""=== SNA postVel === Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")"
+,0x3F2A975,aocclient-win64-shipping.exe,Enabled,"je",0,"breakif(0), log(""=== PB preBlock === Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}"")"
+,0x427E810,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== Export entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} Pm={p:rcx} R={p:rdx}"")"
+,0x427E9EA,aocclient-win64-shipping.exe,Enabled,"mov [r14],cl",0,"breakif(0), log(""=== Export exit === Pos={d:[rbx+0xA8]} Total={d:[rbx+0xA0]} R={p:rbx}"")"
+,0x3F3E000,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x18],rbx",0,"breakif(0), log(""=== SetChannelActor === Ch={p:rcx} Actor={p:rdx} AtEnd={d:r8d}"")"
 ,0x3F2DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== RCP (entry) === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} buf={p:[rdx+0x90]}"")"
 ,0x3F2DC35,aocclient-win64-shipping.exe,Enabled,"call sub_14F5CB0",0,"breakif(0), log(""=== Block payload === numBits={d:r8d} reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]}"")"
 ,0x3F2DC9D,aocclient-win64-shipping.exe,Enabled,"mov rax,[r12+0xA0]",0,"breakif(0), log(""=== FieldHeader (a5=reader) === pos={d:[r12+0xA8]} total={d:[r12+0xA0]} obj={p:r13}"")"
 ,0x3F2F820,aocclient-win64-shipping.exe,Enabled,"mov r15,rcx",0,"breakif(0), log(""=== ApplyContentBlock === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} err={d:byte:[rdx+0x29]}"")"
-,0x0991C93,aocclient-win64-shipping.exe,Enabled,"nop",0,"breakif(0), log(""HDR Ch={d:r8d} Seq={d:r9d} Pos={d:[r12+0xA8]}"")"
 ,0x44E6570,aocclient-win64-shipping.exe,Enabled,"mov r15,rdx",0,"breakif(0), log(""=== RepLayoutWalk === idx={d:dword:[rdx+0x18]} cnt={d:dword:[rdx+0x1C]} node={p:rcx}"")"

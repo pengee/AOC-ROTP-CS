@@ -354,6 +354,29 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
   `ConsumeRemainder` forces the reader to `propStart+payloadBits`; the 72-bit `ObjectRef` (64-bit LSB-first
   ObjectId + flag byte) ends with the same `ConsumeRemainder`. A misread property length therefore cannot
   desync the rest of the actor-root block — the stream always lands on its declared payload boundary.
+* **Layer 1 read-only full-replay decoder (2026-09-01):** the post-V3 property stream is now decoded
+  end-to-end for every bunch on every routed channel via
+  `Aoc.GameServer.Replay.ActorPropertyReader.Decode(channel, bunchIdx, pktSeq, payload, schema)`.
+  IDA-confirmed wire form: `SerializeIntFull(handle, maxHandle)` + `WriteSip(payloadBits)` + carved
+  sub-reader of `payloadBits` bits, terminated by `handle >= maxHandle` (the writer emits exactly
+  this — see `PostV3PropertyStream.Write` line 66). Per-type readers in the carved sub-reader
+  mirror `ActorBuilder.EmitProperty` exactly (Bool/Int*/UInt*/Float/Double/FString/FName/FVector/
+  FRotator/FQuat/NetGUID/FGuid/ByteArray/CustomDelta/ObjectRef). The full-replay run
+  (`FullReplayReader.Run` post-pass, gated by env) emits
+  `Debugging/output/replay_full_decoded.json` with a `decoded_bunches` array per channel: every
+  bunch carries `{bunch_idx, pkt_seq, handle, name, type, payload_bits, value_bits_consumed, value}`.
+  **Verified (2026-09-01):** 373 channels / 195 routed / ch3 = AAoCPlayerController with 100 decoded
+  properties across its bunches (e.g. `bReplicates`, `Instigator`, `ReplicatedMovement`,
+  `SummonCooldownTimer`, `CurrentSurveyingSearchResults` — all real PC properties from the schema);
+  NPC family (Goblin/Node/Skeleton/Guard/Armor) decodes 20–190 properties per channel. The reader
+  is **strictly read-only** — no emitters touched. Unit oracle:
+  `ActorPropertyReaderTests` (9/9 green; Int32/FString/FVector/FRotator/Bool round-trip + terminator
+  + out-of-range stop); integration oracle: `FullReplayDecodeTests` (2/2 green).
+  Routing gaps: ch4/ch5 (player pawn + PS) and ch129 aren't routed by `SchemaRegistry.GetByClassPath`
+  because their export sections carry component paths, not the class CDO path — `ClassPathFromExports`
+  can't keyword-match them. **Pre-existing routing limitation, not a Layer 1 regression** — flag for
+  Phase 6d (M7 ActorUpdate work) or as a standalone follow-on (needs SNA archetype-class chain
+  derivation via `sub_4285F10`'s class GUID → BP path).
 * **Status (2026-08-15 p.m.):** PC derived (`AoCPlayerControllerSchema.cs`); Pawn handle map derived
   (`APlayerPawnSchema.cs`) — note the pawn ActorOpen carries **no post-V3 property stream** (§3.3), so
   the 31-handle root map is validated only against future *delta*-bunch captures, not the spawn;

@@ -1,14 +1,44 @@
-using Aoc.GameServer.Net;
-using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
-using Aoc.GameServer.Replay;
+using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Replication;
-using Aoc.GameServer.Wire;
+using Aoc.GameServer.Replay;
 using Aoc.GameServer.World;
+using Aoc.GameServer.Wire;
+using Aoc.GameServer.Net;
 using Aoc.Store;
+// ReSharper disable InconsistentNaming
+// ReSharper disable IdentifierTypo
 
 namespace Aoc.GameServer
 {
+    public enum CommandLineArgs : byte
+    {
+        SPAWN_REPLAY,
+        AOC_SPAWN_REPLAY_MAX_PACKETS,
+        AOC_SPAWN_V3_JSON,
+        AOC_SPAWN_V3_DUMP,
+        AOC_SPAWN_V3_DUMP_FILE,
+        AOC_SPAWN_V3_SPAWN_FILE,
+        AOC_SPAWN_V3_DIFF_REPLAY,
+        AOC_SPAWN_V3_REPLAY_FILE,
+        AOC_DECODE_REPLAY,
+        AOC_DUMP_CS,
+        AOC_RPC_HUNT,
+        AOC_CIC_PACE_MS,
+        AOC_CIC_HANDLE,
+        AOC_CIC_MAXHANDLE,
+        AOC_CIC_SWEEP,
+        AOC_CIC_ENVELOPE,
+        AOC_CIC_WRAP,
+        AOC_SPAWN_BUNCH_KINDS,
+        AOC_SPAWN_BUNCH_KINDS_CPP_DECODED,
+        AOC_SPAWN_NPC,
+        AOC_SEND_SULV_ACK,
+        AOC_SPAWN_MINIMAL,
+        AOC_SEND_NETGUID_ASSIGN,
+        AOC_SEND_ACK_GOODMOVE
+    }
+    
     /// <summary>
     /// Composition root for the live game server. Owns the NetGuidAllocator, Net.GameServer,
     /// UdpGameTransport, NativeConnectSequencer, WorldClock, EventBus, ActorRegistry,
@@ -51,6 +81,15 @@ namespace Aoc.GameServer
         /// <param name="store">Persistent character store for spawn data.</param>
         public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
         {
+            foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
+            {
+                string argValue = GetCommandLineArg(commandLineArg, string.Empty);
+
+                if (string.IsNullOrEmpty(argValue)) { continue; }
+
+                Console.WriteLine($"[HOST] {commandLineArg} -> {argValue}");
+            }
+            
             _server = new Net.GameServer(config ?? new GameServerConfig());
             _transport = new UdpGameTransport(_server);
             _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
@@ -71,12 +110,9 @@ namespace Aoc.GameServer
                     _transport.Send(cs.RemoteEndpoint, bytes);
                 }
             };
+            
             _sequencer.WireHandshake();
-
-            // Possession-handshake probe config echo (PcRpcProbe): makes an env var set in the
-            // wrong shell / after launch visible immediately instead of silently no-op'ing.
-            Console.Error.WriteLine($"[Host] RPC probe: {Net.PcRpcProbe.DescribeConfig()}");
-
+            
             // ── SPAWN_REPLAY: arm the full captured-stream replay path ──
             // Loaded ONCE here (before any client connects) because the handshake
             // cookie must carry the captured initial_seq (StatelessConnect patches
@@ -84,7 +120,7 @@ namespace Aoc.GameServer
             // captured NetGUID registration context our synthetic path lacks.
             // Synthetic path stays the default; this is purely additive and gated.
 
-            bool spawnReplay = GetCommandLineArg("SPAWN_REPLAY", false);
+            bool spawnReplay = GetCommandLineArg(CommandLineArgs.SPAWN_REPLAY, false);
         
             if (spawnReplay)
             {
@@ -99,13 +135,13 @@ namespace Aoc.GameServer
                     // transcript (Debugging/output/replay_full.json) in the background, so live
                     // replay runs self-document. A full decode is ~3.5 min, so it runs off the
                     // startup path and just logs when finished.
-                    if (GetCommandLineArg("AOC_DECODE_REPLAY", false))
+                    if (GetCommandLineArg(CommandLineArgs.AOC_DECODE_REPLAY, false))
                     {
                         _ = Task.Run(() =>
                         {
                             try
                             {
-                                var emitter = new ReplayJsonEmitter();
+                                ReplayJsonEmitter emitter = new ReplayJsonEmitter();
                                 new FullReplayReader().Run(replay!, emitter);
                                 Console.Error.WriteLine($"[Host] AOC_DECODE_REPLAY: wrote transcript ({emitter.ChannelCount} channels) to Debugging/output/replay_full.json");
                             }
@@ -138,7 +174,7 @@ namespace Aoc.GameServer
         /// </summary>
         private void SeedProofOfLoopNpc()
         {
-            if (!GetCommandLineArg("AOC_SPAWN_NPC", false)) { return; }
+            if (!GetCommandLineArg(CommandLineArgs.AOC_SPAWN_NPC, false)) { return; }
 
             ulong npcGuid = _alloc.AllocateNpcGuid();
             SimulationActor npc = new SimulationActor
@@ -151,13 +187,13 @@ namespace Aoc.GameServer
             ActorRuntime rt = npc.Runtime;
             rt.ActorNetGuid = npcGuid;
             rt.ActorServerId = 60;
-            rt.ActorRandomizer = SpawnEmitters.RndFor(npcGuid);
+            rt.ActorRandomizer = SpawnEmitters.RandomHash(npcGuid);
             rt.ArchetypeNetGuid = SpawnEmitters.PawnArchetypeObj;
             rt.ArchetypeServerId = 60;
-            rt.ArchetypeRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PawnArchetypeObj);
+            rt.ArchetypeRandomizer = SpawnEmitters.RandomHash(SpawnEmitters.PawnArchetypeObj);
             rt.LevelNetGuid = SpawnEmitters.PcLevelObj;
             rt.LevelServerId = 60;
-            rt.LevelRandomizer = SpawnEmitters.RndFor(SpawnEmitters.PcLevelObj);
+            rt.LevelRandomizer = SpawnEmitters.RandomHash(SpawnEmitters.PcLevelObj);
             rt.SerializeLocation = true;
             rt.QuantizeLocation = true;
             // Fixed 6a spawn point = the Phase 5 fixture ground truth (see
@@ -237,23 +273,47 @@ namespace Aoc.GameServer
         public void Dispose() => Stop();
         
         /// <summary>
-        /// Handles named arguments safely (e.g., --key value)
+        /// Handles named arguments (e.g., "KEY VALUE" on the command line).
+        /// Falls back to an environment variable of the same name when the key is
+        /// not present as a CLI arg — the documented "env-var gates" convention
+        /// (STATUS.md, RUNBOOK-live-client.md) sets these with "set AOC_*=1".
+        /// Precedence: CLI arg > env var > defaultValue.
         /// </summary>
         /// <param name="key"></param>
         /// <param name="defaultValue"></param>
         /// <returns></returns>
-        public static string GetCommandLineArg(string key, string defaultValue)
+        public static string GetCommandLineArg(CommandLineArgs key, string defaultValue)
         {
-            int index = Array.IndexOf(Environment.GetCommandLineArgs(), key);
-            if (index != -1 && Environment.GetCommandLineArgs().Length > index + 1)
+            string[] args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, key.ToString());
+
+            if (index != -1 && args.Length >= index + 2)
             {
-                return Environment.GetCommandLineArgs()[index + 1];
+                return args[index + 1];
             }
-            return defaultValue;
+            return Environment.GetEnvironmentVariable(key.ToString()) ?? defaultValue;
         }
         
-        public static bool GetCommandLineArg(string key, bool defaultValue) => GetCommandLineArg(key, defaultValue.ToString()) == "TRUE";
+        // Accepts the documented gate spellings: "1"/"true" enable, "0"/"false" disable,
+        // anything else (or absent) falls back to defaultValue. CLI arg wins over env var.
+        public static bool GetCommandLineArg(CommandLineArgs key, bool defaultValue)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, key.ToString());
+            if (index != -1 && args.Length >= index + 2)
+            {
+                return ParseGateBool(args[index + 1]) ?? defaultValue;
+            }
+            return ParseGateBool(Environment.GetEnvironmentVariable(key.ToString())) ?? defaultValue;
 
-        public static int GetCommandLineArg(string key, int defaultValue) => int.TryParse(GetCommandLineArg(key, defaultValue.ToString()), out int result) ? result : defaultValue;
+            static bool? ParseGateBool(string? value) => value?.ToUpper() switch
+            {
+                "1" or "TRUE" => true,
+                "0" or "FALSE" => false,
+                _ => null
+            };
+        }
+
+        public static int GetCommandLineArg(CommandLineArgs key, int defaultValue) => int.TryParse(GetCommandLineArg(key, defaultValue.ToString()), out int result) ? result : defaultValue;
     }
 }

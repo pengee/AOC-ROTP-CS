@@ -3,6 +3,7 @@
 // Session-G spawn bunches (PC / Pawn / PlayerState / NameUpdate), each framed
 // as a parseable game packet whose bunch opens a channel.
 
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.Protocol.Handshake;
@@ -133,17 +134,19 @@ namespace Aoc.GameServer.Tests
             // By default the emitter sends the minimal proven-working set: PC ActorOpen +
             // Pawn ActorOpen (both bControl = 1 channel-opens) + the Possession control bunch.
             // (PlayerState / NameUpdate / PC tail are omitted unless AOC_SPAWN_MINIMAL=0.)
+            // Deadline-based (not dgram-count-based): the in-process server's spawn ticks
+            // are timer-driven, so under parallel-suite load keep-alive datagrams can
+            // exhaust a fixed read budget before the spawn ticks fire.
             List<int> bunchControls = [];
-            int reads = 0;
-            while (reads < 20)
+            var drainDeadline = Stopwatch.GetTimestamp() + (long)(10.0 * Stopwatch.Frequency);
+            while (bunchControls.Count < 3 && Stopwatch.GetTimestamp() < drainDeadline)
             {
                 try
                 {
                     receive = client.Receive(buffer);
                 }
                 catch (SocketException) { break; }
-                reads++;
-            
+
                 if (!GamePacketParser.TryParse(buffer[..receive], out var pkt, GamePacketConstants.ScCustomFieldBits) || pkt.IsHandshake) { continue; }
             
                 // The S>C custom field is 6 bytes (48 bits) on the real client,

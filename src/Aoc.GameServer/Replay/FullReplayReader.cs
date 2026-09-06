@@ -2,6 +2,7 @@ using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Wire;
+using ParsedOuterHeader = Aoc.Protocol.Wire.PacketParser.ParsedOuterHeader;
 
 namespace Aoc.GameServer.Replay
 {
@@ -13,6 +14,19 @@ namespace Aoc.GameServer.Replay
         string Kind,         // BunchType name ("ActorOpen", "GUIDExport", ...)
         int Bits,            // BunchDataBits — content bits of this fragment
         int ChSeq);          // the bunch's channel sequence
+
+    /// <summary>One property-change entry decoded from a single bunch (Layer 1 decoder output).
+    /// Populated by <see cref="FullReplayReader"/>'s post-pass via <see cref="ActorPropertyReader"/>
+    /// for every bunch on every schema-routed channel.</summary>
+    public readonly record struct DecodedBunchProperty(
+        int BunchIdx,
+        ushort PktSeq,
+        uint Handle,
+        string Name,
+        string TypeName,
+        int PayloadBits,
+        int ValueBitsConsumed,
+        string Value);
 
     /// <summary>One open/close lifecycle event (mirrors the schema's open_close entries).</summary>
     public readonly record struct OpenCloseRecord(
@@ -39,7 +53,11 @@ namespace Aoc.GameServer.Replay
         string Type,                       // BlockType name
         string SubGuid,                    // "ObjectId:..|ServerId:..|Randomizer:.."; "" for actor-root blocks
         int PayloadBits,
-        List<PropertyRecord>? Properties); // actor-root entries; null for sub-object stubs
+        List<PropertyRecord>? Properties, // actor-root entries; null for sub-object stubs
+        // Stage 5 (2026-09-03) — per-bunch carve alignment. The block's bunch index within
+        // the packet's stream; 0 for the first bunch on a channel. Used by the dual-run
+        // diff to align per-bunch block lists between the shipped reader and the GT path.
+        int BunchIdx = 0);
 
     /// <summary>Per-channel accumulated record (mirrors the channel_open_schema.json shape).</summary>
     public readonly record struct ChannelRecord(
@@ -53,7 +71,8 @@ namespace Aoc.GameServer.Replay
         List<OpenCloseRecord> OpenClose,
         List<BunchRecord> Bunches,
         List<ContentBlockRecord> Blocks,
-        string? ActorClassPath = null);  // resolved real class path (from SNA/export) — drives schema choice
+        string? ActorClassPath = null,
+        List<DecodedBunchProperty>? DecodedBunches = null);  // per-bunch property-change decode (Layer 1)
 
     /// <summary>
     /// Full replay pipeline (Phase 2c): frame → classify → reassemble → track exports →
@@ -75,10 +94,19 @@ namespace Aoc.GameServer.Replay
     {
         private readonly NetGuidExportTracker _tracker = new();
 
-        /// <summary>Raw actor-root RepLayout payload bytes keyed by (channel, block index), captured
-        /// during the region walk so a post-pass can re-decode them once the channel's schema is known
-        /// (the class path — and therefore the schema — is only resolved after all exports are seen).</summary>
-        private readonly Dictionary<(int Channel, int Block), byte[]> _rawPayloads = new();
+        /// <summary>Raw actor-root RepLayout payload bytes keyed by (channel, bunch index within packet,
+        /// block index within bunch), captured during the per-bunch content walk so a post-pass
+        /// can re-decode them once the channel's schema is known (the class path — and therefore
+        /// the schema — is only resolved after all exports are seen).</summary>
+        private readonly Dictionary<(int Channel, int Bunch, int Block), byte[]> _rawPayloads = new();
+
+        /// <summary>Raw bunch content bytes keyed by (channel, bunch index), captured during the frame
+        /// loop so the post-pass can decode every bunch as an actor property-change stream via
+        /// <see cref="ActorPropertyReader"/>. Only populated for actor-channel bunches with non-zero
+        /// content bits.</summary>
+        // Key: (wire channel, cumulative per-channel bunch index == position in ChannelState.Bunches).
+        // NOT the per-packet bunch index — the post-pass indexes ChannelState.Bunches with it directly.
+        private readonly Dictionary<(int Channel, int Bunch), byte[]> _rawBunches = new();
 
         /// <summary>
         /// Per-channel property schema, populated lazily as each actor channel opens. The open
@@ -139,15 +167,12 @@ namespace Aoc.GameServer.Replay
         {
             Dictionary<int, ChannelState>? channels = new Dictionary<int, ChannelState>();
 
-            PartialReassembler reassembler = new PartialReassembler(
-                OnRegion,
-                filterNonActorChannels: true,
-                onExport: OnExport);
-
             int pktIdx = 0;
             foreach (ReplayPacket rpkt in replay.Packets)
             {
                 if (rpkt.BunchBits == 0) { pktIdx++; continue; }
+                // Parse the outer header once per packet (Stage 0 ground truth).
+                ParsedOuterHeader outer = PacketParser.ParseOuterHeader(rpkt.Raw, PacketDirection.ServerToClient);
                 foreach (BunchChunk chunk in BunchFramingWalker.FramePacket(rpkt))
                 {
                     // Client channel-creation gate (IDA sub_4230D50, T2.5). With no UChannel
@@ -172,6 +197,47 @@ namespace Aoc.GameServer.Replay
                     st.Bunches.Add(new BunchRecord(
                         pktIdx, rpkt.OriginalSeq, chunk.Index,
                         chunk.Kind.ToString(), chunk.ContentBitCount, chunk.ChSeq));
+                    // Cumulative per-channel bunch index (position in st.Bunches). Used as the
+                    // _rawBunches key so the post-pass indexes the EXACT BunchRecord for this
+                    // payload — chunk.Index is a per-packet index and is NOT a valid index into
+                    // the cumulative per-channel list.
+                    int stBunchIdx = st.Bunches.Count - 1;
+
+                    // Layer 1 — capture raw bunch content bytes for the post-pass property decoder.
+                    // Skip control/export bunches (no property stream), partial bunches (we'd need
+                    // reassembly — done separately by PartialReassembler), and zero-content bunches.
+                    if (chunk.ContentBitCount > 0
+                        && chunk.Kind is BunchType.ActorUpdate or BunchType.ActorOpen
+                        && !chunk.IsPartial)
+                    {
+                        // Stage 4 (2026-09-03) — under-declared BDB fallback. With the probe
+                        // retired, the strict walk honors the declared BDB; when a bunch's
+                        // declared end is more than UnderDeclaredBdbThreshold bits before the
+                        // next bunch's content start, we derive the effective BDB from the
+                        // next bunch's start (or walkEnd for the last bunch). This is the
+                        // controlled fallback for the 22% of bunches that genuinely needed
+                        // the probe (Stage 3 D1).
+                        int nextBunchStart = BunchFramingWalker.DeriveNextBunchStart(rpkt, chunk.Index, chunk.ContentStartBit);
+                        int declaredEnd = chunk.ContentStartBit + (int)chunk.ContentBitCount;
+                        int effectiveBits;
+                        int carveStart = chunk.ContentStartBit;
+                        if (nextBunchStart != BunchFramingWalker.NoNextBunch
+                            && nextBunchStart - declaredEnd > BunchFramingWalker.UnderDeclaredBdbThreshold)
+                        {
+                            // Under-declared: derive BDB from next bunch's start.
+                            effectiveBits = nextBunchStart - carveStart;
+                        }
+                        else
+                        {
+                            // Well-formed: use declared BDB.
+                            effectiveBits = (int)chunk.ContentBitCount;
+                        }
+                        if (effectiveBits > 0)
+                        {
+                            _rawBunches[(chunk.Channel, stBunchIdx)] = ExtractBits(
+                                rpkt.Raw, carveStart, effectiveBits);
+                        }
+                    }
 
                     if (chunk.Kind == BunchType.ActorOpen)
                     {
@@ -187,7 +253,24 @@ namespace Aoc.GameServer.Replay
                         {
                             try
                             {
-                                byte[] payload = ExtractBits(rpkt.Raw, chunk.ContentStartBit, chunk.ContentBitCount);
+                                // Stage 4 (2026-09-03) — same under-declared BDB fallback as above.
+                                int nextBunchStart = BunchFramingWalker.DeriveNextBunchStart(rpkt, chunk.Index, chunk.ContentStartBit);
+                                int declaredEnd = chunk.ContentStartBit + (int)chunk.ContentBitCount;
+                                int carveStart = chunk.ContentStartBit;
+                                int effectiveBits;
+                                if (nextBunchStart != BunchFramingWalker.NoNextBunch
+                                    && nextBunchStart - declaredEnd > BunchFramingWalker.UnderDeclaredBdbThreshold)
+                                {
+                                    effectiveBits = nextBunchStart - carveStart;
+                                }
+                                else
+                                {
+                                    effectiveBits = (int)chunk.ContentBitCount;
+                                }
+                                byte[] payload = ExtractBits(
+                                    rpkt.Raw,
+                                    carveStart,
+                                    effectiveBits > 0 ? effectiveBits : 0);
                                 string? openClassPath = DecodeActorClassPath(payload);
                                 if (openClassPath != null)
                                 {
@@ -213,11 +296,35 @@ namespace Aoc.GameServer.Replay
                             "close", chunk.Channel, chunk.ChSeq, rpkt.OriginalSeq));
                     }
 
-                    reassembler.Feed(chunk, rpkt.Raw);
+                    // Stage 5 (2026-09-03) — per-bunch content walk. The shipped reader
+                    // previously delegated content walking to PartialReassembler.OnRegion,
+                    // which concatenated all bunches' content for a single channel and walked
+                    // the concatenated stream. That aggregation produced a different block
+                    // sequence than the GT content path's per-bunch walk, driving the
+                    // 87% disagreement on ActorRootNoRepLayout in Stage 3 D2. The new flow
+                    // walks each bunch's content at its declared BDB (or the Stage 4
+                    // under-declared BDB fallback) and records the blocks per-bunch.
+                    if (chunk.ContentBitCount > 0
+                        && chunk.Kind is BunchType.ActorUpdate or BunchType.ActorOpen
+                        && !chunk.IsPartial
+                        && outer.Ok)
+                    {
+                        ActorSchema? schema = _schemas.GetValueOrDefault(chunk.Channel);
+                        var (bunchBlocks, rawPayloads) = WalkBunchContent(rpkt, chunk, outer, schema, _tracker);
+                        // Capture raw payload bytes for the post-pass property decoder.
+                        for (int bIdx = 0; bIdx < rawPayloads.Count; bIdx++)
+                        {
+                            byte[] payload = rawPayloads[bIdx];
+                            if (payload.Length > 0)
+                            {
+                                _rawPayloads[(chunk.Channel, chunk.Index, bIdx)] = payload;
+                            }
+                        }
+                        st.Blocks.AddRange(bunchBlocks);
+                    }
                 }
                 pktIdx++;
             }
-            reassembler.AbandonAll();
 
             // ── Task-2 routing + property re-decode (post-pass) ───────────────────────────────
             // Each actor channel's open bunch carries its class CDO path as the FIRST hasPath
@@ -240,12 +347,19 @@ namespace Aoc.GameServer.Replay
                 }
 
                 if (!_schemas.TryGetValue(ch, out ActorSchema? schema2)) continue;
+                // Stage 5 (2026-09-03) — derive the per-bunch block index by counting
+                // how many blocks in the per-channel list have the same BunchIdx and
+                // come before this one. The per-channel Index is no longer a stable
+                // lookup key because blocks are now per-bunch.
+                var perBunchCount = new Dictionary<int, int>();
                 for (int i = 0; i < st.Blocks.Count; i++)
                 {
                     ContentBlockRecord blk = st.Blocks[i];
+                    int perBunchIdx = perBunchCount.GetValueOrDefault(blk.BunchIdx, 0);
+                    perBunchCount[blk.BunchIdx] = perBunchIdx + 1;
                     // Only re-decode blocks that were left undecoded during the walk
                     // (Properties null) and still have a captured raw RepLayout payload.
-                    if (blk.Properties is not null || !_rawPayloads.TryGetValue((ch, i), out var raw)) continue;
+                    if (blk.Properties is not null || !_rawPayloads.TryGetValue((ch, blk.BunchIdx, perBunchIdx), out var raw)) continue;
                     if (blk.Type is not (nameof(ContentBlockReader.BlockType.ActorRootRepLayout))
                         and not (nameof(ContentBlockReader.BlockType.ActorRootNoRepLayout))) continue;
                     var r2 = new Ue5BitReader(raw, blk.PayloadBits);
@@ -258,6 +372,29 @@ namespace Aoc.GameServer.Replay
                         var r3 = new Ue5BitReader(raw, blk.PayloadBits);
                         var entries = ActorRootReader.Decode(ref r3);
                         st.Blocks[i] = blk with { Properties = entries.Select(ToPropertyRecord).ToList() };
+                    }
+                }
+
+                // Layer 1 — decode every captured bunch on this routed channel as an actor
+                // property-change stream (the post-V3 wire form). Unrouted channels (no schema
+                // match above) skip this entirely. Bunches without schema still walk the wire
+                // but every handle maps to "?h{N}" with typeName="?".
+                st.DecodedBunches = new List<DecodedBunchProperty>();
+                foreach (KeyValuePair<(int Channel, int Bunch), byte[]> kv in _rawBunches)
+                {
+                    if (kv.Key.Channel != ch) continue;   // dict is keyed per-channel; skip other channels' bunches
+                    int bIdx = kv.Key.Bunch;
+                    byte[] payload = kv.Value;
+                    if (bIdx < 0 || bIdx >= st.Bunches.Count) continue;
+                    BunchRecord br = st.Bunches[bIdx];
+                    if (br.Kind != nameof(BunchType.ActorUpdate) && br.Kind != nameof(BunchType.ActorOpen))
+                        continue;
+                    var props = ActorPropertyReader.Decode(ch, bIdx, br.FixtureSeq, payload, schema2);
+                    foreach (var p in props)
+                    {
+                        st.DecodedBunches.Add(new DecodedBunchProperty(
+                            p.BunchIdx, p.PktSeq, p.Handle, p.Name, p.TypeName,
+                            p.PayloadBits, p.ValueBitsConsumed, p.Value));
                     }
                 }
             }
@@ -275,77 +412,20 @@ namespace Aoc.GameServer.Replay
                 if (st.Type == "Actor" && opened) { openedChannels++; OpenedChannelCount = openedChannels; }
                 emitter.EmitChannel(new ChannelRecord(
                     ch, st.Type, st.ActorClass, st.ActorPath, st.NetGuid, st.Destroyed,
-                    st.OpenClose, st.Bunches, st.Blocks, st.ActorClassPath));
+                    st.OpenClose, st.Bunches, st.Blocks, st.ActorClassPath, st.DecodedBunches));
             }
             emitter.Metrics = new ReplayJsonEmitter.ReplayMetrics(
                 channels.Count, RegionCount, BlockCount, EntryCount, MalformedCount, openedChannels);
             emitter.Finish();
             return;
 
-            void OnExport(int channel, ContentBlockReader.NetworkGuid guid)
-            {
-                // First registered export GUID is the best-effort channel NetGuid.
-                ChannelState st = GetOrAdd(channels, channel);
-                st.NetGuid ??= $"ObjectId:{guid.ObjectId}|ServerId:{guid.ServerId}|Randomizer:{guid.Randomizer}";
-                // B4 (Phase 3): capture the hasPath export entry's actor path. Applied
-                // last-wins so a nested entry's own path wins over its outer container's path.
-                if (guid.Path is not null)
-                {
-                    st.ActorPath = guid.Path;
-                    st.ExportPaths.Add(guid.Path);
-                }
-            }
-
-            void OnRegion(CompletedRegion region)
-            {
-                RegionCount++;
-                ChannelState st = GetOrAdd(channels, region.Channel);
-
-                var r = new Ue5BitReader(region.Content, region.ContentBits);
-                r.SetBunchEnd(region.ContentBits);
-
-                ActorSchema? schema = _schemas.GetValueOrDefault(region.Channel);
-
-                int index = 0;
-                while (true)
-                {
-                    int posBefore = r.Position;
-                    ContentBlockReader.ContentBlock? block = ContentBlockReader.ReadBlock(
-                        ref r, capturePayload: true, _tracker, region.Channel);
-                    if (block is null) break;
-
-                    // Guard 1 — a block must have made progress or the walk would spin on a
-                    // garbage header; stop this region and keep what parsed (mirrors
-                    // V3BlockDump.WalkContentBlocks, where the same guard was proven).
-                    if (r.Position == posBefore) break;
-
-                    var b = block.Value;
-                    // Guard 2 — a declared payload the reader refused to capture (SIP size
-                    // garbage > remaining bits) means the grammar diverged here: record it as
-                    // malformed and stop the region so we don't churn the garbage tail.
-                    bool malformed = b.PayloadBits > 0 && b.PayloadBytes is { Length: 0 };
-                    int bi = index++;
-                    BlockCount++;
-                    // Capture the raw RepLayout payload so the post-pass can re-decode it once the
-                    // channel's schema is known (the archetype path — hence the schema — only
-                    // resolves after every export is seen). Properties are left undecoded here.
-                    if (b.PayloadBytes is { Length: > 0 }
-                        && b.Type is ContentBlockReader.BlockType.ActorRootNoRepLayout
-                            or ContentBlockReader.BlockType.ActorRootRepLayout)
-                    {
-                        _rawPayloads[(region.Channel, bi)] = b.PayloadBytes;
-                    }
-                    ContentBlockRecord rec = ToBlockRecord(b, bi, schema);
-                    EntryCount += CountProperties(rec.Properties);
-                    if (malformed)
-                    {
-                        rec = rec with { Type = rec.Type + ":MALFORMED" };
-                        MalformedCount++;
-                    }
-                    st.Blocks.Add(rec);
-                    if (malformed) break;
-                }
-            }
+            // Stage 5 (2026-09-03) — OnRegion removed. The shipped reader no longer
+            // delegates content walking to PartialReassembler.OnRegion; the per-bunch
+            // walker in the main loop is the single source of truth for content blocks.
+            // OnExport is also removed in this stage; the per-bunch walker registers
+            // sub-GUIDs directly into the NetGuidExportTracker. ExportPaths / ActorPath
+            // population (which used hasPath FStrings) is preserved for any future stage
+            // that re-implements export-section parsing in the per-bunch walker.
         }
 
         private static ContentBlockRecord ToBlockRecord(ContentBlockReader.ContentBlock b, int index, ActorSchema? schema = null)
@@ -373,7 +453,70 @@ namespace Aoc.GameServer.Replay
                 or ContentBlockReader.BlockType.StablyNamedSubObject
                 ? $"ObjectId:{b.SubGuid.ObjectId}|ServerId:{b.SubGuid.ServerId}|Randomizer:{b.SubGuid.Randomizer}"
                 : "";
-            return new ContentBlockRecord(index, b.Type.ToString(), sub, b.PayloadBits, props);
+            return new ContentBlockRecord(index, b.Type.ToString(), sub, b.PayloadBits, props, BunchIdx: 0);
+        }
+
+        /// <summary>
+        /// Stage 5 (2026-09-03) — per-bunch content walker. Walks one bunch's content
+        /// at its declared BDB (or the under-declared BDB fallback from Stage 4) and
+        /// returns the per-block records with the bunch index tagged, plus a parallel
+        /// list of raw payload bytes for the post-pass property decoder. Mirrors the
+        /// GtContentPath.WalkPacket content loop, but adapted for the shipped reader's
+        /// per-channel block accumulation.
+        /// </summary>
+        public static (List<ContentBlockRecord> Blocks, List<byte[]> RawPayloads) WalkBunchContent(
+            ReplayPacket rp, BunchChunk chunk, ParsedOuterHeader outer, ActorSchema? schema = null,
+            NetGuidExportTracker? tracker = null)
+        {
+            var blocks = new List<ContentBlockRecord>();
+            var rawPayloads = new List<byte[]>();
+            int nextBunchStart = BunchFramingWalker.DeriveNextBunchStart(rp, chunk.Index, chunk.ContentStartBit);
+            int declaredEnd = chunk.ContentStartBit + chunk.ContentBitCount;
+            int effectiveStart = chunk.ContentStartBit;
+            int effectiveBits;
+            if (nextBunchStart != BunchFramingWalker.NoNextBunch
+                && nextBunchStart - declaredEnd > BunchFramingWalker.UnderDeclaredBdbThreshold)
+            {
+                effectiveBits = nextBunchStart - effectiveStart;
+            }
+            else
+            {
+                effectiveBits = chunk.ContentBitCount;
+            }
+            if (effectiveBits <= 0) return (blocks, rawPayloads);
+
+            Ue5BitReader r = new Ue5BitReader(rp.Raw, outer.TotalBits) { Position = effectiveStart };
+            r.SetBunchEnd(effectiveStart + effectiveBits);
+
+            int blockIdx = 0;
+            while (true)
+            {
+                ContentBlockReader.ContentBlock? bn = ContentBlockReader.ReadBlock(
+                    ref r, capturePayload: true, forceUnconditionalGuid: true);
+                if (bn is null) break;
+                ContentBlockReader.ContentBlock b = bn.Value;
+                rawPayloads.Add(b.PayloadBytes ?? Array.Empty<byte>());
+                // Register the sub-GUID into the export tracker so cross-bunch
+                // references (e.g. ClassGuid on a DynamicSubObject) resolve.
+                if (tracker != null && b.SubGuid.IsValid)
+                {
+                    tracker.RegisterGuid(chunk.Channel, b.SubGuid);
+                }
+                if (b.HardOverflow)
+                {
+                    // Mark as malformed; the per-channel state will record it.
+                    blocks.Add(new ContentBlockRecord(
+                        blockIdx++,
+                        b.Type.ToString() + ":MALFORMED",
+                        $"ObjectId:{b.SubGuid.ObjectId}|ServerId:0|Randomizer:0",
+                        b.PayloadBits,
+                        Properties: null,
+                        BunchIdx: chunk.Index));
+                    break;
+                }
+                blocks.Add(ToBlockRecord(b, blockIdx++, schema) with { BunchIdx = chunk.Index });
+            }
+            return (blocks, rawPayloads);
         }
 
         private static PropertyRecord ToPropertyRecord(ActorRootReader.ActorRootEntry e) =>
@@ -471,9 +614,16 @@ namespace Aoc.GameServer.Replay
             }
         }
 
-        /// <summary>Keyword-match a class path to its per-class schema (priority order).</summary>
+        /// <summary>Keyword-match a class path to its per-class schema (priority order). Delegates to
+        /// <see cref="SchemaRegistry.GetByClassPath"/> so the keyword table lives in one place
+        /// rather than being duplicated. The legacy <see cref="ClassSchemaFactories"/> table is
+        /// retained as a fallback for paths the registry doesn't yet cover (e.g. some
+        /// NPC subclasses registered after registry LoadAll).</summary>
         private static ActorSchema? SchemaForClassPath(string path)
         {
+            ActorSchema? fromRegistry = SchemaRegistry.Instance.GetByClassPath(path);
+            if (fromRegistry != null) return fromRegistry;
+            // Fallback — keep the inline factory list for any path the registry can't route.
             string p = path.ToLowerInvariant();
             foreach (var (keyword, build) in ClassSchemaFactories)
                 if (p.Contains(keyword)) return build();
@@ -513,6 +663,9 @@ namespace Aoc.GameServer.Replay
             public List<OpenCloseRecord> OpenClose = new();
             public List<BunchRecord> Bunches = new();
             public List<ContentBlockRecord> Blocks = new();
+            /// <summary>Layer 1 — per-bunch property-change decode output, populated by the
+            /// post-pass via <see cref="ActorPropertyReader"/>. Null until the post-pass runs.</summary>
+            public List<DecodedBunchProperty>? DecodedBunches;
         }
     }
 }

@@ -34,23 +34,11 @@ namespace Aoc.GameServer.Net
     /// </summary>
     public static class PcRpcProbe
     {
-        public static bool HuntEnabled => GameServerHost.GetCommandLineArg("AOC_RPC_HUNT", false);
+        public static bool HuntEnabled => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_RPC_HUNT, false);
+        
+        public static uint? CicHandleOverride => (uint) GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_HANDLE, 0);
 
-        /// <summary>One-line echo of the probe env config — printed at server startup so a
-        /// misconfigured env (var set in the wrong shell / after launch) is visible instantly.</summary>
-        public static string DescribeConfig()
-        {
-            string outputString = Empty;
-            outputString += $"AOC_RPC_HUNT={(HuntEnabled ? "TRUE" : "FALSE")}";
-            outputString += $" AOC_CIC_HANDLE={(CicHandleOverride > 0 ? CicHandleOverride : "<UNSET>")}";
-            outputString += $" AOC_CIC_SWEEP={(Sweep is var sw && sw.HasValue ? $"{sw.Value.Start}:{sw.Value.Count}" : "<UNSET>")}";
-            outputString += $" AOC_CIC_MAXHANDLE={CicMaxHandle}";
-            return outputString;
-        }
-
-        public static uint? CicHandleOverride => (uint) GameServerHost.GetCommandLineArg("AOC_CIC_HANDLE", 0);
-
-        public static uint CicMaxHandle => (uint) GameServerHost.GetCommandLineArg("AOC_CIC_MAXHANDLE", 512);
+        public static uint CicMaxHandle => (uint) GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_MAXHANDLE, 512);
 
         /// <summary>
         /// AOC_CIC_SWEEP="start:count" — send <paramref/> count candidate handles starting at
@@ -64,7 +52,7 @@ namespace Aoc.GameServer.Net
             get
             {
                 string sweepValue = Empty;
-                sweepValue = GameServerHost.GetCommandLineArg("AOC_CIC_SWEEP", sweepValue);
+                sweepValue = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_SWEEP, sweepValue);
                 
                 if (IsNullOrEmpty(sweepValue))
                 {
@@ -88,7 +76,7 @@ namespace Aoc.GameServer.Net
         /// "Bunch data overflowed … 8219/204" from t+1s — its reliable-send window toward us),
         /// so pacing stretches session lifetime per run.
         /// </summary>
-        public static int PaceMs => GameServerHost.GetCommandLineArg("AOC_CIC_PACE_MS", 400);
+        public static int PaceMs => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_PACE_MS, 400);
 
         private static string? _huntLogPath;
 
@@ -137,7 +125,7 @@ namespace Aoc.GameServer.Net
         ///   "sip"           = SIP(handle) + SIP(0) without delete bit  [legacy A/B — KNOWN
         ///                     BAD: first bit eaten as delete flag → giant index → crash]
         /// </summary>
-        public static string CicEnvelope => GameServerHost.GetCommandLineArg("AOC_CIC_ENVELOPE", "dsp");
+        public static string CicEnvelope => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_ENVELOPE, "dsp");
 
         /// <summary>
         /// AOC_CIC_WRAP=root|raw (default <c>root</c>). LIVE PROOF (sweep run): raw bodies are
@@ -148,25 +136,28 @@ namespace Aoc.GameServer.Net
         /// the genuine PC root block that the walker provably consumes cleanly — so the handle
         /// bits can never be misread as block headers.
         /// </summary>
-        public static bool WrapRoot => GameServerHost.GetCommandLineArg("AOC_CIC_WRAP", true);
+        public static bool WrapRoot => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_WRAP, true);
 
         /// <summary>
         /// Build a parameterless client-RPC bunch on channel 3:
         /// [reliable bunch header][SI(handle, maxHandle)][SIP(0)].
         /// Returns the full bunch payload bytes ready for GamePacketBuilder.BuildGamePacket.
+        /// <paramref name="maxHandle"/> overrides the AOC_CIC_MAXHANDLE gate (CLI arg, default 512)
+        /// for this call — tests and callers that need a non-default width pass it explicitly
+        /// rather than depending on process-global configuration.
         /// </summary>
-        public static byte[] BuildParameterlessRpcBunch(uint handle, ushort chSequence)
+        public static byte[] BuildParameterlessRpcBunch(uint handle, ushort chSequence, uint? maxHandle = null)
         {
-            uint maxHandle = CicMaxHandle;
+            uint mh = maxHandle ?? CicMaxHandle;
             bool sipMode = CicEnvelope == "sip";
-            if (!sipMode && handle >= maxHandle)
+            if (!sipMode && handle >= mh)
             {
                 throw new ArgumentOutOfRangeException(nameof(handle),
-                    $"handle {handle} >= maxHandle {maxHandle}: the client's reader would decode " +
+                    $"handle {handle} >= maxHandle {mh}: the client's reader would decode " +
                     "it as stream terminator. Raise AOC_CIC_MAXHANDLE (e.g. 1024/2048) for " +
                     "large offset-adjusted candidates.");}
 
-            int bodyBits = sipMode ? SipBitCount(handle) + 8 : BitsFor(maxHandle) + 8;
+            int bodyBits = sipMode ? SipBitCount(handle) + 8 : BitsFor(mh) + 8;
 
             EmitContext ctx = new EmitContext
             {
@@ -182,7 +173,7 @@ namespace Aoc.GameServer.Net
             Ue5BitWriter writer = new Ue5BitWriter();
             ActorBuilder.WriteBunchHeader(writer, ctx, (uint)bodyBits);
             if (sipMode) writer.WriteSip(handle);
-            else writer.WriteSerializeIntFull(handle, maxHandle);
+            else writer.WriteSerializeIntFull(handle, mh);
             writer.WriteSip(0);
             return writer.ToArray();
         }

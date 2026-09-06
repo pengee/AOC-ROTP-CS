@@ -86,9 +86,14 @@ namespace Aoc.GameServer.Replay
         /// <summary>Feed one framed bunch chunk (in stream order) from <paramref name="raw"/>.</summary>
         public void Feed(BunchChunk chunk, byte[] raw)
         {
-            byte[] content = new byte[(chunk.ContentBitCount + 7) / 8];
-            CopyBitRange(raw, chunk.ContentStartBit, chunk.ContentBitCount, content, 0);
-            int contentBits = chunk.ContentBitCount;
+            // Apply per-bunch framing-drift shift (see BunchFramingWalker.ContentShift).
+            // Shift 0 is the historical behavior; non-zero corrects a small bit offset that
+            // would otherwise desync every subsequent SIP read in the bunch.
+            int effectiveBits = chunk.ContentBitCount - chunk.ContentShift;
+            if (effectiveBits < 0) effectiveBits = 0;
+            byte[] content = new byte[(effectiveBits + 7) / 8];
+            CopyBitRange(raw, chunk.ContentStartBit + chunk.ContentShift, effectiveBits, content, 0);
+            int contentBits = effectiveBits;
             int exportBits = 0;
 
             // Strip per-bunch NetGUID export section (consumed by ReceiveNetGUIDBunch

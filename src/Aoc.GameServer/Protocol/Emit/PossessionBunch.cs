@@ -74,7 +74,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     V3BlockSplicer.TailGuidRole.Pawn => block.Pawn,
                     _ => 0UL,
                 };
-                uint rnd = SpawnEmitters.RndFor(objId);
+                uint rnd = SpawnEmitters.RandomHash(objId);
                 V3BlockSplicer.SpliceGuidAt(payload, bitOffset, objId, profile.ServerId, rnd);
             }
 
@@ -139,7 +139,7 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 ObjectId = block.Pawn,
                 ServerId = profile.ServerId,
-                Randomizer = SpawnEmitters.RndFor(block.Pawn),
+                Randomizer = SpawnEmitters.RandomHash(block.Pawn),
             });
 
             // ── CIC (handle 142, 0 params) ──
@@ -153,7 +153,7 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 ObjectId = block.PlayerState,
                 ServerId = profile.ServerId,
-                Randomizer = SpawnEmitters.RndFor(block.PlayerState),
+                Randomizer = SpawnEmitters.RandomHash(block.PlayerState),
             });
 
             return inner;

@@ -61,6 +61,14 @@ namespace Aoc.Protocol.Wire
         public void SetBunchEnd(int bunchEnd) { _bunchEnd = bunchEnd; BunchEndSet = true; }
 
         /// <summary>
+        /// The absolute bit position where the current bunch ends (set via <see cref="SetBunchEnd"/>).
+        /// int.MaxValue when no bunch boundary is set. Used by <see cref="ContentBlockReader.ReadBlock"/>
+        /// to snap the cursor to the bunch end on a hard overflow, so the walker advances cleanly
+        /// to the next bunch's expected start instead of looping over the same under-counted region.
+        /// </summary>
+        public int BunchEnd => _bunchEnd;
+
+        /// <summary>
         /// The number of bits remaining within the current bunch.
         /// Uses the minimum of bunch-level and buffer-level remaining bits.
         /// </summary>

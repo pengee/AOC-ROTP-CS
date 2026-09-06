@@ -39,13 +39,13 @@ namespace Aoc.GameServer.Protocol.Emit
         /// <summary>
         /// Deterministic Randomizer hash (mirrors NetGuidAllocator::alloc_rnd_for).
         /// </summary>
-        public static uint RndFor(ulong obj)
+        public static uint RandomHash(ulong obj)
         {
-            ulong h = obj * 0x9E3779B97F4A7C15UL;
-            h ^= h >> 33;
-            h *= 0xFF51AFD7ED558CCDUL;
-            h ^= h >> 33;
-            return (uint)h;
+            ulong hash = obj * 0x9E3779B97F4A7C15UL;
+            hash ^= hash >> 33;
+            hash *= 0xFF51AFD7ED558CCDUL;
+            hash ^= hash >> 33;
+            return (uint) hash;
         }
 
         // ── Phase 6a: fixed proof-of-loop NPC spawn location ──
@@ -97,23 +97,23 @@ namespace Aoc.GameServer.Protocol.Emit
         // four chains measured 8745 bits (wraps to 554). The genuine PC open itself carries only ONE
         // dynamic sub-object, so three is a defensible P3 subset (P4 root-first restructure supersedes).
         internal static readonly string[] PcComponentScriptPaths =
-        {
+        [
             "/Script/GameSystemsPlugin.ActionResponseComponent",
             "/Script/GameSystemsPlugin.LevelingComponent",
-            "/Script/GameSystemsPlugin.CombatProfileComponent",
-        };
+            "/Script/GameSystemsPlugin.CombatProfileComponent"
+        ];
 
         // HYPOTHESIS: the 3 dynamic PlayerState sub-object classes. AAoCPlayerState (SDK) has ZERO
         // component members, so the real class names are unknown — they are hypothesized to mirror
         // the PC's component classes. Resolve via IDA (PlayerState::ReplicateSubobjects) or the live
         // client. GUIDs are minted (never captured), so pure first-principles still holds.
         internal static readonly string[] PsComponentScriptPaths =
-        {
+        [
             "/Script/Engine.DefaultSceneRoot",
             "/Script/GameSystemsPlugin.ActionResponseComponent",
             "/Script/GameSystemsPlugin.LevelingComponent",
-            "/Script/GameSystemsPlugin.IntrepidSocialComponent",
-        };
+            "/Script/GameSystemsPlugin.IntrepidSocialComponent"
+        ];
 
         /// <summary>
         /// Deterministically derive a component sub-object / class NetGUID ObjectId from the
@@ -134,8 +134,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// instance GUID, so the content-block ClassObj reference resolves to the UClass while the
         /// SubObj reference resolves to the instance). Never a captured value (pure first-principles).
         /// </summary>
-        public static ulong DeriveComponentClassObjId(ulong baseObj, uint salt)
-            => DeriveComponentObjId(baseObj, salt + 1000);
+        public static ulong DeriveComponentClassObjId(ulong baseObj, uint salt) => DeriveComponentObjId(baseObj, salt + 1000);
 
         /// <summary>
         /// Build the PackageMap export entries for the PC ActorOpen:
@@ -169,21 +168,20 @@ namespace Aoc.GameServer.Protocol.Emit
             leaf1.Outer.HasChecksum = true;
             leaf1.Outer.Outer!.HasChecksum = true;
 
-            List<ExportEntry> entries = new List<ExportEntry> { leaf0, leaf1 };
-
+            List<ExportEntry> entries = [leaf0, leaf1];
+            
+            if (!includeGmCommands) return entries;
+            
             // GM-only export. Kept (not deleted) so GM-flagged accounts can receive it, but unhooked
             // from the default spawn — the bare "GlobalGMCommands" path + module outer is unresolvable
             // on the client unless the GmCommandOuter NetGUID is assigned, which would poison the bunch
             // (ContentBlockFail) for non-GM players. Only appended for GM accounts.
-            if (includeGmCommands)
-            {
-                ExportEntry leaf2 = ExportEntry.Asset(485698175673737329UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
-                // Genuine capture: GlobalGMCommands is a module-level singleton parented to the
-                // GameSystemsPlugin module (AssetStrings.GmCommandOuter), NOT to the PC actor.
-                leaf2.Outer = new ExportEntry { Guid = FIntrepidNetworkGUID.FromU64(AssetStrings.AssetIds.GmCommandOuter) };
-                leaf2.HasChecksum = true;
-                entries.Add(leaf2);
-            }
+            ExportEntry leaf2 = ExportEntry.Asset(485698175673737329UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
+            // Genuine capture: GlobalGMCommands is a module-level singleton parented to the
+            // GameSystemsPlugin module (AssetStrings.GmCommandOuter), NOT to the PC actor.
+            leaf2.Outer = new ExportEntry { Guid = FIntrepidNetworkGUID.FromU64(AssetStrings.AssetIds.GmCommandOuter) };
+            leaf2.HasChecksum = true;
+            entries.Add(leaf2);
 
             return entries;
         }
@@ -237,6 +235,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     Path = "/Script/GameSystemsPlugin",
                     HasChecksum = true,
                 };
+                
                 entries.Add(new ExportEntry
                 {
                     Guid = new FIntrepidNetworkGUID { ObjectId = classObj, ServerId = pcGuid.ServerId, Randomizer = pcGuid.Randomizer },
@@ -290,29 +289,22 @@ namespace Aoc.GameServer.Protocol.Emit
         /// </summary>
         public static List<ExportEntry> BuildPawnExportEntries(FIntrepidNetworkGUID pawnGuid, PlayerNetGuidBlock block, uint serverId)
         {
-            // ARCHETYPE + LEVEL chains prepended (2026-08-24 live run #5): the genuine server
-            // resolved the pawn's archetype via global-cache assigns, which our emulator lacks,
-            // so the pawn open must bind its OWN SNA identities inline — same rule the PC uses.
-            // Shape mirrors the proven PersistentLevel chain. Identities match PawnV3BlockGenerator's
-            // SNA exactly (PawnArchetypeObj / PcLevelObj).
-            ExportEntry pawnArch = ExportEntry.Asset(PawnArchetypeObj, AssetStrings.Blueprints.PlayerPawn, 0, noLoad: false);
-            ExportEntry pawnArchOuter = ExportEntry.Asset(PawnArchetypeOuterObj, AssetStrings.AssetPaths.PlayerPawn, 0, noLoad: false);
-            pawnArch.Outer = pawnArchOuter;
-
-            ExportEntry leafL = ExportEntry.Asset(PcLevelObj, AssetStrings.Assets.PersistentLevel, 0, noLoad: true);
-            ExportEntry midL = ExportEntry.Asset(16604466839667550161UL, AssetStrings.Assets.GameWorld, 0, noLoad: true);
-            ExportEntry outerL = ExportEntry.Asset(12923414834320654503UL, AssetStrings.AssetPaths.GameWorld, 0, noLoad: true);
-            leafL.Outer = midL;
-            midL.Outer = outerL;
-
-            // (component slot, path) — paths are class constants. NO checksum field
-            // (2026-08-24 live run #6): the genuine entries carry LIVE-computed object
-            // checksums; replaying the captured constants made the client fail
-            // `GetObjectFromNetGUID: Network checksum mismatch … InteractInfo,
-            //  3806965137(stored), 3257521646(computed)` -> NetChecksumMismatch -> disconnect,
-            // because our freshly instantiated components hash differently than the captured
-            // session's instances. Omitting the flag (0x03: hasPath|noLoad) registers and binds
-            // cleanly — proven by the PS archetype/level chains, which carry no checksums.
+            // The pawn's export section in the ch78/94/111 capture is exactly 6 entries
+            // (one per component sub-object). The archetype and PersistentLevel are NOT in
+            // this section — they are bound via the live server's pre-spawn NMT-18
+            // NetGuidAssign bunches (3 of them: PC class, Pawn class, PS class), enabled
+            // by the AOC_SEND_NETGUID_ASSIGN=1 CLI flag. Without that flag (the default),
+            // the pawn SNA archetype ObjectId 0x6D5B8B6E7A3DDD97 is NOT_IN_CACHE on the
+            // client and the pawn channel opens with no actor — verified 2026-08-31.
+            // Total section size ~2793 bits; combined with the 4738-bit content stream
+            // stays under the 8191-bit BunchDataBits cap.
+            //
+            // (The previous 2026-08-28 working live test did NOT use AOC_SEND_NETGUID_ASSIGN
+            // and still succeeded, because BuildSpawnWithPossession's embedded
+            // ClientRestart/CIC field-commands did the class registration implicitly. Once
+            // BuildSpawnWithPossession was removed (2026-08-31, to retire the retired
+            // ClientRestart model), the NetGuidAssign path is the only way to register
+            // the Pawn class on the client without putting the archetype in the export.)
             (ulong Obj, string Path)[] components =
             [
                 (block.AlignmentComponent, "AlignmentComponent"),
@@ -323,22 +315,17 @@ namespace Aoc.GameServer.Protocol.Emit
                 (block.StatsComponent,     "StatsComponent"),
             ];
 
-            List<ExportEntry> entries = new List<ExportEntry>(components.Length + 2) { pawnArch, leafL };
+            // No Outer: the component sub-object's class path resolves through the
+            // archetype chain. The 6 component leaves are pure instance bindings.
+            List<ExportEntry> entries = new List<ExportEntry>(components.Length);
             foreach ((ulong obj, string path) in components)
             {
                 entries.Add(new ExportEntry
                 {
-                    Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = serverId, Randomizer = RndFor(obj) },
+                    Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = serverId, Randomizer = RandomHash(obj) },
                     HasPath = true,
                     NoLoad = true,
                     Path = path,
-                    Outer = new ExportEntry
-                    {
-                        Guid = pawnGuid,
-                        HasPath = false,   // flags 0x06 — entry ends after flags
-                        NoLoad = true,
-                        HasChecksum = true,
-                    },
                 });
             }
             return entries;
@@ -469,9 +456,8 @@ namespace Aoc.GameServer.Protocol.Emit
                 ChNameENameIdx = 102,
             };
 
-            Ue5BitWriter possessionInner = PossessionBunch.BuildPossessionInner(profile, block);
             Ue5BitWriter writer = new Ue5BitWriter(2048);
-            new ActorBuilder().BuildSpawnWithPossession(PcSchema.Build(), runtime, context, possessionInner, writer);
+            new ActorBuilder().BuildSpawn(PcSchema.Build(), runtime, context, writer);
 
             return writer.ToArray();
         }
@@ -482,10 +468,9 @@ namespace Aoc.GameServer.Protocol.Emit
         public static byte[] BuildPawnSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
         {
             ulong pawnObj = block.Pawn;
-            uint random = RndFor(pawnObj);
+            uint random = RandomHash(pawnObj);
 
-            int payloadBits;
-            byte[] payload = PawnV3BlockGenerator.Build(pawnObj, profile.ServerId, random, profile, block, out payloadBits);
+            byte[] payload = PawnV3BlockGenerator.Build(pawnObj, profile.ServerId, random, profile, block, out int payloadBits);
 
             EmitContext context = new EmitContext
             {
@@ -537,13 +522,13 @@ namespace Aoc.GameServer.Protocol.Emit
             byte[] substituted = V3BlockSplicer.SubstituteCapturedGuids(v3Blocks, block, profile.ServerId, blockRanges);
             int v3Bits = substituted.Length * 8;
 
-            FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = block.PlayerController, ServerId = profile.ServerId, Randomizer = RndFor(block.PlayerController) };
+            FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = block.PlayerController, ServerId = profile.ServerId, Randomizer = RandomHash(block.PlayerController) };
             List<ExportEntry> exports = BuildPcExportEntries(pcGuid);
             ActorRuntime runtime = new ActorRuntime
             {
                 ActorNetGuid = block.PlayerController,
                 ActorServerId = profile.ServerId,
-                ActorRandomizer = RndFor(block.PlayerController),
+                ActorRandomizer = RandomHash(block.PlayerController),
                 ArchetypeNetGuid = PcArchetypeObj,
                 LevelNetGuid = PcLevelObj,
                 SerializeLocation = true,
@@ -588,7 +573,7 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 ActorNetGuid = block.Pawn,
                 ActorServerId = profile.ServerId,
-                ActorRandomizer = RndFor(block.Pawn),
+                ActorRandomizer = RandomHash(block.Pawn),
                 ArchetypeNetGuid = PawnArchetypeObj,
                 LevelNetGuid = PcLevelObj,
                 SerializeLocation = true,
@@ -630,10 +615,9 @@ namespace Aoc.GameServer.Protocol.Emit
         public static byte[] BuildPlayerStateSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
         {
             ulong psObj = block.PlayerState;
-            uint random = RndFor(psObj);
+            uint random = RandomHash(psObj);
 
-            int payloadBits;
-            byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, profile.ServerId, random, profile, block, out payloadBits);
+            byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, profile.ServerId, random, profile, block, out int payloadBits);
 
             EmitContext context = new EmitContext
             {

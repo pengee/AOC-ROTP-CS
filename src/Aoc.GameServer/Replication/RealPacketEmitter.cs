@@ -1,10 +1,9 @@
-using System.Net;
-using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Wire;
-using Aoc.Protocol.Wire;
 using Aoc.GameServer.World;
+using Aoc.GameServer.Wire;
+using Aoc.GameServer.Net;
+using Aoc.Protocol.Wire;
 using System.Numerics;
 
 namespace Aoc.GameServer.Replication
@@ -35,7 +34,7 @@ namespace Aoc.GameServer.Replication
         public void EmitSpawn(string clientKey, SimulationActor actor)
         {
             ClientSession? session = _resolveSession(clientKey);
-            if (session == null || session.RemoteEndpoint == null) { return; }
+            if (session?.RemoteEndpoint == null) { return; }
 
             uint channel = _channels.Allocate(clientKey, actor.NetGuid);
             uint chSeq = _channels.NextChSequence(clientKey, channel);
@@ -47,8 +46,9 @@ namespace Aoc.GameServer.Replication
             {
                 ObjectId = actor.NetGuid,
                 ServerId = 60,
-                Randomizer = SpawnEmitters.RndFor(actor.NetGuid),
+                Randomizer = SpawnEmitters.RandomHash(actor.NetGuid),
             };
+            
             SendNetGuidAssign(session, actorGuid, AssetStrings.AssetPaths.PlayerPawn);
 
             ActorSchema schema = _schemas.GetSchema(actor.Type) ?? new ActorSchema { Type = actor.Type };
@@ -75,7 +75,7 @@ namespace Aoc.GameServer.Replication
         public void EmitDestroy(string clientKey, ulong netGuid)
         {
             ClientSession? session = _resolveSession(clientKey);
-            if (session == null || session.RemoteEndpoint == null) { return; }
+            if (session?.RemoteEndpoint == null) { return; }
 
             uint channel = _channels.GetChannel(clientKey, netGuid);
             if (channel == 0) { return; }
@@ -99,14 +99,27 @@ namespace Aoc.GameServer.Replication
             _transport.Send(session.RemoteEndpoint, packet);
         }
 
+        /// <summary>
+        /// Phase 6b: wire ActorBuilder.BuildDelta here. For 6a the spine only needs spawns.
+        /// </summary>
+        /// <param name="clientKey"></param>
+        /// <param name="actor"></param>
+        /// <param name="state"></param>
         public void EmitPropertyDelta(string clientKey, SimulationActor actor, ActorState state)
         {
-            // Phase 6b: wire ActorBuilder.BuildDelta here. For 6a the spine only needs spawns.
+            
         }
 
+        /// <summary>
+        /// Phase 6b: emit an FRepMovement delta. Not needed for the 6a proof-of-loop.
+        /// </summary>
+        /// <param name="clientKey"></param>
+        /// <param name="netGuid"></param>
+        /// <param name="newLocation"></param>
+        /// <param name="velocity"></param>
         public void EmitMovement(string clientKey, ulong netGuid, Vector3 newLocation, Vector3 velocity)
         {
-            // Phase 6b: emit an FRepMovement delta. Not needed for the 6a proof-of-loop.
+            
         }
 
         private void SendNetGuidAssign(ClientSession session, FIntrepidNetworkGUID netGuid, string path)

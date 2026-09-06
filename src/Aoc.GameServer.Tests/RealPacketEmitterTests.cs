@@ -1,15 +1,12 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Net;
-using Aoc.GameServer.Net;
-using Aoc.GameServer.Wire;
-using Aoc.GameServer.Replication;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.World;
+using Aoc.GameServer.Replication;
 using Aoc.GameServer.Replay;
+using Aoc.GameServer.World;
+using Aoc.GameServer.Wire;
+using Aoc.GameServer.Net;
 using Aoc.Protocol.Wire;
+using System.Net;
 using Xunit;
 
 namespace Aoc.GameServer.Tests
@@ -30,7 +27,7 @@ namespace Aoc.GameServer.Tests
             public void Send(IPEndPoint dest, ReadOnlyMemory<byte> bytes) => Sent.Add((dest, bytes.ToArray()));
         }
 
-        private static ClientSession MakeSession() => new ClientSession
+        private static ClientSession MakeSession() => new()
         {
             ClientKey = "c1",
             RemoteEndpoint = new IPEndPoint(IPAddress.Loopback, 5555),
@@ -49,15 +46,15 @@ namespace Aoc.GameServer.Tests
             ActorRuntime rt = npc.Runtime;
             rt.ActorNetGuid = guid;
             rt.ActorServerId = 60;
-            rt.ActorRandomizer = SpawnEmitters.RndFor(guid);
+            rt.ActorRandomizer = SpawnEmitters.RandomHash(guid);
             // Arbitrary (unit-test-only) archetype/level GUIDs; the client class resolution is
             // exercised live in M7, not here.
             rt.ArchetypeNetGuid = 0x11111111UL;
             rt.ArchetypeServerId = 60;
-            rt.ArchetypeRandomizer = SpawnEmitters.RndFor(0x11111111UL);
+            rt.ArchetypeRandomizer = SpawnEmitters.RandomHash(0x11111111UL);
             rt.LevelNetGuid = 0x22222222UL;
             rt.LevelServerId = 60;
-            rt.LevelRandomizer = SpawnEmitters.RndFor(0x22222222UL);
+            rt.LevelRandomizer = SpawnEmitters.RandomHash(0x22222222UL);
             rt.SerializeLocation = true;
             rt.QuantizeLocation = true;
             // Same fixed spawn point as the live AOC_SPAWN_NPC seed — the Phase 5 fixture
@@ -70,11 +67,7 @@ namespace Aoc.GameServer.Tests
             return npc;
         }
 
-        private static RealPacketEmitter MakeEmitter(CaptureTransport transport, ClientSession session, ChannelAllocator channels)
-        {
-            NetGuidAllocator alloc = new NetGuidAllocator();
-            return new RealPacketEmitter(transport, key => key == session.ClientKey ? session : null, alloc, SchemaRegistry.Instance, channels);
-        }
+        private static RealPacketEmitter MakeEmitter(CaptureTransport transport, ClientSession session, ChannelAllocator channels) => new(transport, key => key == session.ClientKey ? session : null, new NetGuidAllocator(), SchemaRegistry.Instance, channels);
 
         [Fact]
         public void EmitSpawn_SendsNetGuidAssignAndSpawnBunch()
@@ -162,10 +155,9 @@ namespace Aoc.GameServer.Tests
 
             // packet[1] = the actor-open spawn bunch (packet[0] is the NetGUIDAssign).
             byte[] packet = transport.Sent[1].Bytes;
-            ParsedPacket parsed = PacketParser.ParsePacket(packet, PacketDirection.ServerToClient)
-                                  ?? throw new InvalidOperationException("spawn packet failed to parse");
+            ParsedPacket parsed = PacketParser.ParsePacket(packet, PacketDirection.ServerToClient) ?? throw new InvalidOperationException("spawn packet failed to parse");
 
-            ParsedBunch? spawn = parsed.Bunches.FirstOrDefault(b => b.IsControl && b.IsOpen && b.IsReliable && b.HasPackageMapExports);
+            ParsedBunch? spawn = parsed.Bunches.FirstOrDefault(b => b is { IsControl: true, IsOpen: true } and { IsReliable: true, HasPackageMapExports: true });
             Assert.NotNull(spawn);
 
             int totalBits = packet.Length * 8;
@@ -174,7 +166,7 @@ namespace Aoc.GameServer.Tests
             int exportBits = PartialReassembler.StripExportSection(packet, spawn.DataStartBit, totalBits, null, (int)spawn.Channel);
             Assert.True(exportBits > 0, "expected the spawn bunch to carry a PackageMap export section");
 
-            var r = new Ue5BitReader(packet, totalBits) { Position = spawn.DataStartBit + exportBits };
+            Ue5BitReader r = new Ue5BitReader(packet, totalBits) { Position = spawn.DataStartBit + exportBits };
             SerializeNewActorHeader h = SpawnHeaderReader.ReadSerializeNewActor(ref r);
 
             Assert.False(r.Overflowed);

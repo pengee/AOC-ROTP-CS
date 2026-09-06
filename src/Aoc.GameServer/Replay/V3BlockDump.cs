@@ -42,7 +42,7 @@ namespace Aoc.GameServer.Replay
     /// </summary>
     public static class V3BlockDump
     {
-        public static bool Enabled => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP", false);
+        public static bool Enabled => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_DUMP, false);
 
         /// <summary>
         /// True when the dump is being produced for the offline replay diff (Phase 2f): the
@@ -53,12 +53,12 @@ namespace Aoc.GameServer.Replay
         /// reassembler with the default off and is untouched either way.
         /// </summary>
         public static bool FilterNonActorChannels =>
-            GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DIFF_REPLAY", false)
-            || GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP", false);
+            GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_DIFF_REPLAY, false)
+            || GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_DUMP, false);
 
-        public static string ReplayFilePath => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DUMP_FILE", "aoc_v3_block_dump.csv");
+        public static string ReplayFilePath => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_DUMP_FILE, "aoc_v3_block_dump.csv");
 
-        public static string SpawnFilePath => GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_SPAWN_FILE", "aoc_v3_spawn_dump.csv");
+        public static string SpawnFilePath => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_SPAWN_FILE, "aoc_v3_spawn_dump.csv");
 
         private static readonly object Gate = new();
         private static StreamWriter? _replay;

@@ -136,10 +136,7 @@ namespace Aoc.Protocol.Wire
         /// Resolve the default dictionary path WITHOUT loading it. Returns null when no candidate
         /// exists (caller can then decide whether the resolver is required).
         /// </summary>
-        public static string? DefaultPath()
-        {
-            return ResolvePath(null);
-        }
+        public static string? DefaultPath() => ResolvePath(null);
 
         /// <summary>
         /// Load (or reload) the dictionary. Thread-safe. When <paramref name="path"/> is null the
@@ -155,17 +152,16 @@ namespace Aoc.Protocol.Wire
                 return false;
             }
 
-            var raw = File.ReadAllText(resolved);
-            Dictionary<string, string>? dict =
-                JsonSerializer.Deserialize<Dictionary<string, string>>(raw);
+            string raw = File.ReadAllText(resolved);
+            Dictionary<string, string>? dict = JsonSerializer.Deserialize<Dictionary<string, string>>(raw);
             if (dict == null)
             {
                 return false;
             }
 
-            var i2n = new Dictionary<int, string>(dict.Count);
-            var n2i = new Dictionary<string, int>(dict.Count);
-            foreach (var kvp in dict)
+            Dictionary<int, string> i2n = new Dictionary<int, string>(dict.Count);
+            Dictionary<string, int> n2i = new Dictionary<string, int>(dict.Count);
+            foreach (KeyValuePair<string, string> kvp in dict)
             {
                 if (!int.TryParse(kvp.Key, out int idx)) continue;
                 i2n[idx] = kvp.Value;
@@ -197,7 +193,7 @@ namespace Aoc.Protocol.Wire
             string? baseName = null;
             lock (Lock)
             {
-                if (_indexToName != null && _indexToName.TryGetValue(comparisonIndex, out var n))
+                if (_indexToName != null && _indexToName.TryGetValue(comparisonIndex, out string? n))
                 {
                     baseName = n;
                 }
@@ -208,10 +204,10 @@ namespace Aoc.Protocol.Wire
                 return number == 0 ? baseName : $"{baseName}_{number}";
             }
 
-            if (comparisonIndex == 0) return "None";
+            if (comparisonIndex == 0) { return "None"; }
             if (comparisonIndex <= MaxHardcoded)
             {
-                if (HardcodedNames.TryGetValue(comparisonIndex, out var hn))
+                if (HardcodedNames.TryGetValue(comparisonIndex, out string? hn))
                 {
                     return number == 0 ? hn : $"{hn}_{number}";
                 }
@@ -231,15 +227,14 @@ namespace Aoc.Protocol.Wire
             EnsureLoadedOnce();
             lock (Lock)
             {
-                if (_indexToName != null && _indexToName.TryGetValue(comparisonIndex, out var baseName))
+                if (_indexToName != null && _indexToName.TryGetValue(comparisonIndex, out string? baseName))
                 {
                     name = number == 0 ? baseName : $"{baseName}_{number}";
                     return true;
                 }
             }
 
-            if (comparisonIndex >= 0 && comparisonIndex <= MaxHardcoded &&
-                HardcodedNames.TryGetValue(comparisonIndex, out var hn))
+            if (comparisonIndex is >= 0 and <= MaxHardcoded && HardcodedNames.TryGetValue(comparisonIndex, out string? hn))
             {
                 name = number == 0 ? hn : $"{hn}_{number}";
                 return true;
@@ -256,16 +251,10 @@ namespace Aoc.Protocol.Wire
         /// </summary>
         public static string ResolveEName(string token)
         {
-            if (token.Length > 7 && token.StartsWith("EName[", StringComparison.Ordinal) && token.EndsWith("]", StringComparison.Ordinal))
-            {
-                string inner = token.Substring(6, token.Length - 7);
-                if (int.TryParse(inner, out int idx))
-                {
-                    return Resolve(idx);
-                }
-            }
-
-            return token;
+            if (token.Length <= 7 || !token.StartsWith("EName[", StringComparison.Ordinal) || !token.EndsWith("]", StringComparison.Ordinal)) { return token; }
+            
+            string inner = token.Substring(6, token.Length - 7);
+            return int.TryParse(inner, out int idx) ? Resolve(idx) : token;
         }
 
         /// <summary>True when <paramref name="index"/> is a hardcoded <c>EName</c> (≤ <see cref="MaxHardcoded"/>).</summary>
@@ -279,8 +268,7 @@ namespace Aoc.Protocol.Wire
         /// like <c>Actor</c> (531), which is NOT what <c>ParseStaticName</c>'s channel-name wire
         /// form expects (it wants EName 102).
         /// </summary>
-        public static bool TryGetHardcodedIndex(string name, out int enameIndex)
-            => HardcodedNameToIndex.TryGetValue(name, out enameIndex);
+        public static bool TryGetHardcodedIndex(string name, out int enameIndex) => HardcodedNameToIndex.TryGetValue(name, out enameIndex);
 
         /// <summary>
         /// WRITE: map a name (with optional numeric <paramref name="number"/> suffix) back to its
@@ -302,13 +290,11 @@ namespace Aoc.Protocol.Wire
                 }
 
                 // Fall back to the base name when a numbered form wasn't registered.
-                if (number != 0 && _nameToIndex.TryGetValue(name, out int baseIdx))
-                {
-                    comparisonIndex = baseIdx;
-                    return true;
-                }
+                if (number == 0 || !_nameToIndex.TryGetValue(name, out int baseIdx)) { return false; }
+                
+                comparisonIndex = baseIdx;
+                return true;
 
-                return false;
             }
         }
 

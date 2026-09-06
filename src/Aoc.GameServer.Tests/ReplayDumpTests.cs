@@ -24,7 +24,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void DumpReplayContentBlocks_WhenEnvSet()
         {
-            if (!GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_DIFF_REPLAY", false))
+            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_DIFF_REPLAY, false))
             {
                 return; // not in dump mode; pass trivially
             }
@@ -49,7 +49,7 @@ namespace Aoc.GameServer.Tests
 
         private static string ResolveReplayPath()
         {
-            string explicitPath = GameServerHost.GetCommandLineArg("AOC_SPAWN_V3_REPLAY_FILE", string.Empty);
+            string explicitPath = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_V3_REPLAY_FILE, string.Empty);
             if (!string.IsNullOrEmpty(explicitPath))
             {
                 return explicitPath;

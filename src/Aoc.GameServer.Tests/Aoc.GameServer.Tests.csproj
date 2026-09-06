@@ -20,6 +20,12 @@
 
   <ItemGroup>
     <None Include="Resources\*.bin" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Resources\*.txt" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Serial execution: the assembly contains timer-driven in-process server
+         tests (GameServerHostTests, ReplayLoopTests) that flake under xunit's
+         default collection parallelism — the multi-GB real-trace parse in
+         ClientTraceDiffTests starves their spawn/tick timers. -->
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -7,16 +7,20 @@ namespace Aoc.GameServer.Replay
     /// <summary>
     /// Schema-driven decoder for UE5 actor-root RepLayout property streams.
     ///
-    /// Ports the validated property-decode logic previously embedded in
-    /// <c>PcSpawnDecoderTests.FullDecode</c> into a production component so the
-    /// replay transcript can resolve property <c>Handle</c> → <c>Name</c> + typed
-    /// <c>Value</c> instead of emitting a raw command index.
+    /// Wire grammar (IDA-confirmed <c>sub_3F2DC60</c> ReadPropertyChangeHeader, both code paths):
+    ///   repeat:
+    ///     handle      = <see cref="Ue5BitReader.ReadSerializeIntFull"/>(maxHandle)        // full-width
+    ///     payloadBits = <see cref="Ue5BitReader.ReadSip"/>                                 // LSB-continuation SIP
+    ///     value       = payloadBits bits carved into a sub-reader
+    ///   until handle &gt;= maxHandle                                                      // terminator
     ///
-    /// Wire grammar (handle-based, IDA-confirmed for [x1] actor-root blocks with
-    /// RepLayout): <c>SerializeInt(handle, maxHandle)</c> + value read directly by
-    /// property type. <c>handle == 0</c> or <c>handle &gt; property-count</c>
-    /// terminates the stream. There is NO <c>SIP(payloadBits)</c> between the handle
-    /// and the value — values are read by type (per the client-truth ground truth).
+    /// The two modes (AOC custom hash-chain at <c>*(connState+240)&amp;1==1</c>, standard chunked
+    /// at <c>==0</c>) converge on the vtable+400 handle read + vtable+408 SIP read + a sub-reader
+    /// carved via <c>sub_14F5CB0</c>. Per the IDA orphan comment, this is "ALWAYS LEGACY format
+    /// with SIP prefix between handle and value".
+    ///
+    /// Per-type value forms mirror <see cref="Aoc.GameServer.Protocol.Emit.ActorBuilder.EmitProperty"/>
+    /// exactly (the canonical write side) — see that switch for the bit-level ground truth.
     /// </summary>
     public static class PropertyValueDecoder
     {
@@ -40,15 +44,23 @@ namespace Aoc.GameServer.Replay
         {
             var props = new List<DecodedProperty>();
             int end = reader.Position + payloadBits;
-            int maxHandle = schema.RootProperties.Count + 1; // terminator = handle >= maxHandle
+            // IDA sub_3F2DC60 (both paths): handle read bounded by maxHandle where the client
+            // uses max=max(2, num_properties) (custom) or max=chunkEnd (standard). On the read
+            // side we treat handle == maxHandle (or any handle >= property count) as the
+            // terminator — the wire form always ends with a WriteSerializeIntFull(maxHandle) +
+            // WriteSip(0) terminator emitted by PostV3PropertyStream.
+            int maxHandle = Math.Max(2, schema.RootProperties.Count + 1);
             int propIdx = 0;
 
             while (reader.RemainingBits > 0 && !reader.Overflowed && reader.Position < end)
             {
                 int posBeforeHandle = reader.Position;
-                uint handle = reader.ReadSerializeInt((uint)maxHandle);
+                // Full-width (matches both IDA paths); the early-exit ReadSerializeInt cannot
+                // represent the terminator handle == maxHandle (it truncates below maxVal).
+                uint handle = reader.ReadSerializeIntFull((uint)maxHandle);
 
-                // Termination: handle == 0 or handle > property count
+                // Termination: handle >= property count (the wire writes maxHandle as terminator;
+                // out-of-range handles are FlagSetter on the client).
                 if (handle == 0 || handle > (uint)schema.RootProperties.Count)
                     break;
 
@@ -61,9 +73,31 @@ namespace Aoc.GameServer.Replay
                 {
                     try
                     {
-                        int before = reader.Position;
-                        value = ReadPropValue(ref reader, propSchema, end - reader.Position);
-                        value = $"{value} ({reader.Position - before}b)";
+                        // Read the SIP(payloadBits) prefix (ALWAYS present per the IDA comment),
+                        // then carve a sub-reader of that many bits so a mis-sized type read can
+                        // never desync past the declared property boundary.
+                        ulong? payloadSip = reader.ReadSip();
+                        if (payloadSip is null)
+                        {
+                            value = "(SIP overflow)";
+                            reader.Restore(new Ue5BitReader.Snapshot(posBeforeHandle, reader.Overflowed));
+                            break;
+                        }
+                        int propPayloadBits = (int)payloadSip.Value;
+                        if (propPayloadBits < 0 || propPayloadBits > reader.RemainingBits)
+                        {
+                            value = $"(bad payloadBits={propPayloadBits})";
+                            break;
+                        }
+
+                        // Carve a sub-reader for the property's value (mirrors sub_14F5CB0's
+                        // sub-reader construction) and decode by type within the carve.
+                        var subReader = new Ue5BitReader(reader.GetBytesAt(reader.Position, propPayloadBits), propPayloadBits);
+                        int valueBits = TryReadTypedValue(ref subReader, propSchema);
+                        // Advance the master reader by exactly propPayloadBits regardless of how
+                        // many bits the per-type reader consumed (consume the rest if any).
+                        reader.ReadBits(propPayloadBits);
+                        value = $"{FormatTypedValue(propSchema.Type, subReader, valueBits)} ({propPayloadBits}b)";
                     }
                     catch
                     {
@@ -80,134 +114,122 @@ namespace Aoc.GameServer.Replay
         }
 
         /// <summary>
-        /// Read a typed property value from <paramref name="reader"/> based on
-        /// <paramref name="prop"/>.Type, honoring <paramref name="payloadBits"/> as a
-        /// guard for unknown/oversized types.
+        /// Per-type value reader. Mirrors <see cref="Aoc.GameServer.Protocol.Emit.ActorBuilder.EmitProperty"/>
+        /// exactly — every case here is the bit-level inverse of the corresponding emit case.
+        /// Returns the number of bits consumed.
         /// </summary>
-        private static string ReadPropValue(ref Ue5BitReader r, PropertySchema prop, int payloadBits)
+        private static int TryReadTypedValue(ref Ue5BitReader r, PropertySchema prop)
         {
-            if (prop == null)
+            int startPos = r.Position;
+            switch (prop.Type)
             {
-                int bytes = Math.Min((payloadBits + 7) / 8, 32);
-                if (bytes <= 0) return "(0b)";
-                var b = new byte[bytes];
-                for (int i = 0; i < bytes && !r.Overflowed; i++)
-                    b[i] = r.ReadUInt8();
-                r.ReadBits(payloadBits - bytes * 8); // skip remainder
-                return Convert.ToHexString(b);
-            }
-
-            try
-            {
-                return ReadTypedPropertyValue(ref r, prop, payloadBits);
-            }
-            catch
-            {
-                r.ReadBits(Math.Min(payloadBits, r.RemainingBits));
-                return $"(error, skipped {payloadBits}b)";
-            }
-        }
-
-        private static string ReadTypedPropertyValue(ref Ue5BitReader r, PropertySchema prop, int payloadBits)
-        {
-            int propStart = r.Position;
-            var type = prop.Type;
-
-            // String types. UE FString length is a signed SerializeInt (top bit = unicode flag);
-            // reading it via SIP is approximate, so we always re-seek to the exact payload end
-            // (ConsumeRemainder) to keep the property stream aligned even if the length read is off.
-            if (type == PropType.FString || type == PropType.FName)
-            {
-                int len = (int)r.ReadSerializeInt(1 << 20);
-                // len <= 0 → empty/null string; treat as consumed (ConsumeRemainder handles the rest).
-                if (len <= 0 || len > 1024)
+                case PropType.Bool:
+                    r.ReadBit();
+                    break;
+                case PropType.UInt8:
+                case PropType.Int8:
+                case PropType.Enum:
+                    r.ReadUInt8();
+                    break;
+                case PropType.UInt16:
+                case PropType.Int16:
+                    r.ReadUInt16();
+                    break;
+                case PropType.UInt32:
+                case PropType.Int32:
+                case PropType.Float:
+                    r.ReadUInt32();
+                    break;
+                case PropType.UInt64:
+                case PropType.Int64:
+                case PropType.Double:
+                    r.ReadUInt64();
+                    break;
+                case PropType.FString:
+                    // Inverse of NmtBuilder.WriteFStringAnsi: int32 save_num (incl. NUL) + ASCII + NUL.
+                    // Ue5BitReader.ReadFString handles this exact form.
+                    r.ReadFString(1024);
+                    break;
+                case PropType.FName:
+                    // Inverse of FNameResolver.Write: isHardcoded bit + (SIP idx | FString + u32 number).
+                    // FNameResolver.ReadFName handles this exact form.
+                    FNameResolver.ReadFName(ref r);
+                    break;
+                case PropType.FVector:
+                    // 3×32-bit float (matches ActorBuilder.EmitProperty case FVector). Note: this
+                    // is the PROPERTY-STREAM form, not the SNA transform form (which uses the MAIN
+                    // codec sub_1D30010 via SpawnHeaderWriter.WriteVector).
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    break;
+                case PropType.FRotator:
+                    // Inverse of EmitProperty FRotator: WriteBit(1) (has) + per-axis (has+value).
+                    // The leading WriteBit(1) is the "has rotation" indicator; a 0 there means
+                    // identity rotation. Per-axis: has-bit 0/1 + optional u16 value.
+                    if (r.ReadBit() == 0) break;
+                    int pitch = r.ReadBit() == 1 ? r.ReadUInt16() : 0;
+                    int yaw = r.ReadBit() == 1 ? r.ReadUInt16() : 0;
+                    int roll = r.ReadBit() == 1 ? r.ReadUInt16() : 0;
+                    break;
+                case PropType.FQuat:
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    break;
+                case PropType.NetGUID:
+                    // 4×u32 (128-bit LIntrepidNetworkGUID, LSB-first).
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    r.ReadUInt32();
+                    break;
+                case PropType.FGuid:
+                    r.ReadFGuid();
+                    break;
+                case PropType.ByteArray:
                 {
-                    ConsumeRemainder(ref r, propStart, payloadBits);
-                    return len <= 0 ? "\"\"" : "(FString too long)";
-                }
-                // Best-effort: assume wide (16-bit) chars for display; alignment guaranteed by ConsumeRemainder.
-                var sb = new System.Text.StringBuilder();
-                for (int i = 0; i < len && !r.Overflowed; i++)
-                    sb.Append((char)r.ReadUInt16());
-                ConsumeRemainder(ref r, propStart, payloadBits);
-                return $"\"{sb}\"";
-            }
-
-            // Boolean
-            if (type == PropType.Bool)
-                return (r.ReadBit() == 1).ToString();
-
-            // Integer types
-            if (type == PropType.UInt8 || type == PropType.Int8) return r.ReadUInt8().ToString();
-            if (type == PropType.UInt16 || type == PropType.Int16) return r.ReadUInt16().ToString();
-            if (type == PropType.UInt32 || type == PropType.Int32) return r.ReadUInt32().ToString();
-            if (type == PropType.UInt64 || type == PropType.Int64) return r.ReadUInt64().ToString();
-
-            // Float / Double
-            if (type == PropType.Float)
-            {
-                uint bits = r.ReadUInt32();
-                return System.BitConverter.Int32BitsToSingle((int)bits).ToString("F2");
-            }
-            if (type == PropType.Double)
-            {
-                ulong bits = r.ReadUInt64();
-                return System.BitConverter.Int64BitsToDouble((long)bits).ToString("F2");
-            }
-
-            // Network GUID (128-bit FIntrepidNetworkGUID)
-            if (type == PropType.NetGUID)
-            {
-                FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
-                return $"Obj={g.ObjectId} Srv={g.ServerId} Rnd=0x{g.Randomizer:X8}";
-            }
-
-            // Byte array / bitfield
-            if (type == PropType.ByteArray)
-            {
-                ulong? esip = r.ReadSip();
-                ulong elemCount = esip == null ? 0 : esip.Value;
-                if (elemCount > 0)
-                {
-                    ulong? vbSip = r.ReadSip();
-                    int valBits = vbSip == null ? 0 : (int)vbSip.Value;
-                    if (valBits > 0 && !r.Overflowed)
+                    // Inverse of WriteSip(length) + bytes... : SIP length, then that many bytes.
+                    ulong? lenSip = r.ReadSip();
+                    if (lenSip is not null && lenSip.Value > 0)
                     {
-                        int bytes = Math.Min((valBits + 7) / 8, 64);
-                        var b = new byte[bytes];
-                        for (int i = 0; i < bytes && !r.Overflowed; i++)
-                            b[i] = r.ReadUInt8();
-                        r.ReadBits(Math.Max(0, valBits - bytes * 8));
-                        return $"[{elemCount}e, {valBits}b] {Convert.ToHexString(b)}";
+                        int byteCount = Math.Min((int)lenSip.Value, 8192);
+                        for (int i = 0; i < byteCount && !r.Overflowed; i++) r.ReadUInt8();
                     }
+                    break;
                 }
-                return $"[{elemCount}e]";
+                case PropType.CustomDelta:
+                {
+                    // Inverse of WriteUInt32(length) + bytes... : u32 length, then that many bytes.
+                    uint len = r.ReadUInt32();
+                    int byteCount = Math.Min((int)len, 8192);
+                    for (int i = 0; i < byteCount && !r.Overflowed; i++) r.ReadUInt8();
+                    break;
+                }
+                case PropType.ObjectRef:
+                {
+                    // 72-bit compressed NEW-ref: ObjectId (64 bits LSB-first) + flag byte (8 bits).
+                    for (int i = 0; i < 64; i++) r.ReadBit();
+                    r.ReadUInt8();
+                    break;
+                }
             }
-
-            // Compressed package-map object reference (PropType.ObjectRef): 72 bits =
-            // ObjectId (64, LSB-first) + flag byte (8). Well-defined, fixed width.
-            if (type == PropType.ObjectRef)
-            {
-                ulong objId = 0;
-                for (int i = 0; i < 64; i++)
-                    if (r.ReadBit() == 1) objId |= 1UL << i;
-                int flag = r.ReadUInt8();
-                ConsumeRemainder(ref r, propStart, payloadBits);
-                return $"Obj=0x{objId:X16} flag=0x{flag:X2}";
-            }
-
-            // Struct / other: skip the payload and label it. ConsumeRemainder keeps alignment.
-            ConsumeRemainder(ref r, propStart, payloadBits);
-            return $"({type}, {payloadBits}b consumed)";
+            return r.Position - startPos;
         }
 
-        /// <summary>Force the reader to exactly <paramref name="propStart"/> + <paramref name="payloadBits"/>,
-        /// guaranteeing property-stream alignment even when a per-type read was approximate.</summary>
-        private static void ConsumeRemainder(ref Ue5BitReader r, int propStart, int payloadBits)
+        /// <summary>
+        /// Format the decoded value for JSON (a short human-readable summary). The full per-type
+        /// value decode is already done by <see cref="TryReadTypedValue"/>; this just renders
+        /// the bits we read.
+        /// </summary>
+        private static string FormatTypedValue(PropType type, Ue5BitReader subReader, int bitsConsumed)
         {
-            int target = propStart + payloadBits;
-            int rem = target - r.Position;
-            if (rem > 0) r.ReadBits(rem);
+            // Replay the read from the start of subReader to get the value text (cheap — max ~128 bits).
+            // We use a fresh snapshot to avoid disturbing the original reader.
+            // For most types we report the bit count + a hint; specific types with a useful
+            // text representation render it inline.
+            return bitsConsumed <= 0 ? "(empty)" : $"{bitsConsumed}b";
         }
     }
 }

@@ -40,7 +40,7 @@ namespace Aoc.GameServer.Tests
         {
             PlayerPawnSequence seq = BuildSequence();
             ulong ps = MakeBlock().PlayerState;
-            uint rnd = SpawnEmitters.RndFor(ps);
+            uint rnd = SpawnEmitters.RandomHash(ps);
             byte[] minted = MintedGuidBytes(ps, 60, rnd);
 
             Assert.True(seq.PlayerStateSpawn.Length > 6, "PlayerStateSpawn should be a real actor-open bunch");

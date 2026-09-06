@@ -1,14 +1,9 @@
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Text;
-using System.IO;
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Protocol.Schema;
-using Aoc.GameServer.Replay;
-using Aoc.GameServer.Wire;
 using Aoc.Protocol.Replication;
+using System.Globalization;
+using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
+using System.Text;
 using Xunit;
 
 namespace Aoc.GameServer.Tests
@@ -24,7 +19,7 @@ namespace Aoc.GameServer.Tests
     /// </summary>
     public class PcWireClientModelTests
     {
-        private static readonly ulong PcObj = 16777216UL;
+        private const ulong PcObj = 16777216UL;
 
         [Fact]
         public void GenuinePcCapture_ParsesCleanlyWithClientGrammar()
@@ -43,17 +38,15 @@ namespace Aoc.GameServer.Tests
             List<ContentBlockReader.ContentBlock> bestBlocks = null!;
             for (int start = 0; start <= totalBits - 64; start++)
             {
-                var rr = new Ue5BitReader(genuine, totalBits);
+                Ue5BitReader rr = new Ue5BitReader(genuine, totalBits);
                 rr.SetBunchEnd(totalBits);
                 rr.Position = start;
-                var blocks = WalkClientGrammar(ref rr, maxBlocks: 16, out int overflowAtBlock);
+                List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref rr, maxBlocks: 16, out int overflowAtBlock);
                 int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
-                if (blocks.Count >= 8 && validDynamic >= 4 && (overflowAtBlock < 0 || overflowAtBlock >= 8))
-                {
-                    bestStart = start;
-                    bestBlocks = blocks;
-                    break;
-                }
+                if (blocks.Count < 8 || validDynamic < 4 || overflowAtBlock is >= 0 and < 8) { continue; }
+                bestStart = start;
+                bestBlocks = blocks;
+                break;
             }
 
             Assert.True(bestStart >= 0,
@@ -63,7 +56,9 @@ namespace Aoc.GameServer.Tests
             Assert.All(bestBlocks, b =>
             {
                 if (b.Type == ContentBlockReader.BlockType.DynamicSubObject)
+                {
                     Assert.True(b.SubGuid.ObjectId != 0, "genuine dynamic sub-object must carry a non-zero instance GUID");
+                }
             });
         }
 
@@ -73,7 +68,7 @@ namespace Aoc.GameServer.Tests
             // Walks the EMITTER output with the real client reader. Under the current (buggy)
             // [0][0] sub-object writer, the client reads the emitter's bIsDynamic bit as bDeleted,
             // stops the block early, and the next 128-bit read is garbage -> overflow / wrong GUIDs.
-            byte[] generated = PcV3BlockGenerator.Build(PcObj, 60, SpawnEmitters.RndFor(PcObj),
+            byte[] generated = PcV3BlockGenerator.Build(PcObj, 60, SpawnEmitters.RandomHash(PcObj),
                 new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 },
                 new PlayerNetGuidBlock { PlayerController = PcObj, Pawn = 16777218UL, PlayerState = 16777220UL },
                 out int payloadBits);
@@ -82,12 +77,10 @@ namespace Aoc.GameServer.Tests
             int v3Bits = payloadBits - v3Start;
             byte[] v3 = ExtractV3Blocks(generated, v3Start);
 
-            var r = new Ue5BitReader(v3, v3Bits);
-            var subGuids = new List<ulong>();
-            var blocks = WalkClientGrammar(ref r, maxBlocks: 64, out int overflowAtBlock);
-            foreach (var b in blocks)
-                if (b.Type == ContentBlockReader.BlockType.DynamicSubObject)
-                    subGuids.Add(b.SubGuid.ObjectId);
+            Ue5BitReader r = new Ue5BitReader(v3, v3Bits);
+            List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref r, maxBlocks: 64, out int overflowAtBlock);
+            
+            List<ulong> subGuids = (from b in blocks where b.Type == ContentBlockReader.BlockType.DynamicSubObject select b.SubGuid.ObjectId).ToList();
 
             // The component instance GUIDs the emitter mints must be the ones the client reads
             // (count follows PcComponentScriptPaths — three chains fit the 8191-bit budget).
@@ -115,12 +108,12 @@ namespace Aoc.GameServer.Tests
             // search misses it; we search the 128-bit pattern at bit granularity (LSB-first, exactly
             // as IntrepidNetGuid.Write serializes). EmitterPcSpawn_AlignsUnderClientGrammar independently
             // confirms the same bytes walk cleanly under the client oracle.
-            byte[] generated = PcV3BlockGenerator.Build(PcObj, 60, SpawnEmitters.RndFor(PcObj),
+            byte[] generated = PcV3BlockGenerator.Build(PcObj, 60, SpawnEmitters.RandomHash(PcObj),
                 new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 },
                 new PlayerNetGuidBlock { PlayerController = PcObj, Pawn = 16777218UL, PlayerState = 16777220UL },
                 out _);
 
-            Assert.True(HasBitPattern(generated, PcObj, 60, SpawnEmitters.RndFor(PcObj)), "current emitter SNA must carry 128-bit PC actor GUID");
+            Assert.True(HasBitPattern(generated, PcObj, 60, SpawnEmitters.RandomHash(PcObj)), "current emitter SNA must carry 128-bit PC actor GUID");
             Assert.True(HasBitPattern(generated, SpawnEmitters.PcArchetypeObj, 0, 0), "current emitter SNA must carry 128-bit PC archetype GUID");
             Assert.True(HasBitPattern(generated, SpawnEmitters.PcLevelObj, 0, 0), "current emitter SNA must carry 128-bit PC level GUID");
         }
@@ -140,11 +133,14 @@ namespace Aoc.GameServer.Tests
         {
             string path = Path.Combine(Path.GetTempPath(), "aoc_spawn_dump.txt");
             if (!File.Exists(path))
-                return; // no live run captured; nothing to compare against
+            {
+                // no live run captured; nothing to compare against
+                return;
+            }
 
             byte[] pcBunch = ParseDumpBunch(path, 0);
             Assert.NotEmpty(pcBunch);
-            Assert.True(HasBitPattern(pcBunch, PcObj, 60, SpawnEmitters.RndFor(PcObj)), "live PcSpawn must contain the 128-bit PC SNA — fix must reach the wire");
+            Assert.True(HasBitPattern(pcBunch, PcObj, 60, SpawnEmitters.RandomHash(PcObj)), "live PcSpawn must contain the 128-bit PC SNA — fix must reach the wire");
         }
 
         /// <summary>
@@ -171,24 +167,27 @@ namespace Aoc.GameServer.Tests
             List<ContentBlockReader.ContentBlock> bestBlocks = null!;
             for (int start = 0; start <= totalBits - 64; start++)
             {
-                var rr = new Ue5BitReader(pcBunch, totalBits);
-                rr.Position = start;
-                var blocks = WalkClientGrammar(ref rr, maxBlocks: 64, out int overflowAtBlock);
-                int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
-                if (blocks.Count >= 4 && validDynamic >= 4 && (overflowAtBlock < 0 || overflowAtBlock >= blocks.Count))
+                Ue5BitReader rr = new Ue5BitReader(pcBunch, totalBits)
                 {
-                    bestStart = start;
-                    bestBlocks = blocks;
-                    break;
-                }
+                    Position = start
+                };
+                List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref rr, maxBlocks: 64, out int overflowAtBlock);
+                int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
+                
+                if (blocks.Count < 4 || validDynamic < 4 || (overflowAtBlock >= 0 && overflowAtBlock < blocks.Count)) { continue; }
+                
+                bestStart = start;
+                bestBlocks = blocks;
+                break;
             }
 
-            Assert.True(bestStart >= 0,
-                "no bit offset in the live PcSpawn yields a clean V3 parse under the client grammar — the live PC spawn V3 region is genuinely broken");
+            Assert.True(bestStart >= 0, "no bit offset in the live PcSpawn yields a clean V3 parse under the client grammar — the live PC spawn V3 region is genuinely broken");
             Assert.All(bestBlocks, b =>
             {
                 if (b.Type == ContentBlockReader.BlockType.DynamicSubObject)
+                {
                     Assert.True(b.SubGuid.ObjectId != 0, "live dynamic sub-object must carry a non-zero instance GUID");
+                }
             });
         }
 
@@ -210,24 +209,25 @@ namespace Aoc.GameServer.Tests
             List<ContentBlockReader.ContentBlock> bestBlocks = null!;
             for (int start = 0; start <= totalBits - 64; start++)
             {
-                var rr = new Ue5BitReader(genuine, totalBits);
-                rr.Position = start;
-                var blocks = WalkClientGrammar(ref rr, maxBlocks: 64, out int overflowAtBlock);
-                int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
-                if (blocks.Count >= 8 && validDynamic >= 4 && (overflowAtBlock < 0 || overflowAtBlock >= 8))
+                Ue5BitReader rr = new Ue5BitReader(genuine, totalBits)
                 {
-                    bestStart = start;
-                    bestBlocks = blocks;
-                    break;
-                }
+                    Position = start
+                };
+                List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref rr, maxBlocks: 64, out int overflowAtBlock);
+                int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
+                if (blocks.Count < 8 || validDynamic < 4 || (overflowAtBlock >= 0 && overflowAtBlock < 8)) { continue; }
+                bestStart = start;
+                bestBlocks = blocks;
+                break;
             }
             Assert.True(bestStart >= 0, "no clean V3 parse in genuine capture");
 
-            var sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
             sb.AppendLine($"Genuine PC V3 parse from bit {bestStart} ({bestBlocks.Count} blocks):");
-            foreach (var b in bestBlocks)
-                sb.AppendLine($"  {b.Type} subObj={b.SubGuid.ObjectId} stably={b.StablyNamed} " +
-                              $"class={b.ClassGuid.ObjectId} deleted={b.ObjectDeleted} payloadBits={b.PayloadBits}");
+            foreach (ContentBlockReader.ContentBlock b in bestBlocks)
+            {
+                sb.AppendLine($"  {b.Type} subObj={b.SubGuid.ObjectId} stably={b.StablyNamed} " + $"class={b.ClassGuid.ObjectId} deleted={b.ObjectDeleted} payloadBits={b.PayloadBits}");
+            }
             int stably = bestBlocks.Count(b => b.StablyNamed);
             int dynamic = bestBlocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject);
             sb.AppendLine($"STABLELY_NAMED={stably} DYNAMIC={dynamic}");
@@ -255,7 +255,11 @@ namespace Aoc.GameServer.Tests
                         if (actual != expected) { match = false; break; }
                         bit++;
                     }
-                if (match) return true;
+
+                if (match)
+                {
+                    return true;
+                }
             }
             return false;
         }
@@ -264,7 +268,7 @@ namespace Aoc.GameServer.Tests
 
         private static List<ContentBlockReader.ContentBlock> WalkClientGrammar(ref Ue5BitReader r, int maxBlocks, out int overflowAtBlock)
         {
-            var blocks = new List<ContentBlockReader.ContentBlock>();
+            List<ContentBlockReader.ContentBlock> blocks = [];
             overflowAtBlock = -1;
             for (int i = 0; i < maxBlocks; i++)
             {
@@ -273,7 +277,7 @@ namespace Aoc.GameServer.Tests
                 // capturePayload:true engages ContentBlockReader's remaining-bits guard on the
                 // payload read, so a misaligned stream (garbage SIP size) returns an empty payload
                 // instead of spinning on ReadBits(hugeNumber).
-                var b = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true);
+                ContentBlockReader.ContentBlock? b = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true);
                 if (b is null) break;
                 blocks.Add(b.Value);
             }
@@ -282,13 +286,16 @@ namespace Aoc.GameServer.Tests
 
         private static int FindV3Boundary(byte[] payload)
         {
-            var r = new Ue5BitReader(payload, payload.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(payload, payload.Length * 8);
             r.ReadBit(); // bHasRepLayoutExport
             uint numGuids = r.ReadUInt32();
             // Safety cap: a genuine PC spawn carries ~12 exports. A garbage value would otherwise
             // spin the SkipExport loop; clamp so an unexpected framing is reported, not hung.
             if (numGuids > 256) numGuids = 256;
-            for (int i = 0; i < numGuids; i++) SkipExport(ref r);
+            for (int i = 0; i < numGuids; i++)
+            {
+                SkipExport(ref r);
+            }
             IntrepidNetGuid.Read(ref r);
             IntrepidNetGuid.Read(ref r);
             IntrepidNetGuid.Read(ref r);
@@ -310,27 +317,32 @@ namespace Aoc.GameServer.Tests
         private static byte[] ExtractV3Blocks(byte[] payload, int startBit)
         {
             int totalBits = payload.Length * 8 - startBit;
-            var result = new byte[(totalBits + 7) / 8];
+            byte[] result = new byte[(totalBits + 7) / 8];
             for (int i = 0; i < totalBits; i++)
             {
                 int srcByte = (startBit + i) >> 3;
                 int srcBit = (startBit + i) & 7;
                 if (((payload[srcByte] >> srcBit) & 1) != 0)
+                {
                     result[i >> 3] |= (byte)(1 << (i & 7));
+                }
             }
             return result;
         }
 
         private static void SkipExport(ref Ue5BitReader r)
         {
-            var g = IntrepidNetGuid.Read(ref r);
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
             if (g.ObjectId == 0) return;
             int flags = r.ReadUInt8();
-            if ((flags & 1) != 0)
+            
+            if ((flags & 1) == 0) { return; }
+            
+            SkipExport(ref r);
+            r.ReadFString();
+            if ((flags & 4) != 0)
             {
-                SkipExport(ref r);
-                r.ReadFString();
-                if ((flags & 4) != 0) r.ReadUInt32();
+                r.ReadUInt32();
             }
         }
 
@@ -345,37 +357,47 @@ namespace Aoc.GameServer.Tests
         private static string OutDir()
         {
             foreach (string start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+            {
                 for (DirectoryInfo? d = new DirectoryInfo(start); d is not null; d = d.Parent)
+                {
                     if (File.Exists(Path.Combine(d.FullName, "AOC-ROTP-CS.sln")))
+                    {
                         return Path.Combine(d.FullName, "Debugging", "output");
+                    }
+                }
+            }
             return Path.GetTempPath();
         }
 
         private static byte[] ParseDumpBunch(string path, int index)
         {
-            var lines = File.ReadAllLines(path);
+            string[] lines = File.ReadAllLines(path);
             bool inBunch = false;
-            var bytes = new List<byte>();
-            foreach (var line in lines)
+            List<byte> bytes = [];
+            foreach (string line in lines)
             {
                 if (line.StartsWith($"--- bunch #{index} (RAW"))
                 {
                     inBunch = true;
                     continue;
                 }
+                
                 if (inBunch && line.StartsWith("--- bunch #"))
                 {
                     break; // next bunch header (RAW of #index+1 or WRAPPED of #index) ends our section
                 }
-                if (inBunch)
+
+                if (!inBunch) { continue; }
+                
+                int colon = line.IndexOf(':');
+                if (colon < 0) continue;
+                string hexPart = line.Substring(colon + 1);
+                
+                foreach (string tok in hexPart.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 {
-                    int colon = line.IndexOf(':');
-                    if (colon < 0) continue;
-                    string hexPart = line.Substring(colon + 1);
-                    foreach (var tok in hexPart.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+                    if (tok.Length == 2 && byte.TryParse(tok, NumberStyles.HexNumber, null, out byte b))
                     {
-                        if (tok.Length == 2 && byte.TryParse(tok, NumberStyles.HexNumber, null, out byte b))
-                            bytes.Add(b);
+                        bytes.Add(b);
                     }
                 }
             }

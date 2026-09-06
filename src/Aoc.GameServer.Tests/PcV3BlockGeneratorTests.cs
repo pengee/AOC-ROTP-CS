@@ -1,5 +1,4 @@
 using Aoc.GameServer.Protocol.Emit;
-using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -24,8 +23,8 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
-            var block = new PlayerNetGuidBlock
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
             {
                 PlayerController = pcObj,
                 Pawn = 16777218UL,
@@ -36,7 +35,7 @@ namespace Aoc.GameServer.Tests
             int v3StartBit = FindV3Boundary(generated);
             int v3Bits = payloadBits - v3StartBit;
             byte[] v3 = ExtractV3Blocks(generated, v3StartBit);
-            var (blocks, remaining, overflow) = WalkV3(v3, v3Bits);
+            (List<(bool IsActor, bool HasRep, ulong SubIdx, int Stably, bool ObjectDeleted, int PayloadBits)> blocks, int remaining, bool overflow) = WalkV3(v3, v3Bits);
 
             // Genuine PC topology (2026-08-25 possession round): SNA + 40-bit zero tail +
             // ROOT block [1][1] carrying the PC RepLayout property stream (incl. the Pawn
@@ -66,8 +65,8 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
-            var block = new PlayerNetGuidBlock
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
             {
                 PlayerController = pcObj,
                 Pawn = 16777218UL,
@@ -85,8 +84,10 @@ namespace Aoc.GameServer.Tests
             //   bDeleted = 0  -> ClassObj = 128-bit FIntrepidNetworkGUID (class)
             //   bOuterIsActor = 1 (no OuterGuid follows)
             //   SIP(0) empty payload
-            var r = new Ue5BitReader(generated, payloadBits);
-            r.Position = v3Start;
+            Ue5BitReader r = new Ue5BitReader(generated, payloadBits)
+            {
+                Position = v3Start
+            };
 
             int subs = 0;
             while (r.RemainingBits > 1 && !r.Overflowed)
@@ -138,8 +139,8 @@ namespace Aoc.GameServer.Tests
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
-            uint rnd = SpawnEmitters.RndFor(pcObj);
-            var block = new PlayerNetGuidBlock
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
             {
                 PlayerController = pcObj,
                 Pawn = 16777218UL,
@@ -154,15 +155,19 @@ namespace Aoc.GameServer.Tests
             int hits = 0;
             for (int p = 0; p + 25 <= generated.Length * 8; p++)
             {
-                var r = new Ue5BitReader(generated, generated.Length * 8);
-                r.Position = p;
+                Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8)
+                {
+                    Position = p
+                };
                 if (r.ReadBit() != 1 || r.ReadBit() != 1) continue;
-                if (r.ReadSip() is not ulong n || n != 15UL) continue;
+                if (r.ReadSip() is not (ulong and 15UL)) continue;
                 if (r.Position - (p + 2) != 8) continue; // SIP(15) must be the single-byte form
 
                 uint v = 0;
                 for (int k = 0; k < 15; k++)
+                {
                     if (r.ReadBit() != 0) v |= 1u << k;
+                }
                 if (v == expectedPayload) hits++;
             }
             Assert.Equal(1, hits);
@@ -172,13 +177,15 @@ namespace Aoc.GameServer.Tests
 
         private static int FindV3Boundary(byte[] payload)
         {
-            var r = new Ue5BitReader(payload, payload.Length * 8);
+            Ue5BitReader r = new Ue5BitReader(payload, payload.Length * 8);
 
             // Skip export section
             r.ReadBit(); // bHasRepLayoutExport
             uint numGuids = r.ReadUInt32();
             for (int i = 0; i < numGuids; i++)
+            {
                 SkipExport(ref r);
+            }
 
             // Skip SNA: 3 x 128-bit GUIDs
             IntrepidNetGuid.Read(ref r);
@@ -192,9 +199,13 @@ namespace Aoc.GameServer.Tests
                 uint prefix = r.ReadSerializeInt(128); // v7=(prefix>>6) | numBits=(prefix&0x3F)
                 uint numBits = prefix & 0x3F;
                 if (numBits > 0)
+                {
                     r.ReadBits((int)numBits * 3);
+                }
                 else
+                {
                     r.ReadBits(64 * 3);
+                }
             }
 
             // Skip rot/scale/vel has-flags (3 bits), then the PC-specific post-transform tail
@@ -211,7 +222,7 @@ namespace Aoc.GameServer.Tests
         private static byte[] ExtractV3Blocks(byte[] payload, int startBit)
         {
             int totalBits = payload.Length * 8 - startBit;
-            var result = new byte[(totalBits + 7) / 8];
+            byte[] result = new byte[(totalBits + 7) / 8];
             for (int i = 0; i < totalBits; i++)
             {
                 int srcByte = (startBit + i) >> 3;
@@ -224,22 +235,24 @@ namespace Aoc.GameServer.Tests
 
         private static void SkipExport(ref Ue5BitReader r)
         {
-            var g = IntrepidNetGuid.Read(ref r);
-            if (g.ObjectId == 0) return;
+            FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
+            
+            if (g.ObjectId == 0) { return; }
+            
             int flags = r.ReadUInt8();
-            if ((flags & 1) != 0)
-            {
-                SkipExport(ref r);
-                r.ReadFString();
-                if ((flags & 4) != 0) r.ReadUInt32();
-            }
+            
+            if ((flags & 1) == 0) { return; }
+            
+            SkipExport(ref r);
+            r.ReadFString();
+            if ((flags & 4) != 0) r.ReadUInt32();
         }
 
         private static (List<(bool IsActor, bool HasRep, ulong SubIdx, int Stably, bool ObjectDeleted, int PayloadBits)> blocks, int remainingBits, bool overflow)
             WalkV3(byte[] v3, int v3Bits)
         {
-            var r = new Ue5BitReader(v3, v3Bits);
-            var blocks = new List<(bool, bool, ulong, int, bool, int)>();
+            Ue5BitReader r = new Ue5BitReader(v3, v3Bits);
+            List<(bool, bool, ulong, int, bool, int)> blocks = new List<(bool, bool, ulong, int, bool, int)>();
             while (r.RemainingBits > 1 && !r.Overflowed)
             {
                 int bhr = r.ReadBit();
@@ -281,7 +294,10 @@ namespace Aoc.GameServer.Tests
                         }
                         ulong npb = r.ReadSip() ?? 0;
                         pb = (int)npb;
-                        if (pb > 0) r.ReadBits(pb);
+                        if (pb > 0)
+                        {
+                            r.ReadBits(pb);
+                        }
                     }
                     blocks.Add((false, bhr == 1, 0, stably, deleted, pb));
                 }

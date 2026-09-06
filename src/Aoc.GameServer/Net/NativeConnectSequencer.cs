@@ -98,7 +98,7 @@ public sealed class NativeConnectSequencer : IDisposable
         // — the root cause of "SubObj: Null / ContentBlockHeaderObjFail". Replay
         // packets are re-emitted verbatim with per-session outer headers; the
         // ReplayLoop does its own MapLoaded keepalive wait (Fix #36 equivalent).
-        if (ReplayData != null && Environment.GetCommandLineArgs().Any(c=> c =="SPAWN_REPLAY"))
+        if (ReplayData != null && Environment.GetCommandLineArgs().Any(c=> c ==CommandLineArgs.SPAWN_REPLAY.ToString()))
         {
             if (session.RemoteEndpoint == null)
             {
@@ -319,7 +319,7 @@ public sealed class NativeConnectSequencer : IDisposable
         // SULV ACKs default-ON since 2026-08-25 (live run #6): the client's world-load flow
         // sends ServerUpdateLevelVisibility and waits for the ack through its loading screen.
         // Set AOC_SEND_SULV_ACK=0 to disable.
-        if (!GameServerHost.GetCommandLineArg("AOC_SEND_SULV_ACK", false)) { return; }
+        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
@@ -338,7 +338,7 @@ public sealed class NativeConnectSequencer : IDisposable
     /// </summary>
     private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
     {
-        List<byte[]> bunches = GameServerHost.GetCommandLineArg("AOC_SPAWN_MINIMAL", false)
+        List<byte[]> bunches = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false)
             ? sequence.AllBunches()
             : [sequence.PcSpawn, sequence.PawnSpawn, sequence.PlayerStateSpawn, sequence.Possession];
         // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
@@ -469,7 +469,7 @@ public sealed class NativeConnectSequencer : IDisposable
             // and instance GUIDs are bound by the client itself when it constructs each component
             // from its class during ReadContentBlockHeader (same flow as the channel actor).
             // Set AOC_SEND_NETGUID_ASSIGN=1 to re-enable for experiments.
-            if (!GameServerHost.GetCommandLineArg("AOC_SEND_NETGUID_ASSIGN", false))
+            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_NETGUID_ASSIGN, false))
             {
                 Console.Error.WriteLine("[Sequencer] >> NetGuidAssign skipped (AOC_SEND_NETGUID_ASSIGN unset; inline exports carry component classes)");
                 return;
@@ -489,7 +489,7 @@ public sealed class NativeConnectSequencer : IDisposable
             // SpawnEmitters.DeriveComponentObjId, never captured.
             ulong pcObjId = block.PlayerController;
             uint pcServerId = profile.ServerId;
-            uint pcRandomizer = SpawnEmitters.RndFor(pcObjId);
+            uint pcRandomizer = SpawnEmitters.RandomHash(pcObjId);
             for (int i = 0; i < SpawnEmitters.PcComponentScriptPaths.Length; i++)
             {
                 // Instance GUID — the new sub-object's identity (content-block SubObj reference).
@@ -520,7 +520,7 @@ public sealed class NativeConnectSequencer : IDisposable
         {
             ObjectId = objId,
             ServerId = serverId,
-            Randomizer = SpawnEmitters.RndFor(objId),
+            Randomizer = SpawnEmitters.RandomHash(objId),
         };
         SendNetGuidAssign(session, guid, path);
     }
