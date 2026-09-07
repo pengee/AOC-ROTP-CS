@@ -1,6 +1,6 @@
-# Generated from Debugging/x64_breakpoints.csv by Tools/x64dbg/gen_bp_setup.py —
+# Generated from Debugging/x64_breakpoints.csv by tools/x64dbg/gen_bp_setup.py
 # do not edit by hand; edit the CSV and regenerate.
-# Module: aocclient-win64-shipping.exe — addresses are module-relative, no rebasing needed.
+# Module: aocclient-win64-shipping.exe - addresses are module-relative, no rebasing needed.
 # All breakpoints are log-only (breakif(0)); the client runs uninterrupted.
 
 bpset aocclient-win64-shipping.exe+4231CAB, 0
