@@ -6,10 +6,9 @@
 # addresses ("module+RVA"), so the generated script needs NO rebasing -- it works
 # against whatever image base the running AOCClient.exe has.
 #
-# Compatible with x64dbg's built-in Python plugin (Python 2.7) AND host Python 3.
-# Run INSIDE x64dbg (console):
-#     python execfile(r"D:\DEV\AOC\AOC-ROTP-CS\tools\x64dbg\gen_bp_setup.py")
-# or on the host (python3):
+# The generated file is a PLAIN x64dbg script (native bpset/bplog commands,
+# no Python plugin involved) -- the plugin is limited (e.g. cannot set
+# breakpoint messages). Regenerate it on the HOST (Python 3):
 #     python Tools/x64dbg/gen_bp_setup.py
 # Writes:
 #     Debugging/x64_bp_setup_v3.txt   (one `bpset` + `bplog` per BP row)
@@ -17,6 +16,9 @@
 # Load it in x64dbg (attached to the running client, before the replay stream
 # reaches the parser):
 #     scriptcmd 0 <repo>\Debugging\x64_bp_setup_v3.txt
+#
+# The script is also 2.7/3-compatible ASCII Python, so it CAN be run inside
+# x64dbg as a fallback (console: `python execfile(r"...\gen_bp_setup.py")`).
 
 import csv
 import io
@@ -71,8 +73,11 @@ def main():
         lines.append('bplog %s, "%s"' % (addr, escaped))
         lines.append("")
 
-    with io.open(OUT_PATH, "w", encoding="utf-8") as f:
-        f.write("\n".join(lines))
+    # Binary write: Py2's csv module yields bytes, so the joined text is `str`
+    # there and a text-mode io.open (which wants unicode) rejects it.
+    out = "\n".join(lines).encode("utf-8")
+    with io.open(OUT_PATH, "wb") as f:
+        f.write(out)
     print("wrote %s (%d breakpoints)" % (os.path.join("Debugging", "x64_bp_setup_v3.txt"), len(rows)))
     return 0
 

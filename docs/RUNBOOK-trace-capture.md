@@ -83,21 +83,22 @@ replay packets are lost.
 
 ### 5. Load the v3 breakpoints (no rebasing needed)
 
-Everything runs INSIDE x64dbg — the built-in Python plugin (Python 2.7) runs
-the generator, and the script uses module-relative addresses, so it works
-against whatever image base this session got. In the x64dbg command bar:
+`Debugging\x64_bp_setup_v3.txt` is a PLAIN x64dbg script — native `bpset`/`bplog`
+commands only, no Python plugin (the plugin is limited and cannot set
+breakpoint messages). Addresses are module-relative, so the script works
+against whatever image base this session got. In the x64dbg command bar,
+one line:
 
 ```
-python execfile(r"D:\DEV\AOC\AOC-ROTP-CS\tools\x64dbg\gen_bp_setup.py")
 scriptcmd 0 D:\DEV\AOC\AOC-ROTP-CS\Debugging\x64_bp_setup_v3.txt
 ```
 
-The generator writes `Debugging\x64_bp_setup_v3.txt` (already generated and
-committed — the `execfile` step is only needed if you edited
-`Debugging/x64_breakpoints.csv` since; it also works on the host via
-`python Tools\x64dbg\gen_bp_setup.py`). The script is deliberately
-ASCII-only and Python 2.7/3 compatible because x64dbg's built-in plugin is
-2.7 (f-strings / `pathlib` / non-ASCII will raise SyntaxError there).
+Regeneration (only after an edit to `Debugging/x64_breakpoints.csv`), on the
+HOST with Python 3 — never in the x64dbg console:
+
+```bat
+python Tools\x64dbg\gen_bp_setup.py
+```
 
 Sanity check: `bp` in the command bar should list 14 enabled code breakpoints
 on `aocclient-win64-shipping.exe`.
