@@ -3,7 +3,16 @@
 # All addresses are RVAs (image base 0x140000000). At runtime, rebase:
 #   runtime_addr = runtime_base + rva
 # Last verified session base: 0x00007FF758760000. All breakpoints are log-only
-# (condition "0" = breakif(0)) so the client runs uninterrupted during capture.
+# so the client runs uninterrupted during capture. In the generated .dd64
+# database (Tools/x64dbg/gen_bp_setup.py) log-only is expressed as the
+# user-standard pair "breakCondition": "0" + "silent": false (2026-09-12; the
+# break condition never fires, the BP stays visible/editable); the Summary
+# column keeps the console form `breakif(0), log("...")`.
+# OldBytes = original first two bytes at the RVA (little-endian uint16), read
+# from AOCClient-Win64-Shipping.exe (re-validated 2026-09-23: 19/20 CSV pairs
+# match the on-disk exe; 0x14F5CB0's 0x4889 was a byte-swap typo, fixed to
+# 0x8948 per the row's own Disassembly `mov [rsp+arg_0],rbx` = 48 89 ...).
+# Update when the build changes.
 #
 # FBitReader layout (confirmed by decompile + runtime capture):
 #   buf @ +0x90, TotalBits @ +0xA0, Pos @ +0xA8  (all 64-bit qwords)
@@ -28,11 +37,27 @@
 #   ProcessBunch (0x3F2A2A0): channel = a1 = rcx -> rdi, bunch = a2 = rdx -> r13;
 #     SNA dispatch `call [rax+0x358]` at 0x3F2A475; SNA return check `test rcx,rcx`
 #     at 0x3F2A488: rcx = actor out, r13 = bunch; block-loop top at 0x3F2A975.
+#   PB preBlock BDB reads (2026-09-07): All merge-point candidates failed
+#     (+0xC0-+0xDC FInBunch fields, +0x7C/+0x174 frame fields all zero vs GT).
+#     The merge point at 0x4231CAB fires BEFORE SetData runs for the current bunch.
+#     The PB preBlock BP at 0x3F2A975 fires INSIDE ProcessBunch's block-loop top,
+#     AFTER ReadContentBlockPayload has called SetData on the per-bunch FInBunch.
+#     At that point [r13+0xA0] should hold the current bunch's actual BDB.
+#     Logging PBB0=[r13+0xA0] (same offset as reader TotalBits in FInBunch).
 #   SNA sub_4285F10 (SerializeNewActor): bunch = a2 = rdx -> r12, outActor = a4 = r9 -> r13;
 #     post-velocity check `cmp [r13+0],0` at 0x4286B57 (r12 = bunch there).
 #   ReceiveNetGUIDBunch (0x427E810, export section): pm = a1 = rcx -> r14 (export flag at +0x150),
 #     reader = a2 = rdx; at EXIT 0x427E9EA: rbx = reader (export-flag restore `mov [r14],cl`).
 #   SetChannelActor (0x3F3E000): (channel=rcx, actor=rdx, atEnd=r8d); reads NO bunch bits.
+#
+# 2026-09-10 M1 (BDB micro-capture): PB entry line gains ChSeq=[rcx+0x54]
+#   (UActorChannel::ChannelSequence, same offset as the line above) so every
+#   ProcessBunch hit is self-identifying WITHOUT relying on HDR window
+#   attribution. SetData BP (0x14F5CB0) stays enabled: it is the general
+#   "[x+0xA0] write" watcher. Object identity across hits resolves by comparing
+#   the logged R= pointers (PB entry R=rdx vs preBlock R=r13 vs SD R=rcx vs
+#   RCP reader=rdx) — no FInBunch-ctor BP needed, so the ctor arg map
+#   (sub_3F176F0) is NOT required for this capture.
 #
 # Deleted breakpoints (with reason):
 #   0x0991C93  "HDR" — DEAD: address is mid-instruction (last byte of the vmovupd starting at
@@ -43,18 +68,83 @@
 #   0x3F2DB60/0x3F2DD4C/0x3F2E016/0x3F2E1F1  — old-session logs (payload_bits={[rsp+0x24]}, Handle, Handle2, SIP_subpayload)
 #   0x3F4A40   "ActorRootPreInit" — kept only as reference; not in the verified parse set
 #
-Type,Address(RVA),Module,State,Disassembly,Hits,Summary
-,0x4231CAB,aocclient-win64-shipping.exe,Enabled,"movsxd r10,[rbp+0x68]",0,"breakif(0), log(""HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]} F={d:byte:[rbp+0x78]} B={d:byte:[r12+0xE8]} Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")"
-,0x3F2A2A0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x10],rdx",0,"breakif(0), log(""=== PB entry === Ch={p:rcx} Actor={p:[rcx+0x88]} B={d:byte:[rdx+0xE8]} Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}"")"
-,0x4285F10,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== SNA entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}"")"
-,0x3F2A488,aocclient-win64-shipping.exe,Enabled,"test rcx,rcx",0,"breakif(0), log(""=== SNA ret === Actor={p:rcx} Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}"")"
-,0x4286B57,aocclient-win64-shipping.exe,Enabled,"cmp [r13+0],0",0,"breakif(0), log(""=== SNA postVel === Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")"
-,0x3F2A975,aocclient-win64-shipping.exe,Enabled,"je",0,"breakif(0), log(""=== PB preBlock === Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}"")"
-,0x427E810,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== Export entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} Pm={p:rcx} R={p:rdx}"")"
-,0x427E9EA,aocclient-win64-shipping.exe,Enabled,"mov [r14],cl",0,"breakif(0), log(""=== Export exit === Pos={d:[rbx+0xA8]} Total={d:[rbx+0xA0]} R={p:rbx}"")"
-,0x3F3E000,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x18],rbx",0,"breakif(0), log(""=== SetChannelActor === Ch={p:rcx} Actor={p:rdx} AtEnd={d:r8d}"")"
-,0x3F2DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== RCP (entry) === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} buf={p:[rdx+0x90]}"")"
-,0x3F2DC35,aocclient-win64-shipping.exe,Enabled,"call sub_14F5CB0",0,"breakif(0), log(""=== Block payload === numBits={d:r8d} reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]}"")"
-,0x3F2DC9D,aocclient-win64-shipping.exe,Enabled,"mov rax,[r12+0xA0]",0,"breakif(0), log(""=== FieldHeader (a5=reader) === pos={d:[r12+0xA8]} total={d:[r12+0xA0]} obj={p:r13}"")"
-,0x3F2F820,aocclient-win64-shipping.exe,Enabled,"mov r15,rcx",0,"breakif(0), log(""=== ApplyContentBlock === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} err={d:byte:[rdx+0x29]}"")"
-,0x44E6570,aocclient-win64-shipping.exe,Enabled,"mov r15,rdx",0,"breakif(0), log(""=== RepLayoutWalk === idx={d:dword:[rdx+0x18]} cnt={d:dword:[rdx+0x1C]} node={p:rcx}"")"
+Type,Address(RVA),Module,State,Disassembly,Hits,Summary,OldBytes
+,0x4231CAB,aocclient-win64-shipping.exe,Enabled,"movsxd r10,[rbp+0x68]",0,"breakif(0), log(""HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]} F={d:byte:[rbp+0x78]} B={d:byte:[r12+0xE8]} FB0={d:dword:[rbp+0x7C]} FB1={d:dword:[rbp+0x174]} BDB0={d:dword:[r12+0xD0]} BDB1={d:dword:[r12+0xD8]} BDB2={d:dword:[r12+0xDC]} BDB3={d:dword:[r12+0xC0]} BDB4={d:dword:[r12+0xC8]} BDB5={d:dword:[r12+0xCC]} Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")",0x634C
+,0x14F5CB0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+arg_0],rbx",0,"breakif(0), log(""SD R={p:rcx} BD={d:r8d} T={d:[rcx+0xA0]} Pos={d:[rcx+0xA8]}"")",0x8948
+,0x3F2A2A0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x10],rdx",0,"breakif(0), log(""=== PB entry === Ch={p:rcx} Actor={p:[rcx+0x88]} B={d:byte:[rdx+0xE8]} Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx} ChSeq={d:dword:[rcx+0x54]}"")",0x8948
+,0x4285F10,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== SNA entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}"")",0x8B48
+,0x3F2A488,aocclient-win64-shipping.exe,Enabled,"test rcx,rcx",0,"breakif(0), log(""=== SNA ret === Actor={p:rcx} Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}"")",0x8548
+,0x4286B57,aocclient-win64-shipping.exe,Enabled,"cmp [r13+0],0",0,"breakif(0), log(""=== SNA postVel === Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}"")",0x8349
+,0x3F2A975,aocclient-win64-shipping.exe,Enabled,"je",0,"breakif(0), log(""=== PB preBlock === Pos={d:[r13+0xA8]} BDB={d:[r13+0xA0]} R={p:r13}"")",0x840F
+,0x427E810,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== Export entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} Pm={p:rcx} R={p:rdx}"")",0x8948
+,0x427E9EA,aocclient-win64-shipping.exe,Enabled,"mov [r14],cl",0,"breakif(0), log(""=== Export exit === Pos={d:[rbx+0xA8]} Total={d:[rbx+0xA0]} R={p:rbx}"")",0x8841
+,0x3F3E000,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x18],rbx",0,"breakif(0), log(""=== SetChannelActor === Ch={p:rcx} Actor={p:rdx} AtEnd={d:r8d}"")",0x8948
+,0x3F2DA40,aocclient-win64-shipping.exe,Enabled,"mov rax,rsp",0,"breakif(0), log(""=== RCP (entry) === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} buf={p:[rdx+0x90]}"")",0x8B48
+,0x3F2DC35,aocclient-win64-shipping.exe,Enabled,"call sub_14F5CB0",0,"breakif(0), log(""=== Block payload === numBits={d:r8d} reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]}"")",0x76E8
+,0x3F2DC9D,aocclient-win64-shipping.exe,Enabled,"mov rax,[r12+0xA0]",0,"breakif(0), log(""=== FieldHeader (a5=reader) === pos={d:[r12+0xA8]} total={d:[r12+0xA0]} obj={p:r13}"")",0x8B49
+,0x3F2F820,aocclient-win64-shipping.exe,Enabled,"mov r15,rcx",0,"breakif(0), log(""=== ApplyContentBlock === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} err={d:byte:[rdx+0x29]}"")",0x8948
+,0x44E6570,aocclient-win64-shipping.exe,Enabled,"mov r15,rdx",0,"breakif(0), log(""=== RepLayoutWalk === idx={d:dword:[rdx+0x18]} cnt={d:dword:[rdx+0x1C]} node={p:rcx}"")",0x8948
+,0x423189D,aocclient-win64-shipping.exe,Enabled,"mov eax,[rsp+50h]",0,"breakif(0), log(""=== HDR-ENUM v={d:[rsp+0x50]} F={d:byte:[rbp+0x78]}"")",0x448B
+,0x42319BF,aocclient-win64-shipping.exe,Enabled,"call qword ptr [rax+190h]",0,"breakif(0), log(""=== BDB-MAX Max={d:r8d} Pos={d:[r12+0xA8]}"")",0x90FF
+,0x42319C5,aocclient-win64-shipping.exe,Enabled,"movzx eax,byte ptr [rbp+178h]",0,"breakif(0), log(""=== BDB-VAL v={d:[rsp+0x50]} Pos={d:[r12+0xA8]}"")",0xB60F
+
+# ── v4 per-property identity (P2.2, 2026-09-13; H expression FIXED 2026-09-14 via IDA) ──
+#   0x3F2E0A6: after the handle read — vtable slot 50 (+0x190) = sub_14F5520 (bounded
+#   varint, Max = rangeStart+1+count). The handle value lives in the function's OWN
+#   arg stack slot [rbp+0x77] — machine-code verified: out-param lea at 0x3F2E009 is
+#   `48 8D 55 77` and the post-read compare at 0x3F2E0AD is `44 8B 45 77` (IDA renders
+#   the slot as [rbp+3Fh+arg_28], a frame-base decomposition that does NOT match the
+#   encoded disp8 — trust the bytes). [r15] = the caller's out-slot POINTER, still 0
+#   here (the resolved FProperty* is stored to *r15 only at 0x3F2E174) — that is why
+#   the v4 capture read H={d:[r15]}=0 on all 363 events. rbx = current property-range
+#   node: S=[rbx] = range start, C=[rbx+0x28] = range count → Max = S+1+C per event.
+#   0x3F2E2D4: after the NumPayloadBits read — vtable slot 51 (+0x198) = sub_14F5750:
+#   chunked varint, 8 wire bits per byte, 7 value bits (bits 1..7) + LSB continuation
+#   flag (bit 0), max 5 bytes (35 bits), NO Max argument. Value in [rbp-0x41] —
+#   machine-code verified `48 8D 55 BF` at 0x3F2E1E4. [r15] = the RESOLVED FProperty*
+#   (names the property independently of our handle maps); just before the SetData
+#   sub-reader call at 0x3F2E2DF (0x14F5CB0 BP already fires right after).
+,0x3F2E0A6,aocclient-win64-shipping.exe,Enabled,"mov edx,[rbx]",0,"breakif(0), log(""=== FH handle === H={d:[rbp+0x77].4} S={d:[rbx].4} C={d:[rbx+0x28].4} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}"")",0x138B
+,0x3F2E2D4,aocclient-win64-shipping.exe,Enabled,"mov r8d,[rbp-41h]",0,"breakif(0), log(""=== FH payload === P={d:[rbp-0x41].4} prop={p:[r15]} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}"")",0x8B44
+
+# ── v5 items-4/5 capture set (2026-09-23; ServerMove C→S send path, IDA-derived) ──
+#   Routed to Debugging/x64_bp_setup_v5.dd64 (Tools/x64dbg/gen_bp_setup.py routes by
+#   the log-message prefix: "=== SM ..." rows → v5, all others → v4). Item 5 (FastArray)
+#   uses the v4 RECEIVE set — see docs/ida/Capture Prep - Items 4 and 5.md.
+#
+#   CallServerMovePacked (sub_3DCD0E0) decompiled 2026-09-23 (session 78cc4e96):
+#   a1 = rcx → rbx (the movement component). comp+0x990 = the EMBEDDED FBitWriter with
+#   the FBitReader-identical layout (buf @ +0x90 → 0xA20, TotalBits @ +0xA0 → 0xA30,
+#   Pos @ +0xA8 → 0xA38): the packed ServerMove payload = pointer *(comp+0xA20),
+#   bit count *(comp+0xA30). comp+0x1E8 = the owning actor (its vtable+0x650 =
+#   GetNetConnection); conn+0x88 = the packagemap (same offset as ProcessBunch's
+#   *(*(ch+72)+136)), cached at comp+0xA48 after the fetch. Validity gate:
+#   vtable+0x10 on *(comp+0x988) (helper, comp, writer, packagemap) → success byte,
+#   then (comp+0x9B9 & 2) — either failing → the "Failed to seriali..." error path.
+#   The RPC dispatch = sub_1D32D00(out, comp+0x990, 0, scratch, "CallServerMovePacked");
+#   the send = sub_3D67750(conn, scratch) + sub_3E4FD00(comp) post-send.
+#   0x3DCD1F1 (postV16) logs the writer state AFTER the vtable+0x10 call — comparing
+#   it against the entry logs pins the writer's write site (fresh-at-entry = written
+#   before sub_5E9B8C0; changed-by-postV16 = written inside CallServerMovePacked).
+#   THE CAPTURE: at `=== SM payload ===` hits, dump Buf for (Bits+7)>>3 bytes (the memcpy
+#   Size calc) → the packed ServerMove payload (save per-frame to
+#   Debugging/output/servermove_p*.bin, the M3 chat_p pattern).
+,0x5E9B8C0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== SM send entry === Comp={p:rcx} Actor={p:[rcx+0x1E8]} Buf={p:[rcx+0xA20]} WBits={d:[rcx+0xA30]}"")",0x8948
+,0x3DCD0E0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== SM packed entry === Comp={p:rcx} Buf={p:[rcx+0xA20]} WBits={d:[rcx+0xA30]}"")",0x8948
+,0x3DCD1F1,aocclient-win64-shipping.exe,Enabled,"test al,al",0,"breakif(0), log(""=== SM postV16 === Comp={p:rbx} Buf={p:[rbx+0xA20]} WBits={d:[rbx+0xA30]}"")",0xC084
+,0x3DCD23B,aocclient-win64-shipping.exe,Enabled,"call memcpy",0,"breakif(0), log(""=== SM payload === Comp={p:rbx} Buf={p:rdx} Bits={d:[rbx+0xA30]} Pm={p:[rbx+0xA48]}"")",0x39E8
+,0x3D67750,aocclient-win64-shipping.exe,Enabled,"mov r11,rsp",0,"breakif(0), log(""=== SM send === Conn={p:rcx} Out={p:rdx}"")",0x8B4C
+,0x3DCD0E0,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== SM container === Comp={p:rcx} Container={p:[rcx+0x988]} Vtbl={p:[[rcx+0x988]]} Slot2={p:[[[rcx+0x988]]+0x10]} WBits={d:[rcx+0xA30]}"")",0x8948
+
+# Items-5 FastArray-delta walk set (2026-09-24): the element-grammar fallback capture.
+# Fires on the fork's delta-walk machinery while the client parses an array delta:
+#   FA prelude  = sub_44E4A40 (the [1-bit gate][SIP first-key][walk] entry, one per delta property)
+#   FA walker   = sub_44E6570 (the key-chained walk; a1+0x90 = the expected key u16, a2+0x2C = the node counter)
+#   FA state    = sub_44E0900 (the non-leaf state apply; rcx = the raw u16 key read from the wire)
+#   FA leaf     = sub_44E6B90 (the leaf apply; a10 = the command index)
+#   FA init     = sub_44C9F00 (the delta-state init)
+,0x44E4A40,aocclient-win64-shipping.exe,Enabled,"push rbp",0,"breakif(0), log(""=== FA prelude === L={p:rcx} Ctx={p:rdx} Rd={p:[rsp+0x28]} Pos={d:[[rsp+0x28]+0xA8]}"")",0x5540
+,0x44E6570,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== FA walker === Key={d:[rcx+0x90]} Cnt={d:[rdx+0x2C]} State={p:rcx}"")",0x8948
+,0x44E0900,aocclient-win64-shipping.exe,Enabled,"push rbp",0,"breakif(0), log(""=== FA state === U16={d:rcx} A2={p:rdx}"")",0x5540
+,0x44E6B90,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x20],rbx",0,"breakif(0), log(""=== FA leaf === A1={p:rcx} CmdIdx={d:[rsp+0x48]}"")",0x8948
+,0x44C9F00,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x18],rbx",0,"breakif(0), log(""=== FA init === State={p:rcx} Schema={p:rdx}"")",0x8948

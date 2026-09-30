@@ -8,8 +8,12 @@ namespace Aoc.GameServer.Tests
 {
     /// <summary>
     /// Focused unit tests for <see cref="ActorPropertyReader"/> (Layer 1 read-only decoder).
-    /// Validates the IDA-confirmed post-V3 wire form: <c>SerializeIntFull(handle)</c> +
-    /// <c>SIP(payloadBits)</c> + per-type value, terminating on handle &gt;= maxHandle.
+    /// Validates the fh-oracle-verified post-V3 wire form (reconciled 2026-09-19):
+    /// variable-width bounded handle (<c>WriteSerializeInt</c>, sub_14F5520) +
+    /// <c>SIP(payloadBits)</c> + per-type value, ending by reader exhaustion (the
+    /// BDB boundary — the fh oracle's tail closure). The earlier full-width
+    /// terminator form is superseded: the early-exit encoder cannot represent a
+    /// readable-back terminator, so streams end at the boundary, not on one.
     /// </summary>
     public sealed class ActorPropertyReaderTests
     {
@@ -38,7 +42,7 @@ namespace Aoc.GameServer.Tests
         {
             var inner = new Ue5BitWriter(128);
             valueWriter(inner);
-            w.WriteSerializeIntFull(handle, maxHandle);
+            w.WriteSerializeInt(handle, maxHandle);
             w.WriteSip((ulong)inner.BitPosition);
             for (int i = 0; i < inner.BitPosition; i++)
             {
@@ -69,8 +73,6 @@ namespace Aoc.GameServer.Tests
             byte[] bytes = EncodeWire(w =>
             {
                 WriteProperty(w, handle: 1, maxHandle, v => v.WriteUInt32((uint)42));
-                w.WriteSerializeIntFull(maxHandle, maxHandle); // terminator
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);
@@ -92,8 +94,6 @@ namespace Aoc.GameServer.Tests
                     foreach (char c in "hello") v.WriteUInt8((byte)c);
                     v.WriteUInt8(0);
                 });
-                w.WriteSerializeIntFull(maxHandle, maxHandle);
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);
@@ -113,8 +113,6 @@ namespace Aoc.GameServer.Tests
                     v.WriteUInt32(BitConverter.SingleToUInt32Bits(2.5f));
                     v.WriteUInt32(BitConverter.SingleToUInt32Bits(3.5f));
                 });
-                w.WriteSerializeIntFull(maxHandle, maxHandle);
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);
@@ -136,8 +134,6 @@ namespace Aoc.GameServer.Tests
                     v.WriteBit(1); v.WriteUInt16(200); // yaw
                     v.WriteBit(0);                     // roll = 0
                 });
-                w.WriteSerializeIntFull(maxHandle, maxHandle);
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);
@@ -151,8 +147,6 @@ namespace Aoc.GameServer.Tests
             byte[] bytes = EncodeWire(w =>
             {
                 WriteProperty(w, handle: 5, maxHandle, v => v.WriteBit(1)); // bool true
-                w.WriteSerializeIntFull(maxHandle, maxHandle);             // terminator
-                w.WriteSip(0);
                 // Following garbage must NOT be consumed.
                 w.WriteSerializeIntFull(99, 127);
                 w.WriteSip(0);
@@ -173,8 +167,6 @@ namespace Aoc.GameServer.Tests
                 WriteProperty(w, handle: 1, maxHandle, v => v.WriteUInt32(7));
                 // Then an out-of-range handle (= terminator, written with the same maxHandle
                 // the reader uses so the encoding matches the read width).
-                w.WriteSerializeIntFull(maxHandle, maxHandle);
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);
@@ -188,8 +180,6 @@ namespace Aoc.GameServer.Tests
             byte[] bytes = EncodeWire(w =>
             {
                 WriteProperty(w, handle: 5, maxHandle, v => v.WriteBit(0));
-                w.WriteSerializeIntFull(maxHandle, maxHandle);
-                w.WriteSip(0);
             });
             var props = ActorPropertyReader.Decode(3, 0, 1, bytes, TestSchema());
             Assert.Single(props);

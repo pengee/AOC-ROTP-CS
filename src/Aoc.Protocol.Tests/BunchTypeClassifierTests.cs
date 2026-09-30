@@ -64,8 +64,8 @@ namespace Aoc.Protocol.Tests
             w.WriteUInt32(0xDEADBEEF);
             // AoC custom field (48 bits).
             w.WriteBits(0u, PacketParser.CustomFieldBits);
-            // PacketInfo: no jitter, no server frame (HasServerFrame bit is read unconditionally).
-            w.WriteBit(0);
+            // PacketInfo: absent (hpi=0). Per the 2026-09-13 hsf-gate fix the ServerFrame
+            // bit exists ONLY when PacketInfo is present, so no second bit is written here.
             w.WriteBit(0);
 
             // Bunch header (mirror of ActorBuilder.WriteBunchHeader / ParseBunchHeader).

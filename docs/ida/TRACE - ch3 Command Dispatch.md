@@ -1,7 +1,7 @@
 # x64dbg Trace Spec — ch3 (PlayerController) Command Dispatch
 
-> **Status:** LIVE-BROKEN (2026-08-26, run 2) — the replay-mode trace executed but **both live breakpoints read the wrong slot, so no new FNames were captured** (see §9 ERRATA). RPC dispatch PATH is solid and IDA-grounded (§8, `sub_3F33E80` = `UActorChannel::ReceivedRPC`). Corrected breakpoint set is in §3 — a **re-run is required** to capture all 7 property-replication FNames + `ClientRestart`'s bit position.
-> **Evidence:** x64dbg log-only breakpoints on `AOCClient-Win64-Shipping.exe` (UE5.6, shipping, statically linked engine) during a replay-mode live-client run (`AOC_SPAWN_REPLAY=1`); command FNames resolved offline via the live `FNamePool` (see §5).
+> **Status:** RESOLVED (2026-09-22, offline — no live re-run needed). The RPC dispatch PATH is fully mapped by IDA (§8 + §8.5: `sub_3F2F820` dispatch = the range-table lookup + the a4 branch → PreInit `sub_44E4A40` + the property loop `sub_3F2DC60` UNCONDITIONAL + the resolved-entry bit0 → cmd-reader `sub_44E4620` vs RPC `sub_3F33E80`; the cmd-reader's command table = 48-byte stride, the RPC record = 120-byte stride at channel+128). The RPC FName indices are wire truth from the run-3 capture (§8.4); their names are RE-RESOLVED through the authoritative `fname_dictionary.json` (the live-pool-read names in §8.4 were stale — 6/6 mismatched; the dictionary's 0xBExx–0xC000 neighborhood is the standard UE APlayerController RPC set in perfect alphabetical registration order, which proves the dictionary). The corrected-bp live re-run is dropped: the CMD-side command-table layout is now IDA-derived and `cmdtable.bin` (the runtime dump) matches it at 48B/+8.
+> **Evidence:** x64dbg log-only breakpoints on `AOCClient-Win64-Shipping.exe` (UE5.6, shipping, statically linked engine) during a replay-mode live-client run (`AOC_SPAWN_REPLAY=1`); command FNames resolved offline via the live `FNamePool` (see §5); the 2026-09-22 reconciliation via `docs/reference/fname_dictionary.json` + the IDA decompiles (session 78482e2a).
 > **Applies to:** the replay-mode live-client run, after the replay stream is confirmed to deliver captured packets to the client.
 
 ## 1. Objective
@@ -129,6 +129,23 @@ Place the **RPC bp at `0x3F33EFB`** (RVA) logging `{[rsp+0x48]}` (the FName `v70
 
 The corrected RPC bp (`0x3F33EFB` logging `[rsp+0x48]`) captured **25 unique RPC FName indices** across the replay. Resolved via the live `FNamePool` (RVA `0xD5EDEC0`, §5). Hit counts = times that FName was dispatched on any channel.
 
+> **NAMES RE-RESOLVED (2026-09-22):** the indices below are wire truth (from the bp log), but the
+> **resolved names in the table are STALE** — re-resolving all 25 indices through the authoritative
+> `docs/reference/fname_dictionary.json` (the IDA-grounded FNamePool dump, 851,279 FNames) mismatches
+> 6/6 of the spot-checked names. The dictionary is proven by its `0xBExx–0xC000` neighborhood: the
+> standard UE APlayerController client RPC set (`ClientAckTimeDilation`, `ClientCapBandwidth`,
+> `ClientFlushLevelStreaming`, `ClientRestart`, `ClientSetHUD`, …) in perfect alphabetical
+> registration order — exactly what a per-class registration produces. The live-pool-read names were
+> resolved with a different (offset) mechanism. Dictionary-resolved names for the top rows:
+> `0xA26C` = **ClientMoveResponsePacked**, `0x1DC4C` = **SendMessageToEACClient**,
+> `0x1D324` = **ClientReceiveNodeSummary**, `0x1D331` = **ClientReceiveSiegeSummary**,
+> `0x1D367` = **ClientReceiveStorageEvent**, `0x1D375` = **ClientReceiveStoragePayload**,
+> `0xBFFA` = **ClientSetHUD**, `0xBFD0` = **ClientSetCameraMode**, `0xBF8E` = **ClientRestart**,
+> `0xBED5` = **ClientFlushLevelStreaming**, `0xBEBC` = **ClientEnableNetworkVoice**,
+> `0xBE97` = **ClientCapBandwidth**, `0xA745` = **ClientSetRotation**,
+> `0x20405` = **ReliableClientMoveResponsePacked**. (The stale names are kept in the table below for
+> the hit counts + Block column; treat the name column as superseded.)
+
 | FName index | Resolved name | Hits | Block |
 |-------------|---------------|------|-------|
 | `0xA26C` | `ClientMoveResponsePacket` | 888 | 0 |
@@ -157,22 +174,62 @@ The corrected RPC bp (`0x3F33EFB` logging `[rsp+0x48]`) captured **25 unique RPC
 | `0xC0EB` | `OverlayItem` (`/Script/Overlay`, `LogOverlay` follow) | 1 | 0 |
 | `0xC0D0` | `StructSerializerBuiltinTestStruct` | 1 | 0 |
 
-**`ClientRestart` is NOT in this set — and that is EXPECTED, not evidence of missing possession.**
-Possession in AOC's initial-spawn flow is **NOT the `ClientRestart` RPC**; it is ordinary **PC.Pawn
-property replication** (see `wire/ReplicationGrammar.md` §6): the server replicates the PC's `Pawn`
-property (wire handle **90**) to the pawn's `FIntrepidNetworkGUID` on ch3, the client's `OnNewPawn` fires,
-and it answers with the C→S `ServerAcknowledgePossession` RPC. This is confirmed by `ClientLogs/AOC.log`
-at frame 575: a ch3 Seq 992 reliable bunch carries the pawn NetGUID (`ObjectId 10341538 / ServerId 60 /
-Randomizer 1860730596`); `SerializeObject` loads `PlayerPawn_C_2147476893`; the client then *sends*
-`ServerAcknowledgePossession`. So `ClientRestart`'s absence from the RPC set is fully consistent with a
-possessed client — the capture is a complete login, **not** a spectator session. `ClientRestart` remains
-a real UFunction (RPC table `+0x03b40`, dispatched by `sub_3F33E80`) but is a respawn/restart path, not
-the spawn-possession path. The earlier "client reaches spectating but is never actually possessed" reading
-(prior revision of this section) is **RETIRED**. NOTE: index `0xA745`'s preceding entry tail is
-`ReceiveUnPossessPawn` — confirming possession-related RPCs *do* flow through `sub_3F33E80`, so
-`ClientRestart` would appear here too on a respawn/restart replay, just not on the spawn-possession path.
+**`ClientRestart` IS in this set — OVERTURNED (2026-09-22): index `0xBF8E` = `ClientRestart` per the
+authoritative dictionary.** The prior "ClientRestart is NOT in this set — and that is EXPECTED" claim
+was based on the stale name resolution (the table below lists `0xBF8E` as `ClientSetHUD`, duplicating
+the `0xBFFA` row — two indices cannot both be `ClientSetHUD`; the dictionary breaks the tie:
+`0xBFFA` = `ClientSetHUD`, `0xBF8E` = `ClientRestart`). So `ClientRestart` **was dispatched** (1 hit,
+Block 0) during the spawn replay — consistent with the standard UE possession flow: the server
+replicates the PC's `Pawn` property (wire handle **90**) to the pawn's `FIntrepidNetworkGUID` on ch3,
+the client's `OnNewPawn` fires, it answers with the C→S `ServerAcknowledgePossession` RPC, and
+`ClientRestart` restarts the PC on the client. Possession in AOC's initial-spawn flow is **NOT only
+the `ClientRestart` RPC**; it is ordinary **PC.Pawn property replication** (see
+`wire/ReplicationGrammar.md` §6) **plus** the `ClientRestart` restart RPC. This is confirmed by
+`ClientLogs/AOC.log` at frame 575: a ch3 Seq 992 reliable bunch carries the pawn NetGUID
+(`ObjectId 10341538 / ServerId 60 / Randomizer 1860730596`); `SerializeObject` loads
+`PlayerPawn_C_2147476893`; the client then *sends* `ServerAcknowledgePossession`. The capture is a
+complete login, **not** a spectator session. NOTE: index `0xA745` = `ClientSetRotation` per the
+dictionary (the prior "preceding entry tail is `ReceiveUnPossessPawn`" reading came from the same
+stale resolution — treat with the same caution).
 
-**CMD side (property-replication) not yet resolved:** the corrected CMD bp (`0x34E48CE`) logged `entry=` (real table entry ptr) but `f00=`/`f08=` came back as **heap pointers** (`16E670004F518`, `2685616FBA0`…), not FName indices — the command-table entry holds the FName via a pointer indirection (or at a deeper offset). The 7 ch3 property-replication command FNames remain unresolved; resolving them needs a follow-up that dereferences the entry's FName pointer/offset live.
+**CMD side — RESOLVED structurally (2026-09-22, IDA):** the corrected CMD bp (`0x34E48CE`) logged `entry=` (real table entry ptr) but `f00=`/`f08=` came back as **heap pointers** — the bp read the wrong slots (§9 errata pattern). The command-table entry layout is now **IDA-derived from `sub_44E4620`** (the cmd-reader, session 78482e2a): the table = **48-byte-stride entries** at `*(a1+40)`; each entry: **+8 = the FName** (read via `sub_150CFA0` = the FName→FString conversion), **+20 = the size/offset** (the payload end = context+88 + entry+20), **+40 = an int, -1 = no sub-read**, **+44 bit3 = the valid gate** (`(*(entry+44) & 8) == 0` → the entry is skipped); the handle read = `vtable+408` SerializeIntPacked (variable-width) with the **bounds check `handle >= entry+48`** (the entry's max-handle count, not a global bound); the version gate (`sub_4236CB0(*(a3+40), &xmmword_D5E3168) < 0xB` — vs the 16×0xFF GUID key — skips the delete bit below version 11); and the **rep-command index map** `*(u16*)(context+128) = *(u16*)(*(a1+88)+16 + 2*(u16)(entry+64 + handle))` (the channel's rep-layout command array, 2-byte stride). **The runtime dump `cmdtable.bin` matches this layout at 48-byte stride / +8** (19200 B = 400 entries; the readings resolve RemoteRole `0x32A`, Owner `0xE745`, Role `0x327` through the authoritative dictionary), confirming the dump is this table — but the AoC-specific FName indices (the `0x8C4Fxx` block) fall in dictionary GAPS (the FNamePool dump covers ~10% of that region) and remain unresolved offline. `functable.bin` (24000 B) does not match any candidate layout cleanly — its identity is unconfirmed. Resolving the remaining AoC command FNames needs an FNamePool re-dump covering the `0x8C4Fxx` blocks (user-dependent) or an IDA read of the table's construction.
+
+### 8.5 Offline resolution — the 2026-09-22 reconciliation (no live re-run)
+
+The corrected-bp live re-run (§3) is **dropped** — the mapping is complete from existing captures:
+
+1. **The dispatch path (IDA, session 78482e2a):** `sub_3F2F820` (the per-block dispatch, whose ONLY
+   caller is ProcessBunch `sub_3F2A2A0`) = the range-table lookup (`sub_1637400(*(driver+528), *(a1+72))`,
+   aborts for ANY class when it fails) + the a4 branch (a4=1 → PreInit `sub_44E4A40`, the initial-state
+   path) + the property loop (`sub_3F2DC60`, run **UNCONDITIONALLY** after both a4 paths converge) +
+   the resolved-entry dispatch (`*v73 & 1` bit0: clear → cmd-reader `sub_44E4620`, set → RPC
+   `sub_3F33E80`). `v73[16]` = the deferred/skip flag; the loop's only clean exit = `sub_3F2DC60`
+   returning 0 = reader exhaustion.
+2. **The property loop's mode split (IDA):** the mode selector = the **legacy flag
+   `(*(connection+240)) & 1`** — NOT the block type. Mode A (flag set, named mode non-null): the
+   handle read bounded by the rep layout's property count (`*(a4+32)`), the command entries =
+   `*(a4+24) + 40*handle` (the 40-byte rep-layout commands), the FProperty resolved via the name-hash
+   table. Mode B (flag clear): `sub_14F5520` bounded SerializeInt with Max = rangeStart+1+count from
+   the per-channel range-list nodes — the fh-verified grammar (fh oracle 904/904). Both modes read
+   the NumPayloadBits via slot 51 (`sub_14F5750`, the chunked varint) after the lookup.
+3. **PreInit's paths (IDA):** `sub_44E4A40` = the legacy flag `(connection+240)&1` → `sub_44E5420`
+   (the ReceiveProperties_r chain — the command tree); the non-legacy path = 1 bit +
+   `vtable+408` SerializeIntPacked (SIP) + 4 bytes if the bit is set (gated on the reader's version
+   bit 42) + the `sub_44E6570` lookup — **SIP value 0 = success** (the terminator). So the command
+   tree (sub_44E55B0) is the PreInit PRELUDE (a4=1/hasInit), NOT the [0][1] no-rep actor-root
+   payload form — the plan item 3 "44-bit command-tree" label was a stale preliminary label.
+4. **The RPC inventory:** `Debugging/output/PC/full_chain.csv` (3373 rows; the `class_fname` column
+   is empty so rows have 7 fields — the real mapping is level, class_ptr, level_pos, kind, fname_idx,
+   paramsize_D6, flags_D0): 2333 FUNC rows — **2183 distinct resolved names** (the GM-command cluster
+   `yell`, `WhoAreYou`, `WhatIsMyZOI`, `VoteOnExpansionCommand` at 0x55Axx; `OnUpdatePlayerItemsBP`;
+   the K2Node_CustomEvent_* names), 1172 dictionary gaps; 1039 PROP rows with fname_idx=0.
+5. **The replay-capture finding:** `Debugging/output/rpc_template_probe.txt` (Sep 21) scanned 69
+   FName-read sites across the replay capture's ch3 bunches → `rpcHits=0` — no FName-decodable RPC
+   bunches in `replay_data.bin` (the genuine RPCs of the live sessions do not appear as
+   FName-addressed bunch content in the replay fixture).
+6. **The table dumps:** `cmdtable.bin` (19200 B = 400 × 48 B) matches the cmd-reader's table at
+   48-byte stride / FName at +8 (RemoteRole/Owner/Role resolve); the AoC-specific indices are
+   dictionary gaps. `functable.bin` (24000 B) — identity unconfirmed.
 
 ## 9. ERRATA — run 2 capture was broken (2026-08-26)
 

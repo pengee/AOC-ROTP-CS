@@ -7,17 +7,18 @@ namespace Aoc.GameServer.Replay
     /// <summary>
     /// Schema-driven decoder for UE5 actor-root RepLayout property streams.
     ///
-    /// Wire grammar (IDA-confirmed <c>sub_3F2DC60</c> ReadPropertyChangeHeader, both code paths):
+    /// Wire grammar (fh-oracle-verified 904/904; reconciled 2026-09-20 — the earlier
+    /// full-width terminator form is superseded):
     ///   repeat:
-    ///     handle      = <see cref="Ue5BitReader.ReadSerializeIntFull"/>(maxHandle)        // full-width
-    ///     payloadBits = <see cref="Ue5BitReader.ReadSip"/>                                 // LSB-continuation SIP
-    ///     value       = payloadBits bits carved into a sub-reader
-    ///   until handle &gt;= maxHandle                                                      // terminator
+    ///     handle      = <see cref="Ue5BitReader.ReadSerializeInt"/>(maxHandle)         // variable-width bounded (sub_14F5520)
+    ///     payloadBits = <see cref="Ue5BitReader.ReadSip"/>                             // ≡ NumPayloadBits (sub_14F5750, 5-chunk cap)
+    ///     value       = payloadBits bits carved into a sub-reader (sub_14F5CB0)
+    ///   until handle >= maxHandle (the client's garbage guard) or the reader is exhausted
     ///
-    /// The two modes (AOC custom hash-chain at <c>*(connState+240)&amp;1==1</c>, standard chunked
-    /// at <c>==0</c>) converge on the vtable+400 handle read + vtable+408 SIP read + a sub-reader
-    /// carved via <c>sub_14F5CB0</c>. Per the IDA orphan comment, this is "ALWAYS LEGACY format
-    /// with SIP prefix between handle and value".
+    /// No terminator handle exists on the wire: the capture's streams end at the last
+    /// value's end (the fh oracle's tail closure), and the early-exit encoder cannot
+    /// represent a readable-back terminator. maxHandleOverride pins Max to the client's
+    /// per-channel range (S+1+C from the trace's range node, the fh-oracle source).
     ///
     /// Per-type value forms mirror <see cref="Aoc.GameServer.Protocol.Emit.ActorBuilder.EmitProperty"/>
     /// exactly (the canonical write side) — see that switch for the bit-level ground truth.
@@ -40,28 +41,38 @@ namespace Aoc.GameServer.Replay
         /// <param name="schema">Per-class schema (Name + Type per handle).</param>
         /// <param name="payloadBits">Declared payload bit length (termination guard).</param>
         public static List<DecodedProperty>? DecodeRepLayout(
-            ref Ue5BitReader reader, ActorSchema schema, int payloadBits)
+            ref Ue5BitReader reader, ActorSchema schema, int payloadBits, int? maxHandleOverride = null)
         {
             var props = new List<DecodedProperty>();
             int end = reader.Position + payloadBits;
-            // IDA sub_3F2DC60 (both paths): handle read bounded by maxHandle where the client
-            // uses max=max(2, num_properties) (custom) or max=chunkEnd (standard). On the read
-            // side we treat handle == maxHandle (or any handle >= property count) as the
-            // terminator — the wire form always ends with a WriteSerializeIntFull(maxHandle) +
-            // WriteSip(0) terminator emitted by PostV3PropertyStream.
-            int maxHandle = Math.Max(2, schema.RootProperties.Count + 1);
+            // fh-verified handle grammar (sub_14F5520): variable-width bounded read; the
+            // client's terminator rule is handle >= maxHandle (a garbage guard — well-formed
+            // streams end at reader exhaustion). maxHandleOverride pins Max to the client's
+            // per-channel range (S+1+C) when the schema's root count under-reads it.
+            int maxHandle = maxHandleOverride ?? Math.Max(2, schema.RootProperties.Count + 1);
             int propIdx = 0;
 
             while (reader.RemainingBits > 0 && !reader.Overflowed && reader.Position < end)
             {
                 int posBeforeHandle = reader.Position;
-                // Full-width (matches both IDA paths); the early-exit ReadSerializeInt cannot
-                // represent the terminator handle == maxHandle (it truncates below maxVal).
-                uint handle = reader.ReadSerializeIntFull((uint)maxHandle);
+                uint handle = reader.ReadSerializeInt((uint)maxHandle);
 
-                // Termination: handle >= property count (the wire writes maxHandle as terminator;
-                // out-of-range handles are FlagSetter on the client).
-                if (handle == 0 || handle > (uint)schema.RootProperties.Count)
+                // fh-verified termination: exhaustion (the loop guard) or the garbage guard.
+                if (reader.Overflowed || handle >= (uint)maxHandle)
+                    break;
+
+                // fh-verified grammar (sub_3F2DC60): the SIP(payloadBits) read is
+                // UNCONDITIONAL — every property entry carries it, known handle or not.
+                // Consuming it here is what advances the reader (mirrors ActorPropertyReader);
+                // gating it on a known handle would spin on unknown handles.
+                ulong? payloadSip = reader.ReadSip();
+                if (payloadSip is null)
+                {
+                    reader.Restore(new Ue5BitReader.Snapshot(posBeforeHandle, reader.Overflowed));
+                    break;
+                }
+                int propPayloadBits = (int)payloadSip.Value;
+                if (propPayloadBits < 0 || propPayloadBits > reader.RemainingBits)
                     break;
 
                 PropertySchema? propSchema = schema.FindByHandle(handle);
@@ -73,23 +84,6 @@ namespace Aoc.GameServer.Replay
                 {
                     try
                     {
-                        // Read the SIP(payloadBits) prefix (ALWAYS present per the IDA comment),
-                        // then carve a sub-reader of that many bits so a mis-sized type read can
-                        // never desync past the declared property boundary.
-                        ulong? payloadSip = reader.ReadSip();
-                        if (payloadSip is null)
-                        {
-                            value = "(SIP overflow)";
-                            reader.Restore(new Ue5BitReader.Snapshot(posBeforeHandle, reader.Overflowed));
-                            break;
-                        }
-                        int propPayloadBits = (int)payloadSip.Value;
-                        if (propPayloadBits < 0 || propPayloadBits > reader.RemainingBits)
-                        {
-                            value = $"(bad payloadBits={propPayloadBits})";
-                            break;
-                        }
-
                         // Carve a sub-reader for the property's value (mirrors sub_14F5CB0's
                         // sub-reader construction) and decode by type within the carve.
                         var subReader = new Ue5BitReader(reader.GetBytesAt(reader.Position, propPayloadBits), propPayloadBits);
@@ -107,7 +101,7 @@ namespace Aoc.GameServer.Replay
 
                 props.Add(new DecodedProperty(handle, name, typeName, value));
 
-                if (++propIdx > 50) break; // safety: prevent infinite loops
+                if (++propIdx > 256) break; // safety: prevent infinite loops
             }
 
             return props.Count > 0 ? props : null;

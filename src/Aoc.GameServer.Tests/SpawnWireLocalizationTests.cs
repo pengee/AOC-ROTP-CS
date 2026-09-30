@@ -31,7 +31,7 @@ namespace Aoc.GameServer.Tests
             var bunches = new (string Name, byte[] Bytes)[]
             {
                 ("PC", seq.PcSpawn),
-                ("Pawn", seq.PawnSpawn),
+                ("Pawn", seq.PawnSpawnBunches[1]),  // the content fragment
                 ("PlayerState", seq.PlayerStateSpawn),
                 ("NameUpdate", seq.NameUpdate),
             };
@@ -99,7 +99,7 @@ namespace Aoc.GameServer.Tests
             var bunches = new (string Name, byte[] Bytes)[]
             {
                 ("PC", seq.PcSpawn),
-                ("Pawn", seq.PawnSpawn),
+                ("Pawn", seq.PawnSpawnBunches[1]),  // the content fragment
                 ("PlayerState", seq.PlayerStateSpawn),
                 ("Possession", seq.Possession),
                 ("NameUpdate", seq.NameUpdate),

@@ -58,7 +58,9 @@ namespace Aoc.GameServer.Tests
             bunch.WriteBit(0);                       // bHasPackageMapExports = 0
             bunch.WriteBit(0);                       // bHasMustBeMappedGUIDs = 0
             bunch.WriteBit(0);                       // bPartial = 0
-            bunch.WriteSerializeInt(16, 1024 * 8);   // BunchDataBits = 16
+            bunch.WriteSerializeInt(16, 1024 * 8); // BunchDataBits = 16 (C->S fixed-13)
+            // (Max=8224 variable-width: values < 32 encode as 14 bits — matches the client,
+            //  ground truth 2026-09-12; a 8192-encode desyncs the Max=8224 reader by 1 bit)
             bunch.WriteUInt16(0xABCD);               // 16-bit payload
 
             byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch.ToArray());

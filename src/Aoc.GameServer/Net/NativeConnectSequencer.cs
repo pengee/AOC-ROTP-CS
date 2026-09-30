@@ -98,7 +98,11 @@ public sealed class NativeConnectSequencer : IDisposable
         // — the root cause of "SubObj: Null / ContentBlockHeaderObjFail". Replay
         // packets are re-emitted verbatim with per-session outer headers; the
         // ReplayLoop does its own MapLoaded keepalive wait (Fix #36 equivalent).
-        if (ReplayData != null && Environment.GetCommandLineArgs().Any(c=> c ==CommandLineArgs.SPAWN_REPLAY.ToString()))
+        // 2026-09-12 (Grammar Completion Phase 1): routed through GetCommandLineArg so the
+        // documented env-var convention (CLI wins, same-named env var accepted) applies here
+        // too — this gate previously read Environment.GetCommandLineArgs() directly, which
+        // made SPAWN_REPLAY un-armable from tests and inconsistent with every other gate.
+        if (ReplayData != null && GameServerHost.GetCommandLineArg(CommandLineArgs.SPAWN_REPLAY, false))
         {
             if (session.RemoteEndpoint == null)
             {
@@ -316,10 +320,11 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Pkt78Emitted = true;
         session.WorldBootstrapComplete = true;
 
-        // SULV ACKs default-ON since 2026-08-25 (live run #6): the client's world-load flow
+        // SULV ACKs DEFAULT-ON (documented since 2026-08-25 live run #6; the code default was
+        // false until the 2026-09-28 P6.4 doc/code alignment): the client's world-load flow
         // sends ServerUpdateLevelVisibility and waits for the ack through its loading screen.
         // Set AOC_SEND_SULV_ACK=0 to disable.
-        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
+        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, true)) { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
@@ -331,16 +336,18 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
-    /// Choose which bunches to actually frame + send. By default, we emit only the
-    /// minimal proven-working bunches.
-    /// Set <c>AOC_SPAWN_MINIMAL=0</c> to emit the full 5-bunch sequence
-    /// (PC/Pawn/PlayerState/Possession/NameUpdate) for A/B comparison against the minimal config.
+    /// Choose which bunches to actually frame + send. Default (unset/=0): the four
+    /// proven-working bunches (PC/Pawn/PlayerState/Possession — the live-accepted set).
+    /// <c>AOC_SPAWN_MINIMAL=1</c> adds NameUpdate (the full 5-bunch sequence) for A/B
+    /// comparison. (Doc/code inversion fixed 2026-09-28 P6.4: the docs said "=0 adds
+    /// NameUpdate", the code reads the flag true→AllBunches — the code's live-proven
+    /// default=4 wins; docs aligned to it.)
     /// </summary>
     private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
     {
         List<byte[]> bunches = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false)
             ? sequence.AllBunches()
-            : [sequence.PcSpawn, sequence.PawnSpawn, sequence.PlayerStateSpawn, sequence.Possession];
+            : [sequence.PcSpawn, ..sequence.PawnSpawnBunches, sequence.PlayerStateSpawn, sequence.Possession];
         // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
         return bunches.Where(b => b.Length > 0).ToList();
     }
@@ -478,6 +485,9 @@ public sealed class NativeConnectSequencer : IDisposable
             AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
             AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
             AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
+            // The pawn CLASS CDO registration is now carried by the pawn export pair (run-3
+            // fix: the export pair registers the static-form 128 bits the SNA writes; the NMT
+            // flat path never resolved, and the NMT-assigned srv=60 form mismatched it).
 
             // Assign the four native PC component INSTANCE GUIDs to the client's GLOBAL NetGUID
             // cache. The genuine server assigns these at level load; the PC spawn's V3 content-block

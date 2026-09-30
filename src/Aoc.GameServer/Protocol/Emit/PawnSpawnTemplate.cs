@@ -74,6 +74,19 @@ namespace Aoc.GameServer.Protocol.Emit
         ///    B3 tail gains an 18b per-player region, B6 post region 289b (vs 82), plus
         ///    family-level constant differences in B5/B6-pre/B9 payloads. B7/B8 payloads and
         ///    B1/B2/B4-pre/S0-tail constants are byte-identical ACROSS families.
+        ///
+        /// DEAD CODE (zero callers; the comparison gates were deleted 2026-08-18) — KEPT as
+        /// the in-code record of the Variant646 topology per the Phase 5 item 6 decision
+        /// (2026-09-22). VERDICT (Phase 5 item 6, 2026-09-22 — ConstantSemanticsDiag/Tests):
+        /// the family's region differences (residual 136b, B3 +18b, B6 post 289b) are
+        /// artifacts of the 2026-08-16 walk, not real per-family regions. The true post-SNA
+        /// structure is the same for BOTH families: the walk from the transform end (T=680,
+        /// the full 296-bit transform loc+rot+scale) consumes the region exactly as 7 V3
+        /// blocks (A1 root + 5 stably-named + 1 dynamic) — ch78: A1 672b + S
+        /// 529/153/241/18/202b + D 1563b; ch90: A1 681b + S 529/153/449/18/202b + D 1563b
+        /// (endPos = contentBits on both; walks from T+127/T+136 land on garbage). The real
+        /// family differences are the A1 payload (672 vs 681 bits) and block[3]'s payload
+        /// (241 vs 449 bits).
         /// </summary>
         public sealed record Family(
             string Name,
@@ -101,9 +114,12 @@ namespace Aoc.GameServer.Protocol.Emit
         /// <summary>
         /// Per-player values of the pawn ActorOpen. Defaults are the ch78 capture decode
         /// (the BitDiff gate fixture). LocRaw components are the raw 24-bit ÷10 wire values;
-        /// RotBits is the opaque 20-bit rot region; Residual the 127-bit SNA-caller field;
-        /// B4/B6 params are per-player payload regions inside blocks B4/B6 (both carry the
-        /// same per-player 32-bit hash prefix — pending semantic decode).
+        /// RotBits is the opaque 20-bit rot region; Residual the 127-bit post-SNA region
+        /// (Phase 5 item 6, 2026-09-22: NOT a separate field — under the current grammar
+        /// these bytes are the V3 region's first A1 block's header + payload prefix; kept
+        /// as template bytes). B4/B6 params are per-player payload regions inside blocks
+        /// B4/B6 (both carry the same per-player 32-bit hash prefix — pending semantic
+        /// decode).
         /// </summary>
         public sealed record Profile(
             long LocRawX, long LocRawY, long LocRawZ,

@@ -15,8 +15,19 @@ namespace Aoc.Protocol.Wire
         public const int OuterHdrBits = 38;
         // Custom field between ack-history and PacketInfo — 48 bits (6 bytes).
         public const int CustomFieldBits = 48;
-        // Maximum packet bit count: 1024 * 8.
-        public const uint MaxPktBits = 1024 * 8;
+        // BunchDataBits upper bound for the S->C bunch-header SerializeInt.
+        // 2026-09-12 ground truth (x64dbg BDB-MAX BP, 446 hits): the client reads BDB via
+        // FBitReader::SerializeInt with Max = [conn+0xC0]<<3 = 8224 (1028 bytes) — NOT a
+        // power of two, so the read is VARIABLE-WIDTH: 13 bits for values >= 32,
+        // 14 bits for values < 32. The old 8192 (fixed-13) desynced the cursor by 1 bit
+        // after every sub-32 BDB bunch (GT parse loss + the 12 width-14 reads per
+        // 2000-packet capture). Writers must use the same Max.
+        public const uint MaxPktBits = 8224;
+
+        // C->S BunchDataBits bound: fixed-13 SerializeInt(8192) — VERIFIED by the
+        // C->S SULV decode (wire/CS_Gameplay_Wire_Format.md). The 8224 variable-width
+        // bound is S->C ONLY (what the client reads; x64dbg ground truth 2026-09-12).
+        public const uint MaxBunchDataBits_CS = 1024 * 8;
         // Maximum channel sequence value for reliable bunch check sequences.
         public const uint MaxChSeq = 1024;
         // Exclusive upper bound on a hardcoded EName index. Client semantics
@@ -117,7 +128,8 @@ namespace Aoc.Protocol.Wire
             const int maxBunches = 64;
             while (bReader.Position < outerBits && packet.Bunches.Count < maxBunches)
             {
-                ParsedBunch? bunch = ParseBunchHeader(ref bReader, outerBits, enforceChannelCap);
+                uint bdbMax = direction == PacketDirection.ClientToServer ? MaxBunchDataBits_CS : MaxPktBits;
+                ParsedBunch? bunch = ParseBunchHeader(ref bReader, outerBits, enforceChannelCap, bdbMax);
                 if (bunch == null) { break; }
 
                 int nextPos = bunch.DataStartBit + (int) bunch.BunchDataBits;
@@ -228,19 +240,24 @@ namespace Aoc.Protocol.Wire
             if (reader.RemainingBits < CustomFieldBits) { return h; }
             h.CustomField = reader.ReadBits(CustomFieldBits);
 
-            // PacketInfo
+            // PacketInfo. 2026-09-13 (P1.4q-3, bit-exact vs the client's own parse on
+            // pkt22/23): the ServerFrame bit (+ frame byte) exists ONLY when PacketInfo
+            // is present — the client's outer header ends ONE bit earlier on hpi=0
+            // packets (client bunch stream verified at TotalBits−39−... = one bit less
+            // than the old unconditional model). Reading hsf unconditionally shifted
+            // every hpi=0 packet's bunch stream +1 (or +9 with a phantom frame byte),
+            // which was THE GT parse-loss root cause (ch3 958-996 missing).
             if (reader.RemainingBits > 0)
             {
                 h.HasPacketInfo = reader.ReadBit() != 0;
                 if (h.HasPacketInfo)
                 {
                     h.JitterMs = reader.ReadSerializeInt(1024);
-                }
-
-                h.HasServerFrame = reader.ReadBit() != 0;
-                if (h.HasServerFrame && direction == PacketDirection.ServerToClient)
-                {
-                    h.FrameTimeByte = reader.ReadUInt8();
+                    h.HasServerFrame = reader.ReadBit() != 0;
+                    if (h.HasServerFrame && direction == PacketDirection.ServerToClient)
+                    {
+                        h.FrameTimeByte = reader.ReadUInt8();
+                    }
                 }
             }
 
@@ -265,7 +282,8 @@ namespace Aoc.Protocol.Wire
         public static ParsedBunch? ParseBunchHeader(
             ref Ue5BitReader reader,
             int contentEndBits,
-            bool enforceChannelCap = true)
+            bool enforceChannelCap = true,
+            uint bdbMax = MaxPktBits)
         {
             Ue5BitReader.Snapshot start = reader.Save();
 
@@ -341,7 +359,7 @@ namespace Aoc.Protocol.Wire
                 bunch.ChannelName = name;
             }
 
-            bunch.BunchDataBits = reader.ReadSerializeInt(MaxPktBits);
+            bunch.BunchDataBits = reader.ReadSerializeInt(bdbMax);
 
             // Client semantics (IDA sub_4230D50, T2.5): the client validates the sub-bunch
             // payload by pulling exactly BDB bits from the parent reader; pos + BDB > NumBits

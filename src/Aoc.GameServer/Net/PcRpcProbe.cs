@@ -21,9 +21,13 @@ namespace Aoc.GameServer.Net
     ///     [handle][SIP(0)] on channel 3 (the tiny pre-SULV-flood bunch seen in run logs).
     ///
     /// Env gates:
-    ///   AOC_RPC_HUNT=1      dump every post-bootstrap reliable C→S bunch to
+    ///   AOC_RPC_HUNT=1      dump every post-handshake C→S bunch (reliable any-channel +
+    ///                       unreliable any-channel with payload bits) to
     ///                       Debugging/output/live_rpc_hunt_&lt;ts&gt;.log (no cap; console keeps
-    ///                       short lines). Pure observation — send nothing.
+    ///                       short lines for reliable ch3 only). Pure observation — send
+    ///                       nothing. UE channel indices are symmetric, so the packed
+    ///                       ServerMove bunches ride the pawn's actor channel (the index the
+    ///                       server assigned at spawn), not ch3 — hence any-channel.
     ///   AOC_CIC_HANDLE=n    after bootstrap, on the FIRST inbound ch3 bunch, emit ONE reliable
     ///                       ch3 bunch [SI(handle,max)][SIP(0)] = parameterless
     ///                       ClientInitializeCharacter. Candidate n values once the SULV anchor

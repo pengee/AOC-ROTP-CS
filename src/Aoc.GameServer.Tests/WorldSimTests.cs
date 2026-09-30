@@ -161,21 +161,21 @@ namespace Aoc.GameServer.Tests
             var result = seq.OnHandshakeComplete(cs);
 
             Assert.NotEmpty(result.PcSpawn);
-            Assert.NotEmpty(result.PawnSpawn);
+            Assert.NotEmpty(result.PawnSpawnBunches);
             Assert.NotEmpty(result.PlayerStateSpawn);
             Assert.NotEmpty(result.NameUpdate);
-            // F1 (2026-08-29): possession is ALWAYS emitted (ch3 PC.Pawn property change),
-            // so the emitted set is PC, Pawn, PlayerState, Possession.
+            // F1 (2026-08-29): possession is ALWAYS emitted (ch3 PC.Pawn property change);
+            // P6.4 run-2: the pawn open is TWO partial fragments, so the emitted set is
+            // PC, Pawn(2), PlayerState, Possession.
             Assert.NotEmpty(result.Possession);
 
             // PC bunch is a control bunch with BOpen=true → first bit (LSB of byte 0) == 1.
             Assert.Equal(1, result.PcSpawn[0] & 1);
 
-            Assert.Equal(4, cs.PendingSpawnBunches.Count);
-            Assert.Equal(result.PcSpawn, cs.PendingSpawnBunches[0]);
-            Assert.Equal(result.PawnSpawn, cs.PendingSpawnBunches[1]);
-            Assert.Equal(result.PlayerStateSpawn, cs.PendingSpawnBunches[2]);
-            Assert.Equal(result.Possession, cs.PendingSpawnBunches[3]);
+            List<byte[]> expected = [result.PcSpawn, ..result.PawnSpawnBunches, result.PlayerStateSpawn, result.Possession];
+            Assert.Equal(expected.Count, cs.PendingSpawnBunches.Count);
+            for (int i = 0; i < expected.Count; i++)
+                Assert.Equal(expected[i], cs.PendingSpawnBunches[i]);
         }
     }
 }

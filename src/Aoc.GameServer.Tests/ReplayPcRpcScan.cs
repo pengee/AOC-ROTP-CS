@@ -20,10 +20,11 @@ namespace Aoc.GameServer.Tests
     /// (c) dates the handshake relative to pawn spawn via packet positions.
     /// Output -> Debugging/output/pc_rpc_scan.txt
     /// </summary>
-    public sealed class ReplayPcRpcScan
+    [Collection("FullCorpus")]
+    public sealed class ReplayPcRpcScan(ITestOutputHelper output, FullCorpusFixture corpus)
     {
-        private readonly ITestOutputHelper _output;
-        public ReplayPcRpcScan(ITestOutputHelper output) => _output = output;
+        private readonly ITestOutputHelper _output = output;
+        private readonly FullCorpusFixture _corpus = corpus;
 
         private const ulong PcArchetype = 0x309FD7F5912A3C33;
         private const int MaxSmallBits = 480;
@@ -43,9 +44,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void ScanSmallPcBunchesForParameterlessRpcs()
         {
-            string fx = Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
-            var replay = ReplayData.TryLoad(fx);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             // locate the PC channel by archetype (reassembled opens carry the GUIDs)
             int pcChannel = 3;

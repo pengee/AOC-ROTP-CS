@@ -1,0 +1,2833 @@
+{
+ "class": "AoCCharacter",
+ "source": "IDA .rdata FPropertyParamsBase extraction (2026-09-19)",
+ "array_ea": "0xb73cf20",
+ "count": 205,
+ "properties": [
+  {
+   "handle": 0,
+   "name": "AlignmentComponent",
+   "size": 128,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x7c00001",
+   "repNotifyFunc": "0x58bbe90"
+  },
+  {
+   "handle": 1,
+   "name": "CharacterInformationComponent",
+   "size": 192,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x7c80001",
+   "repNotifyFunc": "0x5d74f60"
+  },
+  {
+   "handle": 2,
+   "name": "CharacterCombatInformationComponent",
+   "size": 128,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x7d00001",
+   "repNotifyFunc": "0x5d75010"
+  },
+  {
+   "handle": 3,
+   "name": "CharacterSecondaryInformationComponent",
+   "size": 96,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x7d80001",
+   "repNotifyFunc": "0x5d750c0"
+  },
+  {
+   "handle": 4,
+   "name": "UnflaggingWarningTime",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x8940001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 5,
+   "name": "bIgnorePerformanceStrategy",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d776f0"
+  },
+  {
+   "handle": 6,
+   "name": "OnTargetDeathDelegate",
+   "size": 64,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9400001",
+   "repNotifyFunc": "0x5d75bf0"
+  },
+  {
+   "handle": 7,
+   "name": "OnAttachedToActor",
+   "size": 64,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9500001",
+   "repNotifyFunc": "0x5d75b30"
+  },
+  {
+   "handle": 8,
+   "name": "OnCharacterChannel",
+   "size": 128,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9600001",
+   "repNotifyFunc": "0x5d75b90"
+  },
+  {
+   "handle": 9,
+   "name": "AbilitiesChangedEvent",
+   "size": 128,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9700001",
+   "repNotifyFunc": "0x5d75b00"
+  },
+  {
+   "handle": 10,
+   "name": "OnBaseCharacterMovement",
+   "size": 128,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9800001",
+   "repNotifyFunc": "0x5d75b60"
+  },
+  {
+   "handle": 11,
+   "name": "OnProxyMoved",
+   "size": 88,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x9900001",
+   "repNotifyFunc": "0x5d75bc0"
+  },
+  {
+   "handle": 12,
+   "name": "WaveRippleBones",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x10001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 13,
+   "name": "UnderlyingType",
+   "size": 64,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 14,
+   "name": "WaveRippleBones_Key",
+   "size": 64,
+   "typeCode": "0x1e",
+   "type": "Enum",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5941b30"
+  },
+  {
+   "handle": 15,
+   "name": "WaveRippleBones",
+   "size": 72,
+   "typeCode": "0x17",
+   "type": "Map",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x9a00001",
+   "repNotifyFunc": "0x6d72655065736142"
+  },
+  {
+   "handle": 16,
+   "name": "WaveRippleRadius",
+   "size": 88,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x9f00001",
+   "repNotifyFunc": "0x67616c4665736142"
+  },
+  {
+   "handle": 17,
+   "name": "RiderAnimClass",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x9f80001",
+   "repNotifyFunc": "0x16c6350"
+  },
+  {
+   "handle": 18,
+   "name": "MasterAnimClass",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0xa180001",
+   "repNotifyFunc": "0x16c6350"
+  },
+  {
+   "handle": 19,
+   "name": "SimpleAnimClass",
+   "size": 72,
+   "typeCode": "0x11",
+   "type": "SoftObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0xa380001",
+   "repNotifyFunc": "0x1615c70"
+  },
+  {
+   "handle": 20,
+   "name": "CurrentRiderBlueprintTag",
+   "size": 56,
+   "typeCode": "0x15",
+   "type": "Str",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xa400001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 21,
+   "name": "CachedAnimClass",
+   "size": 128,
+   "typeCode": "0x11",
+   "type": "SoftObject",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xa500001",
+   "repNotifyFunc": "0x1615c70"
+  },
+  {
+   "handle": 22,
+   "name": "bAlignToTerrain",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77700"
+  },
+  {
+   "handle": 23,
+   "name": "MountingSockets",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 24,
+   "name": "MountingSockets",
+   "size": 56,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0xa600001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 25,
+   "name": "RequiredMountingDistance",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0xa700001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 26,
+   "name": "MountAnimBlueprintTagMap",
+   "size": 96,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x10001",
+   "repNotifyFunc": "0x16c6350"
+  },
+  {
+   "handle": 27,
+   "name": "MountAnimBlueprintTagMap_Key",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 28,
+   "name": "MountAnimBlueprintTagMap",
+   "size": 56,
+   "typeCode": "0x17",
+   "type": "Map",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0xa780001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 29,
+   "name": "AnimMontageTagMap",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x10001",
+   "repNotifyFunc": "0x16b0a10"
+  },
+  {
+   "handle": 30,
+   "name": "AnimMontageTagMap_Key",
+   "size": 288,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x157cba0"
+  },
+  {
+   "handle": 31,
+   "name": "AnimMontageTagMap",
+   "size": 64,
+   "typeCode": "0x17",
+   "type": "Map",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0xac80001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 32,
+   "name": "MountAnimMontageTagMap",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x10001",
+   "repNotifyFunc": "0x16b0a10"
+  },
+  {
+   "handle": 33,
+   "name": "MountAnimMontageTagMap_Key",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 34,
+   "name": "MountAnimMontageTagMap",
+   "size": 56,
+   "typeCode": "0x17",
+   "type": "Map",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0xb180001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 35,
+   "name": "MinHitAnimPeriod",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0xb680001",
+   "repNotifyFunc": "0x727450746550"
+  },
+  {
+   "handle": 36,
+   "name": "EyeLevelSocket",
+   "size": 64,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0xb6c0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 37,
+   "name": "AttachmentState",
+   "size": 80,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Transient",
+    "SaveGame"
+   ],
+   "classRef": "0xb900001",
+   "repNotifyFunc": "0x5d75c50"
+  },
+  {
+   "handle": 38,
+   "name": "RepDetachmentLocation",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Transient"
+   ],
+   "classRef": "0xbb00001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 39,
+   "name": "RepDetachmentRotation",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Transient"
+   ],
+   "classRef": "0xbc80001",
+   "repNotifyFunc": "0x16c6320"
+  },
+  {
+   "handle": 40,
+   "name": "AttachedCharacterSpawnData",
+   "size": 128,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0xbe00001",
+   "repNotifyFunc": "0x5c3ad50"
+  },
+  {
+   "handle": 41,
+   "name": "LoadedDetachAbility",
+   "size": 96,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0xc580001",
+   "repNotifyFunc": "0x5da3b10"
+  },
+  {
+   "handle": 42,
+   "name": "bForceActionCameraOnPossession",
+   "size": 128,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77770"
+  },
+  {
+   "handle": 43,
+   "name": "StealthInfo",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Transient",
+    "SaveGame"
+   ],
+   "classRef": "0xce80001",
+   "repNotifyFunc": "0x5d75d70"
+  },
+  {
+   "handle": 44,
+   "name": "VisualModifierComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0xdf00001",
+   "repNotifyFunc": "0x5ca6360"
+  },
+  {
+   "handle": 45,
+   "name": "CombatContributions",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5bde1c0"
+  },
+  {
+   "handle": 46,
+   "name": "CombatContributions",
+   "size": 64,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0xe000001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 47,
+   "name": "TaggedCombatBy",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0xe100001",
+   "repNotifyFunc": "0x16b0560"
+  },
+  {
+   "handle": 48,
+   "name": "AbilityComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0xe200001",
+   "repNotifyFunc": "0x5cce8c0"
+  },
+  {
+   "handle": 49,
+   "name": "GlobalCoolDown",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0xe280001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 50,
+   "name": "bApplyAlignmentsWithoutInstanceGUIDs",
+   "size": 176,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77780"
+  },
+  {
+   "handle": 51,
+   "name": "bInheritAlignmentsFromRider",
+   "size": 80,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77790"
+  },
+  {
+   "handle": 52,
+   "name": "bInheritAlignmentsFromOwner",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77800"
+  },
+  {
+   "handle": 53,
+   "name": "StartingAlignments",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5da4050"
+  },
+  {
+   "handle": 54,
+   "name": "StartingAlignments",
+   "size": 64,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0xe500001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 55,
+   "name": "IncompatibleAlignments",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5da4050"
+  },
+  {
+   "handle": 56,
+   "name": "IncompatibleAlignments",
+   "size": 64,
+   "typeCode": "0x18",
+   "type": "Set",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0xe600001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 57,
+   "name": "DefaultOutgoingRelationship",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0xeb00001",
+   "repNotifyFunc": "0x5da41d0"
+  },
+  {
+   "handle": 58,
+   "name": "bUsesPVPForceFlag",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77810"
+  },
+  {
+   "handle": 59,
+   "name": "DefaultChallengeRanking",
+   "size": 64,
+   "typeCode": "0x3",
+   "type": "Int32",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0xeec0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 60,
+   "name": "FactionID",
+   "size": 96,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0xef00001",
+   "repNotifyFunc": "0x4f58f20"
+  },
+  {
+   "handle": 61,
+   "name": "LastInCombatTime",
+   "size": 56,
+   "typeCode": "0x4",
+   "type": "Int64OrGuid",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xef80001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 62,
+   "name": "CombatStartTime",
+   "size": 128,
+   "typeCode": "0x4",
+   "type": "Int64OrGuid",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xf000001",
+   "repNotifyFunc": "0x47625f7065526e4f"
+  },
+  {
+   "handle": 63,
+   "name": "CombatEndTime",
+   "size": 64,
+   "typeCode": "0x4",
+   "type": "Int64OrGuid",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xf080001",
+   "repNotifyFunc": "0xb73a670"
+  },
+  {
+   "handle": 64,
+   "name": "LastHitFromPlayerTimestamp",
+   "size": 56,
+   "typeCode": "0xb",
+   "type": "Double",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xf100001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 65,
+   "name": "DeathLifespan",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0xf380001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 66,
+   "name": "bHasDestroyLifespan",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77880"
+  },
+  {
+   "handle": 67,
+   "name": "StatsComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0xf600001",
+   "repNotifyFunc": "0x5d6cc20"
+  },
+  {
+   "handle": 68,
+   "name": "StatusEffectMaterials",
+   "size": 64,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x41d8f10"
+  },
+  {
+   "handle": 69,
+   "name": "StatusEffectMaterials",
+   "size": 56,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xf700001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 70,
+   "name": "StartStatusEffectTimes",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0xf80000f",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 71,
+   "name": "CurrentStatusEffectComp",
+   "size": 64,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject",
+    "SaveGame"
+   ],
+   "classRef": "0xfbc000f",
+   "repNotifyFunc": "0x4a29620"
+  },
+  {
+   "handle": 72,
+   "name": "bWantsToLookWithRightClick",
+   "size": 96,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77890"
+  },
+  {
+   "handle": 73,
+   "name": "TargetingIcon",
+   "size": 64,
+   "typeCode": "0x10",
+   "type": "ObjectLike?",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x10580001",
+   "repNotifyFunc": "0x46a5f20"
+  },
+  {
+   "handle": 74,
+   "name": "TargetingDecal",
+   "size": 192,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x10800001",
+   "repNotifyFunc": "0x5a45370"
+  },
+  {
+   "handle": 75,
+   "name": "TargetingMesh",
+   "size": 80,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x10880001",
+   "repNotifyFunc": "0x5c65e20"
+  },
+  {
+   "handle": 76,
+   "name": "UnderlyingType",
+   "size": 64,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 77,
+   "name": "MountType",
+   "size": 64,
+   "typeCode": "0x1e",
+   "type": "Enum",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10900001",
+   "repNotifyFunc": "0x5916380"
+  },
+  {
+   "handle": 78,
+   "name": "CharacterTypeTags",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x10980001",
+   "repNotifyFunc": "0x39e9080"
+  },
+  {
+   "handle": 79,
+   "name": "bIsMount",
+   "size": 64,
+   "typeCode": "0xc",
+   "type": "Bool",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d778d0"
+  },
+  {
+   "handle": 80,
+   "name": "bSuffersCrateCarryingMovementPenalty",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d778e0"
+  },
+  {
+   "handle": 81,
+   "name": "RiderAnimBlueprintTag",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10bc0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 82,
+   "name": "DismountMinimumRadius",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10c40001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 83,
+   "name": "DismountMaximumRadius",
+   "size": 72,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10c80001",
+   "repNotifyFunc": "0x7361685073615762"
+  },
+  {
+   "handle": 84,
+   "name": "DismountMaximumHeight",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10cc0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 85,
+   "name": "DismountHeightSearchTolerance",
+   "size": 144,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10d00001",
+   "repNotifyFunc": "0x5474756f62417349"
+  },
+  {
+   "handle": 86,
+   "name": "bDestroyIfCreatureOwnerInvalid",
+   "size": 160,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d778f0"
+  },
+  {
+   "handle": 87,
+   "name": "bEnableMountDistanceDesummon",
+   "size": 120,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77900"
+  },
+  {
+   "handle": 88,
+   "name": "MountDesummonDistanceCentimeters",
+   "size": 88,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x10d80001",
+   "repNotifyFunc": "0xb73ad00"
+  },
+  {
+   "handle": 89,
+   "name": "bAbilitiesMayDismountRider",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77970"
+  },
+  {
+   "handle": 90,
+   "name": "MountComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x10e00001",
+   "repNotifyFunc": "0x5b48940"
+  },
+  {
+   "handle": 91,
+   "name": "bUsesOpenLegs",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77980"
+  },
+  {
+   "handle": 92,
+   "name": "bAllowsUnderwaterBreathing",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77990"
+  },
+  {
+   "handle": 93,
+   "name": "bRotateInsteadOfStrafe",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d779a0"
+  },
+  {
+   "handle": 94,
+   "name": "MinZoomAmount",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x111c0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 95,
+   "name": "CameraArmZoomScalar",
+   "size": 72,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x11200001",
+   "repNotifyFunc": "0x6e69666172745362"
+  },
+  {
+   "handle": 96,
+   "name": "ZoomInterpolationSpeed",
+   "size": 208,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x11240001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 97,
+   "name": "bPreventForwardMovement",
+   "size": 96,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d779b0"
+  },
+  {
+   "handle": 98,
+   "name": "bPreventBackwardMovement",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d779c0"
+  },
+  {
+   "handle": 99,
+   "name": "CameraBoom",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x11300001",
+   "repNotifyFunc": "0x3fae3a0"
+  },
+  {
+   "handle": 100,
+   "name": "FollowCamera",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x11380001",
+   "repNotifyFunc": "0x3d39d80"
+  },
+  {
+   "handle": 101,
+   "name": "MinSpringArmLength",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x11400001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 102,
+   "name": "MaxSpringArmLength",
+   "size": 88,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x11440001",
+   "repNotifyFunc": "0x5365736142746547"
+  },
+  {
+   "handle": 103,
+   "name": "ActionCloseCameraLocationOffset",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x11500001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 104,
+   "name": "ActionFarCameraLocationOffset",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x11680001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 105,
+   "name": "ActionCloseCameraRotationOffset",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x11800001",
+   "repNotifyFunc": "0x16c6320"
+  },
+  {
+   "handle": 106,
+   "name": "ActionFarCameraRotationOffset",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x11980001",
+   "repNotifyFunc": "0x16c6320"
+  },
+  {
+   "handle": 107,
+   "name": "MMOCameraLocationOffset",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x11b00001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 108,
+   "name": "InitialCameraBoomLocation",
+   "size": 96,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x11c80001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 109,
+   "name": "AttachedGrabCamera",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject",
+    "SaveGame"
+   ],
+   "classRef": "0x11e00001",
+   "repNotifyFunc": "0x3d39d80"
+  },
+  {
+   "handle": 110,
+   "name": "AttachedGrabCameraBoom",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject",
+    "SaveGame"
+   ],
+   "classRef": "0x11e80001",
+   "repNotifyFunc": "0x3fae3a0"
+  },
+  {
+   "handle": 111,
+   "name": "StormCameraRotation",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "SaveGame"
+   ],
+   "classRef": "0x11f80001",
+   "repNotifyFunc": "0x16c6320"
+  },
+  {
+   "handle": 112,
+   "name": "ScaleInterpSpeed",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x12100001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 113,
+   "name": "DesiredBoomLength",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "SaveGame"
+   ],
+   "classRef": "0x12140001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 114,
+   "name": "InteractableDistanceFromCamera",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x12240001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 115,
+   "name": "PreviewInteractableDistanceFromCamera",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x12280001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 116,
+   "name": "InteractableItem",
+   "size": 64,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "SaveGame"
+   ],
+   "classRef": "0x122c0001",
+   "repNotifyFunc": "0x5a85af0"
+  },
+  {
+   "handle": 117,
+   "name": "InteractableCharacter",
+   "size": 64,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "SaveGame"
+   ],
+   "classRef": "0x12340001",
+   "repNotifyFunc": "0x5d75170"
+  },
+  {
+   "handle": 118,
+   "name": "CurrentMovementInput",
+   "size": 128,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Transient",
+    "SaveGame"
+   ],
+   "classRef": "0x12580001",
+   "repNotifyFunc": "0x58dfa80"
+  },
+  {
+   "handle": 119,
+   "name": "bIsSwimmingAtTop",
+   "size": 80,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Transient",
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5cfe3b0"
+  },
+  {
+   "handle": 120,
+   "name": "bWantsToWalk",
+   "size": 64,
+   "typeCode": "0xc",
+   "type": "Bool",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "Transient"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77a60"
+  },
+  {
+   "handle": 121,
+   "name": "bRootMotionObstructed",
+   "size": 128,
+   "typeCode": "0xc",
+   "type": "Bool",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "Transient"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77a70"
+  },
+  {
+   "handle": 122,
+   "name": "AIMovementModifier",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x126c0001",
+   "repNotifyFunc": "0xb73b800"
+  },
+  {
+   "handle": 123,
+   "name": "bHasJumped",
+   "size": 128,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77a80"
+  },
+  {
+   "handle": 124,
+   "name": "bApplySoftCollisionPush",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77a90"
+  },
+  {
+   "handle": 125,
+   "name": "PhysicalMaterialSpeedMult",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x12740001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 126,
+   "name": "PhysicalMaterialBumpiness",
+   "size": 72,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x12780001",
+   "repNotifyFunc": "0x72656d6143746547"
+  },
+  {
+   "handle": 127,
+   "name": "PhysicalMaterialActorEffects",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x591d0b0"
+  },
+  {
+   "handle": 128,
+   "name": "PhysicalMaterialActorEffects",
+   "size": 64,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x12800001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 129,
+   "name": "bHasOverrideVelocity",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77ad0"
+  },
+  {
+   "handle": 130,
+   "name": "CurrentOverrideVelocity",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x12980001",
+   "repNotifyFunc": "0x58dfa20"
+  },
+  {
+   "handle": 131,
+   "name": "OverrideVelocityRemainingTime",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x13000001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 132,
+   "name": "OverrideVelocity",
+   "size": 96,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x13080001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 133,
+   "name": "bGmCanFly",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77ae0"
+  },
+  {
+   "handle": 134,
+   "name": "PreviousMovementMode",
+   "size": 64,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x13210001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 135,
+   "name": "OldBaseLocation",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x13280001",
+   "repNotifyFunc": "0x16b0b30"
+  },
+  {
+   "handle": 136,
+   "name": "OldBaseQuat",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x13400001",
+   "repNotifyFunc": "0x16b08c0"
+  },
+  {
+   "handle": 137,
+   "name": "bUsePlayerMovementSystemIfPossessedByPlayer",
+   "size": 128,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5ccee40"
+  },
+  {
+   "handle": 138,
+   "name": "DefaultMovementSystemClass",
+   "size": 80,
+   "typeCode": "0x11",
+   "type": "SoftObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x13680001",
+   "repNotifyFunc": "0x1615c70"
+  },
+  {
+   "handle": 139,
+   "name": "CurrentMovementSystemClass",
+   "size": 80,
+   "typeCode": "0x11",
+   "type": "SoftObject",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x13700001",
+   "repNotifyFunc": "0x1615c70"
+  },
+  {
+   "handle": 140,
+   "name": "bFalling",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77b50"
+  },
+  {
+   "handle": 141,
+   "name": "AoCMovementComp",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject",
+    "SaveGame"
+   ],
+   "classRef": "0x13a80001",
+   "repNotifyFunc": "0x58d61d0"
+  },
+  {
+   "handle": 142,
+   "name": "DefaultCharacterMovementMode",
+   "size": 64,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x13b00001",
+   "repNotifyFunc": "0x3b54620"
+  },
+  {
+   "handle": 143,
+   "name": "SwimmingAtTopHeightCheck",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x13cc0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 144,
+   "name": "bEnforceMinTimeBetweenJumps",
+   "size": 128,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77b60"
+  },
+  {
+   "handle": 145,
+   "name": "MinTimeBetweenJumps",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x13d40001",
+   "repNotifyFunc": "0xb73bec0"
+  },
+  {
+   "handle": 146,
+   "name": "bEnforceMinJumpTimeBetweenLandings",
+   "size": 88,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77b70"
+  },
+  {
+   "handle": 147,
+   "name": "MinJumpTimeBetweenLandings",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x13dc0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 148,
+   "name": "BaseTurnRate",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x13e00001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 149,
+   "name": "BaseLookUpRate",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x13e40001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 150,
+   "name": "StafeSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13e80001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 151,
+   "name": "CrouchStafeSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13ec0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 152,
+   "name": "BackwardSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13f00001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 153,
+   "name": "CrouchBackwardSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13f40001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 154,
+   "name": "SprintSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13f80001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 155,
+   "name": "CrouchSprintSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x13fc0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 156,
+   "name": "AdsSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x14000001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 157,
+   "name": "CrouchAdsSpeedModifier",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x14040001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 158,
+   "name": "RotationInterpSpeed",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear"
+   ],
+   "classRef": "0x140c0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 159,
+   "name": "bEnableSoftCollisionResponse",
+   "size": 144,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77be0"
+  },
+  {
+   "handle": 160,
+   "name": "bEnableSoftCollisionMovementSweeping",
+   "size": 80,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77c20"
+  },
+  {
+   "handle": 161,
+   "name": "SoftCollisionMovementResolutionCurveOverride",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x14180001",
+   "repNotifyFunc": "0x3f46590"
+  },
+  {
+   "handle": 162,
+   "name": "PlayerMeshCollisionResponse",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x14c00001",
+   "repNotifyFunc": "0x3b54c80"
+  },
+  {
+   "handle": 163,
+   "name": "CapsuleCollisionResponse",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x14e00001",
+   "repNotifyFunc": "0x3b54c80"
+  },
+  {
+   "handle": 164,
+   "name": "NamePlateComponent",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x15200001",
+   "repNotifyFunc": "0x5b4d180"
+  },
+  {
+   "handle": 165,
+   "name": "MapRegistrationComponent",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject"
+   ],
+   "classRef": "0x15280001",
+   "repNotifyFunc": "0x5b33ed0"
+  },
+  {
+   "handle": 166,
+   "name": "FloatingText",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x15300001",
+   "repNotifyFunc": "0x5a321c0"
+  },
+  {
+   "handle": 167,
+   "name": "bUseCustomLocation",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77c60"
+  },
+  {
+   "handle": 168,
+   "name": "HoverWidgetHeight",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x153c0001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 169,
+   "name": "HoverWidgetRadius",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x15400001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 170,
+   "name": "WaterVolumes",
+   "size": 128,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5cafd40"
+  },
+  {
+   "handle": 171,
+   "name": "WaterVolumes",
+   "size": 64,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x15500001",
+   "repNotifyFunc": "0xb73c590"
+  },
+  {
+   "handle": 172,
+   "name": "AntiWaterVolumes",
+   "size": 64,
+   "typeCode": "0xe",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x58c40c0"
+  },
+  {
+   "handle": 173,
+   "name": "AntiWaterVolumes",
+   "size": 72,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x15600001",
+   "repNotifyFunc": "0x65475f7065526e4f"
+  },
+  {
+   "handle": 174,
+   "name": "CooldownCheatScalar",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x15700001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 175,
+   "name": "bUseCooldownCheatScalar",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77cd0"
+  },
+  {
+   "handle": 176,
+   "name": "ManaCheatScalar",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x15780001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 177,
+   "name": "bUseManaCheatScalar",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77ce0"
+  },
+  {
+   "handle": 178,
+   "name": "HealthCheatScalar",
+   "size": 64,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x15800001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 179,
+   "name": "bUseHealthCheatScalar",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77cf0"
+  },
+  {
+   "handle": 180,
+   "name": "StaminaCheatScalar",
+   "size": 80,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x15880001",
+   "repNotifyFunc": "0x7574616572437349"
+  },
+  {
+   "handle": 181,
+   "name": "bUseStaminaCheatScalar",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77d00"
+  },
+  {
+   "handle": 182,
+   "name": "StatCostCheatScalar",
+   "size": 128,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x15900001",
+   "repNotifyFunc": "0x9efbba8"
+  },
+  {
+   "handle": 183,
+   "name": "bUseStatCostCheatScalar",
+   "size": 96,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "SaveGame"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77d40"
+  },
+  {
+   "handle": 184,
+   "name": "AssetLoader",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x15980001",
+   "repNotifyFunc": "0x5925930"
+  },
+  {
+   "handle": 185,
+   "name": "AreaMapListenerComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x15a00001",
+   "repNotifyFunc": "0x591c7a0"
+  },
+  {
+   "handle": 186,
+   "name": "bCharacterMeshOffCenterFromCapsule",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "NoClear",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77d80"
+  },
+  {
+   "handle": 187,
+   "name": "HarvestingSkeletalMeshComponent",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "ExportObject",
+    "SaveGame"
+   ],
+   "classRef": "0x15b00001",
+   "repNotifyFunc": "0x3e6e220"
+  },
+  {
+   "handle": 188,
+   "name": "FootstepDecalsId",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x15c00001",
+   "repNotifyFunc": "0x5da50a0"
+  },
+  {
+   "handle": 189,
+   "name": "IntrepidAudioComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "Protected"
+   ],
+   "classRef": "0x15f80001",
+   "repNotifyFunc": "0x5a92b80"
+  },
+  {
+   "handle": 190,
+   "name": "DialogOverridePortrait",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x16000001",
+   "repNotifyFunc": "0x16b0a10"
+  },
+  {
+   "handle": 191,
+   "name": "SignificanceSettings",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input"
+   ],
+   "classRef": "0x16200001",
+   "repNotifyFunc": "0x5d75d40"
+  },
+  {
+   "handle": 192,
+   "name": "UnderlyingType",
+   "size": 96,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 193,
+   "name": "CurrentSignificanceType",
+   "size": 64,
+   "typeCode": "0x1e",
+   "type": "Enum",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x16710001",
+   "repNotifyFunc": "0x5c25ba0"
+  },
+  {
+   "handle": 194,
+   "name": "UnderlyingType",
+   "size": 128,
+   "typeCode": "0x0",
+   "type": "Byte",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 195,
+   "name": "DesiredSignificanceType",
+   "size": 80,
+   "typeCode": "0x1e",
+   "type": "Enum",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x16720001",
+   "repNotifyFunc": "0x5c25ba0"
+  },
+  {
+   "handle": 196,
+   "name": "PerceptionStimuliComponent",
+   "size": 64,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "Input",
+    "ExportObject",
+    "NoClear",
+    "Protected"
+   ],
+   "classRef": "0x16e80001",
+   "repNotifyFunc": "0x4fd93e0"
+  },
+  {
+   "handle": 197,
+   "name": "HeldItemAppearanceComponents",
+   "size": 80,
+   "typeCode": "0x12",
+   "type": "WeakObject",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject"
+   ],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5a6dfe0"
+  },
+  {
+   "handle": 198,
+   "name": "HeldItemAppearanceComponents",
+   "size": 56,
+   "typeCode": "0x18",
+   "type": "Set",
+   "offsetHint": null,
+   "flags": [
+    "ExportObject"
+   ],
+   "classRef": "0x16f00001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 199,
+   "name": "ForcedLODModel",
+   "size": 56,
+   "typeCode": "0x3",
+   "type": "Int32",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "RepNotify",
+    "SaveGame",
+    "Protected"
+   ],
+   "classRef": "0x18500001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 200,
+   "name": "ProgressBarPercent",
+   "size": 56,
+   "typeCode": "0xa",
+   "type": "Float",
+   "offsetHint": null,
+   "flags": [
+    "Input",
+    "NoClear",
+    "SaveGame"
+   ],
+   "classRef": "0x18580001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 201,
+   "name": "CharacterName",
+   "size": 56,
+   "typeCode": "0x15",
+   "type": "Str",
+   "offsetHint": null,
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ],
+   "classRef": "0x18900001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 202,
+   "name": "ContributionFrames",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x1",
+   "repNotifyFunc": "0x5a95c50"
+  },
+  {
+   "handle": 203,
+   "name": "ContributionFrames",
+   "size": 64,
+   "typeCode": "0x16",
+   "type": "Array",
+   "offsetHint": null,
+   "flags": [],
+   "classRef": "0x18a00001",
+   "repNotifyFunc": null
+  },
+  {
+   "handle": 204,
+   "name": "bForwardCombatContributionsToOwner",
+   "size": 64,
+   "typeCode": "0x4c",
+   "type": "BoolBitfield",
+   "offsetHint": null,
+   "flags": [
+    "Edit"
+   ],
+   "classRef": "0x18c000010001",
+   "repNotifyFunc": "0x5d77df0"
+  }
+ ]
+}

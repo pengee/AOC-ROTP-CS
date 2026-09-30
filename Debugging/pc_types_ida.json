@@ -1,0 +1,91 @@
+{
+ "class": "AAoCPlayerController",
+ "source": "IDA .rdata FPropertyParamsBase extraction (2026-09-19)",
+ "array_ea": "0xa877ce0",
+ "count": 9,
+ "properties": [
+  {
+   "handle": 0,
+   "name": "PlayerState",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "flags": [
+    "Input",
+    "NoClear",
+    "Transient"
+   ]
+  },
+  {
+   "handle": 1,
+   "name": "OnInstigatedAnyDamage",
+   "size": 128,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "flags": []
+  },
+  {
+   "handle": 2,
+   "name": "OnPossessedPawnChanged",
+   "size": 72,
+   "typeCode": "0x1b",
+   "type": "Delegate",
+   "flags": []
+  },
+  {
+   "handle": 3,
+   "name": "StateName",
+   "size": 56,
+   "typeCode": "0x14",
+   "type": "Name",
+   "flags": []
+  },
+  {
+   "handle": 4,
+   "name": "Pawn",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "flags": [
+    "Transient"
+   ]
+  },
+  {
+   "handle": 5,
+   "name": "Character",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "flags": []
+  },
+  {
+   "handle": 6,
+   "name": "TransformComponent",
+   "size": 64,
+   "typeCode": "0x52",
+   "type": "Object",
+   "flags": [
+    "ExportObject"
+   ]
+  },
+  {
+   "handle": 7,
+   "name": "ControlRotation",
+   "size": 64,
+   "typeCode": "0x19",
+   "type": "Struct",
+   "flags": []
+  },
+  {
+   "handle": 8,
+   "name": "bAttachToPawn",
+   "size": 64,
+   "typeCode": "0xc",
+   "type": "Bool",
+   "flags": [
+    "Edit",
+    "AdvancedDisplay"
+   ]
+  }
+ ]
+}

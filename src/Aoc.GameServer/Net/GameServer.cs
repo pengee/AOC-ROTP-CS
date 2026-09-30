@@ -276,21 +276,25 @@ namespace Aoc.GameServer.Net
                 DumpClientToServerPacket(data, parsed, scan);
             }
             // Post-bootstrap C→S RPC capture. Console keeps short lines for ch3; with
-            // AOC_RPC_HUNT=1 every reliable bunch (any channel, no cap) also lands in
-            // Debugging/output/live_rpc_hunt_<ts>.log for offline handle calibration
-            // (SULV=132 anchor + RequestInitializeCharacter hunt — PcRpcProbe doc).
+            // AOC_RPC_HUNT=1 every bunch (reliable any-channel + unreliable any-channel
+            // with payload bits, no cap) lands in Debugging/output/live_rpc_hunt_<ts>.log
+            // for offline handle calibration (SULV=132 anchor + RequestInitializeCharacter
+            // hunt — PcRpcProbe doc).
             if (clientSession.WorldBootstrapComplete ||  GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_RPC_HUNT, false))
             {
                 ParsedPacket? packet = PacketParser.ParsePacket(data, PacketDirection.ClientToServer);
                 foreach (ParsedBunch bs in packet?.Bunches ?? [])
                 {
                     // Reliable ch3 → console + full hunt log. With AOC_RPC_HUNT=1, UNRELIABLE
-                    // ch3 bunches are ALSO logged: ServerSetSpectatorLocation (APC ord 125) is
-                    // unreliable and name-anchored by AOC.log — a known-identity C→S envelope
-                    // sample for calibrating the RPC wire grammar.
+                    // bunches of ANY channel (with payload bits) are also logged: UE channel
+                    // indices are symmetric, so the packed ServerMove bunches ride the pawn's
+                    // actor channel (the index the server assigned at spawn — ch78/90/94/111 in
+                    // the recorded capture, not ch3); the 2026-09-24 v5 trace + hunt run
+                    // resolves the true channel (ServerMovePacked = 369..1793-bit unreliable
+                    // bunches, the write-path twin of the client-side ServerMove capture).
                     if (!bs.IsReliable)
                     {
-                        if (!PcRpcProbe.HuntEnabled || bs.Channel != 3 || bs.BunchDataBits == 0)
+                        if (!PcRpcProbe.HuntEnabled || bs.BunchDataBits == 0)
                         {
                             continue;
                         }
@@ -592,14 +596,15 @@ namespace Aoc.GameServer.Net
         /// Drain post-bootstrap SULV ACKs inline (level streaming). Pre-bootstrap SULVs
         /// stay in <see cref="ClientSession.PendingSulvAcks"/> until NativeConnectSequencer
         /// drains them on world-ready.
-        /// DEFAULT-ON since 2026-08-25 (live run #6): the client's world-load flow sends
+        /// DEFAULT-ON (documented since 2026-08-25 live run #6; the code default was false
+        /// until the 2026-09-28 P6.4 doc/code alignment): the client's world-load flow sends
         /// ServerUpdateLevelVisibility and waits through its loading screen for the ack;
         /// leaving it unanswered stalls the client at "waiting for async loading".
         /// Set AOC_SEND_SULV_ACK=0 to disable.
         /// </summary>
         private void DrainSulvAcks(ClientSession session)
         {
-            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
+            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, true)) { return; }
 
             foreach ((string packageName, _) in session.SulvAcksAfterBootstrap)
             {

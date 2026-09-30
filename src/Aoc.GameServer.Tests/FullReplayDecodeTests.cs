@@ -131,16 +131,18 @@ namespace Aoc.GameServer.Tests
                         $"ch3 malformed {ch3Pct:F1}% exceeds 5% threshold — 2-block oracle regression");
                 }
             }
-            // Tier 2 — global malformed threshold: after the 2-block oracle, the global
-            // MALFORMED count should be below the pre-fix baseline (37,942 per status 2026-08-27).
-            // The new oracle correctly identifies per-bunch drift but the MALFORMED metric
-            // is dominated by intra-bunch block drift (subsequent blocks within a single
-            // bunch need their own shift, out of scope for this pass). Threshold is set to
-            // 45,000 — same order of magnitude as the pre-fix baseline — to act as a
-            // regression alarm (any worse means a real regression in the oracle).
+            // Tier 2 — global malformed gate. The historical "79% ActorUpdate MALFORMED"
+            // population was root-caused and fixed: the outer-header ServerFrame misframe
+            // (hsf gated on hpi, 2026-09-13) + fragments decoded standalone (a mid-fragment
+            // is a mid-stream slice, not a block stream; 2026-09-13 P1.4q-4). The shipped
+            // walk's MalformedCount has measured 0 on the full 29,007-packet replay since
+            // then (replay_metrics.json + gt_dual_run_diff.txt D6, 2026-09-28) — the gate is
+            // pinned at exactly 0; any nonzero value is a decode regression, not noise.
+            // (The GT strict-walk block-fail residual — m7_redecode_scan.txt — is a separate,
+            // stricter metric and is NOT asserted here.)
             testOutputHelper.WriteLine($"[Tier2] global MalformedCount={reader.MalformedCount}");
-            Assert.True(reader.MalformedCount < 45000,
-                $"MalformedCount {reader.MalformedCount} exceeds 45000 threshold — 2-block oracle regression");
+            Assert.True(reader.MalformedCount == 0,
+                $"MalformedCount {reader.MalformedCount} != 0 — shipped-walk decode regression (pinned 2026-09-28; was < 45000 legacy alarm)");
 
             testOutputHelper.WriteLine($"[Shift] ch=22 malformed={ch22Malformed}/{ch22Total} ({100.0*ch22Malformed/Math.Max(1,ch22Total):F1}%) " +
                 $"ch=3 malformed={ch3Malformed}/{ch3Total} ({100.0*ch3Malformed/Math.Max(1,ch3Total):F1}%)");

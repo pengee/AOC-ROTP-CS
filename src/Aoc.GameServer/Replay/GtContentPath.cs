@@ -26,6 +26,25 @@ namespace Aoc.GameServer.Replay
     }
 
     /// <summary>
+    /// Whether this fail reason is a REAL decode failure. PayloadZero and V3Terminator are
+    /// legitimate constructs, not failures (the enum's own doc comments; P6.1b 2026-09-28):
+    /// a property-less DynamicSubObject block ([header][SIP(0)]) is exactly the shape the PC
+    /// emitter writes and the live client accepted (2026-08-28), and the V3 terminator is the
+    /// stream's legitimate end. The per-bunch/merged FailCount now counts REAL fails only —
+    /// the m7 scan's 75 accepted-group "fails" were the PayloadZero histogram flag on such
+    /// legitimate blocks (block dumps: every other block clean), and the client's FH layer
+    /// simply logs no property headers for property-less blocks (the P2.1 "extra 0-payload
+    /// block" reading was never a parse divergence).
+    /// </summary>
+    public static class GtBlockFailReasonExtensions
+    {
+        public static bool IsRealFail(this GtBlockFailReason reason) =>
+            reason is GtBlockFailReason.BdbOverflow
+                or GtBlockFailReason.HeaderUnderflow
+                or GtBlockFailReason.PayloadOverrun;
+    }
+
+    /// <summary>
     /// One V3 content block as walked by the strict GT content path.
     /// </summary>
     /// <param name="PktIdx">Index of the delivering packet within the replay fixture.</param>
@@ -99,7 +118,18 @@ namespace Aoc.GameServer.Replay
         int ContentBunchEndBit,
         int ExportBits,
         int SnaBits,
-        int CheckSeq);
+        int CheckSeq,
+        bool PartialInit, bool PartialFinal);
+
+    /// <summary>
+    /// One packet's walk output, keyed by packet index — the unit the full-corpus
+    /// walk cache (WalkReplay) shares with consumers like ClientTraceAligner so the
+    /// 451k-header corpus walk happens once per process instead of once per Align
+    /// call (P1.4q-1 suite-stability fix; the walk result is deterministic given the
+    /// replay because WalkPacket's actorChannels state starts empty and threads
+    /// replay-wide in both paths).
+    /// </summary>
+    public sealed record GtPacketWalk(int PktIdx, List<GtBunchRecord> Bunches, List<GtBlockRecord> Blocks);
 
     /// <summary>
     /// Stage 2 (2026-09-02) ground-truth content path. Extends the Stage 1 strict
@@ -127,8 +157,17 @@ namespace Aoc.GameServer.Replay
         /// Stage 6 note in the body. Pass null (the default) to walk the raw span, as
         /// before the SNA fix.
         /// </param>
+        /// <param name="actorBeforeOut">
+        /// When non-null, receives per-bunch (channel, bunchIdx) → "channel had an
+        /// established actor BEFORE this bunch was walked" — the state the SNA gate
+        /// saw, captured before this call's own Add/Remove mutations. The fragment
+        /// group-open gate (WalkReplay) needs exactly this: the post-walk set already
+        /// reflects actor roots created by the group's OWN final bunch, which would
+        /// wrongly suppress the SNA trial for single-packet groups.
+        /// </param>
         public static (List<GtBunchRecord> Bunches, List<GtBlockRecord> Blocks) WalkPacket(
-            ReplayPacket pkt, HashSet<int>? actorChannels = null)
+            ReplayPacket pkt, HashSet<int>? actorChannels = null,
+            Dictionary<(int Channel, int BunchIdx), bool>? actorBeforeOut = null)
         {
             var bunches = new List<GtBunchRecord>();
             var blocks = new List<GtBlockRecord>();
@@ -137,10 +176,15 @@ namespace Aoc.GameServer.Replay
             if (!outer.Ok) return (bunches, blocks);
             if (pkt.BunchBits == 0) return (bunches, blocks);
 
-            int walkEnd = Math.Min(outer.BunchStreamStartBit + pkt.BunchBits, outer.TotalBits);
+            // 2026-09-13 (P1.4q-3): the client's packet reader covers [38, TotalBits−1)
+            // (verified: pkt22 client NumBits 6227 = 6266−39, pkt23 4018 = 4057−39 — the
+            // 38-bit AoC transport prefix + the UE termination bit). The bunch window ends
+            // at TotalBits−1; the old start+BunchBits bound trusted the fixture's legacy
+            // metadata which carries the same off-by-N the outer model had.
+            int walkEnd = outer.TotalBits - 1;
 
             // Pass 1 — re-walk headers to get the per-bunch content-start-bit list.
-            var headers = new List<(int Channel, int ContentStartBit, int DeclaredBDB, bool HasExports, bool IsClose, int CheckSeq)>();
+            var headers = new List<(int Channel, int ContentStartBit, int DeclaredBDB, bool HasExports, bool IsClose, int CheckSeq, bool PartialInit, bool PartialFinal)>();
             {
                 Ue5BitReader r = new Ue5BitReader(pkt.Raw, outer.TotalBits) { Position = outer.BunchStreamStartBit };
                 while (r.Position < walkEnd)
@@ -150,7 +194,7 @@ namespace Aoc.GameServer.Replay
                         ref r, walkEnd, enforceChannelCap: false);
                     if (b is null) break;
                     if (b.Channel > GtPacketPath.SaneChannelMax) break; // misread into garbage
-                    headers.Add(((int)b.Channel, b.DataStartBit, (int)b.BunchDataBits, b.HasPackageMapExports, b.IsClose, (int)b.CheckSequence));
+                    headers.Add(((int)b.Channel, b.DataStartBit, (int)b.BunchDataBits, b.HasPackageMapExports, b.IsClose, (int)b.CheckSequence, b.PartialInitial, b.PartialFinal));
                     int next = b.DataStartBit + (int)b.BunchDataBits;
                     if (next > walkEnd) break;
                     r.Position = next;
@@ -160,7 +204,7 @@ namespace Aoc.GameServer.Replay
             // Pass 2 — per-bunch content walk + gap-to-next-bunch derivation.
             for (int bi = 0; bi < headers.Count; bi++)
             {
-                (int ch, int contentStart, int declaredBDB, bool hasExports, bool isClose, int checkSeq) = headers[bi];
+                (int ch, int contentStart, int declaredBDB, bool hasExports, bool isClose, int checkSeq, bool partialInit, bool partialFinal) = headers[bi];
                 int exportBits = 0;
                 int snaBits = 0;
 
@@ -204,6 +248,9 @@ namespace Aoc.GameServer.Replay
                     }
                 }
 
+                if (actorChannels is not null && actorBeforeOut is not null)
+                    actorBeforeOut[(ch, bi)] = actorChannels.Contains(ch);
+
                 // Stage 6 (2026-09-06) — actor-creation SNA prelude. When a channel has no
                 // established actor yet, its actor-creation bunch carries a SerializeNewActor
                 // prelude (3x 128b IntrepidNetGUIDs + spawn transform; SpawnHeaderReader, IDA
@@ -227,21 +274,27 @@ namespace Aoc.GameServer.Replay
                     {
                         // Trial-parse the SNA from the (post-strip) content start and confirm
                         // the following block is an actor-root — that pair is the actor-creation
-                        // signature. GUIDs alone always "parse" (fixed 384 bits), so the
-                        // actor-root confirmation is what keeps non-creation bunches honest.
+                        // signature. GUIDs alone always "parse" (fixed 384 bits), so the read
+                        // must VALIDATE (archetype ∈ the surveyed set + all GUIDs valid,
+                        // 2026-09-20) — block-stream bits can coincidentally produce an
+                        // actor-root confirming block.
                         Ue5BitReader tr = new(pkt.Raw, outer.TotalBits) { Position = contentStart };
                         tr.SetBunchEnd(contentBound);
                         try
                         {
-                            SpawnHeaderReader.ReadSerializeNewActor(ref tr);
+                            SerializeNewActorHeader sna = SpawnHeaderReader.ReadSerializeNewActor(ref tr);
                             if (!tr.Overflowed && tr.Position < contentBound)
                             {
                                 int snaEnd = tr.Position;
                                 ContentBlockReader.ContentBlock? cb = ContentBlockReader.ReadBlock(
                                     ref tr, capturePayload: false, forceUnconditionalGuid: true);
+                                // P6.1c (2026-09-28): the confirming-block requirement STAYS —
+                                // dropping it (set-membership only) was tried and reverted as a
+                                // net regression (see WalkMerged's comment).
                                 if (cb is not null && cb.Value.Type is
                                     ContentBlockReader.BlockType.ActorRootRepLayout or
-                                    ContentBlockReader.BlockType.ActorRootNoRepLayout)
+                                    ContentBlockReader.BlockType.ActorRootNoRepLayout &&
+                                    SpawnHeaderReader.IsValidSpawnHeader(sna))
                                 {
                                     snaBits = snaEnd - contentStart;
                                     contentStart = snaEnd;
@@ -268,8 +321,12 @@ namespace Aoc.GameServer.Replay
                 {
                     int beforeBlock = r.Position;
                     int posBefore = r.Position;
+                    // capturePayload:false — GtBlockRecord keeps no payload bytes; the per-block
+                    // payload copy was pure allocation across the ~452k-block corpus walk
+                    // (P1.4q suite-runtime fix, 2026-09-13). Consumers needing payloads
+                    // (FullReplayReader's property post-pass) run their own capture walk.
                     ContentBlockReader.ContentBlock? bn = ContentBlockReader.ReadBlock(
-                        ref r, capturePayload: true, forceUnconditionalGuid: true);
+                        ref r, capturePayload: false, forceUnconditionalGuid: true);
                     if (bn is null)
                     {
                         // ReadBlock returns null on stream end (remaining < 2). Legitimate
@@ -322,7 +379,7 @@ namespace Aoc.GameServer.Replay
                     int consumed = b.ConsumedBits > 0 ? b.ConsumedBits : (r.Position - posBefore);
                     contentEnd = posBefore + consumed;
 
-                    if (reason != GtBlockFailReason.None)
+                    if (reason.IsRealFail())
                     {
                         if (firstFail == GtBlockFailReason.None) firstFail = reason;
                         failCount++;
@@ -350,7 +407,8 @@ namespace Aoc.GameServer.Replay
                     ContentStartBit: spanStart, DeclaredBDB: declaredBDB, GapToNext: gapToNext,
                     BlockCount: blockCount, FailCount: failCount,
                     FirstFailReason: firstFail, ContentBunchEndBit: contentEnd,
-                    ExportBits: exportBits, SnaBits: snaBits, CheckSeq: checkSeq));
+                    ExportBits: exportBits, SnaBits: snaBits, CheckSeq: checkSeq,
+                    PartialInit: partialInit, PartialFinal: partialFinal));
             }
 
             return (bunches, blocks);
@@ -381,6 +439,344 @@ namespace Aoc.GameServer.Replay
         {
             public List<GtBunchRecord> Bunches { get; } = new();
             public List<GtBlockRecord> Blocks { get; } = new();
+        }
+
+        /// <summary>
+        /// One reassembled partial-fragment group (P1.4q-4, M7 re-decode). Mirrors the
+        /// client's channel+128 buffer: fragment content bits (BDB − exportBits, since the
+        /// client consumes the export section instead of buffering it — export-only initials
+        /// contribute 0) concatenate across packets; the merged content is walked ONCE when
+        /// the final fragment closes the group. Block FailBits are merged-buffer-relative.
+        /// </summary>
+        public sealed record GtMergedBunch(
+            int Ch,
+            int FinalPktIdx,
+            int FinalBunchIdx,
+            int ChSeq,
+            int TotalBits,
+            int InitCount,
+            int MiddleCount,
+            int ExportBitsTotal,
+            List<GtBlockRecord> Blocks,
+            int FailCount)
+        {
+            /// <summary>Cumulative content-bit offset where each fragment's contribution begins (P2.0b boundary analysis).</summary>
+            public List<int> FragmentOffsets { get; init; } = new();
+            /// <summary>Per-fragment (pktIdx, chSeq, bits, exportBits) in group order.</summary>
+            public List<(int Pkt, int ChSeq, int Bits, int Export)> Fragments { get; init; } = new();
+            /// <summary>P2.0b: SNA prelude skip diagnostics.</summary>
+            public bool SnaSkipAttempted { get; init; }
+            public bool SnaSkipAccepted { get; init; }
+            public int SnaBits { get; init; }
+            /// <summary>P2.3: per-block payload bytes, aligned with Blocks (null = not captured/empty).</summary>
+            public List<byte[]?> BlockPayloads { get; init; } = new();
+            /// <summary>Stage 2 (2026-09-19): the merged content bytes (LSB-first packed, TotalBits bits)
+            /// — the update-group post-V3 property-stream decode input (the fh-verified grammar).</summary>
+            public byte[]? MergedBytes { get; init; }
+        }
+
+        /// <summary>Result of the fragment-aware re-decode pass over the full replay.</summary>
+        public sealed class GtMergedResult
+        {
+            public List<GtMergedBunch> Merged { get; } = new();
+            public int FragmentBunches { get; set; }
+            public int UnclosedGroups { get; set; }
+            public int DroppedOverCap { get; set; }
+        }
+
+        /// <summary>Client's MaxPartialBunchBytes — a reassembled bunch larger than this is dropped (sub_3F32E00 @0x3f3387d).</summary>
+        public const int MaxPartialBunchBytes = 65536;
+
+        /// <summary>Copy <paramref name="bitCount"/> bits starting at bit <paramref name="startBit"/> into a fresh LSB-first packed buffer.</summary>
+        private static byte[] CopyBits(byte[] raw, int startBit, int bitCount)
+        {
+            byte[] outBytes = new byte[(bitCount + 7) >> 3];
+            for (int i = 0; i < bitCount; i++)
+            {
+                int src = startBit + i;
+                if ((raw[src >> 3] >> (src & 7) & 1) != 0)
+                {
+                    outBytes[i >> 3] |= (byte)(1 << (i & 7));
+                }
+            }
+            return outBytes;
+        }
+
+        /// <summary>Walk a merged (reassembled) fragment buffer's content blocks once — the M7 re-decode form.</summary>
+        private static GtMergedBunch? WalkMerged(
+            int ch, int finalPktIdx, int finalBunchIdx, int chSeq,
+            List<byte[]> parts, List<int> partBits, int exportBitsTotal,
+            int initCount, int middleCount,
+            List<int> offsets, List<(int, int, int, int)> fragments,
+            bool groupOpenedWithoutActor, HashSet<int> actorChannels)
+        {
+            int totalBits = 0;
+            foreach (int b in partBits) totalBits += b;
+            if (totalBits <= 0) return null;
+            if ((totalBits + 7) >> 3 > MaxPartialBunchBytes) return null; // client drops over-cap groups
+
+            byte[] merged = new byte[(totalBits + 7) >> 3];
+            int off = 0;
+            for (int i = 0; i < parts.Count; i++)
+            {
+                for (int b = 0; b < partBits[i]; b++)
+                {
+                    if ((parts[i][b >> 3] >> (b & 7) & 1) != 0)
+                    {
+                        int dst = off + b;
+                        merged[dst >> 3] |= (byte)(1 << (dst & 7));
+                    }
+                }
+                off += partBits[i];
+            }
+
+            Ue5BitReader r = new Ue5BitReader(merged, totalBits);
+            r.SetBunchEnd(totalBits);
+            var blocks = new List<GtBlockRecord>();
+            var blockPayloads = new List<byte[]?>();
+            int failCount = 0, blockCount = 0;
+            int snaBits = 0;
+            bool snaAttempted = false, snaAccepted = false;
+
+            // P2.0b / Stage 2 (2026-09-19): attempt the SerializeNewActor prelude for
+            // EVERY group, not only no-actor ones. ch117 seq955 (the re-delivered
+            // content on a re-established channel) shows the client reads the SNA on
+            // EVERY group: SNA entry/postVel fire with Total=5188 = the merged content
+            // exactly — the established-actor state does NOT suppress the SNA read
+            // client-side. The trial is harmless for groups whose content does not
+            // start with the SNA (the GUIDs/transform fail to parse → the walk starts
+            // raw at bit 0, the previous update-group behavior).
+            snaAttempted = true;
+            try
+            {
+                    SerializeNewActorHeader sna = SpawnHeaderReader.ReadSerializeNewActor(ref r);
+                    if (!r.Overflowed && r.Position < totalBits)
+                    {
+                        int snaEnd = r.Position;
+                        ContentBlockReader.ContentBlock? cb = ContentBlockReader.ReadBlock(
+                            ref r, capturePayload: false, forceUnconditionalGuid: true);
+                        // Stage 2 (2026-09-20): the read must VALIDATE (archetype ∈ the
+                        // surveyed set + all GUIDs valid) — ReadSerializeNewActor decodes
+                        // garbage happily (3 fixed-384-bit reads), and block-stream bits
+                        // can coincidentally produce an actor-root confirming block
+                        // (ch13 ord4: the trial consumed 581 bits and broke 16 oracle
+                        // windows). Rejected trials walk raw from bit 0.
+                        //
+                        // P6.1c (2026-09-28): dropping the confirming-block requirement
+                        // (set-membership only) was TRIED and REVERTED — net regression on
+                        // this corpus (total failing 113 → 119, fully-clean 959 → 953; the
+                        // actorChannels cascade re-walks other groups). The 2-group
+                        // valid-SNA sub-family it was meant to recover (ch3 seq955 = the
+                        // PC's own GUID + archetype + the dominant level; ch220 seq955)
+                        // stays trial-rejected = the NAMED residual: their post-SNA content
+                        // starts with a non-actor-root block (the re-delivery/update
+                        // structure) — root-causing it needs the re-delivery content's
+                        // structure (P6.3's fh re-ground).
+                        if (cb is not null && cb.Value.Type is
+                            ContentBlockReader.BlockType.ActorRootRepLayout or
+                            ContentBlockReader.BlockType.ActorRootNoRepLayout &&
+                            SpawnHeaderReader.IsValidSpawnHeader(sna))
+                        {
+                            snaAccepted = true;
+                            snaBits = snaEnd;
+                            actorChannels.Add(ch);
+                            r.Position = snaEnd;
+                            // re-walk the confirming actor-root block from snaEnd.
+                            // capturePayload:true — BlockPayloads must stay 1:1 with
+                            // Blocks (the oracle joins per-block payloads by index; the
+                            // earlier false here left this block payload-less and
+                            // shifted every later payload one block left).
+                            ContentBlockReader.ContentBlock? root = ContentBlockReader.ReadBlock(
+                                ref r, capturePayload: true, forceUnconditionalGuid: true);
+                            if (root is not null)
+                            {
+                                blocks.Add(new GtBlockRecord(
+                                    PktIdx: finalPktIdx, BunchIdx: finalBunchIdx, BlockIdx: blockCount++,
+                                    Type: root.Value.Type, SubGuidObjectId: root.Value.SubGuid.ObjectId,
+                                    StablyNamed: root.Value.StablyNamed, ObjectDeleted: root.Value.ObjectDeleted,
+                                    CloseReason: root.Value.CloseReason, PayloadBits: root.Value.PayloadBits,
+                                    ConsumedBits: root.Value.ConsumedBits,
+                                    FailReason: GtBlockFailReason.None, FailBit: snaEnd));
+                                blockPayloads.Add(root.Value.PayloadBytes);
+                            }
+                        }
+                        else
+                        {
+                            // Walk raw — and CLEAR the overflow flag the trial's 384-bit
+                            // GUID read left set (the content may be far shorter than the
+                            // trial's fixed reads; a stale Overflowed makes the block walk's
+                            // ReadBlock fail immediately → zero blocks recorded, the
+                            // ch3 ord3 gt-block-missing signature).
+                            r.Restore(new Ue5BitReader.Snapshot(0, false));
+                        }
+                    }
+                    else
+                    {
+                        r.Restore(new Ue5BitReader.Snapshot(0, false));
+                    }
+                }
+                catch
+                {
+                    r.Restore(new Ue5BitReader.Snapshot(0, false));
+                }
+            while (r.Position < totalBits && blockCount < SafetyMaxBlocks)
+            {
+                int posBefore = r.Position;
+                ContentBlockReader.ContentBlock? bn = ContentBlockReader.ReadBlock(
+                    ref r, capturePayload: true, forceUnconditionalGuid: true);
+                if (bn is null) break;
+                ContentBlockReader.ContentBlock b = bn.Value;
+                blockPayloads.Add(b.PayloadBytes);
+                GtBlockFailReason reason = GtBlockFailReason.None;
+                if (b.HardOverflow) reason = GtBlockFailReason.BdbOverflow;
+                else if (b.PayloadBits == 0 && b.Type is ContentBlockReader.BlockType.ActorRootRepLayout
+                                              or ContentBlockReader.BlockType.ActorRootNoRepLayout)
+                    reason = GtBlockFailReason.V3Terminator;
+                else if (b.PayloadBits == 0) reason = GtBlockFailReason.PayloadZero;
+                else
+                {
+                    int expectedEnd = posBefore + b.ConsumedBits;
+                    if (expectedEnd > totalBits) reason = GtBlockFailReason.PayloadOverrun;
+                }
+                if (reason.IsRealFail()) failCount++;
+                blocks.Add(new GtBlockRecord(
+                    PktIdx: finalPktIdx, BunchIdx: finalBunchIdx, BlockIdx: blockCount,
+                    Type: b.Type, SubGuidObjectId: b.SubGuid.ObjectId, StablyNamed: b.StablyNamed,
+                    ObjectDeleted: b.ObjectDeleted, CloseReason: b.CloseReason,
+                    PayloadBits: b.PayloadBits, ConsumedBits: b.ConsumedBits,
+                    FailReason: reason, FailBit: posBefore));
+                blockCount++;
+            }
+
+            return new GtMergedBunch(ch, finalPktIdx, finalBunchIdx, chSeq, totalBits,
+                initCount, middleCount, exportBitsTotal, blocks, failCount)
+            {
+                FragmentOffsets = offsets,
+                Fragments = fragments,
+                SnaSkipAttempted = snaAttempted,
+                SnaSkipAccepted = snaAccepted,
+                SnaBits = snaBits,
+                BlockPayloads = blockPayloads,
+                MergedBytes = merged,
+            };
+        }
+
+        /// <summary>
+        /// Walk every BunchBits&gt;0 packet once, threading a replay-wide actor-established
+        /// set exactly like <see cref="Run"/> and like each per-Align pass — the cached form
+        /// tests share. Packets are emitted in fixture order, skipping keepalives (BunchBits==0),
+        /// so a consumer can replay the same loop bounds as its own packet walk.
+        /// When <paramref name="merged"/> is non-null, also performs the fragment-aware
+        /// re-decode: partial fragments' content (BDB − exportBits) is buffered per channel
+        /// and each closed group's merged content is walked once (client sub_3F32E00 model).
+        /// </summary>
+        public static List<GtPacketWalk> WalkReplay(ReplayData replay, GtMergedResult? merged = null)
+        {
+            var walks = new List<GtPacketWalk>();
+            var actorChannels = new HashSet<int>();
+            // Fragment-group assembly state (per channel), client sub_3F32E00 model.
+            var fragParts = new Dictionary<int, List<byte[]>>();
+            var fragBits = new Dictionary<int, List<int>>();
+            var fragMeta = new Dictionary<int, (int InitCount, int MiddleCount, int ExportBits)>();
+            var fragFrags = new Dictionary<int, List<(int Pkt, int ChSeq, int Bits, int Export)>>();
+            var fragNoActor = new Dictionary<int, bool>();
+            // Per-bunch snapshot of actor-established state AS SEEN BY the SNA gate
+            // (before this call's own Add/Remove mutations). The group-open gate must
+            // use this, not the post-walk set: a single-packet group's own final bunch
+            // creates the actor during WalkPacket, so the post-walk set would wrongly
+            // say the channel already had an actor and suppress the SNA trial.
+            var actorBefore = new Dictionary<(int Channel, int BunchIdx), bool>();
+            for (int i = 0; i < replay.Packets.Count; i++)
+            {
+                ReplayPacket pkt = replay.Packets[i];
+                if (pkt.BunchBits == 0) continue;
+                (List<GtBunchRecord> bs, List<GtBlockRecord> bks) = WalkPacket(pkt, actorChannels, actorBefore);
+                walks.Add(new GtPacketWalk(i, bs, bks));
+
+                if (merged is null) continue;
+                foreach (GtBunchRecord gb in bs)
+                {
+                    bool isFragment = gb.PartialInit || gb.PartialFinal || fragParts.ContainsKey(gb.Channel);
+                    if (!isFragment) continue;
+                    merged.FragmentBunches++;
+                    if (!gb.PartialInit && !fragParts.ContainsKey(gb.Channel))
+                    {
+                        continue; // orphan continuation/final — the client drops these too
+                    }
+                    if (gb.PartialInit)
+                    {
+                        if (fragParts.ContainsKey(gb.Channel))
+                        {
+                            // A second initial REPLACES the open group (client model: a new
+                            // partial bunch resets the buffered reassembly at channel+128).
+                            // ch126 ord26 evidence: the client's final buffer = 7838 bits =
+                            // frag3+frag4 content ONLY (clientTotal=7838, 7 applied blocks,
+                            // RCP spans sum to 7838); the first group's 7616-bit content was
+                            // re-parsed by the client at the last fragment's arrival
+                            // (identical to the plain per-bunch walk) and then discarded, so
+                            // merging it into the closed group double-counts 7616 bits the
+                            // client never had (GT TotalBits=15454 = 7838+7616, merged walk
+                            // parses frag1's content where the client parsed frag3's).
+                            fragParts.Remove(gb.Channel);
+                            fragBits.Remove(gb.Channel);
+                            fragMeta.Remove(gb.Channel);
+                            fragFrags.Remove(gb.Channel);
+                            fragNoActor.Remove(gb.Channel);
+                        }
+                        // An export-only initial (0 content bits) still opens the group.
+                        fragParts[gb.Channel] = new List<byte[]>();
+                        fragBits[gb.Channel] = new List<int>();
+                        fragMeta[gb.Channel] = (0, 0, 0);
+                        // The client's ProcessBunch consumes the SNA prelude only when the
+                        // channel had no established actor at group open (an OPEN group).
+                        // Use the pre-walk snapshot: actorChannels here already reflects
+                        // the actor root this packet's own bunches just created (e.g. the
+                        // group's final bunch on a single-packet group), which is NOT the
+                        // state the client saw when the group opened.
+                        fragNoActor[gb.Channel] = !(actorBefore.TryGetValue((gb.Channel, gb.BunchIdx), out bool hadActor) && hadActor);
+                    }
+                    int contentBits = gb.DeclaredBDB - gb.ExportBits;
+                    if (contentBits > 0 && fragParts.ContainsKey(gb.Channel))
+                    {
+                        // post-strip content start = span start + exportBits
+                        byte[] part = CopyBits(pkt.Raw, gb.ContentStartBit + gb.ExportBits, contentBits);
+                        var parts = fragParts[gb.Channel];
+                        parts.Add(part);
+                        fragBits[gb.Channel].Add(contentBits);
+                    }
+                    if (!fragFrags.TryGetValue(gb.Channel, out var frags))
+                    {
+                        fragFrags[gb.Channel] = frags = new List<(int, int, int, int)>();
+                    }
+                    frags.Add((i, gb.CheckSeq, gb.DeclaredBDB, gb.ExportBits));
+                    var meta = fragMeta[gb.Channel];
+                    meta.ExportBits += gb.ExportBits;
+                    if (gb.PartialInit) meta.InitCount++;
+                    else if (!gb.PartialFinal) meta.MiddleCount++;
+                    fragMeta[gb.Channel] = meta;
+
+                    if (gb.PartialFinal)
+                    {
+                        var offs = new List<int>();
+                        int acc = 0;
+                        foreach (int b in fragBits[gb.Channel]) { offs.Add(acc); acc += b; }
+                        GtMergedBunch? m = WalkMerged(gb.Channel, i, gb.BunchIdx, gb.CheckSeq,
+                            fragParts[gb.Channel], fragBits[gb.Channel],
+                            meta.ExportBits, meta.InitCount, meta.MiddleCount,
+                            offs, fragFrags.TryGetValue(gb.Channel, out var fr) ? fr : new List<(int, int, int, int)>(),
+                            fragNoActor.TryGetValue(gb.Channel, out bool noActor) && noActor, actorChannels);
+                        if (m is not null) merged.Merged.Add(m);
+                        else if ((fragBits[gb.Channel].Sum() + 7) >> 3 > MaxPartialBunchBytes) merged.DroppedOverCap++;
+                        fragParts.Remove(gb.Channel);
+                        fragBits.Remove(gb.Channel);
+                        fragMeta.Remove(gb.Channel);
+                        fragFrags.Remove(gb.Channel);
+                        fragNoActor.Remove(gb.Channel);
+                    }
+                }
+            }
+            if (merged is not null) merged.UnclosedGroups = fragParts.Count;
+            return walks;
         }
     }
 }

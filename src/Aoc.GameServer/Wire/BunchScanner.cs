@@ -78,15 +78,23 @@ namespace Aoc.GameServer.Wire
             return reader.GetBytesAt(bunch.DataStartBit, bits);
         }
 
-        // ServerMove detection (Active_Plans.md §2 lines 4633-4651): an unreliable, non-control bunch of
-        // exactly 230 data bits whose payload carries a 36-bit timestamp (ts_lo 32-bit from bytes 7-10,
-        // ts_hi 4-bit from byte 11).
+        // ServerMove detection: an unreliable, non-control bunch of exactly 230 data bits — the
+        // single-standing-move minimum of the VARIABLE-length ServerMovePacked grammar (2026-09-24
+        // ch19 capture: payload = [bit0 mode=0][bit1 present=1][SIP(DataBits) @2][41-bit command-tree
+        // header][params], DataBits = BunchDataBits − 18; see ServerMovePayload). The 36-bit move
+        // timestamp = payload bits [59, 95): an IEEE f32 at [59,91) + a 4-bit tail at [91,95).
+        // The legacy byte math (ts_lo = bytes 7-10, ts_hi = byte 11 & 0x0F, i.e. bits [56,92)) was
+        // misaligned by the 3 frame bits it did not know about and read frame+timestamp straddle.
         private static void DetectServerMove(byte[] payload, BunchScanResult result)
         {
-            if (payload.Length < 12) { return; }
-            ulong tsLo = (ulong)payload[7] | ((ulong)payload[8] << 8) | ((ulong)payload[9] << 16) | ((ulong)payload[10] << 24);
-            ulong tsHi = (ulong)(payload[11] & 0x0F);
-            result.ServerMoveTimestamps.Add(tsLo | (tsHi << 32));
+            if (payload.Length < 12) { return; }   // 12 bytes = 96 bits ≥ the 95-bit ts field end
+            ulong ts = 0;
+            for (int i = 0; i < 36; i++)
+            {
+                int abs = 59 + i;
+                ts |= (ulong)((payload[abs >> 3] >> (abs & 7)) & 1) << i;
+            }
+            result.ServerMoveTimestamps.Add(ts);
         }
 
         // SULV detection (Active_Plans.md §2 lines 4459-4469): payload >= 32 bytes containing the 12-byte

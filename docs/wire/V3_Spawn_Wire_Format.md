@@ -1596,9 +1596,9 @@ possession and was truncated in the capture.
 | `Protocol/Emit/ActorBuilder.cs` | V3 block writers, SIP/SI encoding, content-block helpers |
 | `Protocol/Emit/SpawnEmitters.cs` | Per-class spawn builders (PC/Pawn/PlayerState export builders) |
 | `Protocol/Emit/PlayerPawnSplicer.cs` | Session G sequence assembly (generated default) |
-| `Protocol/Emit/PossessionBunch.cs` | Standalone possession bunch (AOC-intrepid field encoding) |
+| (deleted 2026-09-29) PossessionBunch | Standalone possession bunch (AOC-intrepid field encoding) — the retired captured-tail model, removed in P6.2e; the live possession = PossessionEmitter |
 | `Replication/PropertyEmitter.cs` | Delta bunch builder for Phase B (SIP handles + payloads) |
-| `Protocol/Emit/V3BlockSplicer.cs` | Captured V3 extraction/GUID substitution (retained for diagnostics) |
+| (deleted 2026-09-29) V3BlockSplicer | Captured V3 extraction/GUID substitution — removed in P6.2e with the captured-tail splice family |
 | `Protocol/Emit/NameUpdateBunch.cs` | Name update bunch builder |
 | `Net/NativeConnectSequencer.cs` | Spawn dispatch on handshake, arrival probes |
 | `Wire/IntrepidNetGuid.cs` | 128-bit FIntrepidNetworkGUID reader/writer |

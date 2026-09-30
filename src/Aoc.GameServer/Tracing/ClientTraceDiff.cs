@@ -31,6 +31,10 @@ namespace Aoc.GameServer.Tracing
         public int WindowsMatched { get; set; }
         public int UnmatchedWindows { get; set; }
         public int TotalMatches { get; set; }
+        // P2.0a (2026-09-13): the BDB oracle's real denominator — windows that carry a PB
+        // Total (fragment initials/middles never fire ProcessBunch and have no verdict).
+        public int PbBearingWindows { get; set; }
+        public int PbBearingMatched { get; set; }
         public int ExportLenCompared { get; set; }
         public int ExportLenMatches { get; set; }
         public int SnaLenCompared { get; set; }
@@ -39,6 +43,20 @@ namespace Aoc.GameServer.Tracing
         public int SeqCrossPass { get; set; }
         /// <summary>Constant positive client-vs-GT block-start deltas and their bunch counts (the prelude residual, e.g. the PC +40 SNA tail).</summary>
         public List<(int Delta, int Count)> TailShiftHistogram { get; set; } = new();
+        /// <summary>Breakdown of which HdrBdb candidate offset matched GT DeclaredBDB (only meaningful when IdentityJoinEnabled).</summary>
+        public int Bdb0Matches { get; set; }
+        public int Bdb1Matches { get; set; }
+        public int Bdb2Matches { get; set; }
+        public int Bdb3Matches { get; set; }
+        public int Bdb4Matches { get; set; }
+        public int Bdb5Matches { get; set; }
+        public int Fb0Matches { get; set; }
+        public int Fb1Matches { get; set; }
+        public int PbPreBlockMatches { get; set; }
+        /// <summary>Matched windows whose PB entry Total (post-SetData FInBunch) equals GT DeclaredBDB — primary per-bunch BDB source.</summary>
+        public int PbTotalMatches { get; set; }
+        /// <summary>Matched windows with at least one RCP entry Total equal to GT DeclaredBDB — primary per-bunch BDB source.</summary>
+        public int RcpTotalMatches { get; set; }
 
         public double BunchAgreementRate => TotalBunches == 0 ? 0.0 : (double)BunchAgreed / TotalBunches;
         public double RegionAgreementRate => TotalRegions == 0 ? 0.0 : (double)RegionAgreed / TotalRegions;
@@ -58,17 +76,30 @@ namespace Aoc.GameServer.Tracing
                 AlignedPackets = alignment.AlignedPackets,
                 MatchedPackets = alignment.MatchedPackets,
                 BdbMatchedRegions = alignment.BdbMatchedRegions,
-                IdentityJoinEnabled = alignment.IdentityJoinEnabled == 1,
-                TraceWindows = alignment.TraceWindows,
-                WindowsMatched = alignment.WindowsMatched,
-                UnmatchedWindows = alignment.UnmatchedWindows,
-                TotalMatches = alignment.TotalMatches,
-                ExportLenCompared = alignment.ExportLenCompared,
-                ExportLenMatches = alignment.ExportLenMatches,
-                SnaLenCompared = alignment.SnaLenCompared,
-                SnaLenMatches = alignment.SnaLenMatches,
-                SeqCrossCompared = alignment.SeqCrossCompared,
-                SeqCrossPass = alignment.SeqCrossPass,
+            IdentityJoinEnabled = alignment.IdentityJoinEnabled == 1,
+            TraceWindows = alignment.TraceWindows,
+            WindowsMatched = alignment.WindowsMatched,
+            UnmatchedWindows = alignment.UnmatchedWindows,
+            TotalMatches = alignment.TotalMatches,
+            Bdb0Matches = alignment.Bdb0Matches,
+            Bdb1Matches = alignment.Bdb1Matches,
+            Bdb2Matches = alignment.Bdb2Matches,
+            Bdb3Matches = alignment.Bdb3Matches,
+            Bdb4Matches = alignment.Bdb4Matches,
+            Bdb5Matches = alignment.Bdb5Matches,
+            Fb0Matches = alignment.Fb0Matches,
+            Fb1Matches = alignment.Fb1Matches,
+            PbPreBlockMatches = alignment.PbPreBlockMatches,
+            PbTotalMatches = alignment.PbTotalMatches,
+            RcpTotalMatches = alignment.RcpTotalMatches,
+            PbBearingWindows = alignment.PbBearingWindows,
+            PbBearingMatched = alignment.PbBearingMatched,
+            ExportLenCompared = alignment.ExportLenCompared,
+            ExportLenMatches = alignment.ExportLenMatches,
+            SnaLenCompared = alignment.SnaLenCompared,
+            SnaLenMatches = alignment.SnaLenMatches,
+            SeqCrossCompared = alignment.SeqCrossCompared,
+            SeqCrossPass = alignment.SeqCrossPass,
             };
             var tailShifts = new Dictionary<int, int>();
             foreach (var b in alignment.Bunches)
@@ -120,7 +151,13 @@ namespace Aoc.GameServer.Tracing
                 sb.AppendLine($"  trace windows (HDR)     : {diff.TraceWindows}");
                 sb.AppendLine($"  GT bunches w/ window    : {diff.WindowsMatched}");
                 sb.AppendLine($"  windows w/o GT bunch    : {diff.UnmatchedWindows}");
-                sb.AppendLine($"  window Total == BDB     : {diff.TotalMatches} of {diff.WindowsMatched} ({Pct(diff.TotalMatches, diff.WindowsMatched)}%)");
+                sb.AppendLine("  per-bunch BDB oracle (2026-09-12: post-SetData sources — the HDR");
+                sb.AppendLine("  merge-point Total is the channel buffer size, sess_3e428573):");
+                sb.AppendLine($"  window BDB == DeclaredBDB : {diff.TotalMatches} of {diff.WindowsMatched} ({Pct(diff.TotalMatches, diff.WindowsMatched)}%)");
+                sb.AppendLine($"    PB-bearing windows (the oracle's real denominator — fragment initials/middles never fire ProcessBunch): {diff.PbBearingMatched} of {diff.PbBearingWindows} ({Pct(diff.PbBearingMatched, diff.PbBearingWindows)}%)");
+                sb.AppendLine($"    via PB entry Total      : {diff.PbTotalMatches}");
+                sb.AppendLine($"    via RCP entry Total     : {diff.RcpTotalMatches}");
+                sb.AppendLine($"    HDR candidate diagnostics: +0xD0={diff.Bdb0Matches}  +0xD8={diff.Bdb1Matches}  +0xDC={diff.Bdb2Matches}  +0xC0={diff.Bdb3Matches}  +0xC8={diff.Bdb4Matches}  +0xCC={diff.Bdb5Matches}  +0x7C={diff.Fb0Matches}  +0x174={diff.Fb1Matches}  PBpre={diff.PbPreBlockMatches}");
                 sb.AppendLine($"  export span GT vs client: {diff.ExportLenMatches} of {diff.ExportLenCompared} compared");
                 sb.AppendLine($"  SNA span GT vs client   : {diff.SnaLenMatches} of {diff.SnaLenCompared} compared");
                 sb.AppendLine($"  CheckSeq cross-check    : {diff.SeqCrossPass} of {diff.SeqCrossCompared} reliable bunches");
@@ -141,6 +178,7 @@ namespace Aoc.GameServer.Tracing
             sb.AppendLine($"  RepLayout walks       : {stats.RepLayoutWalks}");
             sb.AppendLine($"  engine DebugStrings   : {stats.EngineDebugStrings}");
             sb.AppendLine($"  other engine logs     : {stats.OtherEngineLogs}");
+            sb.AppendLine($"  SetData calls         : {stats.SetDataCalls}");
             sb.AppendLine($"  unknown               : {stats.Unknown}");
             sb.AppendLine();
             sb.AppendLine("Packet coverage (T2 sent-order mapping, informational):");

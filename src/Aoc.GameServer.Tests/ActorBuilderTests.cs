@@ -101,66 +101,6 @@ namespace Aoc.GameServer.Tests
         // ("Invalid replicated field 0") because the [1][0] block header bits were
         // misread as field-loop handles.
 
-        [Fact]
-        public void PossessionBunch_WrapsInnerInV3DynamicSubobj()
-        {
-            NetGuidAllocator allocator = new NetGuidAllocator();
-            PlayerNetGuidBlock block = allocator.AllocatePlayerBlock("possess-test");
-            SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
-
-            byte[] possession = PossessionBunch.Build(profile, block);
-
-            // bControl=0 (replication delta), bOpen=0 — a non-open bunch on an
-            // already-open channel.
-            Assert.Equal(0, possession[0] & 1);
-
-            // The bunch payload (after the header) must begin with the V3 [0][0] dynamic
-            // sub-object block: [bhr=0][bica=0] SIP(subGuid=0) bit(stable=0) bit(dyn=0)
-            // bit(hasPayload=1) SIP(numPayloadBits) [field commands].
-            int totalBits = possession.Length * 8;
-
-            // Skip the bunch header to find the payload start.
-            var br = new Ue5BitReader(possession, totalBits);
-            br.ReadBit(); // bControl=0
-            br.ReadBit(); // bIsReplicationPaused=0
-            br.ReadBit(); // bIsReliable=1
-            br.ReadSip(); // channel
-            br.ReadBit(); // hasPackageMapExports=0
-            br.ReadBit(); // hasMustBeMappedGUIDs=0
-            br.ReadBit(); // isPartial=0
-            br.ReadSerializeInt(1024); // chSequence
-            br.ReadBit(); // chNameIsHardcoded=1
-            br.ReadSip(); // chNameENameIdx=102
-            br.ReadBits(13); // bunchDataBits (WriteSerializeInt with max 8192 = 13 bits)
-
-            // At this point we're at the beginning of the V3 block payload.
-            // It should be [0][0]:
-            int bhr = br.ReadBit();
-            int bica = br.ReadBit();
-            Assert.Equal(0, bhr);
-            Assert.Equal(0, bica);
-
-            // Then SIP(0) for subGuid
-            ulong? subGuid = br.ReadSip();
-            Assert.Equal(0UL, subGuid);
-
-            // stable=0, dyn=0
-            Assert.Equal(0, br.ReadBit());
-            Assert.Equal(0, br.ReadBit());
-
-            // hasPayload=1
-            Assert.Equal(1, br.ReadBit());
-
-            // SIP(payloadBits)
-            ulong? payloadBits = br.ReadSip();
-            Assert.NotNull(payloadBits);
-            Assert.True(payloadBits > 0, "Payload must be non-empty");
-
-            // First command inside the payload must be ClientRestart handle 45
-            uint firstHandle = br.ReadSerializeInt(256);
-            Assert.Equal(45U, firstHandle);
-        }
-
         // ── Pawn spawn — decode captured fixture, rebuild prefix, byte-match ──
         //
         // We decode the captured Pawn ActorOpen's export section + SerializeNewActor
@@ -256,7 +196,7 @@ namespace Aoc.GameServer.Tests
             PlayerPawnSequence seq = PlayerPawnSplicer.Assemble(block, profile);
 
             Assert.True(seq.PcSpawn.Length > 6);
-            Assert.True(seq.PawnSpawn.Length > 6);
+            Assert.All(seq.PawnSpawnBunches, b => Assert.True(b.Length > 6));
             Assert.True(seq.PlayerStateSpawn.Length > 6);
             Assert.True(seq.NameUpdate.Length > 6);
             // Possession (F1, 2026-08-29) is ALWAYS emitted: the ch3 PC.Pawn property-change
@@ -266,7 +206,7 @@ namespace Aoc.GameServer.Tests
 
             // PC/Pawn/PlayerState opens are control bunches (bControl=1, bOpen=1).
             Assert.Equal(1, seq.PcSpawn[0] & 1);
-            Assert.Equal(1, seq.PawnSpawn[0] & 1);
+            Assert.Equal(1, seq.PawnSpawnBunches[0][0] & 1);
             Assert.Equal(1, seq.PlayerStateSpawn[0] & 1);
 
             // NameUpdate is a replication delta (bControl=0).
@@ -277,8 +217,9 @@ namespace Aoc.GameServer.Tests
             Assert.True(seq.PcSpawn.Length > 40,
                 "PC with V3 content blocks should be materially larger than an empty-content PC");
 
-            // All five bunches are non-empty (F1: possession is now always emitted).
-            Assert.Equal(5, seq.AllBunches().Count(b => b.Length > 0));
+            // All six bunches are non-empty (F1: possession is now always emitted;
+            // P6.4 run-2: the pawn open is two partial fragments).
+            Assert.Equal(6, seq.AllBunches().Count(b => b.Length > 0));
         }
 
         private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>

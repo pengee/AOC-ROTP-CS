@@ -70,7 +70,14 @@ namespace Aoc.GameServer.Tests
             return value; // ran out
         }
 
-        [Fact]
+        // SUPERSEDED 2026-09-13 (P1.4q-3): the "per-bunch shift" this probe hunted was
+        // root-caused to the outer header's unconditional HasServerFrame bit (ParseOuterHeader
+        // now gates it on HasPacketInfo) — the shift question is answered at the model level.
+        // The sweep itself became pathological under the corrected parse (it enumerates every
+        // ActorUpdate bunch × 8 shifts × a full block probe each, O(bunches × shifts × blocks);
+        // measured at 2.2GB working set and 10+ minutes in the full suite) and walked via the
+        // retired BunchFramingWalker. Re-enable only with a bounded-sample design.
+        [Fact(Skip = "SUPERSEDED 2026-09-13 by the outer-header hsf-gate fix (see PLAN - Grammar Completion.md Change Log); pathological under the corrected parse")]
         public void Probe_PerBunchShift_ForActorUpdateBunches()
         {
             string fx = Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");

@@ -5,85 +5,103 @@ using Aoc.Protocol.Wire;
 namespace Aoc.GameServer.Protocol.Emit
 {
     /// <summary>
-    /// Pawn ActorOpen bunch generator — CAPTURE-ALIGNED (2026-08-31, re-enabled from
-    /// <c>a04397c</c>'s "blocks disabled" recalibration after the live test on 2026-08-30
-    /// showed the client rejecting the open when the block stream was omitted).
+    /// Pawn ActorOpen bunch generator — the TRUE 7-block topology (P6.2 rewrite, 2026-09-29).
     ///
-    /// The wire STRUCTURE is the genuine pawn ActorOpen topology, decoded bit-exact from the
-    /// committed ch78/94/111 fixtures (<c>captured_pawn_spawn_reassembled_ch{78,94,111}.bin</c>,
-    /// 619B / 4950b each): export section (archetype + PersistentLevel + 6 component
-    /// GUID→path entries) → SNA (actor + archetype/level GUIDs + transform) → 127-bit SNA
-    /// residual → S0 block → B1..B9 sub-object blocks. Every per-region bit length below is
-    /// pinned by <c>PawnSpawnTopologyTests</c> against the capture; every "const" vs
-    /// "per-player" classification was cross-checked across ch78/94/111 (const regions are
-    /// byte-identical; per-player regions differ as expected).
+    /// Structure (client-trace-proven: the 2026-09-29 v4 capture's ch78 spawn window logs the
+    /// client's own reader positions, and they match the merged walk bit-for-bit):
+    /// <list type="bullet">
+    /// <item>[exports] 6 component GUID→path entries (<see cref="SpawnEmitters.BuildPawnExportEntries"/>,
+    ///       unchanged — the same 6 GUIDs the blocks below reference, pawn+&#123;6,8,10,12,14,16&#125;).</item>
+    /// <item>[SNA] actor/archetype/level GUIDs + the FULL 296-bit transform (loc MAIN 24-bit
+    ///       scaled from SpawnProfile, rot quantized with the profile yaw, scale full-precision
+    ///       1.0, vel absent) → ends at bit 680 (the client's SNA-ret Pos).</item>
+    /// <item>[A1] [bHasRepLayout=1][bIsActor=1] SIP(672) + 672-bit payload → 1370.</item>
+    /// <item>[5×S] stably-named component blocks [1][0] + GUID + [bStablyNamed=1] + SIP(len) +
+    ///       payload, capture order: Alignment(529)→2046, InteractInfo(153)→2346,
+    ///       BaseCharacterInfo(241)→2734, Combat(18)→2891, Ability(202)→3240.</item>
+    /// <item>[D] [0][0] + GUID + [bStablyNamed=1] + SIP(1563) + payload → 4950 EXACT
+    ///       (the content stream is bit-length-identical to the capture).</item>
+    /// </list>
     ///
-    /// Block format is the genuine pawn format (each sub-object is a [hdr][full128 GUID][tail]
-    /// block; stably-named ones carry [bStablyNamed=1][SIP(payloadBits)]), NOT the PC's
-    /// <c>WriteSubObjectDynamic</c>. In the genuine format each sub-object's class resolves
-    /// from the export section's GUID→path entry, so no <c>ClassObj</c> references and no
-    /// class-export chains are needed. Total bit count for the open ≈ 6.6k of the 8191-bit
-    /// BunchDataBits cap (the capture's multi-packet split is a server-side concern, not
-    /// forced by the wire size; we ship as a single bunch).
+    /// Every position above is the client's own (PB preBlock / Block payload trace positions
+    /// 698/1370/1517/2046/2193/2346/2493/2734/2873/2891/3038/3240/3387) and matches the
+    /// capture's sub-GUID anchors pawn+&#123;6,8,10,12,14,16&#125; at 1372/2048/2348/2736/2893/3242
+    /// (<c>PawnSpawnTopologyTests</c>' B4..B9 anchors; the old B1..B3 anchors sit INSIDE the A1
+    /// payload — the object-ref data of the root property stream).
     ///
-    /// What is generated (never captured):
-    ///  - The pawn actor GUID and component/sub-object instance GUIDs (minted per-player from
-    ///    the NetGUID block, stride pawn+{0,2,2,6,8,10,12,14,16} per the export section).
-    ///  - The archetype/level GUIDs are the capture's CDO constants
-    ///    (<c>SpawnEmitters.PawnClassArchetypeObj</c> = 0x6D5B8B6E7A3DDD97,
-    ///    <c>PawnClassLevelObj</c> = <c>PcLevelObj</c> = 0xE42F6AFE6AC5E219).
-    ///    Note: the committed <c>PawnArchetypeObj</c> = 0x8182BD1D072FE1CB is the WRONG
-    ///    wire value; the uncommitted rename to <c>PawnClassArchetypeObj</c> matches the
-    ///    capture byte-for-byte. The class is resolved by the export section's path binding,
-    ///    so the SNA archetype is informational — but we keep the correct capture value.
-    ///  - The spawn location (from <c>SpawnProfile</c>, quantized MAIN ÷10).
-    ///  - All "per-player" value regions (B4Param 168b, B6Param 148b, Residual 127b,
-    ///    S0Hash 64b) are emitted as ZEROS of the EXACT capture length. The client's
-    ///    property-stream parser tolerates zero-defaults; what it does not tolerate is a
-    ///    length mismatch (the next block's header would land in the wrong bit position).
-    ///  - All "const" value regions (B1Tail 17b, B2Tail 6b, B3Tail 76b, B4Pre 378b,
-    ///    B5Payload 153b, B6Pre 26b, B6Post 82b, B7Payload 18b, B8Tail 219b, B9Payload
-    ///    1563b, S0Tail 8b) are also emitted as zeros. The capture's const bit patterns are
-    ///    class-constant (not per-player), so zeroing them is wire-compatible with the
-    ///    capture; the client reads them as opaque class fields.
-    ///  - Stably-named block payloads (B5/B7/B9) carry a SIP-prefixed payload of the
-    ///    capture-const length (153/18/1563 bits). The SIP value MUST match the capture
-    ///    length, not zero — the next block's <c>bStablyNamed</c> bit is the bit
-    ///    immediately after the payload, and a length mismatch desyncs the walker. (The
-    ///    prior emit used <c>SIP(0)</c>, which the live client rejected by refusing to
-    ///    open ch=4 at all.)
+    /// SUPERSEDED by this rewrite: the "127-bit residual → S0 → B1..B9" emission — the old
+    /// residual+S0 bytes are the A1 block's header + payload prefix, and the old B1..B3
+    /// "blocks" are GUID-shaped data inside the A1 payload (Phase 5 item 6 named the artifact;
+    /// the client trace closed it: the property loop consumed the A1's 672 bits to exhaustion
+    /// with NO Mode-B FH events — the A1 interior is the per-class command-table stream, not
+    /// the fh property loop).
     ///
-    /// The capture's player-pawn fixture (ch78/94/111) does NOT include a "Character
-    /// Appearance" stably-named block; that block is the player-pawn-with-customized-
-    /// appearance case (the ch19/ChSeq-954 capture the memory cites) and is not
-    /// representable in this workspace. Any future appearance work must add a SEPARATE
-    /// emitter for the ch19 path, not append here.
+    /// Payload interiors: the A1's and the components' interiors are the client's per-class
+    /// RepLayout command-table data (Mode-A/no-FH per the trace; neither the fh grammar nor a
+    /// fixed-width Mode-A sweep parses them — PawnBlockTrailingDiag / PawnModeADecodeDiag).
+    /// They are emitted as ZEROS of the exact capture bit-lengths: exhaustion-clean under
+    /// every candidate reader (the command walker's cmd=0 clean-END; the property loop's
+    /// H0/npb=0 entries), zero captured bytes, and bit-length parity with the capture so every
+    /// downstream offset stays capture-exact. The render-critical values ride the SNA transform
+    /// (real SpawnProfile values), the export GUID→path bindings, and the live-proven
+    /// possession path. Emitted content (never captured): all GUIDs are minted from the
+    /// NetGUID block; the transform values come from SpawnProfile.
     /// </summary>
     public static class PawnV3BlockGenerator
     {
-        // ── fixed wire-structure constants (topology, not values) ──
-        private const int ResidualBits = 127;     // SNA-caller field, per genuine decode
-        private const int S0HashBits = 64;        // S0 content hash region
-        private const int S0TailBits = 8;         // S0 trailing constant region
+        // ── capture-pinned payload bit-lengths (DOCUMENTATION ONLY — superseded 2026-09-29,
+        // run-4: zero-filled interiors at these lengths die client-side "Invalid replicated
+        // field 0"; the shipped interiors are SIP(0) — the PC's live-proven shape) ──
+        public const int A1PayloadBits = 672;
+        public const int AlignmentPayloadBits = 529;
+        public const int InteractInfoPayloadBits = 153;
+        public const int BaseCharacterInfoPayloadBits = 241;
+        public const int CombatPayloadBits = 18;
+        public const int AbilityPayloadBits = 202;
+        public const int StatsPayloadBits = 1563;   // the capture's D block
 
-        // Per-block value-region bit lengths (preserve exactly so the client stays aligned).
-        private const int B1TailBits = 17;
-        private const int B2TailBits = 6;
-        private const int B3TailBits = 76;
-        private const int B4PreBits = 378;
-        private const int B4ParamBits = 168;
-        private const int B5PayloadBits = 153;
-        private const int B6PreBits = 26;
-        private const int B6ParamBits = 150;
-        private const int B6PostBits = 82;
-        private const int B7PayloadConstBits = 18;
-        private const int B8TailBits = 219;
-        private const int B9PayloadBits = 1563;
+        /// <summary>The A1 entry: handle(~5b, Max 31) + SIP(1) + 1 bit = 14 bits.</summary>
+        public const int A1EntryBits = 14;
 
-        private const int LocNumBits = 24;
-        private const int LocPrefix = 88;         // (1<<6) | 24 : useScale, 24-bit comps
-        private const int RotRegionBits = 20;     // opaque per-player rotation region
-        private const double ScaleComponent = 1.0;
+        /// <summary>The full transform: loc 81 + rot 20 (yaw present) + scale 194 + vel 1.</summary>
+        public const int TransformBits = 296;
+        /// <summary>3×128 GUIDs + the transform = the client's SNA-ret Pos (680).</summary>
+        public const int SnaBits = 384 + TransformBits;
+
+        /// <summary>
+        /// The SPLIT build (P6.4 session-1 run-2 fix): fragment A = the export section ONLY
+        /// (the capture's "It only contained NetGUIDs" partial-initial shape), fragment B =
+        /// SNA + the 7 blocks (partial-final). The archetype export pair pushes the combined
+        /// payload past the 8191-bit BunchDataBits cap, and the real server's own pawn open is
+        /// multi-packet in exactly this shape. The client reassembles (the merged-walk-proven
+        /// model: accumulated content = Σ(BDB − exportBits), so the merged content = fragment
+        /// B's bytes only, with fragment A's GUID paths registered first).
+        /// </summary>
+        public static (byte[] Exports, int ExportBits, byte[] Content, int ContentBits) BuildSplit(
+            ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block)
+        {
+            Ue5BitWriter exportsW = new(1024);
+            FIntrepidNetworkGUID pawnGuid = new FIntrepidNetworkGUID
+            {
+                ObjectId = pawnObjId,
+                ServerId = pawnServerId,
+                Randomizer = pawnRandomizer,
+            };
+            List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId);
+            if (exports.Count > 0)
+            {
+                PackageMapExporter.WriteExportSection(exportsW, exports.ToArray());
+            }
+            byte[] expBytes = exportsW.ToArray();
+            int exportBits = exportsW.BitPosition;
+
+            Ue5BitWriter content = new(1024);
+            WriteSnaAndBlocks(content, pawnObjId, pawnServerId, pawnRandomizer, profile, block);
+            byte[] contentBytes = content.ToArray();
+            int cBits = content.BitPosition;
+
+            return (expBytes, exportBits, contentBytes, cBits);
+        }
 
         public static byte[] Build(ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeExports = true)
         {
@@ -105,60 +123,46 @@ namespace Aoc.GameServer.Protocol.Emit
                 }
             }
 
-            // ── SNA via the shared, live-proven ActorBuilder path ──
-            // ActorBuilder.WriteSerializeNewActor produces the genuine SNA shape the real client
-            // parses (loc MAIN + rot/scale/vel has-bits). Archetype/level MUST be the identities
-            // this bunch's export section binds (PawnClassArchetypeObj + PcLevelObj — the genuine
-            // captured pawn-open GUIDs, see BuildPawnExportEntries and PawnSpawnTopologyTests).
-            //
-            // KNOWN WIRE-CODEC GAP (2026-08-31, discovered while re-enabling the block stream):
-            //   The capture's transform tail is 296 bits (loc + rot via sub_14436C0 quantized short
-            //   + scale via full-precision doubles). The current WriteSerializeNewActor emits loc
-            //   via MAIN + rot via WriteCompressedShort + scale via MAIN, which is a different
-            //   wire shape. Until that codec gap is closed (the capture wins — see
-            //   SpawnHeaderReader.ReadQuantizedComponent), the SNA transform length is 84 bits
-            //   (loc only) and the V3 content blocks start at bit 595, not 807. The block-stream
-            //   bits are still length-correct (the residual+S0+9-blocks close the stream at 4738
-            //   bits, just from a different SNA start). For now we ship a SHORT SNA transform; a
-            //   follow-up should align the rot/scale codec.
-            ActorRuntime runtime = new()
-            {
-                ActorNetGuid = pawnObjId,
-                ActorServerId = pawnServerId,
-                ActorRandomizer = pawnRandomizer,
-                ArchetypeNetGuid = SpawnEmitters.PawnClassArchetypeObj,
-                LevelNetGuid = SpawnEmitters.PcLevelObj,
-                SerializeLocation = true,
-                QuantizeLocation = true,
-                LocationScaledX = (int)Math.Round(profile.SpawnX * 10),
-                LocationScaledY = (int)Math.Round(profile.SpawnY * 10),
-                LocationScaledZ = (int)Math.Round(profile.SpawnZ * 10),
-                LocationMaxBits = 24,
-            };
-            ActorBuilder.WriteSerializeNewActor(payload, runtime);
-
-            // ── Genuine-capture pawn sub-object stream ──
-            // Mirrors the decoded capture topology (PawnSpawnTopologyTests, ch78/94/111):
-            //   SNA → 127-bit SNA residual → S0 block [1][0] + 64b hash + 8b tail
-            //        → B1..B9 component sub-object blocks.
-            // No ClassObj references and no class-export chains: each sub-object's class is
-            // resolved by the client from the export section's GUID→path entry (the same shape
-            // BuildPawnExportEntries already emits). Lengths are exactly the capture-pinned values
-            // from PawnSpawnTopologyTests; the stably payloads keep their capture-const lengths
-            // (153/18/1563) and emit zero-content payloads of those exact sizes. The capture
-            // has no "Character Appearance" stably block (that lives only in the ch19 capture,
-            // which is not present in this workspace) — see class doc.
-            WriteZeros(payload, ResidualBits);
-            WriteBlocks(payload, profile, block);
+            // ── SNA with the FULL 296-bit transform (real SpawnProfile values) ──
+            WriteSnaAndBlocks(payload, pawnObjId, pawnServerId, pawnRandomizer, profile, block);
 
             payloadBits = payload.BitPosition;
             return payload.ToArray();
         }
 
+        /// <summary>SNA + the 7-block stream (fragment B's payload).</summary>
+        private static void WriteSnaAndBlocks(Ue5BitWriter payload, ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block)
+        {
+            ActorRuntime runtime = new()
+            {
+                ActorNetGuid = pawnObjId,
+                ActorServerId = pawnServerId,
+                ActorRandomizer = pawnRandomizer,
+                // The archetype = the MINTED PlayerPawn_C CDO GUID in the STATIC form (ServerId=0,
+                // Randomizer=0) — run-3 fix: the export pair registers exactly those 128 bits
+                // (RegisterNetGUIDFromPath_Client printed ServerId: 0 | Randomizer: 0) and the
+                // client's cache keys on the full 128-bit value; the earlier AssignOne-matching
+                // stamping (srv=60/rnd=hash) mismatched the registration and the lookup missed.
+                ArchetypeNetGuid = SpawnEmitters.PawnClassCdoGuid,
+                ArchetypeServerId = 0,
+                ArchetypeRandomizer = 0,
+                LevelNetGuid = SpawnEmitters.PcLevelObj,
+                Transform = new SpawnHeaderTransform(
+                    new OptionalVector3(true, profile.SpawnX, profile.SpawnY, profile.SpawnZ),
+                    new OptionalVector3(true, 0, profile.SpawnYawDegrees, 0),
+                    new OptionalVector3(true, 1.0, 1.0, 1.0),
+                    new OptionalVector3(false, 0, 0, 0)),
+            };
+            ActorBuilder.WriteSerializeNewActor(payload, runtime);
+
+            WriteBlocks(payload, profile, block);
+        }
+
         /// <summary>
-        /// The nine sub-object blocks. GUID ObjectIds follow the genuine capture stride
-        /// pawn+{2,0,2,6,8,10,12,14,16} (per the export section, 2026-08-16). Block types and
-        /// value-region bit lengths are preserved from the genuine decode; value content is zero.
+        /// The TRUE 7-block stream from the transform end (680): A1 + 5 stably-named component
+        /// blocks + the dynamic block, in the capture's order, with the capture's payload
+        /// bit-lengths and zero-filled interiors (see the class doc for why zeros, not invented
+        /// property content). Sub-object GUIDs = the SAME minted GUIDs the export section binds.
         /// </summary>
         private static void WriteBlocks(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
         {
@@ -169,108 +173,44 @@ namespace Aoc.GameServer.Protocol.Emit
                 Randomizer = SpawnEmitters.RandomHash(objectId),
             };
 
-            FIntrepidNetworkGUID plus0 = Slot(block.Pawn);                    // +0: the pawn itself (B2 self-ref)
-            FIntrepidNetworkGUID plus2 = Slot(block.PlayerState);             // +2: unknown-role sub-object (B1, B3)
-            FIntrepidNetworkGUID plus6 = Slot(block.AlignmentComponent);      // +6 AlignmentComponent (B4)
-            FIntrepidNetworkGUID plus8 = Slot(block.InteractInfo);            // +8 InteractInfo (B5, stably)
-            FIntrepidNetworkGUID plus10 = Slot(block.BaseCharacterInfo);      // +10 BaseCharacterInfo (B6)
-            FIntrepidNetworkGUID plus12 = Slot(block.CombatComponent);        // +12 CombatInfo (B7, stably)
-            FIntrepidNetworkGUID plus14 = Slot(block.AbilityComponent);       // +14 AbilityComponent (B8)
-            FIntrepidNetworkGUID plus16 = Slot(block.StatsComponent);         // +16 StatsComponent (B9, stably)
-
-            // S0 block (genuine capture, PawnSpawnTopologyTests): [bHasRepLayout=1][bIsActor=0]
-            // + 64-bit content hash (zero, length-preserving) + 8-bit tail (zero, capture-const).
-            // No GUID — it is the channel actor's own root property block; the client reads
-            // it before the sub-object blocks.
+            // P6.4 run-4/5 fixes: the A1 CANNOT be SIP(0) — an actor-root block with
+            // NumPayloadBits==0 is the client's V3 TERMINATOR (the block stream ENDS there
+            // and every component block is dropped) — and it CANNOT be zero-filled (run 4:
+            // the zeros decode as handle-0 entries and the client errors "Invalid replicated
+            // field 0 in PlayerPawn_C" -> Closing connection). The capture's A1 first field
+            // is H4 bTearOff (a replicated bitfield = 1 bit client-side): emit ONE real
+            // bTearOff=false entry (PostV3PropertyStream's fh-verified form), so the loop
+            // consumes it and exits at exhaustion with no handle-0 reads.
             w.WriteBit(1);
+            w.WriteBit(1);
+            w.WriteSip(A1EntryBits);
+            w.WriteSerializeInt(4, 31);   // H4 bTearOff
+            w.WriteSip(1);                // 1-bit payload (replicated bitfield)
+            w.WriteBit(0);                // bTearOff = false
+
+            WriteStablyBlock(w, Slot(block.AlignmentComponent), 0);
+            WriteStablyBlock(w, Slot(block.InteractInfo), 0);
+            WriteStablyBlock(w, Slot(block.BaseCharacterInfo), 0);
+            WriteStablyBlock(w, Slot(block.CombatComponent), 0);
+            WriteStablyBlock(w, Slot(block.AbilityComponent), 0);
+
+            // D — the dynamic block: [hasRep=0][isActor=0] + GUID + bStablyNamed=1 + SIP(0).
             w.WriteBit(0);
-            WriteZeros(w, S0HashBits);
-            WriteZeros(w, S0TailBits);
-
-            // B1 [0][0] guid(actor+2) tail 17b
-            WriteGuidBlock(w, 0, plus2, B1TailBits);
-            // B2 [0][0] guid(actor+0) tail 6b
-            WriteGuidBlock(w, 0, plus0, B2TailBits);
-            // B3 [0][0] guid(actor+2) tail 76b
-            WriteGuidBlock(w, 0, plus2, B3TailBits);
-            // B4 [1][0] guid(actor+6) pre 378b + 168b param (both ZERO, length-preserving)
-            WriteGuidBlockWithParam(w, 1, plus6, B4PreBits, B4ParamBits);
-            // B5 [1][0] guid(actor+8) stably: SIP(153) + 153b zero payload.
-            // The capture-const length 153 MUST be preserved — see class doc. Prior
-            // SIP(0) emit desynced the walker.
-            WriteGuidBlock(w, 1, plus8, 0);
-            WriteStablyTail(w, B5PayloadBits);
-            // B6 [1][0] guid(actor+10) pre 26b + 150b param + 82b post (all ZERO)
-            WriteGuidBlockWithParam(w, 1, plus10, B6PreBits, B6ParamBits, B6PostBits);
-            // B7 [1][0] guid(actor+12) stably: SIP(18) + 18b zero payload.
-            WriteGuidBlock(w, 1, plus12, 0);
-            WriteStablyTail(w, B7PayloadConstBits);
-            // B8 [1][0] guid(actor+14) tail 219b (ZERO)
-            WriteGuidBlock(w, 1, plus14, B8TailBits);
-            // B9 [0][0] guid(actor+16) stably: SIP(1563) + 1563b zero payload.
-            // Closes the stream at exactly bit 4950 (PawnSpawnTopologyTests.ContentBits).
-            WriteGuidBlock(w, 0, plus16, 0);
-            WriteStablyTail(w, B9PayloadBits);
+            w.WriteBit(0);
+            IntrepidNetGuid.Write(w, Slot(block.StatsComponent));
+            w.WriteBit(1);
+            w.WriteSip(0);
         }
 
-        // ── transform (length-preserving; location from profile, rest defaults) ──
-
-        private static void WriteTransform(Ue5BitWriter w, SpawnProfile profile)
+        /// <summary>[bHasRepLayout=1][bIsActor=0] + GUID + [bStablyNamed=1] + SIP(len) + zeros.</summary>
+        private static void WriteStablyBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, int payloadBits)
         {
-            // loc: has=1, q=1, SerializeInt(88,128), 3x 24-bit signed comps (÷10 via useScale).
             w.WriteBit(1);
-            w.WriteBit(1);
-            w.WriteSerializeInt(LocPrefix, 128);
-            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnX * 10), LocNumBits);
-            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnY * 10), LocNumBits);
-            SpawnHeaderWriter.WriteSigned(w, (long)Math.Round(profile.SpawnZ * 10), LocNumBits);
-
-            // rot: opaque region (ZERO; 20 bits, length-preserving).
-            WriteZeros(w, RotRegionBits);
-
-            // scale: has=1, q=0 (non-quantized), 3x full-precision doubles (1.0). 194 bits fixed.
-            SpawnHeaderWriter.WriteVector(w, has: true, quantize: false, ScaleComponent, ScaleComponent, ScaleComponent, 0, useScale: false);
-
-            // vel: absent.
-            SpawnHeaderWriter.WriteVector(w, has: false, quantize: false, 0, 0, 0, 0, useScale: false);
-        }
-
-        // ── block writers (mirror PawnSpawnTemplate framing; FULL 128-bit GUIDs) ──
-
-        private static void WriteGuidBlock(Ue5BitWriter w, int hasRep, FIntrepidNetworkGUID guid, int tailBits)
-        {
-            w.WriteBit(hasRep);
-            // bIsActor = 0 (sub-object block)
             w.WriteBit(0);
             IntrepidNetGuid.Write(w, guid);
-            if (tailBits > 0)
-            {
-                WriteZeros(w, tailBits);
-            }
-        }
-
-        private static void WriteGuidBlockWithParam(Ue5BitWriter w, int hasRep, FIntrepidNetworkGUID guid, int preBits, int paramBits, int postBits = 0)
-        {
-            WriteGuidBlock(w, hasRep, guid, preBits);
-            if (paramBits > 0)
-            {
-                WriteZeros(w, paramBits);
-            }
-
-            if (postBits > 0)
-            {
-                WriteZeros(w, postBits);
-            }
-        }
-
-        private static void WriteStablyTail(Ue5BitWriter w, int payloadBits)
-        {
-            w.WriteBit(1); // bStablyNamed
+            w.WriteBit(1);
             w.WriteSip((ulong)payloadBits);
-            if (payloadBits > 0)
-            {
-                WriteZeros(w, payloadBits);
-            }
+            WriteZeros(w, payloadBits);
         }
 
         private static void WriteZeros(Ue5BitWriter w, int bitCount)

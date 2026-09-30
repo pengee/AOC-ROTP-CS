@@ -11,8 +11,17 @@ namespace Aoc.Protocol.Replication
     /// Two distinct wire formats are exposed:
     ///
     /// 1. ReceiveProperties_r (sub_1444E55B0) — recursive command-tree decoder
-    ///    Used by: sub_44E55B0 (ActorRootProcess) → sub_3F2F820 (ProcessContentBlock)
-    ///    for [0][1] actor-root content blocks.
+    ///    Reached via: sub_3F2F820 (the per-content-block dispatch — whose ONLY caller is
+    ///    ProcessBunch sub_3F2A2A0, xrefs 2026-09-20) → the a4 branch → PreInit
+    ///    sub_44E4A40 → sub_44E5420 → sub_44E55B0 (also called by the FastArray decoder
+    ///    sub_44D5530, by sub_44E4D20, and recursively). CORRECTED 2026-09-20: the
+    ///    earlier "sub_44E55B0 (ActorRootProcess) → sub_3F2F820" direction was WRONG —
+    ///    sub_44E55B0 never calls sub_3F2F820.
+    ///    Dispatch is class-agnostic (Phase 5 item 2): sub_3F2F820 has NO class/
+    ///    archetype gate — the range-table lookup (sub_1637400) keys on the connection +
+    ///    channel and aborts for any class when it fails; the a4 branch and the
+    ///    resolved-entry bit0 tag (cmd-reader sub_44E4620 vs RPC sub_3F33E80) are the
+    ///    only data-dependent switches.
     ///
     ///    Wire grammar (IDA-confirmed):
     ///      Loop:
@@ -418,11 +427,11 @@ namespace Aoc.Protocol.Replication
                 int entryStart = reader.Position;
 
                 // SerializeInt(handle, MAX) — line 80 (GamePlugin) or line 189 (Standard)
-                // vtable[400]: bounded bits = ceil(log2(MAX)) → FULL-WIDTH read. The early-exit
-                // form is wrong here: it cannot decode the terminator (max read-back is
-                // 2^ceil(log2(MAX))-1 < MAX for non-power-of-two MAX, so "handle >= MAX" never
-                // fires). Full-width decodes MAX exactly and the terminator breaks cleanly.
-                uint handle = reader.ReadSerializeIntFull((uint)maxHandle);
+                // fh-verified (2026-09-20): the client's handle read is the VARIABLE-WIDTH
+                // early-exit form (sub_14F5520), not full-width — the earlier full-width
+                // claim is superseded (fh oracle 904/904; no readable-back terminator exists,
+                // streams end at exhaustion/bunchEnd).
+                uint handle = reader.ReadSerializeInt((uint)maxHandle);
 
                 // Termination: handle >= MAX means out of valid range
                 if (handle >= (uint)maxHandle)

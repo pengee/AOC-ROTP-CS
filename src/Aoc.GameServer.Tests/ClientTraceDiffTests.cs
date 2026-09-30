@@ -19,8 +19,10 @@ using Xunit.Abstractions;
 
 namespace Aoc.GameServer.Tests
 {
-    public class ClientTraceDiffTests(ITestOutputHelper output)
+    [Collection("FullCorpus")]
+    public class ClientTraceDiffTests(ITestOutputHelper output, FullCorpusFixture corpus)
     {
+        private readonly FullCorpusFixture _corpus = corpus;
         private static readonly string FixturePath =
             Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
         private static readonly string SampleTracePath =
@@ -52,16 +54,15 @@ namespace Aoc.GameServer.Tests
             Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
             Assert.True(File.Exists(SampleTracePath), $"sample trace missing: {SampleTracePath}");
 
-            ReplayData? replay = ReplayData.TryLoad(FixturePath);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             // 1) Parse the sample trace.
             var (events, stats) = ClientTraceReader.ParseFileWithStats(SampleTracePath);
             int eventCount = events.Count();
             Assert.True(eventCount > 0, "expected at least one parsed event");
 
-            // 2) Align against the replay.
-            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay!, events);
+            // 2) Align against the replay (shares the corpus's single GT walk).
+            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay, events, _corpus.Walks);
             Assert.True(alignment.AlignedPackets > 0);
 
             // 3) Diff.
@@ -76,10 +77,10 @@ namespace Aoc.GameServer.Tests
             File.WriteAllText(diffTxt, report);
 
             var csv = new StringBuilder();
-            csv.AppendLine("pkt_idx,original_seq,client_packet_id,bunch_idx,channel,ch_seq,ordinal,content_start_bit,content_bit_count,client_pos,client_total,window,total_match,gt_export,client_export,gt_sna,client_sna,sna_tail,tail_shift,seq_xcheck,agree");
+            csv.AppendLine("pkt_idx,original_seq,client_packet_id,bunch_idx,channel,ch_seq,ordinal,content_start_bit,content_bit_count,client_pos,client_total,pb_total,pb_total_match,rcp_total_match,window,total_match,matched_bdb_offset,gt_export,client_export,gt_sna,client_sna,sna_tail,tail_shift,seq_xcheck,agree");
             foreach (var b in alignment.Bunches)
             {
-                csv.AppendLine($"{b.ReplayPktIdx},{b.OriginalSeq},{b.ClientPacketId},{b.ReplayBunchIdx},{b.Channel},{b.ChSequence},{b.Ordinal},{b.ContentStartBit},{b.ContentBitCount},{b.ClientPos},{b.ClientTotal},{(b.WindowObserved ? 1 : 0)},{(b.TotalMatch ? 1 : 0)},{b.GtExportBits},{b.ClientExportLen},{b.GtSnaBits},{b.ClientSnaLen},{b.ClientSnaTail},{b.TailShift},{(b.SeqCrossCheck ? 1 : 0)},{(b.BunchAgree ? 1 : 0)}");
+                csv.AppendLine($"{b.ReplayPktIdx},{b.OriginalSeq},{b.ClientPacketId},{b.ReplayBunchIdx},{b.Channel},{b.ChSequence},{b.Ordinal},{b.ContentStartBit},{b.ContentBitCount},{b.ClientPos},{b.ClientTotal},{(b.PbTotal.HasValue ? b.PbTotal.Value.ToString() : "-1")},{(b.PbTotalMatch ? 1 : 0)},{(b.RcpTotalMatch ? 1 : 0)},{(b.WindowObserved ? 1 : 0)},{(b.TotalMatch ? 1 : 0)},{b.MatchedBdbOffset},{b.GtExportBits},{b.ClientExportLen},{b.GtSnaBits},{b.ClientSnaLen},{b.ClientSnaTail},{b.TailShift},{(b.SeqCrossCheck ? 1 : 0)},{(b.BunchAgree ? 1 : 0)}");
             }
             File.WriteAllText(perBunchCsv, csv.ToString());
 
@@ -106,14 +107,13 @@ namespace Aoc.GameServer.Tests
             }
 
             Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
-            ReplayData? replay = ReplayData.TryLoad(FixturePath);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             var (events, stats) = ClientTraceReader.ParseFileWithStats(RealTracePath);
             int eventCount = events.Count();
             Assert.True(eventCount > 0, "expected at least one parsed event from the real trace");
 
-            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay!, events);
+            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay, events, _corpus.Walks);
             ClientTraceDiff diff = ClientTraceDiffComputer.Compute(alignment);
 
             string report = ClientTraceDiffComputer.FormatReport(diff, stats);
@@ -122,10 +122,10 @@ namespace Aoc.GameServer.Tests
             File.WriteAllText(diffTxt, report);
 
             var csv = new StringBuilder();
-            csv.AppendLine("pkt_idx,original_seq,client_packet_id,bunch_idx,channel,ch_seq,ordinal,content_start_bit,content_bit_count,client_pos,client_total,window,total_match,gt_export,client_export,gt_sna,client_sna,sna_tail,tail_shift,seq_xcheck,agree");
+            csv.AppendLine("pkt_idx,original_seq,client_packet_id,bunch_idx,channel,ch_seq,ordinal,content_start_bit,content_bit_count,client_pos,client_total,pb_total,pb_total_match,rcp_total_match,window,total_match,matched_bdb_offset,gt_export,client_export,gt_sna,client_sna,sna_tail,tail_shift,seq_xcheck,agree");
             foreach (var b in alignment.Bunches)
             {
-                csv.AppendLine($"{b.ReplayPktIdx},{b.OriginalSeq},{b.ClientPacketId},{b.ReplayBunchIdx},{b.Channel},{b.ChSequence},{b.Ordinal},{b.ContentStartBit},{b.ContentBitCount},{b.ClientPos},{b.ClientTotal},{(b.WindowObserved ? 1 : 0)},{(b.TotalMatch ? 1 : 0)},{b.GtExportBits},{b.ClientExportLen},{b.GtSnaBits},{b.ClientSnaLen},{b.ClientSnaTail},{b.TailShift},{(b.SeqCrossCheck ? 1 : 0)},{(b.BunchAgree ? 1 : 0)}");
+                csv.AppendLine($"{b.ReplayPktIdx},{b.OriginalSeq},{b.ClientPacketId},{b.ReplayBunchIdx},{b.Channel},{b.ChSequence},{b.Ordinal},{b.ContentStartBit},{b.ContentBitCount},{b.ClientPos},{b.ClientTotal},{(b.PbTotal.HasValue ? b.PbTotal.Value.ToString() : "-1")},{(b.PbTotalMatch ? 1 : 0)},{(b.RcpTotalMatch ? 1 : 0)},{(b.WindowObserved ? 1 : 0)},{(b.TotalMatch ? 1 : 0)},{b.MatchedBdbOffset},{b.GtExportBits},{b.ClientExportLen},{b.GtSnaBits},{b.ClientSnaLen},{b.ClientSnaTail},{b.TailShift},{(b.SeqCrossCheck ? 1 : 0)},{(b.BunchAgree ? 1 : 0)}");
             }
             File.WriteAllText(perBunchCsv, csv.ToString());
 
@@ -144,8 +144,7 @@ namespace Aoc.GameServer.Tests
             // construction every synthesized (BDB, block-start seq) exists as
             // a trace region, so every synthesized bunch must agree.
             Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
-            ReplayData? replay = ReplayData.TryLoad(FixturePath);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             var synthPks = new HashSet<(int Pkt, int Bunch)>();
             var synth = new List<ClientTraceEvent>();
@@ -194,7 +193,7 @@ namespace Aoc.GameServer.Tests
             }
             Assert.True(synthesized > 0, "expected at least one synthesized bunch");
 
-            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay, synth);
+            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay, synth, _corpus.Walks);
             ClientTraceDiff diff = ClientTraceDiffComputer.Compute(alignment);
 
             // Every synthesized GT bunch must be marked agreed: the trace now
@@ -215,11 +214,10 @@ namespace Aoc.GameServer.Tests
             // Empty trace → no HDR events → every bunch has ClientChannel=-1
             // and is recorded as "no client agreement" (BunchAgree=false).
             Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
-            ReplayData? replay = ReplayData.TryLoad(FixturePath);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             var empty = new List<ClientTraceEvent>();
-            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay!, empty);
+            ClientTraceAlignment alignment = ClientTraceAligner.Align(replay, empty, _corpus.Walks);
             ClientTraceDiff diff = ClientTraceDiffComputer.Compute(alignment);
 
             Assert.Equal(0, diff.BunchAgreed);

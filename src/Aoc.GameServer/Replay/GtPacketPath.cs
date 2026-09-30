@@ -111,13 +111,12 @@ namespace Aoc.GameServer.Replay
                     WindowTail: outer.BunchStreamStartBit - (outer.BunchStreamStartBit + bunchBitsWindow));
             }
 
-            // 2) Bunch walk. The walk bound is the fixture's narrower bunch window
-            // (BunchBits) — the same reference the shipped BunchFramingWalker uses
-            // (see BunchFramingWalker.cs:265: `dist = |lastEnd - (start + pkt.BunchBits)|`).
-            // The window's end is also bounded by TotalBits so a header that would
-            // read past the byte-rounded payload aborts cleanly. The 4096-bunch
-            // safety cap is unreachable on a real AoC packet.
-            int walkEnd = Math.Min(outer.BunchStreamStartBit + bunchBitsWindow, outer.TotalBits);
+            // 2) Bunch walk. The walk bound is the client's bunch window end:
+            // TotalBits−1 (2026-09-13, P1.4q-3 — verified against the client's own
+            // reader NumBits on pkt22/pkt23: TotalBits − 38-bit transport prefix − 1
+            // termination bit). The fixture's BunchBits window carries the legacy
+            // outer-model off-by-N and is no longer used as the walk bound.
+            int walkEnd = outer.TotalBits - 1;
             Ue5BitReader reader = new Ue5BitReader(pkt.Raw, outer.TotalBits)
             {
                 Position = outer.BunchStreamStartBit
@@ -216,7 +215,7 @@ namespace Aoc.GameServer.Replay
                 // — that's a read past the real bunches into garbage. A uint
                 // value that doesn't fit in int is also a misread (the dict
                 // uses int keys).
-                int walkEnd = Math.Min(rec.BunchStreamStartBit + rec.BunchBitsWindow, rec.TotalBits);
+                int walkEnd = rec.TotalBits - 1;
                 Ue5BitReader reader = new Ue5BitReader(pkt.Raw, rec.TotalBits)
                 {
                     Position = rec.BunchStreamStartBit

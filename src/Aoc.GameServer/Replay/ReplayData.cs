@@ -13,9 +13,14 @@ namespace Aoc.GameServer.Replay
         public uint TimestampMs;
         public ushort OriginalSeq;
         public ushort OriginalAck;
-        // Bit offset (within Raw) where bunch data starts.
+        // Bit offset (within Raw) where bunch data starts. LEGACY fixture metadata:
+        // generated with the old unconditional-ServerFrame outer model, so on hpi=0
+        // packets it is +1 bit (and +9 with a phantom frame byte) past the client's
+        // true stream start (P1.4q-3). OWNED BY ReplayPacketBuilder (byte-verbatim
+        // rebuild, live-verified) — do NOT "fix" it in place. Every GT/decoder walk
+        // must self-parse via PacketParser.ParseOuterHeader + walk to TotalBits−1.
         public ushort BunchStartBit;
-        // Number of bunch data bits.
+        // Number of bunch data bits (same legacy bias: TotalBits − BunchStartBit).
         public ushort BunchBits;
         public byte HasPktInfo;
         public byte HasSrvFrame;

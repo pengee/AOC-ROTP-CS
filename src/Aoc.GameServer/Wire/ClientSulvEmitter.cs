@@ -121,7 +121,7 @@ namespace Aoc.GameServer.Wire
             w.WriteSip(NameChannelIndex);       // channel name index = 102 (EName[102] = Actor)
 
             int bdb = m.Cells.Count * CellBits;
-            w.WriteSerializeInt((uint)bdb, 8192); // bunch data bits = N * 834
+            w.WriteSerializeInt((uint)bdb, 8192); // bunch data bits = N * 834 (C->S fixed-13)
 
             // ---- payload: N cells x 834 bits ----
             foreach (var cell in m.Cells)

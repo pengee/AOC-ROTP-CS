@@ -20,7 +20,7 @@
 | 2 | No `ContentBlockFail` | zero occurrences of `ContentBlockFail` |
 | 3 | Client passes frame 950 | max log frame > 950 |
 | 4 | Spawn bunch byte-faithful to fixture | unit (no client needed): `RealPacketEmitterTests.EmitSpawn_SpawnBunch_DecodesBack_AtFixtureGroundTruth` |
-| 5 | ACK path exercised | `AOC_SEND_ACK_GOODMOVE=1` + `AOC_SEND_SULV_ACK=1` enabled (M5); retransmit-storm absence is a secondary observation |
+| 5 | ACK path exercised | `AOC_SEND_ACK_GOODMOVE=1` + `AOC_SEND_SULV_ACK=1` enabled (M4); retransmit-storm absence is a secondary observation |
 
 ## Prerequisites
 
@@ -49,8 +49,8 @@
 
 ```bat
 set AOC_SPAWN_NPC=1         :: seed: spawn ONE NPC at the fixture ground-truth location
-set AOC_SEND_ACK_GOODMOVE=1 :: M5: reply to the client's ServerMove acks
-set AOC_SEND_SULV_ACK=1     :: M5: ack level-visibility (SULV) changes
+set AOC_SEND_ACK_GOODMOVE=1 :: M4: reply to the client's ServerMove acks
+set AOC_SEND_SULV_ACK=1     :: M4: ack level-visibility (SULV) changes (DEFAULT-ON since 2026-09-28 — explicit set redundant but harmless)
 set AOC_DUMP_CS=1           :: diagnostic: dump the first 30 post-handshake C→S packets
 ```
 
@@ -143,8 +143,24 @@ content-block failure).
   `WriteCompressedShort` rotation divergence (open for M2).
 - Broad world population.
 - **Player-character spawn (PC/Pawn/PlayerState) live render** — this runbook gates the
-  proof-of-loop *NPC* (M6, `AOC_SPAWN_NPC` / `AOC_SPAWN_NPC=1`). The player pawn spawn is a
-  **separate** live gate: PC + PlayerState emitters are fully synthetic (no captured bytes,
-  2026-08-18); the Pawn emitter is mid-rework (P2, IDA-grounded, to remove `PawnSpawnTemplate`
-  captured constants). Player-pawn no-fail (P3) + render (P4) status lives in `docs/STATUS.md` /
-  `plans/PLAN - Roadmap.md` (M5).
+  proof-of-loop *NPC* (M5, `AOC_SPAWN_NPC` / `AOC_SPAWN_NPC=1`). The player pawn spawn is a
+  **separate** live gate (M6): PC + PlayerState emitters are fully synthetic (no captured
+  bytes, 2026-08-18); the Pawn emitter now emits the TRUE 7-block topology with the full
+  296-bit transform (P6.2, 2026-09-29 — SNA ends at 680, blocks at the capture's exact
+  positions, payload interiors zero-filled at the capture bit-lengths; content stream =
+  4950 bits, bit-length-identical to the capture). Player-pawn no-fail + render status
+  lives in `docs/STATUS.md` / `plans/PLAN - Roadmap.md` (M5/M6).
+
+### M6 fallback ladder (if the pawn open bunch-fails)
+
+The pawn A1/component payload interiors are the client's per-class command-table data
+(uncracked Mode-A grammar — no FH events on those blocks; PawnBlockTrailingDiag). If the
+M6 session shows `ObjectReplicatorReceivedBunchFail` or `Invalid replicated field` on the
+pawn channel, try in order (each is a one-line change in `PawnV3BlockGenerator`):
+1. As shipped: zero interiors at the capture bit-lengths (the expected shape — exhaustion-
+   clean under every candidate reader).
+2. If `Invalid replicated field 0` fires on the A1: shrink the A1 payload to SIP(0)
+   (a property-less channel-actor block — the P6.1b-legitimate shape) and keep the
+   component blocks; the 7-block positions shift but stay self-consistent.
+3. If the component blocks fail: shrink them to SIP(0) the same way (the PC emitter's
+   live-accepted 2026-08-28 shape).

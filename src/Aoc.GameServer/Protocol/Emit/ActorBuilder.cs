@@ -206,6 +206,15 @@ namespace Aoc.GameServer.Protocol.Emit
         public int LocationScaledZ;
         public int LocationMaxBits = 24;
 
+        /// <summary>
+        /// The FULL spawn transform (P6.2a, 2026-09-29): when non-null, WriteSerializeNewActor
+        /// emits [3 GUIDs] + SpawnHeaderWriter.WriteSpawnTransformTail(this) — the capture-exact
+        /// loc→rot→scale→vel shape (296 bits for the pawn values) — instead of the legacy
+        /// loc-only / WriteCompressedShort emission below. The legacy fields stay for callers
+        /// that have not migrated (the PC/PS openers).
+        /// </summary>
+        public SpawnHeaderTransform? Transform;
+
         // Root-level property values keyed by handle.
         public Dictionary<uint, SchemaValue> RootValues = new();
     
@@ -288,14 +297,18 @@ namespace Aoc.GameServer.Protocol.Emit
             if (context.IsPartial)
             {
                 // Client read order (IDA sub_4230D50, T2.5): Initial -> CustomExportsFinal
-                // -> Final. Kept in sync with PacketParser.ParseBunchHeader. No emit site
-                // currently sets IsPartial, so this branch is unreachable on the live wire.
+                // -> Final. Kept in sync with PacketParser.ParseBunchHeader.
                 writer.WriteBit(context.PartialInitial ? 1 : 0);
                 writer.WriteBit(context.PartialCustomExportsFinal ? 1 : 0);
                 writer.WriteBit(context.PartialFinal ? 1 : 0);
             }
 
-            bool chNamePresent = context.IsReliable && (!context.IsPartial || context.PartialInitial);
+            // P6.4 session-1 run-2 fix (2026-09-29): the channel name rides EVERY reliable
+            // bunch, including partial continuation/final fragments — the capture's split
+            // opens carry name=EName[102] on BOTH fragments (ch93 dump: seq955 and seq956
+            // both have it), and ParseBunchHeader's read gate (`IsReliable || IsOpen`)
+            // demands it there; a name-less fragment B parses as null and the client drops it.
+            bool chNamePresent = context.IsReliable;
             if (chNamePresent)
             {
                 // Prefer the human-readable ChName when it resolves to a hardcoded EName
@@ -320,7 +333,7 @@ namespace Aoc.GameServer.Protocol.Emit
                 }
             }
 
-            writer.WriteSerializeInt(bunchDataBits, 1024 * 8);
+            writer.WriteSerializeInt(bunchDataBits, PacketParser.MaxPktBits); // 8224: variable-width BDB bound (see PacketParser)
         }
 
         /// <summary>
@@ -329,8 +342,8 @@ namespace Aoc.GameServer.Protocol.Emit
         /// payload bits. No trailing end marker — AOC reads [bOutermostEnd][bIsChannelActor]
         /// first and, once the inner is consumed, exits the block loop with zero bits left.
         /// Mirrors C++ v3_end_content_block (property_update_bunch_builder.cpp:810-847) and the
-        /// actor-open terminator in BuildSpawn. Used by PossessionBunch.Build to wrap the
-        /// ClientRestart / ClientInitializeCharacter / PC.PlayerState-link inner payload.
+        /// actor-open terminator in BuildSpawn. (The retired PossessionBunch inner-wrapper use
+        /// was deleted with the captured-tail splice machinery, P6.2e 2026-09-29.)
         /// </summary>
         /// <param name="writer">The bit writer.</param>
         /// <param name="inner">The pre-built inner payload (already bit-aligned).</param>
@@ -392,6 +405,15 @@ namespace Aoc.GameServer.Protocol.Emit
             bool hasLoc = runtime.SerializeLocation
                           || runtime.SpawnLocation.X != 0 || runtime.SpawnLocation.Y != 0 || runtime.SpawnLocation.Z != 0
                           || runtime.QuantizeLocation;
+
+            // P6.2a (2026-09-29): the full-transform path — the capture-exact loc→rot→scale→vel
+            // emission via the reader-mirrored writer (the pawn's 296-bit shape).
+            if (runtime.Transform is { } fullTransform)
+            {
+                SpawnHeaderWriter.WriteSpawnTransformTail(writer, fullTransform);
+                SpawnHeaderWriter.WriteSpawnTailResidual(writer);
+                return;
+            }
 
             // Location uses the IDA-grounded MAIN codec (SpawnHeaderWriter.WriteVector): prefix
             // SerializeInt(128) with v7/numBits + 2's-complement scaled comps (cm × 10). The old
@@ -777,38 +799,6 @@ namespace Aoc.GameServer.Protocol.Emit
         }
 
         /// <summary>
-        /// Build a spawn bunch with captured V3 content blocks spliced after SNA.
-        /// Generates export section + SNA (same as BuildSpawn), then appends the
-        /// captured V3 block bytes verbatim (with GUIDs already substituted).
-        /// Used by the structural re-emitter path (V3BlockSplicer).
-        /// </summary>
-        public int BuildSpawnWithCapturedV3(ActorSchema schema, ActorRuntime runtime, EmitContext context,
-            byte[] v3Blocks, int v3BlockBits, Ue5BitWriter outW)
-        {
-            int start = outW.BitPosition;
-            Ue5BitWriter payload = new Ue5BitWriter(2048);
-
-            if (context.PackageMapExports.Count > 0)
-            {
-                PackageMapExporter.WriteExportSection(payload, context.PackageMapExports.ToArray());
-            }
-
-            WriteSerializeNewActor(payload, runtime);
-
-            // Append captured V3 content blocks after SNA (GUIDs already substituted).
-            for (int i = 0; i < v3BlockBits; i++)
-            {
-                int bit = (v3Blocks[i >> 3] >> (i & 7)) & 1;
-                payload.WriteBit(bit);
-            }
-
-            uint bunchDataBitsFinal = (uint) payload.BitPosition;
-            WriteBunchHeader(outW, context, bunchDataBitsFinal);
-            WriteBitRange(outW, payload.RawBytes, 0, (int) bunchDataBitsFinal);
-            return outW.BitPosition - start;
-        }
-
-        /// <summary>
         /// Render only the bunch header + export section + SerializeNewActor (the
         /// portion we generate byte-faithfully), without content blocks or a
         /// spliced tail. Used by the Pawn spawn test and PlayerPawnSplicer to
@@ -878,7 +868,7 @@ namespace Aoc.GameServer.Protocol.Emit
             writer.WriteBit(0);
             writer.WriteSerializeInt(context.ChSequence, 1024);
             // BunchDataBits = 0
-            writer.WriteSerializeInt(0u, 1024 * 8);
+            writer.WriteSerializeInt(0u, PacketParser.MaxPktBits);
             return writer.BitPosition - start;
         }
     }

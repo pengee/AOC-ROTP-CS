@@ -33,7 +33,7 @@ namespace Aoc.GameServer.Wire
             builder.Writer.WriteBit(0); // bExports
             builder.Writer.WriteBit(0); // bGuids
             builder.Writer.WriteBit(0); // bPartial
-            builder.Writer.WriteSerializeInt(68u, 1024 * 8); // BunchDataBits = 68
+            builder.Writer.WriteSerializeInt(68u, 1024 * 8); // BunchDataBits = 68 (C->S fixed-13; see PacketParser.MaxBunchDataBits_CS)
 
             // Payload: funcId + timestamp (68 bits, matching BunchDataBits above).
             // The AoC sentinel bit is appended by Finish() — the spec snippet

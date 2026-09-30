@@ -14,6 +14,22 @@
 
 ## Superseded
 
+- **Per-property `SIP(NumPayloadBits)` / "Both converge at SIP(NumPayloadBits)"**
+  (§4.1/§4.2, and the block-level `ReadSip(vtable+408)` label in §2.2) — corrected
+  2026-09-14 from the `sub_3F2DC60` + `sub_3F2DA40` disassemblies: BOTH NumPayloadBits
+  reads go through vtable slot 51 (+408) = `sub_14F5750`, a chunked 7-bit reader with
+  **no Max** argument and a 5-chunk (35-bit) cap. The wire bytes are identical to the GT's
+  `ReadSip` (flag-0 chunk ends the value), so no reader change was needed — the correction
+  is the slot identity, the cap, and the retirement of the plain-SIP framing language.
+  Trace-verified: P=0→8b, P=1→8b, P=129→16b, P=3449→16b.
+- **§2.4 "terminator `0x00`"** — there is no explicit terminator byte; the final chunk's
+  flag bit (bit 0) is 0. Corrected 2026-09-14 (see §2.4).
+- **Post-V3 "handle uses full-width `SerializeIntFull`"** (§5 framing bullet) — the
+  client's handle read is the variable-width bounded `sub_14F5520` (breaks at
+  `mask*2+value >= MAX`, MAX = `S+1+C` per call, §4.2). GT's fixed-width form with a
+  schema-derived bound is a convenience that is width-correct only while the bounds and
+  widths agree; the P2.3 oracle's bounded mirror is the client-faithful form.
+  Corrected 2026-09-14.
 - **"Channel-actor blocks carry no SIP payload length (0-bit sub-reader)"** (§2.2) —
   corrected 2026-08-25 from `sub_3F2DA40` + `sub_3F2C340` verbatim: the no-SIP 0-bit
   carve belongs to the **bDeleted-block flag byte**, not the channel actor; the
@@ -101,10 +117,21 @@
   block** (`PcV3BlockGenerator.PostTransformTailBits = 40`; decodes as five
   packed-zero fields under AOC's 8-bit SIP). The live client consumes exactly 40 bits
   there (x64dbg post-velocity → block-loop traps). The full-replay sweep shows every
-  OTHER channel's open has a ZERO-width tail — this field is PC-specific; client-side
-  consumer unattributed (SNA tail + SetChannelActor ruled out; prime suspect the PC
-  channel class's vtable+1000 override at ProcessBunch `0x3F2A666`).
-  See `evidence/2026-08-23_postSNA_trace.md`.
+  OTHER channel's open has a ZERO-width tail — re-verified (Phase 5 item 6,
+  2026-09-22) with a VALID PlayerState open (ch130, the real PS archetype
+  0xC3E8EE6168429C0D: zero-run=0 at T=487, exact 2-block walk —
+  ConstantSemanticsDiag/Tests); the sweep's ch125 3-bit and ch80 48-bit runs are
+  misparse artifacts (garbage archetypes, spurious hasVel). The tail is PC-specific.
+  **Reader unattributed (Phase 5 item 6, 2026-09-22): the long-standing prime suspect
+  is OVERTURNED** — the UActorChannel vtable slot +1000 (base `0xA60DE80`; slot 112 =
+  `sub_3F30430`, the bunch dispatcher) resolves to `sub_3F1C7D0`, a flag-setter that
+  clears channel-flag bits 8-9 at +0x50, sets bit 3, and tail-calls slot 106 (a
+  return-minus-one stub) — it reads ZERO bunch bits. All direct-window suspects are now
+  ruled out: the SNA tail (`sub_4285F10` reads nothing after the velocity),
+  SetChannelActor (`sub_3F3E000`), the +1000 call, and the actor-creation path
+  (`sub_41957A0`'s callees are all transform/actor machinery). The reader must be
+  reached via a deeper path — named residual. Retirement of the 40 bits is NOT safe
+  (live-proven consumption). See `evidence/2026-08-23_postSNA_trace.md`.
 
 ### 1.3 NetGUID Minting
 * `ObjectId / ServerId / Randomizer = SpawnEmitters.RndFor(obj)`
@@ -126,9 +153,10 @@
 * On success the client `StaticConstructObject_Internal`s the component and registers it
 
 ### 2.2 Payload
-`ReadContentBlockPayload sub_3F2DA40` (re-synced 2026-08-25 against the decompile):
-* If the header's out-flag byte is set (the **bDeleted** path only) → 0-bit sub-reader, NO SIP.
-* Else `NumPayloadBits = ReadSip(vtable+408)` → carve that many bits into a SUB-READER.
+`ReadContentBlockPayload sub_3F2DA40` (re-synced 2026-08-25 against the decompile; 2026-09-14 reader identity):
+* If the header's out-flag byte is set (the **bDeleted** path only) → 0-bit sub-reader, NO length read.
+* Else `NumPayloadBits` via `vtable+408` (slot 51 = `sub_14F5750` — the SAME §2.4 chunked reader as
+  the per-property NumPayloadBits; no Max argument) → carve that many bits into a SUB-READER.
 * **This applies to EVERY non-deleted block — including the channel-actor block** (the earlier
   "channel actor ⇒ no SIP length" reading is in `## Superseded`). The dispatcher receives the
   CARVED SUB-READER (`ProcessBunch` passes `v106`), so leftover unread bits inside a block
@@ -140,17 +168,54 @@
 * `[1][0]` Stably-named sub-object
 * `[1][1]` Actor RepLayout
 
-### 2.4 SIP Encoding – V3
-* Byte-granular, continuation-bit-first: `((value &0x7F)<<1)|1`, terminator `0x00`
-* `WriteSipByte` implementation matches fixture
+### 2.4 Chunked Integer Encoding ("SIP")
+* 8-bit chunks, LSB-first: `byte_i = (c_i << 1) | flag_i` — 7 value bits per chunk (bits 1..7),
+  bit 0 = continuation flag (1 = more chunks follow, 0 = final chunk). There is **no explicit
+  terminator byte** — the final chunk carries flag 0 (it happens to be `0x00` only when its
+  7 value bits are all zero).
+* Client reader `sub_14F5750` (vtable slot 51, +408) is called with **no Max** and caps at
+  **5 chunks (≤ 2³⁵−1)**. Called from BOTH the block-level payload length read (`sub_3F2DA40`)
+  and the per-property `NumPayloadBits` (`sub_3F2DC60` @0x3F2E1EB).
+* GT's `Ue5BitReader.ReadSip` decodes the identical format (10-chunk cap); `WriteSipByte` matches
+  fixture. The old "terminator 0x00" wording is a misdescription of the flag-0 final chunk — see
+  Superseded.
 
-### 2.5 Actor-Root Payload `[0][1]`
-* `sub_44E55B0` command tree
-* Wire: `SIP(cmdPlus1)` terminator 0 → `cmd = cmdPlus1-1`
-* `SIP(valueBits)` read from wire
-* Copy `valueBits` into 41-byte buffer
-* From buffer: `SIP(elementCount)` then recursive sub-commands
+### 2.5 Actor-Root / nested-payload reader (custom-mode `[0][1]`)
+* `sub_44E55B0` — the recursive nested reader (custom-mode actor-root tree AND the
+  StablyNamed sub-object prelude of §2.6). **Superseded 2026-09-18 (field-by-field):** the
+  old `SIP(cmdPlus1)` / `SIP(valueBits)` / `SIP(elementCount)` characterization is wrong — the
+  handle and bit-count are slot-51 NumPayloadBits (no Max), the value is read by
+  `sub_14F3CC0`, and the descriptor Max (`*(descriptor+32)`) is a post-read check. Owner:
+  `ida/TRACE - Nested Payload Reader Chain.md` §4.
 * Schema-agnostic decode implemented in `ActorRootReader`
+
+### 2.6 Nested content-block prelude (StablyNamed sub-objects, 2026-09-18)
+
+A StablyNamed sub-object block payload is NOT always a plain per-property stream. When the
+PreInit nested predicate is set, the payload OPENS with a nested content-block prelude that
+`sub_44E55B0` consumes before the property stream begins. `sub_3F2F820` runs PreInit
+(`sub_44E4A40`) on init; the predicate `(*(a2 + 72) + 240) & 1` (bit 0 of the byte at
+`*(a2+72)+240`) selects the nested path (`sub_44E5420` → `sub_44E55B0`) over the plain path
+(`sub_44E6570`). The nested walk terminates on a slot-51 handle read of 0 and returns to
+`sub_3F2F820`, which prepares the property reader at the bunch's current position and reads
+the first property via `sub_3F2DC60` (Mode B: slot-50 handle Max = `S+1+C`, slot-51 payloadBits).
+
+**ch8 ord2 blk5 byte mapping (2883-bit StablyNamed sub-object payload):**
+
+| Region | Bits | Content |
+|--------|------|---------|
+| nested prelude | 0 .. 1328 | `sub_44E55B0` nested-block walk (slot-51 handles), ends on handle == 0 |
+| first property handle | 1329 .. 1333 | H = 4 via slot-50 SerializeInt, Max = S+1+C = 2+1+28 = 31 (5 bits) |
+| payloadBits | 1334 .. 1349 | P = 1533 via slot-51 NumPayloadBits (16 bits) |
+| value | 1350 .. 2882 | 1533-bit property payload |
+| end | 2883 | == block total |
+
+The GT mirror (`ReplayPerPropertyDiff`) does NOT decode the prelude; it anchors its end as
+`preludeEnd = event0.PosH − SerializeIntWidth(event0.H, Max = S+1+C)` = 1334 − 5 = 1329
+(deterministic, no brute-force — the slot-50 handle width from the verified grammar plus the
+client-logged first-property handle/position). Plain blocks have no prelude (the anchor fails
+open to 0). Owner of the field-by-field nested-reader grammar:
+`ida/TRACE - Nested Payload Reader Chain.md`.
 
 ## 3. V3 → Post-V3 Transition
 
@@ -227,10 +292,44 @@ removed (2026-08-18).
 
 ### 3.2 Transition rule (re-synced 2026-08-25, IDA `sub_3F2A2A0`/`sub_44E4A40`/`sub_3F2DC60`; full reader-map memo in session memory replayout-reader-map-2026-08-25)
 
+* **2026-09-19 decompile of `sub_3F2A2A0` (owning doc `ida/TRACE - Delta Bunch
+  Grammar.md`):** the hasInit gate is `bunch+232 bit0`, checked ONLY in the
+  actor-missing branch (a1+136 == NULL): non-initial + no actor → log
+  ObjectId/ServerId/Randomizer + RETURN (content never read); initial + no actor →
+  the spawn path. Both paths converge on the pause sync (`bunch+232 bit2` vs the
+  current pause) + the **content loop** — unconditional after the AtEnd check
+  (bunch vtable slot 56): carve sub-reader from `bunch+176` (sub_161FEC0) →
+  `sub_3F2DA40` reads ONE content block → `bunch+41 bit2` error flag → `v106[20]`
+  (+160) gate → resolve-or-create (sub_3F226C0 / sub_3F1F550) → `sub_3F2F820`.
+  **Delta bunches ARE content-block streams** (the raw-property-stream hypothesis
+  is refuted: the fh-grammar property decode of the merged update groups fits
+  15/521, 0/N per channel). The client's SNA prelude read fires for EVERY group
+  whose content starts with one — including re-delivered content on re-established
+  channels (ch117 seq955: SNA entry/postVel with Total=5188 = the merged content)
+  — so the GT SNA gate attempts the prelude for EVERY merged group. **The trial
+  VALIDATES (widened guard, 2026-09-20):** acceptance requires the archetype ∈
+  the capture's surveyed set (`SpawnHeaderReader.KnownArchetypeObjectIds`, 63
+  nonzero values from `Debugging/output/actor_archetype_survey.tsv`) OR the
+  level ∈ the surveyed level set (`KnownLevelObjectIds`), plus all three GUIDs
+  valid (ObjectId != 0); trials clear the reader's Overflowed flag when walking
+  raw (the trial's fixed 384-bit GUID reads overflow on short content — a stale
+  flag made the block walk record zero blocks). fh oracle back to 904/904 (100%).
 * `ProcessBunch` (`sub_3F2A2A0`) loops: header → `SIP(len)` carve → dispatch
   (`sub_3F2F820`) on the **carved sub-reader** with the header's first bit as
   `hasInit`. `hasInit=1` runs PreInit; then — unconditionally — the property loop
   (`sub_3F2DC60`) over what remains of that sub-reader.
+* **Boundary rule class-agnostic (2026-09-20, Phase 5 item 2):** the full
+  `sub_3F2F820` decompile has NO class/archetype gate — the range-table lookup
+  (`sub_1637400`) keys on the connection + channel (aborts for any class when it
+  fails); the a4 branch (PreInit) and the resolved-entry bit0 tag (cmd-reader
+  `sub_44E4620` vs RPC `sub_3F33E80`) are the only data-dependent switches; the
+  property loop's only clean exit is `sub_3F2DC60` returning 0 (reader exhaustion —
+  no explicit terminator). ReceiveProperties_r (`sub_44E55B0`) is reached via
+  PreInit `sub_44E4A40` → `sub_44E5420`; `sub_3F2F820`'s only caller is ProcessBunch
+  (xrefs 2026-09-20; the ActorRootReader header's "sub_44E55B0 → sub_3F2F820"
+  direction was wrong). Per-class fh evidence: PC 98/98, Pawn 89/89, PlayerState 2/2,
+  NPC-other 708/708, no-arch 7/7 — all agree + exhaustion-closed. Owner:
+  `ida/TRACE - Delta Bunch Grammar.md` §8.
 * Property loop is TWO-MODE via `*(connState+240)&1` (custom flag, empirically SET
   against real servers per the prior project's PM95 live probes):
   * Mode A (custom): `SI(handle, max(2,TableCount))` fixed-width; entry lookup
@@ -277,7 +376,7 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 | SNA archetype | 128..256 | `0x6D5B8B6E7A3DDD97 {0,0}` (class constant) |
 | SNA level | 256..384 | `0xE42F6AFE6AC5E219 {0,0}` (class constant) |
 | transform | 384..680 | loc MAIN 24-bit ÷10 + rot (ch78: yaw-only 16b) + scale 3×double(1.5) + vel has=0 |
-| residual | 680..807 | 127-bit SNA-caller field (per-player, undecoded — same status as PC) |
+| residual | 680..807 | ~~127-bit SNA-caller field (per-player, undecoded — same status as PC)~~ — **OVERTURNED (Phase 5 item 6, 2026-09-22): NOT a separate field** — under the current transform grammar (T=680, the full 296-bit loc+rot+scale transform) these bytes are the V3 region's first A1 block (header + payload prefix); the walk from T=680 consumes the region exactly as 7 V3 blocks (A1 + 5×S + D), the walk from 680+127 lands on garbage (ConstantSemanticsDiag/Tests) |
 | S0 | 807..881 | `[1][0]` + per-player 64-bit content hash + 8-bit const tail |
 | B1–B9 | 881..4950 | nine `[hdr 2][GUID 128][tail]` blocks; GUID ObjectIds = **pawn+{2,0,2,6,8,10,12,14,16}** (stride-2 block allocation); B5/B7/B9 tails = `[bStablyNamed=1][SIP(payloadBits)][payload]` with payloads 153/18/**1563** bits — B9 closes the stream at exactly 4950 |
 
@@ -290,8 +389,10 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
   (`PawnGuidRemap`, 128-bit full-value match) position-safe.
 * Class-constant regions (archetype/level, loc prefix, scale+vel, block tails/payloads)
   are bit-identical across ch78/94/111; per-player slots are: actor GUID, loc raw
-  components, rot 20b, residual 127b, S0 hash64, B4 param 168b, B6 param 150b (B4/B6
-  params share a per-player 32-bit hash prefix — pending semantic decode).
+  components, rot 20b, S0 hash64, B4 param 168b, B6 param 150b (B4/B6 params share a
+  per-player 32-bit hash prefix — pending semantic decode). ~~residual 127b~~ — the
+  residual is OVERTURNED as a structure element (Phase 5 item 6, 2026-09-22): not a
+  per-player field, it is the V3's first A1 block (see the residual row above).
 * Emitter: `PawnSpawnTemplate` (constants + writers) + `PawnV3BlockGenerator.Build`
   (`includeExports: false` → the export-stripped frame directly comparable to fixtures).
 * **Full-bunch parity (2026-08-16):** the export section (2793 b, six component entries —
@@ -306,23 +407,73 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
   B1/B2/B4-pre/S0-tail constants are byte-identical ACROSS families). Gates green in both
   frames on ch90+ch100 (`PawnVariant646Tests`) — the template generalizes across sessions.
   Residual length is family-scoped, not the PC-derived constant 127.
+  **VERDICT (Phase 5 item 6, 2026-09-22 — ConstantSemanticsDiag/Tests):** the family's
+  region deltas (residual 136b, B3 +18b, B6 post 289b) are artifacts of the 2026-08-16
+  walk, not real per-family regions. The true post-SNA structure is the same for BOTH
+  families: the walk from the transform end (T=680) consumes the region exactly as 7 V3
+  blocks (A1 root + 5 stably-named + 1 dynamic) — ch78: A1 672b + S 529/153/241/18/202b +
+  D 1563b; ch90: A1 681b + S 529/153/449/18/202b + D 1563b (endPos = contentBits on
+  both; walks from T+127/T+136 land on garbage). The real family differences are the A1
+  payload (672 vs 681 bits) and block[3]'s payload (241 vs 449 bits). The in-code
+  `PawnSpawnTemplate.Family.Variant646` record is dead code (zero callers) and is KEPT
+  as the in-code record of this topology, with the verdict in its doc comment.
 
 ## 4. Post-V3 Root Property Substream
 
 ### 4.1 LEGACY format
-`ReadPropertyChangeHeader sub_3F2DC60`
-* `SerializeInt(handle, MAX)` → `vtable[400]`
-* `SIP(NumPayloadBits)` → `vtable[408]`
-* Value bits copied to sub-reader
-* Loop terminates when `handle >= MAX` – no sentinel SIP(0)
+`ReadPropertyChangeHeader sub_3F2DC60` (re-synced 2026-09-14 against the full disassembly;
+BP slots machine-code verified — `48 8D 55 77` / `44 8B 45 77` / `48 8D 55 BF`):
+* `SerializeInt(handle, MAX)` → `vtable+400` (slot 50 = `sub_14F5520`, **variable-width**:
+  LSB-first bits, break when `mask*2 + value >= MAX`). Handle-value slot = `[rbp+0x77]`
+  (out-param of the slot-50 call; `[r15]` is the caller's FProperty* out-slot — the v4 H=0
+  defect was the BP reading that slot instead).
+* `NumPayloadBits` → `vtable+408` (slot 51 = `sub_14F5750`, the §2.4 chunked reader, NO Max;
+  value slot = `[rbp-0x41]`). The old `SIP(NumPayloadBits)` label implied a plain SIP — the
+  wire format is in fact identical to the GT's `ReadSip` (both stop on the flag-0 chunk), so
+  the practical change is the client's 5-chunk cap and the slot identity, not the bytes.
+* Value bits carved into a sub-reader (`sub_14F5CB0` SetData @0x3F2E2DF).
+* Loop terminates when `handle >= MAX` – no sentinel; the variable-width read itself breaks
+  at `mask*2 + value >= MAX`, so a value that reaches MAX is the natural end state.
 
-### 4.2 MAX context
-* AOC-custom: `max(2, num_properties)` via hash table
-* Standard UE5: `startHandle + numHandles` chunk walk
-* Both converge at `SIP(NumPayloadBits)`
+### 4.2 MAX context — two modes, dispatched on flag `*(*(a1+72)+240) & 1`
+* **Mode A (named, `a4 != null`, flag set):** `MAX = max(2, [a4+0x20])`; after the handle
+  read the property is resolved BY NAME through the hash table (`sub_150CFA0` name →
+  `FString`, table at `[rbx+0x88..0xC8]`), `FProperty*` from the `[r14+0x18]` array at
+  `24 * handle`.
+* **Mode B (legacy range list, `a4 == null` — the path the live client takes, and the only
+  one the x64dbg FH BPs at 0x3F2E0A6/0x3F2E2D4 instrument):** `MAX = S + 1 + C` computed
+  **per call** from the range-list head `rbx`: start `S = [rbx]`, next node `[rbx+8]`,
+  count `C = [rbx+0x28]`; out-of-range (`handle > S+C`) → "RepIndex too high" fail;
+  `FProperty* = [rbx+0x20] + 24 * (handle − S)` stored to `[r15]`. Multi-node lists walk
+  `[rbx+8]` (handles in `[S, S+C)` fall through to the next node).
+* Both modes converge at the slot-51 NumPayloadBits. **Consequence:** `MAX` is not a
+  static per-class constant on the wire — it is per-channel runtime state. GT production
+  decode assumes `max(2, RootProperties.Count + 1)` (schema-derived, single range node) and
+  the emitter `PostV3PropertyStream.Write` uses `RootProperties.Count`; both are width-correct
+  only while the client's `S+1+C` equals those bounds (and for non-power-of-2 bounds the
+  fixed-width vs bounded width can diverge on individual handles — the P2.3 oracle's bounded
+  mirror is the client-faithful form; Phase-3 capture logs S/C to pin the exact MAX per event).
 
-### 4.3 SIP Encoding – Post-V3
-* Bit-packed SIP continuation-bit-first, same `ReadSip` semantics as V3 but bit-aligned
+### 4.3 Integer Encoding – Post-V3
+* Same §2.4 chunked reader for NumPayloadBits (slot 51); the handle uses the bit-wise
+  variable-width bounded read (slot 50) — not the byte-chunked form
+
+### 4.4 Client per-fragment re-parse + reassembly reset (2026-09-19, raw-trace + client-re-parse verified)
+* **The client re-parses the accumulated partial buffer on EVERY fragment arrival**, not only
+  at group completion: each re-parse restarts the reader at bit 0 (`=== ApplyContentBlock ===
+  ... pos=0` markers in the x64dbg trace, 12,597 in the full-corpus log) and the FH BPs fire
+  again identically for unchanged leading blocks (e.g. pos=286/total=487 hit 5x consecutively
+  with the same prop pointer). Oracles comparing client FH events must model this — collapse
+  consecutive identical events or segment runs at the markers; a tail-anchor chain reads each
+  restart as a break otherwise.
+* **A second partial-INITIAL resets the reassembly buffer** (client model: a new partial bunch
+  replaces the buffered reassembly at channel+128). ch126 ord26 evidence: the client's final
+  buffer = the second group's content ONLY (7838 bits = 7616+222, 7 applied blocks, RCP spans
+  sum to exactly 7838) — the first group's 7616-bit content was re-parsed at the last
+  fragment's arrival (identical to the plain per-bunch walk) and then discarded. The GT
+  reassembly must reset the open group on a second PartialInit (`GtContentPath.WalkReplay`),
+  else it double-counts the first group's content (15454 = 7838+7616) and its merged walk
+  parses the wrong bytes.
 
 ## 5. Handle Maps
 
@@ -343,11 +494,15 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
     verified** — the former "byte-exact vs ch78 PlayerState ref" evidence was a misparse (see
     Superseded). Its live wire role, if any, is TBD.
   - Handle 9 (FRepAttachment) is a 64-bit struct, NOT a bare object ref.
-* **Post-V3 per-property framing** (IDA `sub_3F2DC60` ReadPropertyChangeHeader, verified vs ch=78):
-  `[SerializeIntFull(handle, maxHandle)][WriteSip(payloadBits)][value]*` + terminator
-  `SerializeIntFull(maxHandle, maxHandle)`. Handle uses full-width `SerializeIntFull` (so the terminator
-  `== maxHandle` is representable); the per-property SIP is the LSB-continuation `WriteSip` (NOT the MSB
-  `WritePackedUInt32`). `maxHandle` is the pawn's handle bound (31).
+* **Post-V3 per-property framing** (IDA `sub_3F2DC60`, verified vs ch=78; 2026-09-14 re-sync):
+  `[SerializeIntBounded(handle, MAX)][NumPayloadBits §2.4 chunked][value]*`, loop terminates
+  when `handle >= MAX`. The handle read is **variable-width** (`sub_14F5520`, breaks at
+  `mask*2+value >= MAX`) — the old "full-width `SerializeIntFull`" label was a GT-side
+  convenience form, not the client's wire form (GT decoder/emitter still use the fixed-width
+  form with a schema-derived bound, width-correct while `MAX` is a power of two; see §4.2).
+  `MAX` is per-channel runtime state (`S+1+C`, §4.2), not a static 31 — the pawn's empirical
+  5-bit handle width is that channel's S/C. NumPayloadBits is the LSB-continuation chunked
+  reader (NOT the MSB `WritePackedUInt32`).
 * **Production decode alignment (2026-08-27):** the live replay value decoder
   (`Aoc.GameServer.Replay.PropertyValueDecoder.ReadTypedPropertyValue`) is desync-safe. FString reads
   `SerializeInt(1<<20)` length with `len<=0 → ""` and `len>1024 → (FString too long)` guards, then
@@ -385,9 +540,13 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
   `Debugging/aocplayerstate_repindex_map.json`), and `NpcSchema.Build()` carries the `AoCCharacter`
   map (AActor14 + APawn3 + ACharacter11 + ABaseCharacter3 = 31 → leaf starts 32; 205 leaf props from
   `Debugging/aoccharacter_repindex_map.json`); `PcSchema.BuildPlayerState` now delegates to
-  `PlayerStateSchema.Build()`. Leaf-prop TYPES are name-derived (the SDK dump here lacks the
-  `AoCCharacter`/`AoCPlayerState` class headers), so leaf VALUE decode is partial; full semantic
-  leaf decode needs IDA `.rdata` `PropPointers` type recovery (see STATUS open item).
+  `PlayerStateSchema.Build()`. Leaf-prop TYPES are **IDA-derived (2026-09-19)** — the compile-time
+  FPropertyParamsBase type code at +0x18 per struct, pinned from the PC's 9 SDK-known types and
+  cross-validated on 415 AoC structs by name correlation (424/424 mapped; `Debugging/pc_types_ida.json`
+  + `aoccharacter_types_ida.json` + `aocplayerstate_types_ida.json`); folded into
+  `NpcSchema`/`PlayerStateSchema` (114+121 leaf props retyped). The struct FLAVOR (FVector vs FRotator
+  vs FQuat) still needs the runtime +0x30 ref (not resolvable offline) — structs keep the
+  ByteArray fallback.
 * The pawn spawn's per-property semantics live inside the B1–B9 block tails (opaque capture-derived
   constants + per-player params in `PawnSpawnTemplate`) — byte-verified as a whole by the §3.3 BitDiff
   gate; semantic decode of the tail field streams remains open (M7 / RepLayout work).
@@ -428,10 +587,30 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 
 ## 7. Known Open Items
 
-* Exact V3 termination rule per actor type — **PC RESOLVED (2026-08-16, M5 Prereq A;
-  corrected 2026-08-24 evening: no terminal marker exists — the walk/emit ends at
-  region exhaustion, §3.1/§3.2)**. Pawn already resolved (§3.3). Remaining:
-  PlayerState / dynamic sub-object termination for full-replay parity.
+* ~~Sub-object payload can carry a NESTED content-block prelude before the
+  property stream (ch8-family, 2026-09-17)~~ — **RESOLVED (2026-09-18).** The nested-payload
+  reader chain is traced (owner `ida/TRACE - Nested Payload Reader Chain.md`): PreInit
+  `sub_44E4A40` gates on `(*(a2+72)+240)&1` → `sub_44E5420` → `sub_44E55B0`, which consumes the
+  nested blocks (slot-51 handle + bit-count reads, value via `sub_14F3CC0`, handle == 0
+  terminator). For ch8 ord2 blk5 the prelude is [0,1329) — the [0,140) nested deleted block is
+  its first entry — and the property stream starts at 1329 (client PosH=1334; first property
+  handle 4, payloadBits 1533). The GT mirror anchors the prelude end
+  (`preludeEnd = PosH − SerializeIntWidth(H, S+1+C)` = 1329) instead of decoding it, so the
+  ch8-family windows flip `mirror-pos-missing` to `agree` (oracle 873/904, `mirror-pos-missing` = 0).
+  See §2.6.
+* Exact V3 termination rule per actor type — **RESOLVED for ALL CLASSES (2026-09-20,
+  Phase 5 item 2).** No terminal marker exists — the walk/emit ends at reader
+  exhaustion (§3.1/§3.2). IDA (session 5ca11e6d, full `sub_3F2F820` decompile): the
+  dispatch has NO class-conditional gate — the range-table lookup (sub_1637400) keys on
+  the connection + channel and aborts for any class when it fails; the a4 branch (PreInit
+  `sub_44E4A40` → `sub_44E5420` → ReceiveProperties_r `sub_44E55B0`) and the
+  resolved-entry bit0 tag (cmd-reader `sub_44E4620` vs RPC `sub_3F33E80`) are the only
+  data-dependent switches; the property loop (`sub_3F2DC60`) + the resolve loop run
+  unconditionally for both a4 modes and their only clean exit is `sub_3F2DC60` returning 0
+  (exhaustion). Per-class fh evidence (`client_trace_per_property_diff.txt` Phase 5 item 2
+  section): PC 98/98, Pawn 89/89, PlayerState 2/2, NPC-other 708/708, no-arch 7/7 — all
+  100% agree + exhaustion-closed. Owner `ida/TRACE - Delta Bunch Grammar.md` §8. Coverage
+  note: PlayerState is thin (2 fh windows) — named, not hidden.
 * First-principles derivation of CloseReason, LocationMaxBits, SpawnTailResidualBits
 * NetGUID export interaction: full 128-bit vs SIP index — **RESOLVED (2026-08-24,
   IDA): content-block refs are always raw 128-bit** (`sub_42740F0` unconditional
@@ -445,14 +624,20 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 * Genuine PC root-first topology — OPEN (P4 follow-up): derive the channel-actor
   `[1][1]` root block's 519-bit RepLayout payload first-principles and restructure
   the emitter to the genuine root-first shape (accepted P3 divergence for now).
-* Client-side attribution of the PC 40-bit tail — decomposition unconfirmed (fits
-  5×packed-zero fields); prime suspect the PC channel class's vtable+1000 override
-  (ProcessBunch `0x3F2A666`). Only needed if a live capture ever shows non-zero
-  values there.
+* Client-side attribution of the PC 40-bit tail — **reader UNATTRIBUTED (Phase 5 item 6,
+  2026-09-22): the vtable+1000 prime suspect is OVERTURNED** (`sub_3F1C7D0` = a
+  flag-setter, zero bunch reads; see §1.2 for the full ruled-out list). Decomposition
+  beyond "40 zero bits" stays unconfirmed. Only needed if a live capture ever shows
+  non-zero values there.
 * Pawn V3 topology — **RESOLVED 2026-08-15** (§3.3; BitDiff −1 on ch78/94/111). PlayerState V3
   topology still unverified.
-* Semantic decode of the pawn B1–B9 tail field streams (S0 hash64, B4/B6 per-player params,
-  residual 127b) — byte-faithful as template constants, meanings pending (M7 / RepLayout work).
+* Semantic decode of the pawn B1–B9 tail field streams (S0 hash64, B4/B6 per-player
+  params) — byte-faithful as template constants, meanings pending (M7 / RepLayout work).
+  Phase 5 item 6 (2026-09-22): the true post-SNA structure = the 7-block V3 stream (A1
+  root + 5×S + D) from the transform end — no residual; the old "S0 + B1–B9 + residual"
+  reading is an artifact of the 2026-08-16 walk (§3.3, ConstantSemanticsDiag/Tests).
+  The emission rework to that structure = the M6 emitter phase (the A1 root payload =
+  the per-class handle map, not offline-derivable — the Phase 5 item 3 blocker).
 
 ## 8. References
 
@@ -470,3 +655,4 @@ on ch78/94/111 — three different players reproduced from one parameterized tem
 * `sub_4285F10` SNA
 * `sub_1D30010` MAIN codec
 * Full trace + address table: `evidence/2026-08-23_postSNA_trace.md`
+* Nested-payload reader chain (field-by-field owner, §2.6): `ida/TRACE - Nested Payload Reader Chain.md`

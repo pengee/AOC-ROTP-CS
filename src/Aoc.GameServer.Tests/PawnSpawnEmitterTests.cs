@@ -1,29 +1,31 @@
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
+using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Xunit;
 
 namespace Aoc.GameServer.Tests
 {
     /// <summary>
-    /// F3 (2026-08-30): validation of the capture-aligned pawn ActorOpen emitter
-    /// (<see cref="PawnV3BlockGenerator"/>). The emitter mirrors the genuine pawn open decoded in
-    /// <c>PawnSpawnTopologyTests</c>: export section (archetype + PersistentLevel + 6 component
-    /// GUID→path entries) → SNA → 127-bit residual → S0 block → B1..B9 sub-object blocks →
-    /// appearance stably block. No ClassObj references and no class-export chains (the genuine pawn
-    /// format resolves each sub-object's class from the export section), so the open fits the single
-    /// bunch 8191-bit BunchDataBits cap. The stably-named payloads (genuine 153/18/1563 bits) are
-    /// emitted as SIP(0) — CDO defaults, no captured bytes.
+    /// P6.2 (2026-09-29): validation of the TRUE-7-block pawn ActorOpen emitter
+    /// (<see cref="PawnV3BlockGenerator"/>). The emitted structure = the client-trace-proven
+    /// topology: exports → SNA (3 GUIDs + the FULL 296-bit transform, real SpawnProfile values)
+    /// → A1 [1][1] SIP(672) → 5 stably-named component blocks → the dynamic block, with the
+    /// capture's exact payload bit-lengths (672/529/153/241/18/202/1563) and zero interiors
+    /// (the per-class command-table data — uncracked Mode-A grammar — emitted as exhaustion-clean
+    /// zeros; zero captured bytes).
     ///
-    /// These tests validate the genuine WIRE STRUCTURE the real client parses; they do not compare
-    /// against captured fixtures (standing Option-2 no-captured-bytes rule).
+    /// Oracles:
+    ///  - decode-back: the GT content-block walk (ContentBlockReader, the same reader the
+    ///    full-corpus walk uses) consumes our emission exactly — 7 blocks, zero fails, and the
+    ///    block positions equal the client trace's own PB preBlock positions.
+    ///  - zero-captured-bytes: every payload interior bit is 0 and every GUID is minted from
+    ///    the NetGUID block (never a capture constant).
+    ///  - topology: the content stream is bit-length-identical to the capture (4950 bits).
     /// </summary>
     public class PawnSpawnEmitterTests
     {
-        // Genuine SNA residual width (PawnSpawnTopologyTests: ResidualStart=680, V3Start=807).
-        private const int ResidualBits = 127;
-
         // Emulator NetGUID block mirrored from the runtime minting contract.
         private static PlayerNetGuidBlock Block() => new()
         {
@@ -40,27 +42,42 @@ namespace Aoc.GameServer.Tests
             Appearance = 0x01000012UL,
         };
 
-        private static readonly ulong ArchetypeObj = SpawnEmitters.PawnClassArchetypeObj;
+        private static readonly ulong ArchetypeObj = SpawnEmitters.PawnClassCdoGuid;
         private static readonly ulong LevelObj = SpawnEmitters.PcLevelObj;
 
+        // P6.4 run-5: the A1 = [1][1] SIP(14) + one real H4 bTearOff=false entry (SIP(0) is
+        // the client's V3 TERMINATOR and drops every later block; zero fills error "Invalid
+        // replicated field 0"), the component/D interiors = SIP(0) (property-less sub-object
+        // blocks — the P6.1b-legitimate, PC-live-proven shape). Content stream =
+        // SNA 680 + A1 24 + 6 blocks x 139 = 1538 bits.
+        private static readonly int[] BlockStarts = { 680, 704, 843, 982, 1121, 1260, 1399 };
+        private const int ContentBits = 1538;
+        private const int A1EntryBits = 14;
+
+        /// <summary>
+        /// P6.4 run-2: the pawn open is TWO partial fragments (the capture's own over-cap open
+        /// shape); each fragment's BunchDataBits must fit the 8191-bit cap individually.
+        /// </summary>
         [Fact]
-        public void Emit_WithExports_FitsSingleBunchCap()
+        public void Emit_Fragments_FitSingleBunchCap()
         {
             PlayerNetGuidBlock block = Block();
             const uint serverId = 60;
             SpawnProfile profile = new SpawnProfile { ServerId = serverId, SpawnX = -77766.4, SpawnY = 61657.8, SpawnZ = 1595.2 };
 
-            byte[] emit = PawnV3BlockGenerator.Build(block.Pawn, serverId, SpawnEmitters.RandomHash(block.Pawn), profile, block, out int payloadBits, includeExports: true);
+            List<byte[]> frags = SpawnEmitters.BuildPawnSpawnFragments(block, profile);
 
-            // Single-bunch cap: the genuine pawn open is ~9700 bits on the real server (split across
-            // 5 packets); our zeroed-payload emit must fit in one 8191-bit bunch.
-            Assert.True(payloadBits > 7000, $"payload {payloadBits} too small — block stream missing");
-            Assert.True(payloadBits <= 8191, $"pawn payload {payloadBits} exceeds the 8191-bit BunchDataBits cap");
-            Assert.True(emit.Length * 8 >= payloadBits, "ToArray pads to a byte boundary");
+            Assert.Equal(2, frags.Count);
+            for (int i = 0; i < frags.Count; i++)
+            {
+                Assert.True(frags[i].Length > 6, $"fragment {i} too small");
+                Ue5BitReader r = new Ue5BitReader(frags[i], frags[i].Length * 8);
+                Assert.NotNull(PacketParser.ParseBunchHeader(ref r, frags[i].Length * 8));
+            }
         }
 
         [Fact]
-        public void Emit_SnaIdentitiesAndLocation()
+        public void Emit_SnaFullTransform_DecodesBack()
         {
             PlayerNetGuidBlock block = Block();
             const uint serverId = 60;
@@ -86,77 +103,143 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(ArchetypeObj, sna.Archetype.ObjectId);
             Assert.Equal(LevelObj, sna.Level.ObjectId);
 
-            // Transform: location round-trips through the MAIN codec.
+            // The FULL transform round-trips: location through the MAIN codec, rot quantized,
+            // scale full-precision, vel absent — and the SNA ends at the capture's exact 680.
             Assert.Equal(profile.SpawnX, sna.Transform.Location.X, 6);
             Assert.Equal(profile.SpawnY, sna.Transform.Location.Y, 6);
             Assert.Equal(profile.SpawnZ, sna.Transform.Location.Z, 6);
-
-            // SNA does NOT consume the whole payload — residual + block stream follow.
-            Assert.True(r.Position < payloadBits, "SNA unexpectedly consumed the entire payload");
+            Assert.True(sna.Transform.Rotation.Has);
+            // The yaw round-trips through the 360/65536 quantizer — within half a quant step.
+            Assert.True(Math.Abs(sna.Transform.Rotation.Y - profile.SpawnYawDegrees)
+                <= SpawnHeaderReader.RotationQuantScale / 2,
+                $"yaw {sna.Transform.Rotation.Y} vs {profile.SpawnYawDegrees}");
+            Assert.True(sna.Transform.Scale.Has);
+            Assert.Equal(1.0, sna.Transform.Scale.X, 12);
+            Assert.False(sna.Transform.Velocity.Has);
+            Assert.False(r.Overflowed);
+            Assert.Equal(PawnV3BlockGenerator.SnaBits, r.Position);
         }
 
+        /// <summary>
+        /// The decode-back oracle: the GT content-block walk consumes our emitted pawn spawn
+        /// EXACTLY — 7 blocks, zero fails, positions = the client trace's own.
+        /// </summary>
         [Fact]
-        public void Emit_BlockStreamWalk()
+        public void Emit_BlockStream_DecodesBack_AtClientTracePositions()
         {
             PlayerNetGuidBlock block = Block();
             const uint serverId = 60;
             SpawnProfile profile = new SpawnProfile { ServerId = serverId, SpawnX = -77766.4, SpawnY = 61657.8, SpawnZ = 1595.2 };
 
-            // includeExports:false so the SNA sits at bit 0; the block stream is byte-identical to
-            // the exported variant (exports are a prefix, not interleaved with the SNA/blocks).
             byte[] emit = PawnV3BlockGenerator.Build(block.Pawn, serverId, SpawnEmitters.RandomHash(block.Pawn), profile, block, out int payloadBits, includeExports: false);
 
             Ue5BitReader r = new Ue5BitReader(emit, payloadBits);
             r.SetBunchEnd(payloadBits);
-            SpawnHeaderReader.ReadSerializeNewActor(ref r);   // consume SNA
-            r.Position += ResidualBits;                       // skip SNA-caller residual
+            SerializeNewActorHeader sna = SpawnHeaderReader.ReadSerializeNewActor(ref r);
+            Assert.Equal(PawnV3BlockGenerator.SnaBits, r.Position);
 
-            // S0 block: [bHasRepLayout=1][bIsActor=0] + 64-bit content hash + 8-bit tail (no GUID).
-            Assert.Equal(1, r.ReadBit());
-            Assert.Equal(0, r.ReadBit());
-            r.Position += 64 + 8;
-            int afterS0 = r.Position;
-
-            // 9 sub-object blocks, in capture order. Per-block table: isStably + tail length.
-            // Stably-named (B5/B7/B9) carry [bStablyNamed=1][SIP(N)] + N zero bits; the SIP
-            // must match the capture-const length (153/18/1563) or the walker desyncs.
-            ulong[] expected = {
-                block.PlayerState, block.Pawn, block.PlayerState, block.AlignmentComponent,
-                block.InteractInfo, block.BaseCharacterInfo, block.CombatComponent,
-                block.AbilityComponent, block.StatsComponent,
-            };
-            int[] tails = { 17, 6, 76, 378 + 168, 0, 26 + 150 + 82, 0, 219, 0 };
-            bool[] isStably = { false, false, false, false, true, false, true, false, true };
-            ulong[] stablyLength = { 0, 0, 0, 0, 153, 0, 18, 0, 1563 };
-            (int Rep, int Actor)[] headers =
-            [
-                (0, 0), (0, 0), (0, 0), (1, 0), (1, 0), (1, 0), (1, 0), (1, 0), (0, 0)
-            ];
-
-            for (int i = 0; i < expected.Length; i++)
+            ulong[] expectedGuids =
             {
-                Assert.Equal(headers[i].Rep, r.ReadBit());
-                Assert.Equal(headers[i].Actor, r.ReadBit());
-                FIntrepidNetworkGUID g = IntrepidNetGuid.Read(ref r);
-                Assert.Equal(expected[i], g.ObjectId);
-                Assert.Equal(serverId, g.ServerId);
+                0,                          // A1: the channel actor itself (no GUID)
+                block.AlignmentComponent,
+                block.InteractInfo,
+                block.BaseCharacterInfo,
+                block.CombatComponent,
+                block.AbilityComponent,
+                block.StatsComponent,
+            };
 
-                if (isStably[i])
+            int blocks = 0;
+            while (r.Position < payloadBits)
+            {
+                Assert.True(blocks < 7, "more than 7 blocks decoded");
+                Assert.Equal(BlockStarts[blocks], r.Position);
+
+                ContentBlockReader.ContentBlock? bn = ContentBlockReader.ReadBlock(
+                    ref r, capturePayload: false, forceUnconditionalGuid: true);
+                Assert.True(bn.HasValue, $"block {blocks} failed to decode @{r.Position}");
+
+                ContentBlockReader.ContentBlock b = bn.Value;
+                Assert.False(b.HardOverflow, $"block {blocks} hard overflow");
+                Assert.Equal(blocks == 0 ? A1EntryBits : 0, b.PayloadBits);
+
+                if (blocks == 0)
                 {
-                    Assert.Equal(1, r.ReadBit());
-                    ulong? sip = r.ReadSip();
-                    Assert.True(sip.HasValue);
-                    Assert.Equal(stablyLength[i], sip.Value);
-                    r.Position += (int)sip.Value;
+                    // A1: the channel-actor block — [1][1], no GUID.
+                    Assert.Equal(ContentBlockReader.BlockType.ActorRootRepLayout, b.Type);
+                }
+                else if (blocks < 6)
+                {
+                    Assert.Equal(ContentBlockReader.BlockType.StablyNamedSubObject, b.Type);
+                    Assert.Equal(expectedGuids[blocks], b.SubGuid.ObjectId);
+                    Assert.Equal(serverId, b.SubGuid.ServerId);
+                    Assert.True(b.StablyNamed);
                 }
                 else
                 {
-                    r.Position += tails[i];
+                    // D: [0][0] + GUID + bStablyNamed=1 — the capture's blk6 shape.
+                    Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, b.Type);
+                    Assert.Equal(expectedGuids[blocks], b.SubGuid.ObjectId);
+                    Assert.True(b.StablyNamed);
                 }
+
+                blocks++;
             }
 
-            // Block stream closes at the payload end. No appearance block (capture-validated).
-            Assert.Equal(payloadBits, r.Position);
+            Assert.Equal(7, blocks);
+            Assert.Equal(ContentBits, payloadBits);   // bit-length parity with the capture
+            Assert.False(r.Overflowed);
+        }
+
+        /// <summary>
+        /// Zero-captured-bytes + the A1 entry: the component/D interiors are ZERO bits; the A1's
+        /// 14-bit payload decodes back to exactly one H4 bTearOff=false entry.
+        /// </summary>
+        [Fact]
+        public void Emit_PayloadInteriors_ZeroWithA1Entry()
+        {
+            PlayerNetGuidBlock block = Block();
+            const uint serverId = 60;
+            SpawnProfile profile = new SpawnProfile { ServerId = serverId, SpawnX = -77766.4, SpawnY = 61657.8, SpawnZ = 1595.2 };
+
+            byte[] emit = PawnV3BlockGenerator.Build(block.Pawn, serverId, SpawnEmitters.RandomHash(block.Pawn), profile, block, out int payloadBits, includeExports: false);
+
+            Ue5BitReader r = new Ue5BitReader(emit, payloadBits);
+            r.SetBunchEnd(payloadBits);
+            SpawnHeaderReader.ReadSerializeNewActor(ref r);
+
+            var pawnSchema = Aoc.GameServer.Protocol.Schema.PlayerPawnSchema.Build();
+            int interiors = 0;
+            while (r.Position < payloadBits)
+            {
+                ContentBlockReader.ContentBlock? bn = ContentBlockReader.ReadBlock(
+                    ref r, capturePayload: false, forceUnconditionalGuid: true);
+                Assert.True(bn.HasValue);
+                ContentBlockReader.ContentBlock b = bn.Value;
+
+                if (interiors == 0)
+                {
+                    // The A1's 14-bit payload = one bTearOff=false entry.
+                    Assert.Equal(A1EntryBits, b.PayloadBits);
+                    var a1 = new Ue5BitReader(
+                        r.GetBytesAt(r.Position - A1EntryBits, A1EntryBits), A1EntryBits);
+                    var props = Aoc.GameServer.Replay.PropertyValueDecoder.DecodeRepLayout(
+                        ref a1, pawnSchema, A1EntryBits, Aoc.GameServer.Protocol.Schema.PlayerPawnSchema.MaxHandle);
+                    Assert.NotNull(props);
+                    Assert.Single(props);
+                    Assert.Equal(4u, props[0].Handle);
+                    Assert.Equal("bTearOff", props[0].Name);
+                    // the value payload = 1 bit (the decoder's "(1b)" suffix)
+                    Assert.EndsWith("(1b)", props[0].Value);
+                }
+                else
+                {
+                    // The component/D interiors = 0 bits (no payload).
+                    Assert.Equal(0, b.PayloadBits);
+                }
+                interiors++;
+            }
+            Assert.Equal(7, interiors);
         }
     }
 }

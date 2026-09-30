@@ -5,6 +5,11 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+      <!-- 2026-09-13 (P1.4q): the suite walks the full 29k-packet corpus many times;
+         workstation GC throttled past ~2GB working set (minutes-long stalls).
+         Server GC reclaims aggressively on multi-core dev boxes. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <ConcurrentGarbageCollection>true</ConcurrentGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>

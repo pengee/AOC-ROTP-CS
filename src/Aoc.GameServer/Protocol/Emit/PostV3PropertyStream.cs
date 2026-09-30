@@ -6,19 +6,23 @@ namespace Aoc.GameServer.Protocol.Emit
     /// <summary>
     /// Generator for the post-V3 property stream of an actor-open/actor-update bunch.
     ///
-    /// Grammar (IDA-verified sub_3F2DC60 ReadPropertyChangeHeader; empirically confirmed against the
-    /// captured ch=78 pawn spawn, Debugging/output/pawn_objref_raw.txt):
+    /// Grammar (fh-oracle-verified 904/904; reconciled 2026-09-20 — the earlier full-width
+    /// terminator form is superseded):
     ///
     ///   repeat:
-    ///     handle      = SerializeIntFull(handle, maxHandle)   // full-width; terminator == maxHandle
-    ///     payloadBits = WriteSip(numPayloadBits)              // LSB-continuation SIP (NOT MSB)
+    ///     handle      = WriteSerializeInt(handle, maxHandle)     // variable-width bounded (sub_14F5520)
+    ///     payloadBits = WriteSip(numPayloadBits)                 // LSB-continuation SIP (NOT MSB)
     ///     value       = payloadBits bits (property's SerializeItem)
-    ///   until handle &gt;= maxHandle                            // terminator
+    ///   until the stream ends (reader exhaustion — NO terminator handle)
+    ///
+    /// No terminator handle exists on the wire: the capture's streams end at the last
+    /// value's end (the fh oracle's tail closure), and the early-exit encoder cannot
+    /// represent a readable-back terminator — a full-width terminator handle would be read
+    /// by the client as a phantom property entry (e.g. handle 15 with Max=31).
     ///
     /// The per-property value is rendered by <see cref="ActorBuilder.EmitProperty"/> — for an
     /// <see cref="PropType.ObjectRef"/> property that is the 72-bit compressed NEW-ref encoder
-    /// (<see cref="ObjectRefCodec.WriteNew"/>). The terminator (handle == maxHandle) MUST be written
-    /// so the client's read loop terminates instead of over-running into the next bunch.
+    /// (<see cref="ObjectRefCodec.WriteNew"/>).
     ///
     /// NOTE: the post-V3 stream carries ROOT-level properties only. Component properties are
     /// replicated through their own sub-object channels and are out of scope here.
@@ -53,7 +57,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     continue;
                 }
 
-                writer.WriteSerializeIntFull(prop.Handle, (uint) bound);
+                writer.WriteSerializeInt(prop.Handle, (uint) bound);
                 writer.WriteSip((ulong) valueWriter.BitPosition);
                 for (int i = 0; i < valueWriter.BitPosition; i++)
                 {
@@ -61,9 +65,6 @@ namespace Aoc.GameServer.Protocol.Emit
                     writer.WriteBit(bit);
                 }
             }
-
-            // Terminator: handle == maxHandle (read loop stops on handle >= maxHandle).
-            writer.WriteSerializeIntFull((uint) bound, (uint) bound);
         }
     }
 }

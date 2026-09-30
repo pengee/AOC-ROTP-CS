@@ -30,9 +30,10 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void PawnSpawn_IsNonEmptyAndOpensChannel()
         {
-            byte[] pawn = BuildSequence().PawnSpawn;
-            Assert.True(pawn.Length > 6, "Pawn spawn should have a bunch header + payload");
-            Assert.True((pawn[0] & 1) == 1, "Pawn ActorOpen should have bControl=1");
+            List<byte[]> pawn = BuildSequence().PawnSpawnBunches;
+            Assert.NotEmpty(pawn);
+            Assert.True(pawn[0].Length > 6, "Pawn open fragment should have a bunch header + payload");
+            Assert.True((pawn[0][0] & 1) == 1, "Pawn ActorOpen should have bControl=1");
         }
 
         [Fact]
@@ -63,11 +64,12 @@ namespace Aoc.GameServer.Tests
         }
 
         [Fact]
-        public void AllBunches_ReturnsFiveDistinctPayloads()
+        public void AllBunches_ReturnsSixDistinctPayloads()
         {
             PlayerPawnSequence seq = BuildSequence();
-            Assert.Equal(5, seq.AllBunches().Count);
-            Assert.Equal(5, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
+            // P6.4 run-2: the pawn open is two partial fragments -> six bunches total.
+            Assert.Equal(6, seq.AllBunches().Count);
+            Assert.Equal(6, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
         }
 
         // ── helpers ──

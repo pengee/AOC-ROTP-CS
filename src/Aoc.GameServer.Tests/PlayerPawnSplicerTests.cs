@@ -34,7 +34,7 @@ namespace Aoc.GameServer.Tests
 
             Assert.NotNull(seq);
             Assert.NotNull(seq.PcSpawn);
-            Assert.NotNull(seq.PawnSpawn);
+            Assert.NotEmpty(seq.PawnSpawnBunches);
             Assert.NotNull(seq.PlayerStateSpawn);
             Assert.NotNull(seq.Possession);
             Assert.NotNull(seq.NameUpdate);
@@ -44,7 +44,7 @@ namespace Aoc.GameServer.Tests
             // is ALWAYS emitted: the ch3 PC.Pawn property-change that makes the client possess
             // the pawn — it replaced the retired ClientRestart-RPC PossessionBunch.
             Assert.True(seq.PcSpawn.Length > 0, "PC spawn bunch must be non-empty");
-            Assert.True(seq.PawnSpawn.Length > 0, "Pawn spawn bunch must be non-empty");
+            Assert.All(seq.PawnSpawnBunches, b => Assert.True(b.Length > 0, "pawn fragment must be non-empty"));
             Assert.True(seq.PlayerStateSpawn.Length > 0, "PlayerState spawn bunch must be non-empty");
             Assert.True(seq.Possession.Length > 0, "PC.Pawn possession bunch must be non-empty (F1)");
         }

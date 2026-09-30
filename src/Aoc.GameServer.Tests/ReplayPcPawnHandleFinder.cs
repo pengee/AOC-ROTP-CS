@@ -19,10 +19,11 @@ namespace Aoc.GameServer.Tests
     /// bunch's property/RPC stream at several maxHandle candidates and flag any 128-bit object-ref
     /// whose GUID matches a pawn.
     /// </summary>
-    public sealed class ReplayPcPawnHandleFinder
+    [Collection("FullCorpus")]
+    public sealed class ReplayPcPawnHandleFinder(ITestOutputHelper output, FullCorpusFixture corpus)
     {
-        private readonly ITestOutputHelper _output;
-        public ReplayPcPawnHandleFinder(ITestOutputHelper output) => _output = output;
+        private readonly ITestOutputHelper _output = output;
+        private readonly FullCorpusFixture _corpus = corpus;
 
         private const ulong PawnArchetype = 0x6D5B8B6E7A3DDD97;
         private const ulong PcArchetype = 3503756484819958835UL; // 0x30A512B3...
@@ -42,9 +43,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void FindPcPawnHandleFromReplay()
         {
-            string fx = Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
-            var replay = ReplayData.TryLoad(fx);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             // ── Pass 1: reassemble actor channels; collect pawn GUIDs + locate/stash PC channel ──
             // Actor-opens are sequentially fragmented, so GUIDs only exist in the REASSEMBLED

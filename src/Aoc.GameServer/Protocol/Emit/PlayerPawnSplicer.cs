@@ -4,16 +4,6 @@ using Aoc.GameServer.Wire;
 namespace Aoc.GameServer.Protocol.Emit
 {
     /// <summary>
-    /// Resource names for captured spawn payloads used by the structural re-emitter.
-    /// </summary>
-    public static class CapturedSpawnResources
-    {
-        public const string PcActorOpen = "captured_pc_spawn_reassembled.bin";
-        public const string PawnActorOpen = "captured_pawn_actor_open.bin";
-        public const string PossessionTail = "captured_pc_tail_bytes.bin";
-    }
-
-    /// <summary>
     /// Ordered sequence of spawn bunch payloads for one player: PC spawn, Pawn spawn, PlayerState spawn, Name update.
     /// Produced by PlayerPawnSplicer.Assemble() and consumed by NativeConnectSequencer.
     /// </summary>
@@ -22,8 +12,9 @@ namespace Aoc.GameServer.Protocol.Emit
         // The PC spawn bunch bytes.
         public byte[] PcSpawn = Array.Empty<byte>();
     
-        // The Pawn spawn bunch bytes.
-        public byte[] PawnSpawn = Array.Empty<byte>();
+        // The Pawn spawn bunches (P6.4 run-2: TWO partial fragments — exports-only
+        // partial-initial + content partial-final; the capture's own over-cap open shape).
+        public List<byte[]> PawnSpawnBunches = new();
     
         // The PlayerState spawn bunch bytes.
         public byte[] PlayerStateSpawn = Array.Empty<byte>();
@@ -43,7 +34,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// is what raises the HUD â€” so the player falls back to a level spawn at V(0).
         /// </summary>
         /// <returns>A list of byte arrays in spawn order.</returns>
-        public List<byte[]> AllBunches() => [PcSpawn, PawnSpawn, PlayerStateSpawn, Possession, NameUpdate];
+        public List<byte[]> AllBunches() => [PcSpawn, ..PawnSpawnBunches, PlayerStateSpawn, Possession, NameUpdate];
     }
 
     /// <summary>
@@ -81,7 +72,7 @@ namespace Aoc.GameServer.Protocol.Emit
             return new PlayerPawnSequence
             {
                 PcSpawn = pcBunch,
-                PawnSpawn = SpawnEmitters.BuildPawnSpawn(block, profile),
+                PawnSpawnBunches = SpawnEmitters.BuildPawnSpawnFragments(block, profile),
                 PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile),
                 NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A),
 
@@ -90,30 +81,6 @@ namespace Aoc.GameServer.Protocol.Emit
                 // (the retired ClientRestart-RPC model in PossessionBunch is wrong). Sent as a
                 // delta bunch immediately after the PC actor-open (PcChSequence + 1).
                 Possession = PossessionEmitter.Build(block, profile),
-            };
-        }
-
-        /// <summary>
-        /// Build the full Session G bootstrap sequence using captured payloads with
-        /// structural V3 block re-emission. Loads the captured PC, Pawn, and possession
-        /// tail binaries, substitutes per-session GUIDs, and builds actor-open bunches
-        /// using our generated export+SNA + substituted V3 blocks.
-        /// PlayerState and NameUpdate are fully generated (no captured tail needed).
-        /// </summary>
-        public static PlayerPawnSequence AssembleWithCapturedTail(
-            string resourcesDir, PlayerNetGuidBlock block, SpawnProfile profile)
-        {
-            byte[] pcPayload = File.ReadAllBytes(Path.Combine(resourcesDir, CapturedSpawnResources.PcActorOpen));
-            byte[] pawnPayload = File.ReadAllBytes(Path.Combine(resourcesDir, CapturedSpawnResources.PawnActorOpen));
-            byte[] possessionTail = File.ReadAllBytes(Path.Combine(resourcesDir, CapturedSpawnResources.PossessionTail));
-
-            return new PlayerPawnSequence
-            {
-                PcSpawn = SpawnEmitters.BuildPcSpawnFromCaptured(pcPayload, block, profile),
-                PawnSpawn = SpawnEmitters.BuildPawnSpawnFromCaptured(pawnPayload, block, profile),
-                PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile),
-                NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A),
-                Possession = PossessionBunch.BuildFromCaptured(possessionTail, block, profile),
             };
         }
     }

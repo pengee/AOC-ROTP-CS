@@ -39,6 +39,11 @@ namespace Aoc.GameServer.Tracing
         ExportEntry = 20,
         ExportExit = 21,
         SetChannelActor = 22,
+        SetDataEntry = 23,
+        // 2026-09-13 v4 per-property identity (P2.2/P2.3): ReadPropertyChangeHeader
+        // handle/payload BPs (0x3F2E0A6 / 0x3F2E2D4).
+        FhHandle = 24,
+        FhPayload = 25,
     }
 
     /// <summary>
@@ -60,14 +65,50 @@ namespace Aoc.GameServer.Tracing
         public ulong? Pos { get; init; }
         public ulong? Total { get; init; }
         public ulong? Buf { get; init; }
+        // v4 per-property identity (FH handle/payload lines, 2026-09-13): the wire
+        // handle, the property's payloadBits (P), and the resolved FProperty*.
+        // 2026-09-16: H is a DWORD store (sub_14F5520 `*a2 = v8`, int*); x64dbg
+        // log expressions read 8 bytes (the `.4` size suffix is not honored), so
+        // the parser masks to the low dword. S/C are the per-channel range
+        // [rbx]/[rbx+0x28] — Max = S+1+C bounds the handle read (Mode B).
+        public ulong? Handle { get; init; }
+        public uint? RangeStart { get; init; }
+        public uint? RangeCount { get; init; }
+        public ulong? Prop { get; init; }
         public uint? NumBits { get; init; }
         public uint? Channel { get; init; }
         public uint? Sequence { get; init; }
         // 2026-09-05 identity/SNA/export set:
         public uint? Flags { get; init; }        // parsed bunch flags byte (HDR F=, [rbp+0x78])
         public uint? BunchFlags { get; init; }   // bunch struct flags byte @ +0xE8 (HDR/PB entry B=)
+        // 2026-09-07: six candidate BunchDataBits uint32 fields in FInBunch,
+        // logged by the HDR BP as BDB0..BDB5 at [r12+0xD0/+0xD8/+0xDC/+0xC0/+0xC8/+0xCC].
+        // The aligner marks totalMatch if ANY candidate equals GT DeclaredBDB.
+        // Reader Total ([r12+0xA0]) is also logged but carries the previous-bunch
+        // reader state at the merge point — it is NOT used for the match.
+        // 2026-09-07 frame candidates: FB0=[rbp+0x7C]=var_474, FB1=[rbp+0x174]=var_37C.
+        public uint? HdrBdb0 { get; init; }
+        public uint? HdrBdb1 { get; init; }
+        public uint? HdrBdb2 { get; init; }
+        public uint? HdrBdb3 { get; init; }
+        public uint? HdrBdb4 { get; init; }
+        public uint? HdrBdb5 { get; init; }
+        public uint? HdrFb0 { get; init; }
+        public uint? HdrFb1 { get; init; }
+        // 2026-09-07 SetData BP (0x14F5CB0): logs reader ptr, incoming BDB (r8d),
+        // and reader.Total ([rcx+0xA0]) before SetData overwrites it.
+        public ulong? SdReader { get; init; }
+        public uint? SdBdb { get; init; }
+        public uint? SdPrevTotal { get; init; }
+        // 2026-09-07 PB preBlock BDB: logged by the updated PB preBlock BP at 0x3F2A975
+        // as BDB=[r13+0xA0] after SetData has run for the current bunch.
+        public uint? PbPreBlockBdb { get; init; }
         public ulong? ChannelPtr { get; init; }  // UActorChannel* (PB entry / SetChannelActor)
         public ulong? ActorAddress { get; init; } // actor pointer (PB entry / SNA ret / SetChannelActor)
+        // 2026-09-10 M1: UActorChannel::ChannelSequence @ +0x54, logged by the PB
+        // entry BP as ChSeq= — makes ProcessBunch hits self-identifying without
+        // HDR window attribution (see x64_breakpoints.csv 2026-09-10 note).
+        public uint? ChannelSequence { get; init; }
         public ulong? PmAddress { get; init; }   // UPackageMapClient* (Export entry Pm=)
         public uint? AtEnd { get; init; }        // SetChannelActor third arg
         // Discriminator helpers
@@ -111,6 +152,7 @@ namespace Aoc.GameServer.Tracing
         public long PbPreBlocks => ByKind[(int)ClientTraceKind.PbPreBlock];
         public long ExportSections => ByKind[(int)ClientTraceKind.ExportEntry] + ByKind[(int)ClientTraceKind.ExportExit];
         public long SetChannelActorCalls => ByKind[(int)ClientTraceKind.SetChannelActor];
+        public long SetDataCalls => ByKind[(int)ClientTraceKind.SetDataEntry];
         public long EngineDebugStrings => ByKind[(int)ClientTraceKind.EngineDebugString];
         public long OtherEngineLogs => ByKind[(int)ClientTraceKind.OtherEngineLog];
     }
@@ -133,6 +175,16 @@ namespace Aoc.GameServer.Tracing
         private static readonly Regex FieldHeaderRx = new(
             @"^=== FieldHeader \(a5=reader\) ===\s+pos=(?<pos>\d+)\s+total=(?<total>\d+)\s+obj=(?<obj>[0-9A-Fa-f]+)",
             RegexOptions.Compiled);
+        // v4 per-property identity (2026-09-13): handle = after the SerializeInt; payload =
+        // after the SIP (pos = the value's start; P = the payload bits; prop = FProperty*).
+        // 2026-09-16: S/C (per-channel range) added; optional group keeps the
+        // pre-S/C trace format parseable.
+        private static readonly Regex FhHandleRx = new(
+            @"^=== FH handle ===\s+H=(?<h>\d+)(?:\s+S=(?<s>\d+)\s+C=(?<c>\d+))?\s+pos=(?<pos>\d+)\s+total=(?<total>\d+)",
+            RegexOptions.Compiled);
+        private static readonly Regex FhPayloadRx = new(
+            @"^=== FH payload ===\s+P=(?<p>\d+)\s+prop=(?<prop>[0-9A-Fa-f]+)\s+pos=(?<pos>\d+)\s+total=(?<total>\d+)",
+            RegexOptions.Compiled);
         private static readonly Regex ApplyContentBlockRx = new(
             @"^=== ApplyContentBlock ===\s+reader=(?<reader>[0-9A-Fa-f]+)\s+pos=(?<pos>\d+)\s+total=(?<total>\d+)\s+err=(?<err>\d+)",
             RegexOptions.Compiled);
@@ -140,13 +192,13 @@ namespace Aoc.GameServer.Tracing
         // and now carries the full per-bunch identity (Ch/Seq/parsed flags/bunch flags/Pos/Total/reader).
         // Old-trace compatibility is a non-concern: the old BP had 0 hits, so old traces contain no HDR lines.
         private static readonly Regex BunchHeaderRx = new(
-            @"^HDR\s+Ch=(?<ch>\d+)\s+Seq=(?<seq>\d+)\s+F=(?<f>\d+)\s+B=(?<b>\d+)\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
+            @"^HDR\s+Ch=(?<ch>\d+)\s+Seq=(?<seq>\d+)\s+F=(?<f>\d+)\s+B=(?<b>\d+)\s+FB0=(?<fb0>-?\d+)\s+FB1=(?<fb1>-?\d+)\s+BDB0=(?<bdb0>-?\d+)\s+BDB1=(?<bdb1>-?\d+)\s+BDB2=(?<bdb2>-?\d+)\s+BDB3=(?<bdb3>-?\d+)\s+BDB4=(?<bdb4>-?\d+)\s+BDB5=(?<bdb5>-?\d+)\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
             RegexOptions.Compiled);
         private static readonly Regex RepLayoutWalkRx = new(
             @"^=== RepLayoutWalk ===\s+idx=(?<idx>\d+)\s+cnt=(?<cnt>\d+)\s+node=(?<node>[0-9A-Fa-f]+)",
             RegexOptions.Compiled);
         private static readonly Regex PbEntryRx = new(
-            @"^=== PB entry ===\s+Ch=(?<ch>[0-9A-Fa-f]+)\s+Actor=(?<actor>[0-9A-Fa-f]+)\s+B=(?<b>\d+)\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
+            @"^=== PB entry ===\s+Ch=(?<ch>[0-9A-Fa-f]+)\s+Actor=(?<actor>[0-9A-Fa-f]+)\s+B=(?<b>\d+)\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)(?:\s+ChSeq=(?<chseq>\d+))?",
             RegexOptions.Compiled);
         private static readonly Regex SnaEntryRx = new(
             @"^=== SNA entry ===\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
@@ -158,7 +210,7 @@ namespace Aoc.GameServer.Tracing
             @"^=== SNA postVel ===\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
             RegexOptions.Compiled);
         private static readonly Regex PbPreBlockRx = new(
-            @"^=== PB preBlock ===\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+R=(?<reader>[0-9A-Fa-f]+)",
+            @"^=== PB preBlock ===\s+Pos=(?<pos>\d+)\s+(?:BDB=(?<bdb>\d+)\s+)?R=(?<reader>[0-9A-Fa-f]+)",
             RegexOptions.Compiled);
         private static readonly Regex ExportEntryRx = new(
             @"^=== Export entry ===\s+Pos=(?<pos>\d+)\s+Total=(?<total>\d+)\s+Pm=(?<pm>[0-9A-Fa-f]+)\s+R=(?<reader>[0-9A-Fa-f]+)",
@@ -168,6 +220,9 @@ namespace Aoc.GameServer.Tracing
             RegexOptions.Compiled);
         private static readonly Regex SetChannelActorRx = new(
             @"^=== SetChannelActor ===\s+Ch=(?<ch>[0-9A-Fa-f]+)\s+Actor=(?<actor>[0-9A-Fa-f]+)\s+AtEnd=(?<atend>\d+)",
+            RegexOptions.Compiled);
+        private static readonly Regex SetDataEntryRx = new(
+            @"^SD\s+R=(?<reader>[0-9A-Fa-f]+)\s+BD=(?<bd>-?\d+)\s+T=(?<t>-?\d+)\s+Pos=(?<pos>-?\d+)",
             RegexOptions.Compiled);
 
         // Engine DebugString: lines are JSON objects inside double quotes.
@@ -220,6 +275,10 @@ namespace Aoc.GameServer.Tracing
                 return ParseBlockPayload(lineNo, line);
             if (line.StartsWith("=== FieldHeader (a5=reader) ==="))
                 return ParseFieldHeader(lineNo, line);
+            if (line.StartsWith("=== FH handle ==="))
+                return ParseFhHandle(lineNo, line);
+            if (line.StartsWith("=== FH payload ==="))
+                return ParseFhPayload(lineNo, line);
             if (line.StartsWith("=== ApplyContentBlock ==="))
                 return ParseApplyContentBlock(lineNo, line);
             if (line.StartsWith("HDR "))
@@ -233,13 +292,15 @@ namespace Aoc.GameServer.Tracing
             if (line.StartsWith("=== SNA postVel ==="))
                 return ParseWithRx(lineNo, line, SnaPostVelRx, ClientTraceKind.SnaPostVel);
             if (line.StartsWith("=== PB preBlock ==="))
-                return ParseWithRx(lineNo, line, PbPreBlockRx, ClientTraceKind.PbPreBlock);
+                return ParsePbPreBlock(lineNo, line);
             if (line.StartsWith("=== Export entry ==="))
                 return ParseExportEntry(lineNo, line);
             if (line.StartsWith("=== Export exit ==="))
                 return ParseWithRx(lineNo, line, ExportExitRx, ClientTraceKind.ExportExit);
             if (line.StartsWith("=== SetChannelActor ==="))
                 return ParseSetChannelActor(lineNo, line);
+            if (line.StartsWith("SD "))
+                return ParseSetDataEntry(lineNo, line);
             if (line.StartsWith("=== RepLayoutWalk ==="))
                 return ParseRepLayoutWalk(lineNo, line);
             // Engine-side JSON-lines without the DebugString: prefix.
@@ -373,6 +434,41 @@ namespace Aoc.GameServer.Tracing
             };
         }
 
+        private static ClientTraceEvent? ParseFhHandle(long lineNo, string line)
+        {
+            var m = FhHandleRx.Match(line);
+            if (!m.Success) return null;
+            return new ClientTraceEvent
+            {
+                Kind = ClientTraceKind.FhHandle,
+                LineNumber = lineNo,
+                RawLine = line,
+                // x64dbg reads 8 bytes (the .4 size suffix is not honored); H/S/C are
+                // all DWORD slots — keep the low dword of each.
+                Handle = ulong.Parse(m.Groups["h"].Value, CultureInfo.InvariantCulture) & 0xFFFFFFFF,
+                RangeStart = m.Groups["s"].Success ? (uint)(ulong.Parse(m.Groups["s"].Value, CultureInfo.InvariantCulture) & 0xFFFFFFFF) : null,
+                RangeCount = m.Groups["c"].Success ? (uint)(ulong.Parse(m.Groups["c"].Value, CultureInfo.InvariantCulture) & 0xFFFFFFFF) : null,
+                Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
+                Total = ulong.Parse(m.Groups["total"].Value, CultureInfo.InvariantCulture),
+            };
+        }
+
+        private static ClientTraceEvent? ParseFhPayload(long lineNo, string line)
+        {
+            var m = FhPayloadRx.Match(line);
+            if (!m.Success) return null;
+            return new ClientTraceEvent
+            {
+                Kind = ClientTraceKind.FhPayload,
+                LineNumber = lineNo,
+                RawLine = line,
+                NumBits = uint.Parse(m.Groups["p"].Value, CultureInfo.InvariantCulture),
+                Prop = ParseHex(m.Groups["prop"].Value),
+                Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
+                Total = ulong.Parse(m.Groups["total"].Value, CultureInfo.InvariantCulture),
+            };
+        }
+
         private static ClientTraceEvent? ParseApplyContentBlock(long lineNo, string line)
         {
             var m = ApplyContentBlockRx.Match(line);
@@ -392,6 +488,8 @@ namespace Aoc.GameServer.Tracing
         {
             var m = BunchHeaderRx.Match(line);
             if (!m.Success) return null;
+            var fb0Grp = m.Groups["fb0"];
+            var fb1Grp = m.Groups["fb1"];
             return new ClientTraceEvent
             {
                 Kind = ClientTraceKind.BunchHeader,
@@ -401,6 +499,14 @@ namespace Aoc.GameServer.Tracing
                 Sequence = uint.Parse(m.Groups["seq"].Value, CultureInfo.InvariantCulture),
                 Flags = uint.Parse(m.Groups["f"].Value, CultureInfo.InvariantCulture),
                 BunchFlags = uint.Parse(m.Groups["b"].Value, CultureInfo.InvariantCulture),
+                HdrFb0 = fb0Grp.Success ? uint.Parse(fb0Grp.Value, CultureInfo.InvariantCulture) : null,
+                HdrFb1 = fb1Grp.Success ? uint.Parse(fb1Grp.Value, CultureInfo.InvariantCulture) : null,
+                HdrBdb0 = uint.Parse(m.Groups["bdb0"].Value, CultureInfo.InvariantCulture),
+                HdrBdb1 = uint.Parse(m.Groups["bdb1"].Value, CultureInfo.InvariantCulture),
+                HdrBdb2 = uint.Parse(m.Groups["bdb2"].Value, CultureInfo.InvariantCulture),
+                HdrBdb3 = uint.Parse(m.Groups["bdb3"].Value, CultureInfo.InvariantCulture),
+                HdrBdb4 = uint.Parse(m.Groups["bdb4"].Value, CultureInfo.InvariantCulture),
+                HdrBdb5 = uint.Parse(m.Groups["bdb5"].Value, CultureInfo.InvariantCulture),
                 Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
                 Total = ulong.Parse(m.Groups["total"].Value, CultureInfo.InvariantCulture),
                 ReaderAddress = ParseHex(m.Groups["reader"].Value),
@@ -422,6 +528,9 @@ namespace Aoc.GameServer.Tracing
                 Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
                 Total = ulong.Parse(m.Groups["total"].Value, CultureInfo.InvariantCulture),
                 ReaderAddress = ParseHex(m.Groups["reader"].Value),
+                ChannelSequence = m.Groups["chseq"].Success
+                    ? uint.Parse(m.Groups["chseq"].Value, CultureInfo.InvariantCulture)
+                    : null,
             };
         }
 
@@ -469,6 +578,37 @@ namespace Aoc.GameServer.Tracing
                 ChannelPtr = ParseHex(m.Groups["ch"].Value),
                 ActorAddress = ParseHex(m.Groups["actor"].Value),
                 AtEnd = uint.Parse(m.Groups["atend"].Value, CultureInfo.InvariantCulture),
+            };
+        }
+
+        private static ClientTraceEvent? ParseSetDataEntry(long lineNo, string line)
+        {
+            var m = SetDataEntryRx.Match(line);
+            if (!m.Success) return null;
+            return new ClientTraceEvent
+            {
+                Kind = ClientTraceKind.SetDataEntry,
+                LineNumber = lineNo,
+                RawLine = line,
+                ReaderAddress = ParseHex(m.Groups["reader"].Value),
+                SdBdb = uint.Parse(m.Groups["bd"].Value, CultureInfo.InvariantCulture),
+                SdPrevTotal = uint.Parse(m.Groups["t"].Value, CultureInfo.InvariantCulture),
+                Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
+            };
+        }
+
+        private static ClientTraceEvent? ParsePbPreBlock(long lineNo, string line)
+        {
+            var m = PbPreBlockRx.Match(line);
+            if (!m.Success) return null;
+            return new ClientTraceEvent
+            {
+                Kind = ClientTraceKind.PbPreBlock,
+                LineNumber = lineNo,
+                RawLine = line,
+                Pos = ulong.Parse(m.Groups["pos"].Value, CultureInfo.InvariantCulture),
+                PbPreBlockBdb = uint.Parse(m.Groups["bdb"].Value, CultureInfo.InvariantCulture),
+                ReaderAddress = ParseHex(m.Groups["reader"].Value),
             };
         }
 

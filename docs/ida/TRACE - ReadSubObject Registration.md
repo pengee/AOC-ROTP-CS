@@ -44,7 +44,7 @@ All addresses below are RVAs (image base 0x140000000). At runtime, rebase by
 | `0x3F2DC60` | `ReadPropertyChangeHeader` | `[SI(handle,MAX)] [SIP(payloadBits)] [value]` |
 | `0x3F2F820` | `ProcessContentBlock` (dispatcher) | Routes to ActorRootPreInit (`sub_44E4A40`) or PropertyChange loop |
 | `0x44E4A40` | `ActorRootPreInit` | Actor-root entry point; delegates to `sub_44E5420` or `sub_44E6570` |
-| `0x44E55B0` | `ActorRootProcess` | Recursive `[SIP(cmdPlus1)][SIP(bits)][value]`, terminator `SIP(0)` |
+| `0x44E55B0` | `ActorRootProcess` | Recursive nested reader (the sub-object prelude). **Superseded 2026-09-18** — reads are slot-51 NumPayloadBits (no Max), value via `sub_14F3CC0`, `*(descriptor+32)` is a post-read Max check; owner `TRACE - Nested Payload Reader Chain.md` §4. |
 | `0x44E6570` | `ActorRootMainLoop` | Recursive batch processing; 32-byte command entry stride |
 | `0x14F5CB0` | sub-reader factory | Creates `FNetBitReader` for a payload region |
 | vtable[832] | SerializeObject / ReadNetGUID | THE function of interest — reads a sub-object NetGUID (or stably-named path) |

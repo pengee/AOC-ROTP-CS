@@ -19,9 +19,18 @@ It exists because milestone tracking had drifted into `STATUS.md` open-items, ap
 
 ## Current phase
 
-**6a — Proof-of-loop (spawn ONE NPC at the fixture ground-truth location and confirm the real client
-renders it).** Work is gated by the live-client re-test (`docs/RUNBOOK-live-client.md`); the writer
-side is at parity (`STATUS.md` P5, 2026-08-09) but the client-render acceptance is unconfirmed.
+**6 — Converge and certify** (opened 2026-09-28; the Phase-5 Grammar-Completion plan CLOSED
+2026-09-28). Done so far: P6.0 (capture-archive hygiene — the v4 capture was found overwritten;
+baseline 346/5-skip/0-fail; the shipped-walk MalformedCount pinned at 0), P6.1a (the FastArray
+56-fixture residual DISSOLVED — the deltas ride reassembled fragment groups; 163/164 per-delta
+groups locate + 163/163 bit-exact), P6.1b (the 75 "fails" reclassified — legitimate
+property-less blocks; the true merged residual = the 113 raw-group BdbOverflow walks),
+P6.1f (the +233 bits IDA-resolved — the coverage matrix has ZERO UNKNOWN rows), P6.4-part1
+(the live runbook refreshed + the SULV_ACK/SPAWN_MINIMAL doc-code fixes). Remaining: P6.1c/d
+(the 113 raw-group + 241 standalone real-fail walks), P6.1e (P2.1 cause classes), P6.2 (the
+pawn emitter's 7-block rework — the A1 property set is derived and banked; the 5 component
+sub-objects' payload sets = the remaining derivation, user-dependent), P6.3 (the v4 re-capture,
+user x64dbg session), P6.4 sessions 1–3 (the live gates), P6.5 (certification).
 
 ## Unified milestone model
 
@@ -39,7 +48,7 @@ One model, M0–M8. The "Legacy" column reconciles the old Phase/M labels (see
 | M4 | ACK subsystem (ServerMove GoodMove, SULV level-visibility) | M5 | PARTIAL | — | GoodMove + SULV ACK emit bytes **first-principles BitDiff-verified** 2026-08-16 (`AckBitDiffTests`, `wire/Ack_Wire_Format.md`); SULV builder fixed (BDB `114+8N`, single sentinel). Remaining gate = **live client no-fail re-test** (deferred — needs live `AOCClient.exe` run per `RUNBOOK-live-client.md`; GoodMove `funcId 0x0aa846e9` unvalidated vs real server). **2026-08-17:** the reverse (C→S) direction — the client's `SULV`/`ServerMove` *requests* — is now doc'd in `wire/CS_Gameplay_Wire_Format.md` (SULV decode + BitDiff verified; ServerMove emitter deferred). Additive; M4's S→C ACK status is unchanged. |
 | M5 | Spawn pipeline (PC/Pawn/PlayerState ActorOpen + Possession + NameUpdate + Appearance) | M6 / Phase 6a & 7 | ACTIVE | M1, M2, M4 | spawn ONE NPC at ground truth (`[-777664.5, 616578.7, 15952.0]` cm); `BitDiff` −1/0 on spawn region; live M7 gate. **Standing constraint (Option 2, user-approved): emitters must carry ZERO captured bytes — the synthetic run path must not splice fixtures.** Progress against that bar: **PC (P0) DONE 2026-08-18** — `PcV3BlockGenerator.Build` fully synthetic (clean SNA, `[1][1]` no-SIP root props, `[0][1]` terminator, no captured data), wired into `PlayerPawnSplicer.Assemble`. **PlayerState (P1) DONE 2026-08-18** — `PlayerStateV3BlockGenerator.Build` fully synthetic (genuine 5-block + terminator topology, minted GUIDs, no residual), wired via `BuildPlayerStateSpawn`. **Pawn (P2) IN PROGRESS (approved 2026-08-18, IDA-grounded full rework)** — current `PawnV3BlockGenerator` is byte-faithful via `PawnSpawnTemplate` captured-constant blobs; P2 derives the pawn `RepLayout` handle map + 72-bit `ObjectRefCodec` from the binary and regenerates every Pawn block from a `PawnSchema`, eliminating the captured constants. The pawn `BitDiff` oracle (`PawnSpawnBitDiffTests`, DONE 2026-08-15, −1 on ch78/94/111) compares the emitter's remapped output to the captured reassembly — a byte-parity check, not a captured-bytes-in-source check; it stays valid as a regression oracle after P2 but the emitter must no longer embed the constants. **Remaining:** P2 pawn rework (IDA), Possession + NameUpdate (P3), Appearance, live gate. **2026-08-16:** full-bunch (incl. export section) parity on ch78/94/111 + Variant646 family (ch90/100) gated in both frames; NPC archetype survey re-measured 2026-08-16 — the "gate=1 RepLayout export blocks NPC" reading is **overturned** (a `BunchFramingWalker` off-by-one framing artifact; see `wire/NetGUID_Exports_Wire_Format.md` OVERTURNED section + `STATUS.md` Resolved 2026-08-16); NPC spawn is **not** blocked by export grammar — it is blocked by the missing non-player fixture/emission (T3/T5 gate=1 reader/emitter stay deferred, no gate=1 section in capture) |
 | M6 | Live-client proof-of-loop | M7 | BLOCKING GATE | M5 | real `AOCClient.exe` renders the pawn at the fixture location (`RUNBOOK-live-client.md`) |
-| M7 | ActorUpdate / movement replication (the 79% desync) | Area R / Phase 6d | OPEN | M2, M5 | ActorUpdate MALFORMED 22,747 → 0; movement replicates without client `ReceivedBunch` fail. **FullReplay re-measure (2026-08-16, fixed `BunchFramingWalker`): total MALFORMED 28,614 → 37,942 (+9,328), channels 208 → 373 — reader-completeness, not a framing regression (see `STATUS.md` Resolved 2026-08-16).** **2026-08-17 (inbound C→S slice):** the client→server gameplay RPC grammar is now doc'd + verified — `ServerUpdateLevelVisibility` (SULV) decoded and first-principles `BitDiff`-verified over 11 captures, and the `ServerMove` C→S emitter added (only the 36-bit timestamp is ground-truthed) with its `BitDiff` oracle **deferred** pending a movement capture. Owner `wire/CS_Gameplay_Wire_Format.md`. |
+| M7 | ActorUpdate / movement replication (the 79% desync) | Area R / Phase 6d | ACTIVE | M2, M5 | ActorUpdate MALFORMED → 0; movement replicates without client `ReceivedBunch` fail. **FullReplay re-measure (2026-08-16, fixed `BunchFramingWalker`): total MALFORMED 28,614 → 37,942 (+9,328), channels 208 → 373 — reader-completeness, not a framing regression (see `STATUS.md` Resolved 2026-08-16).** **2026-08-17 (inbound C→S slice):** the client→server gameplay RPC grammar is now doc'd + verified — `ServerUpdateLevelVisibility` (SULV) decoded and first-principles `BitDiff`-verified over 11 captures, and the `ServerMove` C→S emitter added (only the 36-bit timestamp is ground-truthed) with its `BitDiff` oracle **deferred** pending a movement capture. Owner `wire/CS_Gameplay_Wire_Format.md`. **Phase 6 (2026-09-28): the shipped-walk MalformedCount is PINNED at 0** (`FullReplayDecodeTests`, was the <45000 legacy alarm); the per-property fh oracle = 904/904 (100%, documented; re-grounded at P6.3); the strict-walk residual re-baselined on the real-fail basis: merged = 113 raw-group BdbOverflow walks (the 75 PayloadZero "fails" reclassified as legitimate property-less blocks), standalone = 241 BdbOverflow; the ServerMove move-record grammar RESOLVED (Phase 5 item 4, 627/628 + the typed model); the FastArray delta grammar TRACE-VERIFIED (163/164 + 163/163 bit-exact in the reassembled content, Phase 6 P6.1a). |
 | M8 | World population / full client↔server parity | Phase 6e + beyond | OPEN | M5, M7 | full comms across subsystems (HUD, harvesting, quests, mounts, weather, puppets, groups, guilds) |
 
 ## Legacy label mapping
@@ -104,6 +113,11 @@ Depth is filled incrementally as work lands; this roadmap is the *map*, not the 
 
 - **M1 grammar:** `wire/ReplicationGrammar.md` (CONFIRMED), `wire/V3_Spawn_Wire_Format.md`,
   `wire/Game_Packet_Wire_Format.md`.
+- **Grammar completion (M7 support):** `plans/PLAN - Grammar Completion.md` (ACTIVE
+  2026-09-12) — the dynamic client-trace × replay-decode loop toward 100% grammar coverage
+  with no guessing; owns the Grammar Coverage Matrix definition and the binding
+  docs-as-discovered / no-skipping constraints. Phase 2–3 (per-property trace + differential
+  decode) are the M7 build path.
 - **M5 spawn:** `plans/PLAN - Emit Character Appearance.md` (active 6a plan: prereqs A/B, M1–M4),
   `STATUS.md` open items (PC ContentBlockFail, character-selection linkage, V3→post-V3 boundary).
 - **M4 ACK:** `STATUS.md` env-var gates (`AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`); archived

@@ -45,7 +45,7 @@ namespace Aoc.GameServer.Wire
             builder.Writer.WriteBits(chSeq, 10); // ChSequence
             builder.Writer.WriteBit(1); // ChName.bHardcoded
             builder.Writer.WriteSip(102u); // ChName.EName = NAME_Actor
-            builder.Writer.WriteSerializeInt((uint)bunchDataBits, 1024 * 8); // BunchDataBits
+            builder.Writer.WriteSerializeInt((uint)bunchDataBits, 1024 * 8); // BunchDataBits (C->S fixed-13)
 
             // Payload
             builder.Writer.WriteBits(DispatchByte, 8); // dispatch

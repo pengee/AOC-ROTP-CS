@@ -22,18 +22,19 @@ namespace Aoc.GameServer.Tests
     /// This is the strongest possible port verification — stronger than the C++ parent's
     /// REPLAY-DIAG (which only compares the first 64 bits and logs a warning).
     /// </summary>
-    public sealed class ReplayDataTests
+    [Collection("FullCorpus")]
+    public sealed class ReplayDataTests(FullCorpusFixture corpus)
     {
+        private readonly FullCorpusFixture _corpus = corpus;
+
         private static string FixturePath => Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
 
         private static readonly byte[] CapturedCustomField = [0x94, 0xBD, 0x26, 0x4C, 0xB1, 0x47];
 
-        private static ReplayData LoadFixture()
+        private ReplayData LoadFixture()
         {
             Assert.True(File.Exists(FixturePath), $"fixture missing: {FixturePath}");
-            ReplayData? replay = ReplayData.TryLoad(FixturePath);
-            Assert.NotNull(replay);
-            return replay!;
+            return _corpus.Replay;
         }
 
         [Fact]

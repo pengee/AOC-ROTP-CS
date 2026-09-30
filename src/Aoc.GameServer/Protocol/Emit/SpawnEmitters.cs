@@ -26,6 +26,15 @@ namespace Aoc.GameServer.Protocol.Emit
         public int LocationMaxBits = 24;
 
         /// <summary>
+        /// The pawn's spawn facing in degrees (yaw, quantized at 360/65536 on the wire).
+        /// 330.47 = the captured spawn facing (the ch78 pawn's quantized yaw — the same class
+        /// of game-state spawn parameter as the location). The rot wire shape with a nonzero
+        /// yaw = has + pitch(flag clear) + yaw(flag set + 16b) + roll(flag clear) = 20 bits,
+        /// giving the capture's exact 296-bit transform.
+        /// </summary>
+        public double SpawnYawDegrees = 330.47;
+
+        /// <summary>
         /// True when the logging-in account has been flagged as a GM. When set, the PC spawn
         /// export section includes the GlobalGMCommands export; otherwise it is omitted (the
         /// default). Source: set by the account/auth layer onto <c>ClientSession.IsGm</c>, which
@@ -79,7 +88,24 @@ namespace Aoc.GameServer.Protocol.Emit
         // them (the player-pawn path therefore exports only the six component sub-objects).
         // Source: the genuine capture decode (PawnSpawnTopologyTests) — srv=0/rnd=0, i.e. class
         // constants, transcribed as named project constants to keep the emitter capture-free.
-        internal const ulong PawnClassArchetypeObj = 0x6D5B8B6E7A3DDD97UL;  // Default__PlayerPawn_C CDO
+        // CAPTURE-ERA CONSTANT (P6.4 session-1 correction, 2026-09-29): 0x6D5B8B6E7A3DDD97 is
+        // the GOBLIN class CDO (Default__Goblin_LanguidGoblin_C â the v2/liveclient traces
+        // register it to that path) â the capture's ch78/94/111 "player pawn" channels are
+        // goblin spawns. NOT resolvable as the player-pawn archetype (ch4 "Unresolved Archetype
+        // GUID. Guid not registered!" in the session-1 run). Retained as the capture/template
+        // constant; the LIVE pawn SNA uses PawnClassCdoGuid below.
+        internal const ulong PawnClassArchetypeObj = 0x6D5B8B6E7A3DDD97UL;
+
+        // The minted PLAYER-PAWN class CDO GUID. The client's true static CDO GUID for
+        // PlayerPawn_C is not known offline, so we mint one and REGISTER it via NetGuidAssign
+        // (the mechanism proven in the session-1 run: the PS component classes resolved through
+        // it): NativeConnectSequencer assigns (PawnClassCdoGuid, ServerId, RandomHash(guid)) to
+        // "/Game/ThirdPersonCPP/Blueprints/PlayerPawn.Default__PlayerPawn_C" and the pawn SNA
+        // writes the SAME 128 bits (PawnV3BlockGenerator stamps ArchetypeServerId/
+        // ArchetypeRandomizer to match AssignOne).
+        internal const ulong PawnClassCdoGuid = 0x51A9E2C701D0F001UL;
+        // The BP-asset outer for the CDO leaf above (the export pair: asset -> CDO leaf).
+        internal const ulong PawnClassAssetGuid = 0x51A9E2C701D0F000UL;
         internal const ulong PawnClassLevelObj = 0xE42F6AFE6AC5E219UL;      // pawn PersistentLevel
 
         // PlayerState export GUIDs (deterministic placeholders; the client resolves the
@@ -315,9 +341,18 @@ namespace Aoc.GameServer.Protocol.Emit
                 (block.StatsComponent,     "StatsComponent"),
             ];
 
+            // P6.4 session-1 run-2 fix: the pawn CLASS CDO pair rides the export section (the
+            // PS-proven resolution shape: leaf CDO + BP-asset outer). Run 2 proved the NMT
+            // NetGuidAssign flat path does NOT produce a resolvable archetype entry ("loaded
+            // NULL" -> "Unresolved Archetype GUID"), while the PS archetype resolved through
+            // exactly this export pair form.
+            ExportEntry pawnAsset = ExportEntry.Asset(PawnClassAssetGuid, AssetStrings.AssetPaths.PlayerPawn, 0, noLoad: false);
+            ExportEntry pawnCdo = ExportEntry.Asset(PawnClassCdoGuid, AssetStrings.Blueprints.PlayerPawn, 0, noLoad: false);
+            pawnCdo.Outer = pawnAsset;
+
             // No Outer: the component sub-object's class path resolves through the
             // archetype chain. The 6 component leaves are pure instance bindings.
-            List<ExportEntry> entries = new List<ExportEntry>(components.Length);
+            List<ExportEntry> entries = new List<ExportEntry>(components.Length + 2) { pawnAsset, pawnCdo };
             foreach ((ulong obj, string path) in components)
             {
                 entries.Add(new ExportEntry
@@ -463,150 +498,77 @@ namespace Aoc.GameServer.Protocol.Emit
         }
 
         /// <summary>
-        /// Build a Pawn ActorOpen bunch payload using minted per-player GUIDs.
+        /// Build the Pawn ActorOpen as TWO partial bunches (P6.4 session-1 run-2 fix), the
+        /// capture's own shape for opens whose export section pushes the payload past the
+        /// 8191-bit BunchDataBits cap ("Received New partial bunch. It only contained
+        /// NetGUIDs" + the content fragment; the client's reassembly subtracts export bits
+        /// from the accumulated span, so the merged content = fragment B only):
+        ///   fragment A: open + partial-initial, BunchDataBits = the export section (with the
+        ///               pawn-class CDO pair), 0 content bits;
+        ///   fragment B: partial-final, BunchDataBits = SNA + the 7 blocks, no exports.
+        /// Both fragments carry consecutive reliable channel sequences (the fresh-channel
+        /// accept rule, IDA sub_3F34BA0: the first bunch must be InSeq[ch]+1).
         /// </summary>
-        public static byte[] BuildPawnSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
+        public static List<byte[]> BuildPawnSpawnFragments(PlayerNetGuidBlock block, SpawnProfile profile)
         {
             ulong pawnObj = block.Pawn;
             uint random = RandomHash(pawnObj);
+            var (exports, exportBits, content, contentBits) = PawnV3BlockGenerator.BuildSplit(
+                pawnObj, profile.ServerId, random, profile, block);
 
-            byte[] payload = PawnV3BlockGenerator.Build(pawnObj, profile.ServerId, random, profile, block, out int payloadBits);
+            if (exportBits > 8191 || contentBits > 8191)
+            {
+                throw new InvalidOperationException(
+                    $"Pawn open fragments exceed BunchDataBits: exports {exportBits}b, content {contentBits}b (cap 8191).");
+            }
 
-            EmitContext context = new EmitContext
+            EmitContext fragA = new EmitContext
             {
                 Channel = profile.PcChannel + 1,
                 // First reliable bunch on a NEW channel must carry the connection base sequence
-                // (InSeq[ch]+1 where every fresh channel initializes to the same InReliableBase;
-                // IDA sub_3F34BA0: accept iff ChSequence == *(conn+5232)[chIdx] + 1, else the
-                // bunch is queued forever — live run #3: pawn/PS opens with base+1/+2 queued as
-                // "unreceived dependency: 254 / 253"). Per-channel offsets were WRONG.
+                // (InSeq[ch]+1; IDA sub_3F34BA0) — live run #3 lesson.
                 ChSequence = profile.PcChSequence,
                 IsReliable = true,
-                IsPartial = false,
+                IsPartial = true,
+                PartialInitial = true,
+                PartialFinal = false,
                 IsControl = true,
                 BOpen = true,
-                PackageMapExports = BuildPawnExportEntries(
-                    new FIntrepidNetworkGUID { ObjectId = pawnObj, ServerId = profile.ServerId, Randomizer = random },
-                    block, profile.ServerId),
+                ExplicitHasPme = true,
+                HasPmeValue = true,
                 ChNameIsHardcoded = true,
                 ChNameENameIdx = 102,
             };
 
-            Ue5BitWriter w = new Ue5BitWriter(2048);
-            ActorBuilder.WriteBunchHeader(w, context, (uint)payloadBits);
-            for (int i = 0; i < payloadBits; i++)
-            {
-                int bit = (payload[i >> 3] >> (i & 7)) & 1;
-                w.WriteBit(bit);
-            }
-        
-            return w.ToArray();
-        }
-
-        /// <summary>
-        /// Build the PC ActorOpen from a captured payload: extract V3 blocks, substitute
-        /// GUIDs, emit our export+SNA + substituted V3 blocks.
-        /// </summary>
-        public static byte[] BuildPcSpawnFromCaptured(byte[] capturedPayload, PlayerNetGuidBlock block, SpawnProfile profile)
-        {
-            byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(capturedPayload);
-            List<(int startBit, int endBit)> blockRanges = V3BlockSplicer.FindBlockBitRanges(v3Blocks);
-            // Extend to cover post-V3 tail data (after the last V3 block)
-            int totalBits = v3Blocks.Length * 8;
-            if (blockRanges.Count > 0)
-            {
-                int lastEnd = blockRanges[^1].endBit;
-                if (lastEnd < totalBits)
-                    blockRanges.Add((lastEnd, totalBits));
-            }
-            byte[] substituted = V3BlockSplicer.SubstituteCapturedGuids(v3Blocks, block, profile.ServerId, blockRanges);
-            int v3Bits = substituted.Length * 8;
-
-            FIntrepidNetworkGUID pcGuid = new FIntrepidNetworkGUID { ObjectId = block.PlayerController, ServerId = profile.ServerId, Randomizer = RandomHash(block.PlayerController) };
-            List<ExportEntry> exports = BuildPcExportEntries(pcGuid);
-            ActorRuntime runtime = new ActorRuntime
-            {
-                ActorNetGuid = block.PlayerController,
-                ActorServerId = profile.ServerId,
-                ActorRandomizer = RandomHash(block.PlayerController),
-                ArchetypeNetGuid = PcArchetypeObj,
-                LevelNetGuid = PcLevelObj,
-                SerializeLocation = true,
-                QuantizeLocation = true,
-                LocationScaledX = -7776645,
-                LocationScaledY = 6165787,
-                LocationScaledZ = 159520,
-                LocationMaxBits = 24,
-            };
-
-            EmitContext context = new EmitContext
-            {
-                Channel = profile.PcChannel,
-                ChSequence = profile.PcChSequence,
-                IsReliable = true,
-                IsPartial = false,
-                IsControl = true,
-                BOpen = true,
-                PackageMapExports = exports,
-                ChNameIsHardcoded = true,
-                ChNameENameIdx = 102,
-            };
-
-            Ue5BitWriter writer = new Ue5BitWriter(2048);
-            new ActorBuilder().BuildSpawnWithCapturedV3(PcSchema.Build(), runtime, context, substituted, v3Bits, writer);
-
-            return writer.ToArray();
-        }
-
-        /// <summary>
-        /// Build the Pawn ActorOpen from a captured payload: extract V3 blocks, substitute
-        /// GUIDs, emit our export+SNA + substituted V3 blocks.
-        /// </summary>
-        public static byte[] BuildPawnSpawnFromCaptured(byte[] capturedPayload, PlayerNetGuidBlock block, SpawnProfile profile)
-        {
-            byte[] v3Blocks = V3BlockSplicer.ExtractV3Blocks(capturedPayload);
-            List<(int startBit, int endBit)> blockRanges = V3BlockSplicer.FindBlockBitRanges(v3Blocks);
-            byte[] substituted = V3BlockSplicer.SubstituteCapturedGuids(v3Blocks, block, profile.ServerId, blockRanges);
-            int v3Bits = substituted.Length * 8;
-
-            ActorRuntime runtime = new ActorRuntime
-            {
-                ActorNetGuid = block.Pawn,
-                ActorServerId = profile.ServerId,
-                ActorRandomizer = RandomHash(block.Pawn),
-                ArchetypeNetGuid = PawnArchetypeObj,
-                LevelNetGuid = PcLevelObj,
-                SerializeLocation = true,
-                QuantizeLocation = true,
-                LocationScaledX = -7776645,
-                LocationScaledY = 6165787,
-                LocationScaledZ = 159520,
-                LocationMaxBits = 24,
-                SerializeRotation = false,
-                SerializeScale = false,
-                SerializeVelocity = false,
-            };
-
-            EmitContext context = new EmitContext
+            EmitContext fragB = new EmitContext
             {
                 Channel = profile.PcChannel + 1,
-                // Base sequence — see the generated-path note above (fresh-channel rule).
-                ChSequence = profile.PcChSequence,
+                ChSequence = profile.PcChSequence + 1,
                 IsReliable = true,
-                IsPartial = false,
-                IsControl = true,
-                BOpen = true,
-                PackageMapExports = BuildPawnExportEntries(
-                    new FIntrepidNetworkGUID { ObjectId = runtime.ActorNetGuid, ServerId = runtime.ActorServerId, Randomizer = runtime.ActorRandomizer },
-                    block, profile.ServerId),
+                IsPartial = true,
+                PartialInitial = false,
+                PartialFinal = true,
+                IsControl = false,
+                BOpen = false,
+                ExplicitHasPme = true,
+                HasPmeValue = false,
                 ChNameIsHardcoded = true,
                 ChNameENameIdx = 102,
             };
 
-            Ue5BitWriter w = new Ue5BitWriter(2048);
-            new ActorBuilder().BuildSpawnWithCapturedV3(PawnSchema.Build(), runtime, context, substituted, v3Bits, w);
-
-            return w.ToArray();
+            List<byte[]> bunches = new List<byte[]>(2);
+            foreach (var (context, payload, bits) in new[] { (fragA, exports, exportBits), (fragB, content, contentBits) })
+            {
+                Ue5BitWriter w = new Ue5BitWriter(2048);
+                ActorBuilder.WriteBunchHeader(w, context, (uint)bits);
+                for (int i = 0; i < bits; i++)
+                {
+                    int bit = (payload[i >> 3] >> (i & 7)) & 1;
+                    w.WriteBit(bit);
+                }
+                bunches.Add(w.ToArray());
+            }
+            return bunches;
         }
 
         /// <summary>

@@ -117,12 +117,13 @@ namespace Aoc.Protocol.Wire
         /// <summary>
         /// FULL-WIDTH bounded SerializeInt — inverse of <see cref="ReadSerializeIntFull"/>.
         /// Always writes ceil(log2(maxVal)) bits (LSB-first), whether or not the value's top
-        /// bits are set. The property-change handle form (sub_143F2DC60 ReadPropertyChangeHeader)
-        /// uses this: only with a full-width terminator (handle == maxVal) can the reader's
-        /// "handle &gt;= MAX terminates" check ever fire — the early-exit encoder truncates
-        /// maxVal's top bit (max read-back under early exit is (2^ceil(log2(maxVal))-1) &lt; maxVal
-        /// only when maxVal is a power of two minus one; for 37 the read-back of a terminator
-        /// is 5, never &gt;= 37).
+        /// bits are set. NOTE (2026-09-20, superseded claim): the earlier doc's claim that the
+        /// property-change handle form (sub_143F2DC60) uses this — with a full-width terminator
+        /// — is STALE: the client's property-change handle read is the VARIABLE-WIDTH early-exit
+        /// form (sub_14F5520, fh oracle 904/904), and no terminator handle exists on the wire
+        /// (streams end at exhaustion). This method remains as the inverse of
+        /// <see cref="ReadSerializeIntFull"/>; production callers use
+        /// <see cref="WriteSerializeInt"/>.
         /// </summary>
         public void WriteSerializeIntFull(uint value, uint maxVal)
         {

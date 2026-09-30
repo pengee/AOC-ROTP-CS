@@ -1,0 +1,3614 @@
+{
+    "file_name": "AOCClient-Win64-Shipping.exe",
+    "cmd_line": "\"D:\\DEV\\AOC\\GameFiles\\Game\\AOC\\Binaries\\Win64\\AOCClient-Win64-Shipping.exe\" -LauncherTetherPort=19021 -NOSPLASH",
+    "count": 1,
+    "save_count": 0,
+    "process_id": 7392,
+    "thread_id": 12572,
+    "log": [
+        {
+            "counter": 110,
+            "type": "proc log",
+            "message": "Create Thread Log",
+            "module": {
+            },
+            "thread": {
+                "type": "thread",
+                "current_thread": 110,
+                "count": 111,
+                "list": [
+                    {
+                        "id": 26620,
+                        "handle": 2436,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317090016,
+                            "label": "aocclient-win64-shipping.00007FF6A59B22E0",
+                            "data": "e9 1b 33 01 00 cc cc cc cc cc cc cc cc cc cc cc 48 89 5c 24 08 57 48 83 ec 20 0f b6 fa 48 8b d9 8b d7 45 33 c9 45 33 c0 33 c9 ff 15 88 11 83 08 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311894016,
+                            "label": "000000F414421000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f8 17 f4 00 00 00 00 e0 f7 17 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 14204,
+                        "handle": 1972,
+                        "name": "GameThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 0,
+                            "label": "0000000000000000",
+                            "data": "",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311861248,
+                            "label": "000000F414419000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 18 15 f4 00 00 00 00 50 13 15 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 5056,
+                        "handle": 2552,
+                        "name": "Background Worker #2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312147968,
+                            "label": "000000F41445F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 a0 25 f4 00 00 00 00 20 9f 25 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 10488,
+                        "handle": 2408,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311869440,
+                            "label": "000000F41441B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d0 15 f4 00 00 00 00 d0 cf 15 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 744,
+                        "handle": 2448,
+                        "name": "Foreground Worker #0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311918592,
+                            "label": "000000F414427000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b0 18 f4 00 00 00 00 20 af 18 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 15972,
+                        "handle": 2424,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311877632,
+                            "label": "000000F41441D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 88 16 f4 00 00 00 00 d0 87 16 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 13620,
+                        "handle": 2636,
+                        "name": "Background Worker (Standby #0)",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312336384,
+                            "label": "000000F41448D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 a0 32 f4 00 00 00 00 a0 9f 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21972,
+                        "handle": 2432,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311885824,
+                            "label": "000000F41441F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 40 17 f4 00 00 00 00 d0 3f 17 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16344,
+                        "handle": 2524,
+                        "name": "D3D Background Thread 1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312098816,
+                            "label": "000000F414453000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 50 21 f4 00 00 00 00 e0 4f 21 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Idle",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 32728,
+                        "handle": 2444,
+                        "name": "BackgroundThreadPool #1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311910400,
+                            "label": "000000F414425000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 30 14 f4 00 00 00 00 d0 2f 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Lowest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 15324,
+                        "handle": 2624,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140704778518160,
+                            "label": "00007FF862577E90",
+                            "data": "40 55 48 8d ac 24 70 ff ff ff 48 81 ec 90 01 00 00 48 8b 05 68 e1 00 00 48 33 c4 48 89 45 60 ff 15 03 65 00 00 8b c8 b8 1f 85 eb 51 f7 e1 c1 ea ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312311808,
+                            "label": "000000F414487000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 28 31 f4 00 00 00 00 e0 27 31 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 6024,
+                        "handle": 2440,
+                        "name": "BackgroundThreadPool #0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311902208,
+                            "label": "000000F414423000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 2e 14 f4 00 00 00 00 d0 2d 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Lowest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28804,
+                        "handle": 2452,
+                        "name": "Foreground Worker #1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311926784,
+                            "label": "000000F414429000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 68 19 f4 00 00 00 00 20 67 19 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 11760,
+                        "handle": 2456,
+                        "name": "Background Worker #0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311934976,
+                            "label": "000000F41442B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 20 1a f4 00 00 00 00 20 1f 1a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 23948,
+                        "handle": 2548,
+                        "name": "Background Worker #4",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312164352,
+                            "label": "000000F414463000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 10 27 f4 00 00 00 00 20 0f 27 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 25860,
+                        "handle": 2796,
+                        "name": "sentry-http",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697449101360,
+                            "label": "aocclient-win64-shipping.00007FF6AD797830",
+                            "data": "48 89 5c 24 18 55 56 41 56 48 83 ec 20 48 8b d9 48 8d 15 29 dd 20 03 b9 ff ff ff ff e8 ef 9c ff ff e8 ea fe ff ff 48 8b 53 08 48 8b c8 e8 ee fe ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312664064,
+                            "label": "000000F4144DD000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 18 47 f4 00 00 00 00 e0 17 47 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30036,
+                        "handle": 2460,
+                        "name": "Foreground Worker (Standby #0)",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311943168,
+                            "label": "000000F41442D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d8 1a f4 00 00 00 00 d0 d7 1a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 15000,
+                        "handle": 2620,
+                        "name": "sl.log",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312303616,
+                            "label": "000000F414485000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b8 2f f4 00 00 00 00 d0 b7 2f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 5804,
+                        "handle": 2464,
+                        "name": "FHeartBeatThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311951360,
+                            "label": "000000F41442F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 90 1b f4 00 00 00 00 d0 8f 1b f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 22084,
+                        "handle": 2760,
+                        "name": "ThreadPoolSingleThreadCOMSTASharedForegroundBlocking1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312582144,
+                            "label": "000000F4144C9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e8 3f f4 00 00 00 00 b0 e7 3f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706393468548,
+                            "label": "00007FF8C299AE84",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 df 14 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 24092,
+                        "handle": 2664,
+                        "name": "PSOPrecompilePool #10",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312418304,
+                            "label": "000000F4144A1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f0 32 f4 00 00 00 00 70 ef 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29320,
+                        "handle": 2468,
+                        "name": "FAsyncWriter_AOC_2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311959552,
+                            "label": "000000F414431000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 48 1c f4 00 00 00 00 d0 47 1c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 31864,
+                        "handle": 2684,
+                        "name": "FMessageBus.DefaultBus.Router",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312434688,
+                            "label": "000000F4144A5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 40 14 f4 00 00 00 00 d0 3f 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29712,
+                        "handle": 2472,
+                        "name": "FMediaTicker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311967744,
+                            "label": "000000F414433000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 00 1d f4 00 00 00 00 d0 ff 1c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30044,
+                        "handle": 2480,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311975936,
+                            "label": "000000F414435000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b8 1d f4 00 00 00 00 e0 b7 1d f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16688,
+                        "handle": 2616,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312287232,
+                            "label": "000000F414481000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 70 30 f4 00 00 00 00 c0 6f 30 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 15524,
+                        "handle": 2820,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736382802128,
+                            "label": "00007FFFBE1A98D0",
+                            "data": "40 53 48 83 ec 40 48 8b d9 48 85 c9 0f 84 ab 01 00 00 48 89 6c 24 60 b9 01 00 00 00 48 89 74 24 38 48 89 7c 24 30 ff 15 74 6f 89 01 48 8b 43 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312721408,
+                            "label": "000000F4144EB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 69 4b f4 00 00 00 00 e0 68 4b f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "TimeCritical",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 5340,
+                        "handle": 2484,
+                        "name": "HttpManagerThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311984128,
+                            "label": "000000F414437000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 32 14 f4 00 00 00 00 d0 31 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 1272,
+                        "handle": 2488,
+                        "name": "OnlineAsyncTaskThreadNull DefaultInstance(1)",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048311992320,
+                            "label": "000000F414439000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 34 14 f4 00 00 00 00 d0 33 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 26268,
+                        "handle": 2608,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706392421536,
+                            "label": "00007FF8C289B4A0",
+                            "data": "48 89 5c 24 08 48 89 74 24 10 57 48 83 ec 30 48 8b 41 18 48 8b d9 48 f7 d8 1b ff f7 df 44 8b 4b 30 48 8d 53 10 83 64 24 20 00 8d 4f 01 45 33 c0 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312254464,
+                            "label": "000000F414479000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 90 2d f4 00 00 00 00 b0 8f 2d f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30444,
+                        "handle": 2492,
+                        "name": "OutputDeviceRedirector",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312033280,
+                            "label": "000000F414443000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 70 1e f4 00 00 00 00 d0 6f 1e f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28480,
+                        "handle": 2496,
+                        "name": "IOThreadPool #0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312041472,
+                            "label": "000000F414445000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 36 14 f4 00 00 00 00 d0 35 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 996,
+                        "handle": 2516,
+                        "name": "IoDispatcher",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312082432,
+                            "label": "000000F41444F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e0 1f f4 00 00 00 00 d0 df 1f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 22204,
+                        "handle": 2500,
+                        "name": "IOThreadPool #1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312049664,
+                            "label": "000000F414447000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 38 14 f4 00 00 00 00 d0 37 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 14928,
+                        "handle": 2612,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312262656,
+                            "label": "000000F41447B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 48 2e f4 00 00 00 00 b0 47 2e f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21080,
+                        "handle": 2504,
+                        "name": "IOThreadPool #2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312057856,
+                            "label": "000000F414449000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 3a 14 f4 00 00 00 00 d0 39 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 2376,
+                        "handle": 2508,
+                        "name": "IOThreadPool #3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312066048,
+                            "label": "000000F41444B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 3c 14 f4 00 00 00 00 d0 3b 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30848,
+                        "handle": 2580,
+                        "name": "RenderThread 0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312213504,
+                            "label": "000000F41446F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b0 2a f4 00 00 00 00 70 ad 2a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 23740,
+                        "handle": 2724,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706126098896,
+                            "label": "00007FF8B2A9F1D0",
+                            "data": "48 83 ec 28 48 85 c9 74 05 e8 0e 00 00 00 33 c0 48 83 c4 28 c3 cc cc cc cc cc cc cc 48 89 5c 24 18 55 56 57 48 83 ec 40 48 8b f9 48 8b 81 18 01 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312508416,
+                            "label": "000000F4144B7000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 70 39 f4 00 00 00 00 e0 6f 39 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 14400,
+                        "handle": 2512,
+                        "name": "IoService",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312074240,
+                            "label": "000000F41444D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 28 1f f4 00 00 00 00 d0 27 1f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 9312,
+                        "handle": 2540,
+                        "name": "RHISubmissionThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312131584,
+                            "label": "000000F41445B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 30 24 f4 00 00 00 00 b0 2f 24 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Highest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30772,
+                        "handle": 2520,
+                        "name": "D3D Background Thread 0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312090624,
+                            "label": "000000F414451000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 98 20 f4 00 00 00 00 e0 97 20 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Idle",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 7008,
+                        "handle": 2528,
+                        "name": "D3D Background Thread 2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312107008,
+                            "label": "000000F414455000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 08 22 f4 00 00 00 00 e0 07 22 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Idle",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 11904,
+                        "handle": 2532,
+                        "name": "D3D Background Thread 3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312115200,
+                            "label": "000000F414457000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c0 22 f4 00 00 00 00 e0 bf 22 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Idle",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 6156,
+                        "handle": 2536,
+                        "name": "RHIInterruptThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312123392,
+                            "label": "000000F414459000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 78 23 f4 00 00 00 00 d0 77 23 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Highest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 32048,
+                        "handle": 2544,
+                        "name": "Background Worker #1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312139776,
+                            "label": "000000F41445D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e8 24 f4 00 00 00 00 d0 e6 24 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 32164,
+                        "handle": 2556,
+                        "name": "Background Worker #3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312156160,
+                            "label": "000000F414461000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 58 26 f4 00 00 00 00 20 57 26 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16416,
+                        "handle": 2660,
+                        "name": "PSOPrecompilePool #6",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312385536,
+                            "label": "000000F414499000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d0 32 f4 00 00 00 00 70 cf 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 20528,
+                        "handle": 2560,
+                        "name": "Background Worker #5",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312172544,
+                            "label": "000000F414465000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c8 27 f4 00 00 00 00 20 c7 27 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 2384,
+                        "handle": 2764,
+                        "name": "ThreadPoolForegroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312590336,
+                            "label": "000000F4144CB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 58 41 f4 00 00 00 00 e0 57 41 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29128,
+                        "handle": 2564,
+                        "name": "Background Worker #6",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312180736,
+                            "label": "000000F414467000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 80 28 f4 00 00 00 00 20 7f 28 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 32900,
+                        "handle": 2680,
+                        "name": "PSOPrecompilePool #11",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312426496,
+                            "label": "000000F4144A3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f8 32 f4 00 00 00 00 70 f7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21752,
+                        "handle": 2588,
+                        "name": "RTHeartBeat 0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312221696,
+                            "label": "000000F414471000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 3e 14 f4 00 00 00 00 d0 3d 14 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28724,
+                        "handle": 2568,
+                        "name": "Background Worker #7",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312188928,
+                            "label": "000000F414469000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 38 29 f4 00 00 00 00 20 37 29 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 18800,
+                        "handle": 2668,
+                        "name": "PSOPrecompilePool #7",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312393728,
+                            "label": "000000F41449B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d8 32 f4 00 00 00 00 70 d7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 408,
+                        "handle": 2576,
+                        "name": "Background Worker #8",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312197120,
+                            "label": "000000F41446B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f0 29 f4 00 00 00 00 20 ef 29 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 25876,
+                        "handle": 2584,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312270848,
+                            "label": "000000F41447D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 00 2f f4 00 00 00 00 c0 ff 2e f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 10788,
+                        "handle": 2572,
+                        "name": "RHIThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312205312,
+                            "label": "000000F41446D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f8 29 f4 00 00 00 00 10 f6 29 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706435279117,
+                            "label": "ntdll.00007FF8C517A90D",
+                            "data": "48 c1 e2 20 48 0b d0 49 8b 41 08 49 8b 49 10 48 f7 e2 41 8b 01 48 03 d1 41 3b c2 75 d3 4a 8d 04 1a 48 89 03 b8 01 00 00 00 48 8b 5c 24 30 48 83 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 3648,
+                        "handle": 2592,
+                        "name": "Background Worker #9",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312229888,
+                            "label": "000000F414473000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 68 2b f4 00 00 00 00 20 67 2b f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 12588,
+                        "handle": 2640,
+                        "name": "PSOPrecompilePool #1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312344576,
+                            "label": "000000F41448F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 a8 32 f4 00 00 00 00 70 a7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 31124,
+                        "handle": 2732,
+                        "name": "ThreadPoolServiceThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312524800,
+                            "label": "000000F4144BB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e0 3a f4 00 00 00 00 e0 df 3a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29100,
+                        "handle": 2596,
+                        "name": "Background Worker #10",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312238080,
+                            "label": "000000F414475000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 20 2c f4 00 00 00 00 20 1f 2c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 1552,
+                        "handle": 2648,
+                        "name": "PSOPrecompilePool #3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312360960,
+                            "label": "000000F414493000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b8 32 f4 00 00 00 00 70 b7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 8908,
+                        "handle": 2776,
+                        "name": "ThreadPoolSingleThreadForegroundBlocking2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312623104,
+                            "label": "000000F4144D3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 80 43 f4 00 00 00 00 b0 7f 43 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 22080,
+                        "handle": 2604,
+                        "name": "Background Worker #11",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312246272,
+                            "label": "000000F414477000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d8 2c f4 00 00 00 00 20 d7 2c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 5024,
+                        "handle": 2864,
+                        "name": "ThreadPoolBackgroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312819712,
+                            "label": "000000F414503000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 51 53 f4 00 00 00 00 e0 50 53 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Unknown",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 26604,
+                        "handle": 2628,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706401700464,
+                            "label": "00007FF8C3174A70",
+                            "data": "48 89 5c 24 10 57 48 83 ec 20 48 8b f9 48 ff 15 8c ff 19 00 0f 1f 44 00 00 89 47 28 65 48 8b 1c 25 30 00 00 00 48 8b 9b 58 17 00 00 48 89 5c 24 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312320000,
+                            "label": "000000F414489000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e0 31 f4 00 00 00 00 e0 df 31 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21700,
+                        "handle": 2792,
+                        "name": "FAsyncLoadingThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312655872,
+                            "label": "000000F4144DB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 60 46 f4 00 00 00 00 a0 5f 46 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29796,
+                        "handle": 2632,
+                        "name": "PSOPrecompilePool #0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312328192,
+                            "label": "000000F41448B000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e8 31 f4 00 00 00 00 70 e7 31 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 22968,
+                        "handle": 2644,
+                        "name": "PSOPrecompilePool #2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312352768,
+                            "label": "000000F414491000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b0 32 f4 00 00 00 00 70 af 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 14468,
+                        "handle": 2652,
+                        "name": "PSOPrecompilePool #4",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312369152,
+                            "label": "000000F414495000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c0 32 f4 00 00 00 00 80 bf 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 25028,
+                        "handle": 2656,
+                        "name": "PSOPrecompilePool #5",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312377344,
+                            "label": "000000F414497000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c8 32 f4 00 00 00 00 70 c7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29612,
+                        "handle": 2672,
+                        "name": "PSOPrecompilePool #8",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312401920,
+                            "label": "000000F41449D000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e0 32 f4 00 00 00 00 70 df 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 8876,
+                        "handle": 2676,
+                        "name": "PSOPrecompilePool #9",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312410112,
+                            "label": "000000F41449F000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 e8 32 f4 00 00 00 00 70 e7 32 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "BelowNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 17164,
+                        "handle": 2692,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697447103952,
+                            "label": "aocclient-win64-shipping.00007FF6AD5AFDD0",
+                            "data": "40 53 48 83 ec 60 48 8b d9 e8 d2 53 ff ff 48 8b 43 50 48 8b cb 48 8b 53 40 48 89 44 24 48 48 8b 43 58 48 89 44 24 50 48 8b 43 48 48 89 44 24 38 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312442880,
+                            "label": "000000F4144A7000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b0 33 f4 00 00 00 00 00 ae 33 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21036,
+                        "handle": 2696,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697446307840,
+                            "label": "aocclient-win64-shipping.00007FF6AD4ED800",
+                            "data": "40 53 48 83 ec 20 8b 1d 94 93 4e 04 e8 9f 79 0b 00 80 3d 4d 0b 9c 04 00 75 73 66 0f 1f 44 00 00 48 8b 0d 51 0b 9c 04 ba ff ff ff ff ff 15 56 5c ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312451072,
+                            "label": "000000F4144A9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 68 34 f4 00 00 00 00 00 66 34 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16068,
+                        "handle": 2700,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697446111024,
+                            "label": "aocclient-win64-shipping.00007FF6AD4BD730",
+                            "data": "48 89 5c 24 08 57 48 83 ec 20 48 8b d9 e8 6e 7a 0e 00 ff 15 80 65 d2 00 89 05 72 09 9f 04 e8 4d b1 ff ff b8 02 01 00 00 bf ff ff ff ff 0f 1f 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312459264,
+                            "label": "000000F4144AB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 20 35 f4 00 00 00 00 00 1e 35 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "AboveNormal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 11364,
+                        "handle": 2704,
+                        "name": "BinkAsy0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697449015184,
+                            "label": "aocclient-win64-shipping.00007FF6AD782790",
+                            "data": "40 53 48 83 ec 20 48 8b 99 f8 00 00 00 80 7b 10 00 4c 8d 43 10 74 15 83 3d 8a 8a 74 04 ff 74 0c 8b 53 3c 48 8b 4b 30 e8 64 fb ff ff 48 8b 4b 08 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312467456,
+                            "label": "000000F4144AD000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d8 35 f4 00 00 00 00 80 d6 35 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 15588,
+                        "handle": 2712,
+                        "name": "BinkAsy1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697449015184,
+                            "label": "aocclient-win64-shipping.00007FF6AD782790",
+                            "data": "40 53 48 83 ec 20 48 8b 99 f8 00 00 00 80 7b 10 00 4c 8d 43 10 74 15 83 3d 8a 8a 74 04 ff 74 0c 8b 53 3c 48 8b 4b 30 e8 64 fb ff ff 48 8b 4b 08 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312475648,
+                            "label": "000000F4144AF000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 90 36 f4 00 00 00 00 80 8e 36 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 7164,
+                        "handle": 2832,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706435498704,
+                            "label": "ntdll.00007FF8C51B02D0",
+                            "data": "48 89 5c 24 10 48 89 74 24 18 57 41 54 41 55 41 56 41 57 48 81 ec 30 03 00 00 48 8b 05 b7 92 19 00 48 33 c4 48 89 84 24 20 03 00 00 48 8b f9 48 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312737792,
+                            "label": "000000F4144EF000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 21 4c f4 00 00 00 00 e0 20 4c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628532,
+                            "label": "ntdll.00007FF8C52C4034",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e7 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28496,
+                        "handle": 2716,
+                        "name": "BinkAsy2",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697449015184,
+                            "label": "aocclient-win64-shipping.00007FF6AD782790",
+                            "data": "40 53 48 83 ec 20 48 8b 99 f8 00 00 00 80 7b 10 00 4c 8d 43 10 74 15 83 3d 8a 8a 74 04 ff 74 0c 8b 53 3c 48 8b 4b 30 e8 64 fb ff ff 48 8b 4b 08 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312483840,
+                            "label": "000000F4144B1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 48 37 f4 00 00 00 00 80 46 37 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 4748,
+                        "handle": 2720,
+                        "name": "BinkAsy3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697449015184,
+                            "label": "aocclient-win64-shipping.00007FF6AD782790",
+                            "data": "40 53 48 83 ec 20 48 8b 99 f8 00 00 00 80 7b 10 00 4c 8d 43 10 74 15 83 3d 8a 8a 74 04 ff 74 0c 8b 53 3c 48 8b 4b 30 e8 64 fb ff ff 48 8b 4b 08 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312492032,
+                            "label": "000000F4144B3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 00 38 f4 00 00 00 00 80 fe 37 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 20764,
+                        "handle": 2688,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706401700464,
+                            "label": "00007FF8C3174A70",
+                            "data": "48 89 5c 24 10 57 48 83 ec 20 48 8b f9 48 ff 15 8c ff 19 00 0f 1f 44 00 00 89 47 28 65 48 8b 1c 25 30 00 00 00 48 8b 9b 58 17 00 00 48 89 5c 24 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312500224,
+                            "label": "000000F4144B5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b8 38 f4 00 00 00 00 c0 b7 38 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30640,
+                        "handle": 2728,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140703614058960,
+                            "label": "00007FF81CEF41D0",
+                            "data": "40 53 48 83 ec 20 83 ca ff 48 8b d9 e8 3f fd fe ff 85 c0 74 25 48 8b 03 48 8b cb 48 8b 53 68 48 8b 00 e8 19 de 02 00 44 8b 43 60 33 d2 48 8b 4b ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312516608,
+                            "label": "000000F4144B9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 28 3a f4 00 00 00 00 e0 27 3a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Unknown",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 24936,
+                        "handle": 2708,
+                        "name": "ThreadPoolForegroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312532992,
+                            "label": "000000F4144BD000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 98 3b f4 00 00 00 00 d0 97 3b f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29152,
+                        "handle": 2736,
+                        "name": "ThreadPoolBackgroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312541184,
+                            "label": "000000F4144BF000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 50 3c f4 00 00 00 00 e0 4f 3c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Unknown",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 30452,
+                        "handle": 2740,
+                        "name": "ThreadPoolForegroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312549376,
+                            "label": "000000F4144C1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 08 3d f4 00 00 00 00 b0 07 3d f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 4692,
+                        "handle": 2788,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312647680,
+                            "label": "000000F4144D9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 a8 45 f4 00 00 00 00 d0 a7 45 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Highest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 31308,
+                        "handle": 2744,
+                        "name": "Chrome_IOThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312557568,
+                            "label": "000000F4144C3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c0 3d f4 00 00 00 00 c0 bf 3d f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613284,
+                            "label": "ntdll.00007FF8C52C04A4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 0a 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 20056,
+                        "handle": 2752,
+                        "name": "MemoryInfra",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312565760,
+                            "label": "000000F4144C5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 78 3e f4 00 00 00 00 e0 77 3e f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 2728,
+                        "handle": 2748,
+                        "name": "ThreadPoolSingleThreadCOMSTASharedForeground0",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312573952,
+                            "label": "000000F4144C7000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 30 3f f4 00 00 00 00 d0 2f 3f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706393468548,
+                            "label": "00007FF8C299AE84",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 df 14 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 5628,
+                        "handle": 2756,
+                        "name": "ThreadPoolForegroundWorker",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312598528,
+                            "label": "000000F4144CD000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 a0 40 f4 00 00 00 00 e0 9f 40 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 12836,
+                        "handle": 2772,
+                        "name": "CompositorTileWorker1",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312606720,
+                            "label": "000000F4144CF000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 10 42 f4 00 00 00 00 e0 0f 42 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 7868,
+                        "handle": 2780,
+                        "name": "ThreadPoolSingleThreadSharedBackgroundBlocking3",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312631296,
+                            "label": "000000F4144D5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 38 44 f4 00 00 00 00 e0 37 44 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Unknown",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28396,
+                        "handle": 2768,
+                        "name": "VideoCaptureThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312614912,
+                            "label": "000000F4144D1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 c8 42 f4 00 00 00 00 e0 c7 42 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706393468548,
+                            "label": "00007FF8C299AE84",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 df 14 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 32224,
+                        "handle": 2784,
+                        "name": "ThreadPoolSingleThreadSharedForegroundBlocking4",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140736204043360,
+                            "label": "00007FFFB372F460",
+                            "data": "41 57 41 56 56 57 55 53 48 83 ec 48 48 89 cb 48 8b 05 22 c8 25 06 48 31 e0 48 89 44 24 40 4c 8b 39 8b 49 0c 83 f9 01 74 05 e8 f2 b7 fd ff 48 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312639488,
+                            "label": "000000F4144D7000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f0 44 f4 00 00 00 00 e0 ef 44 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 31012,
+                        "handle": 2812,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706145197392,
+                            "label": "00007FF8B3CD5D50",
+                            "data": "48 83 ec 38 48 8b 05 55 11 03 00 48 8d 54 24 20 48 89 4c 24 28 41 b9 ff ff ff ff b9 02 00 00 00 48 89 44 24 20 45 33 c0 ff 15 6a e3 01 00 83 f8 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312713216,
+                            "label": "000000F4144E9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b1 4a f4 00 00 00 00 e0 b0 4a f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16876,
+                        "handle": 2800,
+                        "name": "ScreenSaverInhibitor",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312672256,
+                            "label": "000000F4144DF000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 19 47 f4 00 00 00 00 d0 18 47 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 21532,
+                        "handle": 2808,
+                        "name": "AudioMixerNullCallbackThread",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312680448,
+                            "label": "000000F4144E1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d1 47 f4 00 00 00 00 d0 d0 47 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Highest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 25412,
+                        "handle": 2804,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140703614058960,
+                            "label": "00007FF81CEF41D0",
+                            "data": "40 53 48 83 ec 20 83 ca ff 48 8b d9 e8 3f fd fe ff 85 c0 74 25 48 8b 03 48 8b cb 48 8b 53 68 48 8b 00 e8 19 de 02 00 44 8b 43 60 33 d2 48 8b 4b ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312688640,
+                            "label": "000000F4144E3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 89 48 f4 00 00 00 00 e0 88 48 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Unknown",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 17784,
+                        "handle": 2816,
+                        "name": "AudioMixerRenderThread(1)",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312696832,
+                            "label": "000000F4144E5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 41 49 f4 00 00 00 00 d0 40 49 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613124,
+                            "label": "ntdll.00007FF8C52C0404",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 05 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Highest",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 24152,
+                        "handle": 2828,
+                        "name": "FSkeletalMeshMergeRunnable",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697317182912,
+                            "label": "aocclient-win64-shipping.00007FF6A59C8DC0",
+                            "data": "40 53 48 83 ec 20 48 8b d9 e8 92 81 e8 ff 8b 53 34 4c 8b c3 48 8b c8 e8 74 af e7 ff 48 8b cb 48 83 c4 20 5b e9 07 03 00 00 cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312729600,
+                            "label": "000000F4144ED000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 f9 49 f4 00 00 00 00 d0 f8 49 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 4984,
+                        "handle": 2824,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697453763744,
+                            "label": "aocclient-win64-shipping.00007FF6ADC09CA0",
+                            "data": "40 53 48 83 ec 50 8b 15 54 a6 2c 04 65 48 8b 04 25 58 00 00 00 41 b8 50 19 00 00 48 8b 1c d0 49 03 d8 48 89 0b 48 8b 09 48 83 c1 08 e8 af f9 ff ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312745984,
+                            "label": "000000F4144F1000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 d9 4c f4 00 00 00 00 00 d8 4c f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 2460,
+                        "handle": 2836,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697453763744,
+                            "label": "aocclient-win64-shipping.00007FF6ADC09CA0",
+                            "data": "40 53 48 83 ec 50 8b 15 54 a6 2c 04 65 48 8b 04 25 58 00 00 00 41 b8 50 19 00 00 48 8b 1c d0 49 03 d8 48 89 0b 48 8b 09 48 83 c1 08 e8 af f9 ff ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312754176,
+                            "label": "000000F4144F3000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 91 4d f4 00 00 00 00 00 90 4d f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 25684,
+                        "handle": 2840,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697453763744,
+                            "label": "aocclient-win64-shipping.00007FF6ADC09CA0",
+                            "data": "40 53 48 83 ec 50 8b 15 54 a6 2c 04 65 48 8b 04 25 58 00 00 00 41 b8 50 19 00 00 48 8b 1c d0 49 03 d8 48 89 0b 48 8b 09 48 83 c1 08 e8 af f9 ff ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312762368,
+                            "label": "000000F4144F5000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 49 4e f4 00 00 00 00 00 48 4e f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 1700,
+                        "handle": 2848,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312770560,
+                            "label": "000000F4144F7000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 01 4f f4 00 00 00 00 e0 00 4f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613284,
+                            "label": "ntdll.00007FF8C52C04A4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 0a 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 29492,
+                        "handle": 2844,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312778752,
+                            "label": "000000F4144F9000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 b9 4f f4 00 00 00 00 e0 b8 4f f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 28844,
+                        "handle": 2852,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312786944,
+                            "label": "000000F4144FB000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 71 50 f4 00 00 00 00 b0 70 50 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436613284,
+                            "label": "ntdll.00007FF8C52C04A4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 0a 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 16508,
+                        "handle": 2860,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140705959514240,
+                            "label": "00007FF8A8BC1080",
+                            "data": "48 83 ec 28 e8 3f 96 00 00 33 c0 48 83 c4 28 c3 cc cc cc cc cc cc cc cc cc cc cc cc cc cc cc cc 48 8d 05 59 2c 13 00 c3 cc cc cc cc cc cc cc cc ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312795136,
+                            "label": "000000F4144FD000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 29 51 f4 00 00 00 00 d0 28 51 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436615892,
+                            "label": "ntdll.00007FF8C52C0ED4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 5c 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 26340,
+                        "handle": 2856,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140706390527232,
+                            "label": "00007FF8C26CCD00",
+                            "data": "40 53 48 83 ec 20 48 8b d9 48 85 c9 74 41 e8 dd f6 fd ff 48 89 98 c0 03 00 00 e8 4d 00 00 00 83 f8 02 74 1c 48 8b 4b 08 48 8b 03 e8 e0 b2 0c 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312811520,
+                            "label": "000000F414501000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 99 52 f4 00 00 00 00 e0 98 52 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436614660,
+                            "label": "ntdll.00007FF8C52C0A04",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 35 00 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 0,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    },
+                    {
+                        "id": 12572,
+                        "handle": 2868,
+                        "name": "",
+                        "start_address": {
+                            "cache": false,
+                            "value": 140697453763744,
+                            "label": "aocclient-win64-shipping.00007FF6ADC09CA0",
+                            "data": "40 53 48 83 ec 50 8b 15 54 a6 2c 04 65 48 8b 04 25 58 00 00 00 41 b8 50 19 00 00 48 8b 1c d0 49 03 d8 48 89 0b 48 8b 09 48 83 c1 08 e8 af f9 ff ",
+                            "xref": [
+                            ]
+                        },
+                        "local_base": {
+                            "cache": false,
+                            "value": 1048312827904,
+                            "label": "000000F414505000",
+                            "data": "00 00 00 00 00 00 00 00 00 00 09 54 f4 00 00 00 00 00 08 54 f4 00 00 00 00 00 00 00 00 00 00 00 00 1e 00 00 00 00 00 00 00 00 00 00 00 00 00 00 ",
+                            "xref": [
+                            ]
+                        },
+                        "cip": {
+                            "cache": false,
+                            "value": 140706436628436,
+                            "label": "ntdll.00007FF8C52C3FD4",
+                            "data": "c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 e4 01 00 00 f6 04 25 08 03 fe 7f 01 75 03 0f 05 c3 cd 2e c3 0f 1f 84 00 00 00 00 00 4c 8b d1 b8 ",
+                            "xref": [
+                            ]
+                        },
+                        "suspend_count": 1,
+                        "priority": "Normal",
+                        "wait_reason": "Executive"
+                    }
+                ]
+            },
+            "memory": {
+            },
+            "handle": {
+            },
+            "network": {
+                "type": "network",
+                "count": 2,
+                "list": [
+                    {
+                        "remote": {
+                            "address": "172.64.149.23",
+                            "port": 80
+                        },
+                        "local": {
+                            "address": "10.10.10.10",
+                            "port": 62798
+                        },
+                        "status": {
+                            "text": "ESTABLISHED",
+                            "value": 5
+                        }
+                    },
+                    {
+                        "remote": {
+                            "address": "127.0.0.1",
+                            "port": 5001
+                        },
+                        "local": {
+                            "address": "127.0.0.1",
+                            "port": 62800
+                        },
+                        "status": {
+                            "text": "ESTABLISHED",
+                            "value": 5
+                        }
+                    }
+                ]
+            }
+        }
+    ]
+    }

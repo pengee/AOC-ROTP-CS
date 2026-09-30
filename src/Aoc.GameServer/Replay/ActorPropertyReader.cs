@@ -11,13 +11,14 @@ namespace Aoc.GameServer.Replay
     /// <see cref="PropertyValueDecoder"/> but at the BUNCH level (not the actor-root
     /// block level).
     ///
-    /// Wire form (IDA-confirmed <c>sub_3F2DC60</c> ReadPropertyChangeHeader; both code
-    /// paths converge on this):
+    /// Wire form (IDA-confirmed sub_3F2DC60 ReadPropertyChangeHeader; both code
+    /// paths converge on this; handle form reconciled 2026-09-19 to the fh-oracle's
+    /// 904/904-verified client grammar):
     ///   repeat:
-    ///     handle      = <see cref="Ue5BitReader.ReadSerializeIntFull"/>(maxHandle)
-    ///     payloadBits = <see cref="Ue5BitReader.ReadSip"/>
+    ///     handle      = <see cref="Ue5BitReader.ReadSerializeInt"/>(maxHandle)   // VARIABLE-width (sub_14F5520)
+    ///     payloadBits = <see cref="Ue5BitReader.ReadSip"/>                       // ≡ NumPayloadBits (sub_14F5750, 5-chunk cap)
     ///     value       = payloadBits bits carved into a sub-reader
-    ///   until handle &gt;= maxHandle
+    ///   until handle >= maxHandle (the client's terminator rule) or the reader is exhausted
     ///
     /// Returns null when the bunch has no payload bits or no schema-routed property was
     /// decoded (callers can fall back to the schema-agnostic reader).
@@ -40,10 +41,14 @@ namespace Aoc.GameServer.Replay
         /// Decode every property-change entry in <paramref name="bunchPayload"/>, using
         /// <paramref name="schema"/>'s root handle map. Returns an empty list when the
         /// bunch carries no root-level property updates (e.g. a pure control bunch).
+        /// <paramref name="maxHandleOverride"/> pins the bounded-read Max to the
+        /// client-derived per-channel range (S+1+C from the trace's range node, the
+        /// fh-oracle source) instead of the schema's root count — the schema count
+        /// excludes child properties, so it under-reads the handle width on real captures.
         /// </summary>
         public static List<BunchProperty> Decode(
             int channel, int bunchIdx, ushort pktSeq,
-            byte[] bunchPayload, ActorSchema schema)
+            byte[] bunchPayload, ActorSchema schema, int? maxHandleOverride = null)
         {
             var props = new List<BunchProperty>();
             if (bunchPayload is null || bunchPayload.Length == 0 || schema is null)
@@ -51,16 +56,17 @@ namespace Aoc.GameServer.Replay
 
             int totalBits = bunchPayload.Length * 8;
             var reader = new Ue5BitReader(bunchPayload, totalBits);
-            int maxHandle = Math.Max(2, schema.RootProperties.Count + 1);
+            int maxHandle = maxHandleOverride ?? Math.Max(2, schema.RootProperties.Count + 1);
 
             while (reader.RemainingBits > 0 && !reader.Overflowed)
             {
                 int posBefore = reader.Position;
-                uint handle = reader.ReadSerializeIntFull((uint)maxHandle);
+                uint handle = reader.ReadSerializeInt((uint)maxHandle);
 
-                // Termination: out-of-range handle (= the writer's maxHandle terminator,
-                // or any garbage handle that doesn't match a known property).
-                if (handle == 0 || handle > (uint)schema.RootProperties.Count)
+                // Termination (the client's rule, fh-oracle-verified 904/904): the
+                // bounded-read Max (the writer's terminator truncates to >= maxHandle
+                // read-back), or reader exhaustion/overflow.
+                if (reader.Overflowed || handle >= (uint)maxHandle)
                     break;
 
                 ulong? payloadSip = reader.ReadSip();

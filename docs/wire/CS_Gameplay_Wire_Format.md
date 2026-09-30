@@ -1,7 +1,8 @@
 # C→S Gameplay Wire Format — ServerUpdateLevelVisibility + ServerMove
 
 > **Status:** SULV **CONFIRMED** (2026-08-17, first-principles `BitDiff` over 11 captures) ·
-> ServerMove **PARTIAL** (heuristic-derived, **not** capture-verified, closure deferred).
+> ServerMove **CONFIRMED** (2026-09-24/25: the 629-bunch capture decodes **627/628 bit-exact** into
+> the typed record model; the one failure = the documented 171-bit first-send anomaly).
 > **Evidence:** raw captured datagrams in `src/Aoc.GameServer.Tests/Resources/cs_sulv_pkt*.bin`
 > plus the pre-existing `BunchScanner` detection heuristics (below). **Owner:** this doc is the
 > canonical wire reference for the **client→server** gameplay RPC *requests* — the inbound side of
@@ -156,31 +157,69 @@ meaningful `1` bits + 7 pad bits) for both the 964B and 130B packets.
 The two sizes alternate every packet; each carries a different set of sub-level ids. All 11 decode
 to `BitDiff.Passed` (see oracle below).
 
-## ServerMove request (heuristic-derived, **DoD deferred**)
+## ServerMove request (ServerMovePacked — TRACE-VERIFIED 2026-09-24)
 
-`ServerMove` is the client's per-tick movement message. **No movement datagram was captured**, so
-only the parts pinned by the `BunchScanner.DetectServerMove` heuristic are ground truth; the rest is
-a structural assumption and its `BitDiff` oracle is deferred until a movement capture exists.
+`ServerMovePacked` is the client's per-tick movement message. **Capture-verified 2026-09-24**: the
+emulator-side hunt (`AOC_RPC_HUNT=1`) recorded 629 bunches on the pawn's actor channel
+(`Debugging/output/live_rpc_hunt_20260924_102920.log`) during the v5-breakpoint run, and the
+client-side trace (`ClientLogs/x64dbg_TraceExecLogger.txt`, 1664 send chains) pins the writer
+state. The payload grammar decodes all 629 bunches and re-encodes bit-exact
+(`ServerMoveCaptureDecodeTests`; the summary in `Debugging/output/servermove_decode.txt`).
 
-Ground-truthed (via the heuristic):
+**The bunch rides the pawn's actor channel** — per-session: ch19 in the 2026-09-24 session,
+ch78/90/94/111 in the recorded capture. UE channel indices are symmetric, so the client's movement
+RPCs use the index the server assigned at spawn. The old hard-coded `3` was wrong.
 
-- **unreliable, non-control** bunch (bReliable=0, bControl=0) with **BunchDataBits = 230**.
-- A **36-bit timestamp** in the payload: `ts_lo` = 32 bits (payload bytes 7–10, little-endian),
-  `ts_hi` = 4 bits (payload byte 11 & `0x0F`) — i.e. payload bits `[56, 92)` LSB-first,
-  `ts = ts_lo | (ts_hi << 32)`.
+### Payload grammar (payload-relative bit offsets, LSB-first)
 
-The emitter (`ClientServerMoveEmitter`) assumes, **not** verified against a capture:
+| Bits | Field | Value / meaning |
+|---|---|---|
+| `[0,1)` | mode flag | 0 (sub_44ECAB0 writes `dword_D85F3D0 == 1`; this build ≠ 1) |
+| `[1,2)` | present flag | 1 |
+| `[2,18)` | `SIP(DataBits)` | **DataBits = BunchDataBits − 18** — verified exact on all 629 bunches; the 2-chunk (16-bit) SIP form requires DataBits ∈ [128, 16383] |
+| `[18,27)` | HeaderConst1 | u9 = 300, constant over the 628 regular sends |
+| `[27,38)` | HeaderA | u11, size-dependent — residual (the command-tree mirror; A ≈ DataBits + 104 + 128·k) |
+| `[38,44)` | HeaderMid | u6 = 48, constant |
+| `[44,55)` | HeaderB | u11, size-dependent — residual (B = A − 17 in 11 of 13 size classes) |
+| `[55,59)` | HeaderConst2 | u4 = 0, constant |
+| `[59,...)` | Container | the packed move records **START HERE** — the old "[59,95) timestamp + 4-bit tail" framing = rec0's f32 timestamp + the low 4 bits of rec0's accel quantize header. Decompile-verified field-by-field (record grammar below); decodes **627/628 bit-exact** into the typed model (`ServerMovePayload`) |
 
-- channel index `3`, `EName[102] = Actor`, reliable bit `0`, and the same 152-bit transport header
-  (all inherited from the C→S game-data grammar above).
-- the timestamp sits at payload bit offset `56` with the remaining `194` payload bits (the position
-  / rotation / velocity fields) zeroed. The real field layout of those 194 bits is unknown.
+### Record grammar (decompile-verified 2026-09-25, IDA session b3362004/1d29c613)
 
-The emitter/reader pair is self-consistent (round-trips the timestamp, magic, channel, and
-BunchDataBits), which the test suite asserts; that proves internal consistency only, **not** wire
-correctness.
+| Element | Wire form | IDA |
+|---|---|---|
+| container framing | `[rec0][I0 = SerializeInt(m0,16) = 4b][f8 = container[8]&1][if container[8] ≠ 0: [f9 = container[9]][rec1][I1 = SerializeInt(m1, 16\|8)]][f10 = container[10]&1][if container[10] ≠ 0: [rec2][I2 = SerializeInt(m2,16)]][f11]` — the gate tests the WHOLE container byte while one bit hits the wire (a1[8] = 2 ⇒ rec1 behind a 0 wire bit; the capture: 161 singles, 460 Sticky + 6 Direct two-move, 5 Direct three-move) | `sub_3DFC5B0` (container vtable RVA `0xB110928` slot 2, called at `0x3DCD1EE`; slots 3/4 = `0x1562F10` = +352, slots 5/6 = `0x192F0E0` = +480 — pure offset getters) |
+| record | `[u32 ts = raw f32 bits][accel vec scale 10][loc vec scale 100][rot: 3 × ([1b nonzero][u16 if nonzero])][flags: 1b→u8, default 0][base: 1b→package-map objref][bone: 1b→FName][byte2: 1b→u8, default 1]` — rec1/rec2 re-send earlier buffered moves verbatim (UE pending/old bookkeeping; the hunt log drops packets, so rec1 = the previous SENT move) | `sub_3DFC1C0` (move-data vtable `off_A82EA70` slot 2; all three buffered moves share it — element ctor `sub_3DB6280`) |
+| vector | `[SerializeInt(h,128) = 7b][3 × w-bit two's-complement ints]`, `w = h & 63` (msb(\|int\|)+2, 1 when all three zero), `h = w \| (precision << 6)`; h=64 (3×u64) and h=0 (3×f32) = the untested edge paths | `sub_1D31C60` — the `<23 \|\| == 26` fallback path; write/read twins `sub_1D4A150` / `sub_1D44A60`→`sub_1D30010` |
+| rotation codec | quantize `(a·364.0889+0.5)>>1` (= ×65536/360), dequant `×0.0054931640625` | `sub_14436C0` (pass-through wrapper `sub_1438940`) |
+| delta-byte | `[1b changed (gate && field ≠ default)][u8 if changed]` — the gate = writer flag byte bit 2 (`a3[40]&4`), set for this build | `sub_3D8B770` |
+| per-record accel flag | `I = SerializeInt(m, 16)` = 4 bits after EVERY record; 3 bits (max 8) for a Sticky pending. `m = 1 ⟺ that record's accel ≠ 0` (two capture outliers = pre-quantization saved-move accel) | the container's SerializeInt calls |
+| SInt law | LSB-first arithmetic code; the width = min k with 2^k + value ≥ max | `sub_14F5520` (archive vtable slot 50, +400) |
 
-## Detection heuristics (ground truth, unchanged)
+Anomalous sends (recorded, n=1 each): the very-first 171-bit bunch carries
+HeaderConst1/HeaderMid/HeaderConst2 = 433/16/12 **and** its vectors hit `sub_1D31C60`'s h=0 edge
+path — it is the ONE documented decode failure (pinned in
+`Capture_171BitAnomaly_IsTheDocumentedException`). The 693-bit bunch's HeaderB breaks the A−B=17
+relation and round-trips byte-exact through the codec.
+
+The IDA send chain: `sub_5E9B8C0` → `sub_3DCD0E0` (CallServerMovePacked; the movement component
+embeds an FBitWriter at comp+0x990 with the FBitReader-identical layout — buf/TotalBits/Pos =
++0xA20/+0xA30/+0xA38; the payload is final at the memcpy `0x3DCD23B`) → `sub_3D67750` →
+`sub_4243740` (ProcessRemoteFunctionForChannelPrivate) → `sub_44EC7B0` → `sub_44ECAB0` →
+`sub_44EC2A0` (the send-side mirror of the command tree: per-entry `SIP(handle+1)`, the
+length-prefixed nested blobs via the same vtable+392 copy slot the reader side uses, and a
+`SIP(0)` terminator). The 41-bit HeaderA/HeaderB region = that mirror's instantiation; its exact
+per-field attribution is the named residual.
+
+### Bunch header / transport
+
+The transport header (152 bits) is the capture-verified C→S framing shared with SULV. The
+unreliable bunch-header fields (hasPkgMapExports / nameIsHardcoded / name index 102) remain
+grammar-inherited assumptions — the hunt capture logs payload bits only and cannot verify them.
+`BunchDataBits` is the variable payload length (written as the fixed-13 SerializeInt, max 8192);
+230 was only the single-standing-move minimum the legacy heuristic keyed on.
+
+## Detection heuristics (ground truth, updated 2026-09-24)
 
 `BunchScanner` in `src/Aoc.GameServer/Wire/BunchScanner.cs` is the runtime detector for both RPCs.
 These heuristics are the **pre-existing ground truth** this doc documents — they are **not**
@@ -190,8 +229,11 @@ superseded; the emitter/reader below are the independent re-encoders they valida
   ASCII marker `_Generated_`; the sub-level name is the printable run from that marker up to the
   first non-printable byte. This is the key that distinguishes a SULV bunch from any other
   reliable channel-3 traffic.
-- **`DetectServerMove`** — an unreliable, non-control bunch with `BunchDataBits == 230`, from which
-  it extracts the 36-bit timestamp exactly as described above.
+- **`DetectServerMove`** — an unreliable, non-control bunch with `BunchDataBits == 230` (the
+  single-standing-move minimum of the variable-length grammar), from which it extracts the 36-bit
+  timestamp at payload bits `[59, 95)` — the f32 at `[59,91)` + the 4-bit tail. The position was
+  re-derived from the 2026-09-24 capture; the legacy `[56, 92)` byte math was misaligned by the 3
+  frame bits it predated and has been corrected in code.
 
 ## Emitter / reader / oracle
 
@@ -203,7 +245,10 @@ superseded; the emitter/reader below are the independent re-encoders they valida
   `Sulv_FullDatagram_BitDiff_Passed` is parameterized over all 11 fixtures and asserts
   `BitDiff.Compare(fixture, emit, …, startBit:0).Passed` with `FirstDiffBit == -1` over the full
   datagram; `Sulv_ReaderRoundTrip_MatchesFixture` checks the reader against the same fixtures; the
-  ServerMove tests are self-consistency only (deferred, no capture).
+  ServerMove oracle = `ServerMoveCaptureDecodeTests` — all 629 captured ch19 payloads decode with
+  the verified grammar and re-encode BIT-EXACT (the payload-region BitDiff; the transport/bunch
+  header stays outside the hunt capture's reach), plus the frame-constant and timestamp-ordering
+  assertions and the DetectServerMove reconciliation.
 
 ## Fixtures and capture provenance
 

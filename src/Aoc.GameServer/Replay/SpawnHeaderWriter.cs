@@ -97,14 +97,61 @@ namespace Aoc.GameServer.Replay
         ///
         /// The genuine PC-spawn capture (realcapture_decode.txt) has NO residual gap: the content
         /// blocks begin at bit 4011, immediately after the transform's rot/scale/vel has-bits. So
-        /// SpawnTailResidualBits is 0 and this emits nothing — our content blocks land exactly where
-        /// the real client reads them. (The earlier 127-bit residual was a phantom-reassembly
+        /// SpawnTailResidualBits is 0 and this emits nothing — our content blocks land exactly
+        /// where the real client reads them. (The earlier 127-bit residual was a phantom-reassembly
         /// artifact that pushed content blocks 127 bits late and caused ContentBlockFail; this
         /// constant is retained as the single source of truth so writer/reader stay in lock-step.)
         /// </summary>
         public static void WriteSpawnTailResidual(Ue5BitWriter writer)
         {
             writer.WriteBits(0, SpawnHeaderReader.SpawnTailResidualBits);
+        }
+
+        /// <summary>
+        /// Inverse of SpawnHeaderReader.ReadQuantizedComponent (sub_14436C0): flag(1); when set,
+        /// 16 bits of the component quantized at 360/65536. A zero component emits the flag clear
+        /// (0 bits) — the capture's server shape (the ch78 pawn: pitch/roll flags clear, yaw set).
+        /// </summary>
+        public static void WriteQuantizedComponent(Ue5BitWriter writer, double componentDegrees)
+        {
+            if (componentDegrees == 0)
+            {
+                writer.WriteBit(0);
+                return;
+            }
+
+            writer.WriteBit(1);
+            ushort raw = (ushort)Math.Round(componentDegrees / SpawnHeaderReader.RotationQuantScale);
+            writer.WriteBits(raw, 16);
+        }
+
+        /// <summary>
+        /// Write-side mirror of <see cref="SpawnHeaderReader.ReadSpawnTransformTail"/>: the FULL
+        /// spawn transform loc → rot → scale → vel (P6.2a, 2026-09-29). The pawn capture's shape:
+        /// loc MAIN (has=1, q=1, prefix 88 = useScale|24-bit, 3×24b scaled comps), rot quantized
+        /// (has + 3× flag[+16b]), scale FULL-PRECISION doubles (has=1, q=0 — the ch78 pawn reads
+        /// 1.5 via 3×64b), vel has-bit only. Bit lengths with the pawn values: 81 + 20 (yaw
+        /// present) + 194 + 1 = 296 — the capture's exact transform width (snaEnd 680).
+        /// </summary>
+        public static void WriteSpawnTransformTail(Ue5BitWriter writer, SpawnHeaderTransform t)
+        {
+            WriteVector(writer, has: t.Location.Has, quantize: true,
+                t.Location.X, t.Location.Y, t.Location.Z, numBits: 24, useScale: true);
+
+            writer.WriteBit(t.Rotation.Has ? 1 : 0);
+            if (t.Rotation.Has)
+            {
+                WriteQuantizedComponent(writer, t.Rotation.X);
+                WriteQuantizedComponent(writer, t.Rotation.Y);
+                WriteQuantizedComponent(writer, t.Rotation.Z);
+            }
+
+            // Scale: full-precision doubles (q=0) — the capture's pawn scale shape (1.5 via 3×64b).
+            WriteVector(writer, has: t.Scale.Has, quantize: false,
+                t.Scale.X, t.Scale.Y, t.Scale.Z, numBits: 0, useScale: false);
+
+            WriteVector(writer, has: t.Velocity.Has, quantize: true,
+                t.Velocity.X, t.Velocity.Y, t.Velocity.Z, numBits: 24, useScale: true);
         }
 
         private static void WriteDouble(Ue5BitWriter writer, double value)

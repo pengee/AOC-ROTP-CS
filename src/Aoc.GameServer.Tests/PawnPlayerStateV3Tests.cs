@@ -18,7 +18,7 @@ namespace Aoc.GameServer.Tests
                 PlayerState = 10341532UL,
             };
 
-            byte[] bunch = SpawnEmitters.BuildPawnSpawn(block, profile);
+            byte[] bunch = SpawnEmitters.BuildPawnSpawnFragments(block, profile)[1];  // the content fragment (SNA + blocks)
             Assert.True(bunch.Length > 0);
         }
 

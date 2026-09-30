@@ -21,6 +21,19 @@ namespace Aoc.GameServer.Protocol.Emit
     /// Restructuring to the genuine root-first shape requires deriving that 519-bit RepLayout
     /// first-principles — a P4 follow-up, not needed for P3.
     ///
+    /// [0][1] no-rep actor-root blocks (Phase 5 item 3, 2026-09-22): the genuine open carries
+    /// [0][1] blocks whose payloads are consumed by the property loop (sub_3F2DC60) — the mode =
+    /// the legacy flag (connection+240)&1, Mode B = the fh-verified handle-based form — and the
+    /// command tree (sub_44E55B0) is the PreInit PRELUDE (a4=1/hasInit); the earlier "44-bit
+    /// command-tree" label is a stale preliminary label from the retired force:true decode (the
+    /// current-model boundary for the PC open's [0][1] block is 19 bits, 98 CC 05). Their wire
+    /// shape is ambiguous (SIP+SIP+value under both readings; see
+    /// Debugging/output/command_tree_sweep.txt + CommandTreeDecodeTests) and the per-class
+    /// semantic content (the handle→prop map) is the runtime per-channel range table — not
+    /// offline-derivable. They are omitted from emission for the same reason as the root payload:
+    /// emitting synthesized/zeroed property values would apply wrong values; the per-class handle
+    /// map is the M6 emitter phase.
+    ///
     /// Every byte is GENERATED: GUIDs are minted (no captured values), and the component sub-objects
     /// are minted with their classes registered in the export section. No captured fixtures, no
     /// hardcoded fragments.
@@ -46,19 +59,31 @@ namespace Aoc.GameServer.Protocol.Emit
         /// GENUINE-CAPTURE PROOF (2026-08-24, Debugging/output/genuine_posttransform_probe.txt):
         /// in the real server's ChSeq=954 PC open, the SNA transform ends at bit 468 (SNA-relative)
         /// and the first content-block header starts at bit 508 — the 40 bits between are ALL ZERO
-        /// (byte-aligned 00 00 00 00 00; decodes as five packed-zero fields under AOC's 8-bit SIP).
-        /// The live client consumes exactly these 40 bits between its post-velocity trap and the
-        /// content-block loop (x64dbg session, docs/evidence/2026-08-23_postSNA_trace.md) — emitting
-        /// our content blocks at 468 made it swallow the first component block's leading bits ->
-        /// phantom [1][1] header -> PreInit cmdCount from stale memory -> ObjectReplicatorReceivedBunchFail.
+        /// (ConstantSemanticsTests: a walk from 508 is exact (A1 519 + D), a walk from 468 lands on
+        /// garbage). The live client consumes exactly these 40 bits between its post-velocity trap
+        /// and the content-block loop (x64dbg session, docs/evidence/2026-08-23_postSNA_trace.md) —
+        /// emitting our content blocks at 468 made it swallow the first component block's leading
+        /// bits -> phantom [1][1] header -> PreInit cmdCount from stale memory ->
+        /// ObjectReplicatorReceivedBunchFail.
         ///
         /// NOT a universal field: a full-replay sweep (genuine_tail_sweep.txt, ~150 opens) shows every
         /// other channel's open (pawn, PlayerState, NPC, world actors) has ZERO tail bits — content
-        /// blocks start immediately at the transform end. The tail is PC-channel-specific; the
-        /// client-side consumer is reached only on the PC path (prime suspect: the PC channel class's
-        /// vtable slot +1000 override, which receives the bunch in ProcessBunch pre-loop; SNA tail and
-        /// SetChannelActor are ruled out). Decomposition beyond "40 zero bits" is unconfirmed — emit
-        /// zeros; revisit if a live capture ever shows non-zero values here.
+        /// blocks start immediately at the transform end (Phase 5 item 6, 2026-09-22: re-verified with
+        /// a valid PlayerState open — ch130, the real PS archetype — zero-run=0 and an exact 2-block
+        /// walk; the sweep's ch125 3-bit and ch80 48-bit runs are misparse artifacts —
+        /// ConstantSemanticsDiag). The tail is PC-channel-specific.
+        ///
+        /// READER UNATTRIBUTED (Phase 5 item 6, 2026-09-22): the long-standing prime suspect is
+        /// OVERTURNED — the UActorChannel vtable slot +1000 (base 0xA60DE80; slot 112 = sub_3F30430,
+        /// the bunch dispatcher) resolves to sub_3F1C7D0, a flag-setter that clears channel-flag
+        /// bits 8-9 at +0x50, sets bit 3, and tail-calls slot 106 (a return-minus-one stub) — it
+        /// reads ZERO bunch bits. All direct-window suspects are now ruled out: the SNA tail
+        /// (sub_4285F10 reads nothing after the velocity), SetChannelActor (sub_3F3E000), the +1000
+        /// call, and the actor-creation path (sub_41957A0's callees are all transform/actor
+        /// machinery). The reader must be reached via a deeper path — named residual.
+        /// Decomposition beyond "40 zero bits" is unconfirmed — emit zeros; revisit if a live
+        /// capture ever shows non-zero values here. RETIREMENT IS NOT SAFE: the client consumes
+        /// exactly those 40 bits (live-proven).
         /// </summary>
         public const int PostTransformTailBits = 40;
 

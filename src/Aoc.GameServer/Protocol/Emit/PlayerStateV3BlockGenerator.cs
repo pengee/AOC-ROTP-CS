@@ -21,11 +21,19 @@ namespace Aoc.GameServer.Protocol.Emit
     ///   terminator [01] 0 payload
     ///
     /// Blk7 in the genuine decode is a 35-bit tail fragment (a real [00] sub-object needs ≥261 bits),
-    /// i.e. a walk tail-desync, so it is intentionally NOT emitted. The two [01] command-tree blocks
-    /// (Blk1 127b, Blk5 82b) use a grammar not yet modeled; they are OMITTED exactly as P0 omits PC's
-    /// single [01] block. Because each content block is self-framing (declares its own payload size
-    /// via SIP), omitting whole blocks does NOT misalign later blocks — the client simply reads the
-    /// next block's header where the genuine stream carried the command data.
+    /// i.e. a walk tail-desync, so it is intentionally NOT emitted. The two [01] actor blocks
+    /// (Blk1 127b, Blk5 82b) are OMITTED (Phase 5 item 3, 2026-09-22): IDA (sub_3F2F820, session
+    /// 78482e2a) shows the client consumes actor-root payloads via the property loop (sub_3F2DC60,
+    /// run UNCONDITIONALLY after both a4 paths converge; the mode = the legacy flag
+    /// (connection+240)&1 — Mode B = the fh-verified handle-based form), and the command tree
+    /// (sub_44E55B0 = ReceiveProperties_r) is the PreInit PRELUDE (a4=1/hasInit), not the [01]
+    /// payload form — the earlier "command-tree block" label is a stale preliminary label. The wire
+    /// shape is ambiguous (SIP+SIP+value under both readings; the sweep's 282 exact-consumption
+    /// candidates, Debugging/output/command_tree_sweep.txt + CommandTreeDecodeTests) and the
+    /// per-class semantic content (the handle→prop map) is the runtime per-channel range table —
+    /// not offline-derivable. Omitting whole blocks does NOT misalign later blocks (each block is
+    /// self-framing via SIP); emitting synthesized/zeroed property values would apply wrong values,
+    /// so the emission stays omitted until the per-class handle map is derived (M6).
     ///
         /// Encoding notes (IDA-confirmed client truth, sub_141E960: object refs are raw 128-bit
         /// FIntrepidNetworkGUID — IntrepidNetGuid.Write, no SIP/sentinel):
@@ -48,7 +56,9 @@ namespace Aoc.GameServer.Protocol.Emit
     ///    component members; only DefaultSceneRoot is a named component on the BP_C). They are
     ///    hypothesized to be the same GameSystemsPlugin component classes as the PC's components; the
     ///    real names must come from IDA (PlayerState::ReplicateSubobjects) or the live client.
-    ///  - The [01] command-tree blocks (and whether their content is required) are unknown.
+    ///  - The [01] actor blocks: grammar IDA-DERIVED (Phase 5 item 3, 2026-09-22 — the property
+    ///    loop's grammar / the PreInit prelude; see the Blk1/Blk5 note above). Whether their
+    ///    content is required for the live no-fail gate is the M6/P4 oracle.
     /// </summary>
     public static class PlayerStateV3BlockGenerator
     {
@@ -161,9 +171,11 @@ namespace Aoc.GameServer.Protocol.Emit
                     "PlayerStateStablyRoot", V3BlockDump.HexBits(w.RawBytes, start, w.BitPosition - start)));
             }
 
-            // ── Blk1 [0][1] (genuine: 127b command-tree, actor block without rep layout) ── OMITTED.
-            // ── Blk5 [0][1] (genuine:  82b command-tree, actor block without rep layout) ── OMITTED.
-            // Same reasoning as P0 PC Blk1: grammar unknown; omitting is self-framing-safe.
+            // ── Blk1 [0][1] (genuine: 127b actor block without rep layout) ── OMITTED.
+            // ── Blk5 [0][1] (genuine:  82b actor block without rep layout) ── OMITTED.
+            // Phase 5 item 3 (2026-09-22): the payload grammar is IDA-derived (the property loop's
+            // fh-verified form / the PreInit prelude — see the class doc above); emission stays
+            // omitted (per-class handle map not derivable offline; see the doc for the full reason).
 
             // ── Blk2 [0][0] ── dynamic sub-obj (component instance #0, subInstance[1]).
             {

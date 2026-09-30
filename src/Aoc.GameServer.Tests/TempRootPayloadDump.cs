@@ -271,55 +271,6 @@ namespace Aoc.GameServer.Tests
                 }
             }
 
-            // ═══ 3. Captured tail probes ═══
-            var tailField = typeof(Aoc.GameServer.Protocol.Emit.PossessionBunch)
-                .GetField("_capturedTailBytes", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
-            var tail = (byte[])tailField!.GetValue(null)!;
-            int tailBits = tail.Length * 8;
-            _o.WriteLine($"--- TAIL: {tail.Length} B / {tailBits} bits; GUID anchors @126 (PS 10341528) and @576 (Pawn 10341532) ---");
-
-            // verify anchors
-            foreach (var (off, who) in new[] { (126, "PS"), (576, "PAWN") })
-            {
-                ulong lo = 0; for (int i = 0; i < 32; i++) lo |= (ulong)((tail[(off + i) >> 3] >> ((off + i) & 7)) & 1) << i;
-                ulong hi = 0; for (int i = 0; i < 32; i++) hi |= (ulong)((tail[(off + 32 + i) >> 3] >> ((off + 32 + i) & 7)) & 1) << i;
-                ulong srv = 0; for (int i = 0; i < 32; i++) srv |= (ulong)((tail[(off + 64 + i) >> 3] >> ((off + 64 + i) & 7)) & 1) << i;
-                _o.WriteLine($"  {who}@{off}: objLo={lo} objHi={hi} srv={srv}");
-            }
-
-            _o.WriteLine("--- TAIL: custom-tree sweeps (skip 0..48) ---");
-            for (int skip = 0; skip <= 48; skip += 2)
-            {
-                var tr = new BR(tail, tailBits); tr.Pos = skip;
-                string res = TryCustomTree(tr, 256);
-                _o.WriteLine($"  skip={skip}: {res}");
-                if (res.Contains("CLEAN")) break;
-            }
-
-            _o.WriteLine("--- TAIL: modeA sweeps ---");
-            for (int skip = 0; skip <= 48; skip += 2)
-            for (int w = 6; w <= 9; w++)
-            {
-                var tr = new BR(tail, tailBits); tr.Pos = skip;
-                string res = TryModeA(tr, w, (1 << w) - 1);
-                if (res.Contains("CLEAN") || res.Contains("TERM"))
-                    _o.WriteLine($"  skip={skip} W={w}: {res}");
-            }
-
-            // ═══ 4. Where do GUID-value windows sit relative to plausible command frames? ═══
-            // For the tail: assume value fields END where the GUID begins (GUID = value payload).
-            // Back-parse: from each anchor, walk BACKWARD assuming [SIP nBits==128] immediately precedes.
-            _o.WriteLine("--- TAIL: SIP(128) encodings immediately preceding anchors? ---");
-            foreach (var (off, who) in new[] { (126, "PS"), (576, "PAWN") })
-            {
-                for (int back = 8; back <= 24; back += 8)
-                {
-                    int sipStart = off - back;
-                    var rr = new BR(tail, tailBits); rr.Pos = sipStart;
-                    var v = rr.ReadSip();
-                    _o.WriteLine($"  {who}: SIP@{sipStart}..{sipStart + back} = {v}");
-                }
-            }
             // ═══ 5. Payload-relative parse of the carved root payload (W sweep) ═══
             foreach (int w in new[] { 5, 6, 7, 8, 9, 10 })
             {
@@ -329,14 +280,6 @@ namespace Aoc.GameServer.Tests
                 _o.WriteLine(sb.ToString());
             }
 
-            // ═══ 6. Payload-relative parse of captured tail (W sweep) ═══
-            foreach (int w in new[] { 5, 6, 7, 8, 9, 10 })
-            {
-                var sb = new StringBuilder();
-                ParsePayload(new BR(tail, tailBits), $"tail-W{w}", w, sb);
-                _o.WriteLine($"=== TAIL parse W={w} ===");
-                _o.WriteLine(sb.ToString());
-            }
         }
     }
 }

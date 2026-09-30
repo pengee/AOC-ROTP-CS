@@ -99,7 +99,10 @@ namespace Aoc.GameServer.Tests
         {
             // The HDR BP (0x4231CAB) logs the full field set: parsed Ch/Seq/flags
             // from the RBP frame plus bunch TotalBits/Pos and the reader pointer.
-            string line = "HDR Ch=3 Seq=42 F=1 B=1 Pos=100 Total=8192 R=7ffd12345678";
+            // 2026-09-10: line updated to the current BP format — FB0/FB1/BDB0..BDB5
+            // were added to the HDR line on 2026-09-07 (frame + FInBunch candidates)
+            // and the regex requires them.
+            string line = "HDR Ch=3 Seq=42 F=1 B=1 FB0=11 FB1=22 BDB0=1 BDB1=2 BDB2=3 BDB3=4 BDB4=5 BDB5=6 Pos=100 Total=8192 R=7ffd12345678";
             var ev = ClientTraceReader.ParseLine(1, line);
             Assert.NotNull(ev);
             Assert.Equal(ClientTraceKind.BunchHeader, ev!.Kind);
@@ -107,9 +110,47 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(42u, ev.Sequence);
             Assert.Equal(1u, ev.Flags);
             Assert.Equal(1u, ev.BunchFlags);
+            Assert.Equal(11u, ev.HdrFb0);
+            Assert.Equal(22u, ev.HdrFb1);
+            Assert.Equal(1u, ev.HdrBdb0);
+            Assert.Equal(2u, ev.HdrBdb1);
+            Assert.Equal(3u, ev.HdrBdb2);
+            Assert.Equal(4u, ev.HdrBdb3);
+            Assert.Equal(5u, ev.HdrBdb4);
+            Assert.Equal(6u, ev.HdrBdb5);
             Assert.Equal(100UL, ev.Pos);
             Assert.Equal(8192UL, ev.Total);
             Assert.Equal(0x7ffd12345678UL, ev.ReaderAddress);
+        }
+
+        [Fact]
+        public void ParseLine_DirectBpLogPbEntry_OldFormatWithoutChSeq_Parses()
+        {
+            // 2026-09-10 M1: traces captured before the ChSeq field was added to
+            // the PB entry line must still parse (ChannelSequence stays null).
+            string line = "=== PB entry === Ch=7ffd00000010 Actor=7ffd00000020 B=1 Pos=100 Total=1314 R=7ffd00000030";
+            var ev = ClientTraceReader.ParseLine(1, line);
+            Assert.NotNull(ev);
+            Assert.Equal(ClientTraceKind.ProcessBunchEntry, ev!.Kind);
+            Assert.Equal(0x7ffd00000010UL, ev.ChannelPtr);
+            Assert.Equal(0x7ffd00000020UL, ev.ActorAddress);
+            Assert.Equal(1u, ev.BunchFlags);
+            Assert.Equal(100UL, ev.Pos);
+            Assert.Equal(1314UL, ev.Total);
+            Assert.Equal(0x7ffd00000030UL, ev.ReaderAddress);
+            Assert.Null(ev.ChannelSequence);
+        }
+
+        [Fact]
+        public void ParseLine_DirectBpLogPbEntry_WithChSeq_ParsesChannelSequence()
+        {
+            // 2026-09-10 M1: current PB entry line format carries
+            // ChSeq=UActorChannel::ChannelSequence @ +0x54.
+            string line = "=== PB entry === Ch=7ffd00000010 Actor=7ffd00000020 B=1 Pos=100 Total=1314 R=7ffd00000030 ChSeq=42";
+            var ev = ClientTraceReader.ParseLine(1, line);
+            Assert.NotNull(ev);
+            Assert.Equal(ClientTraceKind.ProcessBunchEntry, ev!.Kind);
+            Assert.Equal(42u, ev.ChannelSequence);
         }
 
         [Fact]

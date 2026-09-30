@@ -19,10 +19,12 @@
 | Topic | Owner | Status |
 |-------|-------|--------|
 | SerializeNewActor → V3 content blocks → post-V3 property substream (the replication grammar) | `wire/ReplicationGrammar.md` | CONFIRMED (IDA-grounded) |
+| Grammar coverage scoreboard — per-construct trace-verification status, the "100% no guessing" metric | `wire/GrammarCoverageMatrix.md` | LIVE (2026-09-12) — owned by `plans/PLAN - Grammar Completion.md` |
 | V3 spawn deep reference (PC capture bit-map, block formats, emitter history) | `wire/V3_Spawn_Wire_Format.md` | CONFIRMED — the deep V3 reference |
 | Outer packet framing, bunch headers, termination, NMT, struct layouts | `wire/Game_Packet_Wire_Format.md` | CONFIRMED |
 | NetGUID export-table wire format (bHasPackageMapExports) | `wire/NetGUID_Exports_Wire_Format.md` | RESOLVED 2026-08-04 (15/15 oracle chains) |
 | Chat message wire format (channel 3, read-side spec) | `wire/Chat_Wire_Format.md` | VERIFIED vs 9 live fixtures |
+| FastArray delta wire format (the delta-run layout, the C# reader/writer, the gate) | `wire/FastArray_Delta_Wire_Format.md` | CONFIRMED — 106/106 located-corpus bit-exact; the 56-fixture residual named |
 | ServerMove GoodMove ACK + SULV ACK wire format (M4) | `wire/Ack_Wire_Format.md` | RESOLVED 2026-08-16 (first-principles BitDiff oracle) |
 | C→S gameplay requests — ServerUpdateLevelVisibility + ServerMove (inbound RPC grammar) | `wire/CS_Gameplay_Wire_Format.md` | SULV CONFIRMED 2026-08-17 (BitDiff over 11 captures); ServerMove PARTIAL (deferred) |
 | Client-log ↔ fixture-decode correlation (NetGUID export case study) | `wire/Correlated_NetGUID_Export_Schema.md` | VERIFIED 2026-07-31 |
@@ -30,14 +32,19 @@
 | `APlayerPawn` (player pawn) net-property schema (handle map source) | `schema/PhaseB_Schema_Extraction_APlayerPawn.md` | CONFIRMED (SDK-header grounded) |
 | UE4SS signatures, global offsets, IDA function map | `ida/IDA_Functions_And_Offsets.md` | Re-synced 2026-08-01 |
 | x64dbg trace spec for sub-object registration | `ida/TRACE - ReadSubObject Registration.md` | Live-validated 2026-08-03 |
-| x64dbg trace spec for ch3 (PlayerController) command dispatch | `ida/TRACE - ch3 Command Dispatch.md` | LIVE-PARTIAL (2026-08-26) — property-replication path; RPC/ClientRestart path pending |
+| x64dbg trace spec for ch3 (PlayerController) command dispatch | `ida/TRACE - ch3 Command Dispatch.md` | RESOLVED (2026-09-22, offline — no live re-run): dispatch path fully mapped by IDA (the mode split by the legacy flag, the cmd-reader's 48-byte table, PreInit's paths, the RPC record); RPC FName names re-resolved through the authoritative dictionary (0xBF8E = ClientRestart — WAS dispatched); + the [0][1] no-rep actor-root block label correction (Phase 5 item 3: the property loop's grammar / the PreInit prelude) + the corpus sweep (`command_tree_sweep.txt`) + `CommandTreeDecodeTests` |
+| Nested-payload reader chain (sub-object prelude, IDA-grounded) | `ida/TRACE - Nested Payload Reader Chain.md` | CONFIRMED (2026-09-18) — live IDA decompile of the `sub_44E55B0` chain (predicate, slot-51 reads, handle==0 terminator); ch8 blk5 anchor byte-exact (oracle 873/904) |
+| Delta-bunch receive grammar (ProcessBunch hasInit gate + content loop) + post-V3 boundary rule | `ida/TRACE - Delta Bunch Grammar.md` | TRACE-VERIFIED / IDA-DERIVED (2026-09-19/20) — `sub_3F2A2A0` decompile (hasInit gate bunch+232 bit0, unconditional content loop); delta bunches ARE content-block streams; SNA gate fixed + validated (merged fails 348→143→188, all named); property-loop grammar fh-verified 904/904; boundary rule class-agnostic (2026-09-20, §8: no class gate in sub_3F2F820, per-class fh evidence PC 98/Pawn 89/PS 2/NPC-other 708 all agree + exhaustion-closed); PropertyValueDecoder + writer reconciled to the fh-verified variable-width form
 | FNamePool dictionary dump (UE5.6, IDA-grounded) | `ida/FName_Pool_Dump.md` | COMPLETE (2026-08-27) — **851,279 unique FNames** in `ClientLogs/fname_dictionary.tsv`/`.json`; captured via per-block memory dumps + offline parser (x64dbg Python plugin NOT available in this install) |
+| Items-4/5 capture prep (ServerMove C→S send path + FFastArraySerializer receive path anchors) | `ida/Capture Prep - Items 4 and 5.md` | Prepared 2026-09-22 (IDA session 1680ff11), **updated 2026-09-23** (session 78cc4e96): **CallServerMovePacked = `sub_3DCD0E0`** — comp+0x990 = the embedded FBitWriter (buf/TotalBits/Pos = 0xA20/0xA30/0xA38), the payload memcpy at 0x3DCD23B; **`Debugging/x64_bp_setup_v5.dd64`** = the 5-BP ServerMove send set (item 4). The FFastArray anchors are ALL class ctors / the shared delta-state INIT (`sub_1D32650`) — construction-time; the item-5 wire capture uses the v4 receive set (correction 2026-09-23) |
+| Phase 5 item 6 (capture-derived constant semantics) — pawn "residual" + 40-bit tail + Variant646 verdicts | `wire/GrammarCoverageMatrix.md` rows 38/39/84/85 + `wire/ReplicationGrammar.md` §1.2/§3.3/§7 | RESOLVED (2026-09-22, offline IDA + fixture decode) — the +40 reader UNATTRIBUTED (**the vtable+1000 suspect OVERTURNED**: the UActorChannel vtable base 0xA60DE80, slot 125 = `sub_3F1C7D0` = a flag-setter, zero bunch reads; `sub_4285F10` first full decompile — nothing reads the bunch after the velocity); the 40-bit PC tail = PADDING/REQUIRED (retirement NOT safe); the pawn "127-bit residual" OVERTURNED (the true V3 = 7 blocks A1 + 5×S + D from the transform end, walk exact — `ConstantSemanticsDiag`/`ConstantSemanticsTests`); the PS/ch80 tail runs = misparse artifacts; the emission rework = M6; the items-4/5 capture prep pulled |
 
 ## Active plans
 
 | Plan | State |
 |------|-------|
 | `plans/PLAN - Roadmap.md` | **Milestone source-of-truth** — unified M0–M8 model, legacy-label mapping, dependency graph, DoD gate (milestone-governance rules in `DOX_AGENTS.md`) |
+| `plans/PLAN - Grammar Completion.md` | ACTIVE (2026-09-12) — dynamic client-trace × replay-decode loop toward 100% grammar understanding; owns the two binding constraints (docs-current-as-discovered; no skipping/postponing) and the Grammar Coverage Matrix definition; Phases 0–6 |
 | `plans/PLAN - Emit Character Appearance.md` | Active (6a era) — character appearance on pawn channel |
 | Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 | Client-trace re-capture runbook (Stage 6 v3) | `docs/RUNBOOK-trace-capture.md` (2026-09-06: 14-BP identity set from `Debugging/x64_breakpoints.csv`, `Tools/x64dbg/gen_bp_setup.py` → `scriptcmd`, per-bunch join oracles + verify steps) |

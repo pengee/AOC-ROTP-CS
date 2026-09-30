@@ -7,11 +7,13 @@ using Xunit;
 namespace Aoc.GameServer.Tests
 {
     /// <summary>
-    /// Validates the post-V3 object-ref encoder + generator against the SAME read oracle the
-    /// captured ch=78 pawn spawn was decoded with (ReplayPawnObjRefRaw: ReadSerializeIntFull +
-    /// ReadSip + ReadBits). This is a deterministic, local BitDiff-style gate: if the write side
-    /// (ObjectRefCodec / PostV3PropertyStream) diverges from the read side, the round-trip fails
-    /// here — before any live-client run.
+    /// Validates the post-V3 object-ref encoder + generator against the fh-verified read
+    /// oracle (reconciled 2026-09-20): variable-width bounded ReadSerializeInt (sub_14F5520)
+    /// + ReadSip + ReadBits, no terminator handle (streams end at exhaustion). This is a
+    /// deterministic, local BitDiff-style gate: if the write side (ObjectRefCodec /
+    /// PostV3PropertyStream) diverges from the read side, the round-trip fails here —
+    /// before any live-client run. The earlier full-width read form (which the original
+    /// ch=78 capture decode used) is superseded.
     /// </summary>
     public sealed class PostV3ObjectRefTests
     {
@@ -50,15 +52,16 @@ namespace Aoc.GameServer.Tests
             Ue5BitWriter w = new(256);
             PostV3PropertyStream.Write(w, PlayerPawnSchema.Build(), refs, MaxHandle);
 
-            // Decode with the identical oracle the capture used.
+            // Decode with the fh-verified oracle (variable-width bounded handle; no
+            // terminator handle — the stream ends at exhaustion).
             var r = new Ue5BitReader(w.RawBytes, w.BitPosition);
             var decoded = new List<(uint Handle, ulong ObjectId)>();
 
             while (true)
             {
-                if (r.Position + 5 > w.BitPosition) break; // not enough for a handle
-                uint handle = r.ReadSerializeIntFull((uint) MaxHandle);
-                if (handle >= MaxHandle) break; // terminator
+                if (r.RemainingBits < 1) break; // exhaustion
+                uint handle = r.ReadSerializeInt((uint) MaxHandle);
+                if (r.Overflowed || handle >= MaxHandle) break; // garbage guard
 
                 ulong? sip = r.ReadSip();
                 Assert.True(sip.HasValue, $"SIP underflow at handle {handle}");

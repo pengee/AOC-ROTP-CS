@@ -24,10 +24,11 @@ namespace Aoc.GameServer.Tests
     /// are in post-open bunches.
     /// Output -> Debugging/output/pc_pawn_bitscan.txt
     /// </summary>
-    public sealed class ReplayPcPawnBitScan
+    [Collection("FullCorpus")]
+    public sealed class ReplayPcPawnBitScan(ITestOutputHelper output, FullCorpusFixture corpus)
     {
-        private readonly ITestOutputHelper _output;
-        public ReplayPcPawnBitScan(ITestOutputHelper output) => _output = output;
+        private readonly ITestOutputHelper _output = output;
+        private readonly FullCorpusFixture _corpus = corpus;
 
         private const ulong PawnArchetype = 0x6D5B8B6E7A3DDD97;
         private const ulong PcArchetype = 0x309FD7F5912A3C33;   // AoCPlayerControllerBP_C
@@ -59,9 +60,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void BitScanForPawnObjectIds()
         {
-            string fx = Path.Combine(AppContext.BaseDirectory, "Resources", "replay_data.bin");
-            var replay = ReplayData.TryLoad(fx);
-            Assert.NotNull(replay);
+            ReplayData replay = _corpus.Replay;
 
             // ── Pass 1: collect pawn/PC/PS ObjectIds from reassembled actor-opens ──
             var pawnGuids = new HashSet<ulong>();

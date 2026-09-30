@@ -135,40 +135,58 @@ namespace Aoc.GameServer.Tests
         }
 
         // ---------------------------------------------------------------------------
-        // ServerMove — SELF-CONSISTENCY only (BitDiff DoD DEFERRED: no capture fixture exists).
-        // The emitter is heuristic-derived (BunchScanner.DetectServerMove contract); the test
-        // proves the 36-bit timestamp round-trips at exactly the payload position the existing
-        // ground-truth heuristic reads (byte 7-10 LE + byte 11 low nibble), and that the bunch
-        // framing is unreliable / non-control / BDB=230. It does NOT validate byte fidelity —
-        // there is no captured ServerMove datagram to diff against.
+        // ServerMove — round-trip over the TRACE-VERIFIED typed payload grammar (2026-09-24 ch19
+        // capture; see ServerMovePayload). The byte-fidelity gate against the real capture
+        // lives in ServerMoveCaptureDecodeTests (628-bunch decode + re-encode BitDiff).
+        // rec0's f32 timestamp lands at payload bits [59,91) where BunchScanner.DetectServerMove
+        // reads it (its 36-bit read = the ts plus the low 4 bits of the accel quantize header).
         // ---------------------------------------------------------------------------
         [Theory]
-        [InlineData(0ul)]
-        [InlineData(0x0123456789ul)]
-        [InlineData(0x0ABCDEF012ul)]
-        [InlineData(68719476735ul)]    // max 36-bit value = 2^36 - 1 = 0xFFFFFFF
-        public void ServerMove_SelfConsistency_TimestampRoundTrip(ulong ts)
+        [InlineData(0x3F37BE1Cu)]      // ≈ 0.7176 — the capture's first decoded timestamp
+        [InlineData(0x41A66666u)]      // ≈ 20.8
+        [InlineData(0x42700000u)]      // ≈ 60.0
+        [InlineData(0x7F7FFFFFu)]      // f32 max (the raw-bits carry must survive any pattern)
+        public void ServerMove_SelfConsistency_TimestampRoundTrip(uint ts)
         {
             var model = new CsServerMoveModel
             {
                 Seq = 7001,
                 AckedSeq = 14290,
-                Channel = 3,
-                Timestamp = ts,
+                Channel = 19,
+                Payload = new ServerMovePayload
+                {
+                    HeaderA = 316,
+                    NewMove = new ServerMoveRecord
+                    {
+                        TimestampBits = ts,
+                        Acceleration = new ServerMoveVector(0, 0, 0, precisionFlag: true),
+                        RotationYaw = 16550,   // ≈ 90.9° — nonzero so rec0 costs its full 19 rotation bits
+                        // The capture's standing location (the spawn coords) — w=28, matching the
+                        // real single-standing rows so the payload hits the 230-bit minimum.
+                        Location = new ServerMoveVector(-77766450, 61657869, 1595205, precisionFlag: true),
+                        FlagsByte2 = 0,        // the standing rows carry byte2 present-with-0 (9 bits, not the default)
+                    },
+                },
             };
 
             byte[] emit = ClientServerMoveEmitter.Build(model);
             var d = ClientServerMoveReader.Decode(emit);
 
-            // The 36-bit timestamp lands exactly where BunchScanner.DetectServerMove reads it.
-            Assert.Equal(ts, d.Timestamp);
+            // The f32 timestamp round-trips through the typed record at [59,91).
+            Assert.Equal(ts, d.Payload.NewMove.TimestampBits);
 
-            // Bunch framing matches the DetectServerMove contract.
+            // Bunch framing: unreliable / non-control / the variable BDB = the payload length.
             Assert.Equal(ClientServerMoveEmitter.Magic, d.Magic);  // 0x500C7696 transport magic
             Assert.False(d.IsControl);                 // non-control
             Assert.False(d.IsReliable);                // unreliable
-            Assert.Equal(3u, d.Channel);
-            Assert.Equal(ClientServerMoveEmitter.ServerMoveBunchDataBits, d.BunchDataBits); // 230
+            Assert.Equal(19u, d.Channel);
+            Assert.Equal(230, d.BunchDataBits);        // the single-standing-move minimum
+            Assert.Equal(ServerMovePendingMode.None, d.Payload.PendingMode);
+
+            // DetectServerMove's 36-bit read at [59,95) = the ts plus the low 4 bits of the zero-
+            // accel header h = 65 (w=1 | precision) → the tail nibble is 1.
+            Assert.Equal(65u, d.Payload.NewMove.Acceleration.Header);
+            Assert.Equal(1u, d.Payload.NewMove.Acceleration.Header & 0xF);
         }
 
         private static string OutputDir

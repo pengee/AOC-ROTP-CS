@@ -235,10 +235,13 @@ namespace Aoc.Protocol.Wire
 
         /// <summary>
         /// FULL-WIDTH bounded SerializeInt — inverse of <see cref="Ue5BitWriter.WriteSerializeIntFull"/>.
-        /// Always reads ceil(log2(maxVal)) bits (LSB-first). Used by the property-change handle
-        /// form (ActorRootReader.DecodeProperties, sub_143F2DC60): the terminator is the full
-        /// value maxVal (decode == maxVal → "handle &gt;= MAX terminates"). The early-exit form
-        /// cannot represent a terminator (read-back of maxVal truncates below maxVal).
+        /// Always reads ceil(log2(maxVal)) bits (LSB-first). NOTE (2026-09-20, superseded
+        /// claim): the earlier doc's claim that this is used by the property-change handle
+        /// form (ActorRootReader.DecodeProperties, sub_143F2DC60) with a full-value terminator
+        /// is STALE — the client's property-change handle read is the VARIABLE-WIDTH
+        /// early-exit form (<see cref="ReadSerializeInt"/>, sub_14F5520, fh oracle 904/904),
+        /// and no terminator handle exists on the wire (streams end at exhaustion).
+        /// This method remains as the inverse of <see cref="Ue5BitWriter.WriteSerializeIntFull"/>.
         /// </summary>
         public uint ReadSerializeIntFull(uint maxVal)
         {

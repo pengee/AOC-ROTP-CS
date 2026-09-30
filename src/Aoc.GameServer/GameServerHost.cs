@@ -52,7 +52,6 @@ namespace Aoc.GameServer
         // Shared NetGUID allocator for player blocks.
         private readonly NetGuidAllocator _alloc = new();
         // Core NMT game server handler (handshake + packet dispatch).
-        private readonly Net.GameServer _server;
         // UDP transport on port 7229 for StatelessConnect and game packets.
         private readonly UdpGameTransport _transport;
         // Sequencer that allocates player NetGUIDs and builds spawn bunches.
@@ -90,12 +89,12 @@ namespace Aoc.GameServer
                 Console.WriteLine($"[HOST] {commandLineArg} -> {argValue}");
             }
             
-            _server = new Net.GameServer(config ?? new GameServerConfig());
-            _transport = new UdpGameTransport(_server);
-            _sequencer = new NativeConnectSequencer(_server, _alloc, _transport, store);
+            var server = new Net.GameServer(config ?? new GameServerConfig());
+            _transport = new UdpGameTransport(server);
+            _sequencer = new NativeConnectSequencer(server, _alloc, _transport, store);
             _registry = new ActorRegistry(_bus, _clock);
             _broadcast = new BroadcastManager(_bus, _registry, _visibility,
-                new RealPacketEmitter(_transport, key => _server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
+                new RealPacketEmitter(_transport, key => server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
                 SchemaRegistry.Instance);
             _broadcast.InstallSubscriptions();
             SchemaRegistry.Instance.LoadAll();
@@ -103,7 +102,7 @@ namespace Aoc.GameServer
         
             // NMT control-channel replies / keep-alive are pushed via this callback
             // (the server is otherwise a pure request/response handler).
-            _server.SendPacket = (cs, bytes) =>
+            server.SendPacket = (cs, bytes) =>
             {
                 if (cs.RemoteEndpoint != null)
                 {
@@ -127,7 +126,7 @@ namespace Aoc.GameServer
                 ReplayData? replay = TryLoadReplay();
                 if (replay != null)
                 {
-                    _server.ReplayInitialSeqOverride = replay.InitialSeq;
+                    server.ReplayInitialSeqOverride = replay.InitialSeq;
                     _sequencer.ReplayData = replay;
                     Console.Error.WriteLine($"[Host] SPAWN_REPLAY armed: {replay.LoadedPacketCount} packets, initial_seq={replay.InitialSeq} (InReliableBase={replay.InitialSeq & 0xFFF})");
 

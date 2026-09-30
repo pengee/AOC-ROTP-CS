@@ -3,15 +3,15 @@ using Aoc.Protocol.Wire;
 namespace Aoc.GameServer.Wire
 {
     /// <summary>
-    /// Structured model for a C&gt;S <c>ServerMove</c> request. Carries only the fields that are
-    /// actually ground-truthed; everything else on the wire is unmodeled (see
-    /// <see cref="ClientServerMoveEmitter"/>).
+    /// Structured model for a C→S <c>ServerMovePacked</c> request: the transport/bunch identity
+    /// plus the capture-verified <see cref="ServerMovePayload"/>.
     ///
-    /// <b>Status: heuristic-derived, NOT capture-verified.</b> No ServerMove fixture exists in the
-    /// capture window, so the BitDiff DoD is deferred (see <c>CS_Gameplay_Wire_Format.md</c>). The
-    /// only wire facts that ARE ground-truthed are the <c>BunchScanner.DetectServerMove</c> contract:
-    /// an unreliable, non-control bunch of exactly <see cref="ClientServerMoveEmitter.ServerMoveBunchDataBits"/>
-    /// data bits whose payload carries a 36-bit timestamp at byte 7-10 (LE) + byte 11 low nibble.
+    /// <b>Status: payload = TRACE-VERIFIED (2026-09-24 ch19 capture, 629 bunches); the transport
+    /// header = capture-verified (shared with SULV); the unreliable bunch header = grammar-inherited
+    /// (the hunt capture logs payload bits only, so the bunch-header fields stay unverified).</b>
+    /// The channel index is per-session (the pawn's actor channel = the index the server assigned at
+    /// spawn — 19 in the 2026-09-24 session, ch78/90/94/111 in the recorded capture), so it is a
+    /// model field, not a constant.
     /// </summary>
     public sealed class CsServerMoveModel
     {
@@ -20,17 +20,13 @@ namespace Aoc.GameServer.Wire
         /// <summary>Transport acked incoming sequence (14 bits).</summary>
         public ushort AckedSeq = 14290;
         /// <summary>
-        /// Reliable-channel check sequence. <b>Unset on the wire</b> for ServerMove: it is an
-        /// <i>unreliable</i> bunch, and the reliable check sequence is a reliable-only field
-        /// (UE5 FInBunch). Present here for parity with the SULV model but never emitted.
+        /// The actor channel this movement bunch rides (SIP). Per-session — 19 in the 2026-09-24
+        /// capture; the old hard-coded 3 was wrong (UE channel indices are symmetric and the
+        /// movement RPCs ride the pawn's actor channel).
         /// </summary>
-        public int Channel = 3;
-        /// <summary>
-        /// 36-bit ServerMove timestamp the client is reporting. This is the only payload field the
-        /// <c>BunchScanner.DetectServerMove</c> heuristic reads, so it is the one byte-faithful
-        /// constraint the emitter must honor.
-        /// </summary>
-        public ulong Timestamp;
+        public int Channel = 19;
+        /// <summary>The capture-verified bunch payload (frame + header + timestamp + move records).</summary>
+        public required ServerMovePayload Payload;
 
         // Per-capture transport identity (constant across the capture window — shared with the SULV
         // transport framing, which IS capture-verified).
@@ -41,45 +37,32 @@ namespace Aoc.GameServer.Wire
     }
 
     /// <summary>
-    /// First-principles re-encoder for the C&gt;S <c>ServerMove</c> RPC — the client reporting its
-    /// movement state (a 36-bit server-move timestamp) to the server.
+    /// Re-encoder for the C→S <c>ServerMovePacked</c> RPC — the client reporting its movement batch
+    /// to the server.
     ///
-    /// <b>VERIFICATION STATUS: heuristic-derived, NOT capture-verified. No ServerMove fixture
-    /// exists, so the BitDiff DoD is DEFERRED.</b> Only the following are ground-truthed by the
-    /// pre-existing <c>BunchScanner.DetectServerMove</c> contract (the source-of-truth for C&gt;S
-    /// ServerMove detection):
-    /// <code>
-    ///   * unreliable (isReliable=0), non-control (isControl=0) bunch
-    ///   * BunchDataBits = 230 (ServerMoveBunchDataBits)
-    ///   * 36-bit timestamp in the payload: ts_lo 32-bit = payload bytes 7-10 (LE),
-    ///     ts_hi 4-bit = payload byte 11 &amp; 0x0F   (i.e. payload bits [56, 92), LSB-first)
-    /// </code>
-    /// Everything else (the 194 unmodeled payload bits, the exact channel index, and whether the
-    /// unreliable header still carries the channel-name field) is an <b>assumption</b> and is
-    /// documented as such. The transport header reuses the capture-verified C&gt;S transport framing
-    /// shared with <see cref="ClientSulvEmitter"/>.
+    /// <b>VERIFICATION STATUS: the payload is TRACE-VERIFIED</b> (see <see cref="ServerMovePayload"/>;
+    /// the oracle = the 629-bunch decode + the byte-exact re-encode in
+    /// <c>ServerMoveCaptureDecodeTests</c>). The transport header reuses the capture-verified C→S
+    /// transport framing shared with <see cref="ClientSulvEmitter"/>. The unreliable bunch-header
+    /// fields below the channel (hasPkgMapExports/nameIsHardcoded/name index) remain
+    /// grammar-inherited assumptions — the hunt capture logs payload bits only, so they are not
+    /// verifiable from it; BunchDataBits is now the variable payload length (fixed-13 SerializeInt).
     /// </summary>
     public static class ClientServerMoveEmitter
     {
         public const uint Magic = 0x500C7696u;
-        public const int ServerMoveBunchDataBits = 230;
-        public const int TsPayloadBitOffset = 56;   // payload byte 7 (LSB-first: bit 56 == byte 7 bit 0)
-        public const int TsLowBits = 32;
-        public const int TsHighBits = 4;
-        public const int TsTotalBits = TsLowBits + TsHighBits;   // 36
-        public const int ChannelNameIndex = 102;                 // EName[102] = Actor (assumed, see note)
+        /// <summary>EName[102] = Actor — the bunch-header name index (grammar-inherited assumption).</summary>
+        public const int ChannelNameIndex = 102;
 
         /// <summary>
-        /// Re-encode a <see cref="CsServerMoveModel"/> into a structurally-correct C&gt;S ServerMove
-        /// datagram. The 36-bit timestamp is placed at the exact payload position the
-        /// <c>BunchScanner.DetectServerMove</c> heuristic reads; the remaining 194 payload bits are
-        /// zero (unmodeled — no capture exists to derive them from).
+        /// Re-encode a <see cref="CsServerMoveModel"/> into a C→S ServerMovePacked datagram. The
+        /// bunch data bits = the payload's bit count (variable — 230 was only the single-standing-move
+        /// minimum the legacy heuristic keyed on).
         /// </summary>
         public static byte[] Build(CsServerMoveModel m)
         {
-            if (m.Timestamp >> TsTotalBits != 0)
-                throw new ArgumentException(
-                    $"ServerMove timestamp must fit in {TsTotalBits} bits (got {m.Timestamp:X})", nameof(m));
+            var payloadBytes = m.Payload.Encode();
+            int payloadBits = m.Payload.BitCount;
 
             var w = new Ue5BitWriter(2048);
 
@@ -105,20 +88,18 @@ namespace Aoc.GameServer.Wire
             // ---- C>S bunch header (unreliable variant) ----
             w.WriteBits(0u, 1);                 // isControl = 0
             w.WriteBits(0u, 1);                 // isReliable = 0  (unreliable)
-            w.WriteSip((ulong)m.Channel);       // channel = 3 (SIP) — value unverified (no capture)
-            w.WriteBits(0u, 1);                 // hasPkgMapExports = 0
-            w.WriteBits(0u, 1);                 // hasMustMapGuids = 0
+            w.WriteSip((ulong)m.Channel);       // channel — per-session (19 in the 2026-09-24 capture)
+            w.WriteBits(0u, 1);                 // hasPkgMapExports = 0 (grammar-inherited)
+            w.WriteBits(0u, 1);                 // hasMustMapGuids = 0 (grammar-inherited)
             w.WriteBits(0u, 1);                 // isPartial = 0
             // NO reliable check sequence here — it is a reliable-only field and this is unreliable.
-            w.WriteBits(1u, 1);                 // channel name isHardcoded = 1 (assumed)
-            w.WriteSip(ChannelNameIndex);       // channel name index = 102 (EName[102]=Actor, assumed)
-            w.WriteSerializeInt((uint)ServerMoveBunchDataBits, 8192); // bdb = 230
+            w.WriteBits(1u, 1);                 // channel name isHardcoded = 1 (grammar-inherited)
+            w.WriteSip(ChannelNameIndex);       // channel name index = 102 (EName[102]=Actor, grammar-inherited)
+            w.WriteSerializeInt((uint)payloadBits, 8192); // bdb = the payload length (C->S fixed-13)
 
-            // ---- payload: 230 bits, timestamp at payload bits [56, 92) ----
-            w.WriteBits(0u, TsPayloadBitOffset);                       // 56 unmodeled bits (assumed 0)
-            w.WriteBits((uint)(m.Timestamp & 0xFFFFFFFFul), TsLowBits); // ts_lo -> bytes 7-10 (LE)
-            w.WriteBits((m.Timestamp >> 32) & 0xF, TsHighBits);         // ts_hi -> byte 11 & 0x0F
-            w.WriteBits(0u, ServerMoveBunchDataBits - TsPayloadBitOffset - TsTotalBits); // 138 unmodeled bits
+            // ---- payload: the capture-verified frame (see ServerMovePayload) ----
+            foreach (byte b in payloadBytes)
+                w.WriteUInt8(b);
 
             // ---- termination: AoC sentinel '1' + UE5 AddTermination ('1' + pad-to-byte) ----
             w.WriteBits(1u, 1);
@@ -128,8 +109,8 @@ namespace Aoc.GameServer.Wire
     }
 
     /// <summary>
-    /// Decoded C&gt;S <c>ServerMove</c> request — the fields the <c>BunchScanner.DetectServerMove</c>
-    /// contract exposes, recovered from a datagram produced by <see cref="ClientServerMoveEmitter"/>.
+    /// Decoded C→S <c>ServerMovePacked</c> request — the transport/bunch identity plus the
+    /// capture-verified payload (see <see cref="ServerMovePayload"/>).
     /// </summary>
     public sealed class CsServerMoveDecoded
     {
@@ -142,14 +123,13 @@ namespace Aoc.GameServer.Wire
         /// <summary>Resolved channel-name for the captured name index via <see cref="FNameResolver"/>.</summary>
         public string? Name;
         public int BunchDataBits;
-        public ulong Timestamp;
+        public ServerMovePayload Payload = null!;
     }
 
     /// <summary>
-    /// Inverse of <see cref="ClientServerMoveEmitter"/>. Validates the <c>BunchScanner.DetectServerMove</c>
-    /// contract: the payload must be exactly <see cref="ClientServerMoveEmitter.ServerMoveBunchDataBits"/>
-    /// bits and the 36-bit timestamp must be readable at payload byte 7-10 (LE) + byte 11 low nibble.
-    /// Self-consistency / deferred-DoD tooling only — there is no capture fixture to diff against.
+    /// Inverse of <see cref="ClientServerMoveEmitter"/>: parses the datagram down to the payload and
+    /// hands it to <see cref="ServerMovePayload.Decode"/> (which enforces the SIP length law and the
+    /// fixed frame offsets).
     /// </summary>
     public static class ClientServerMoveReader
     {
@@ -182,16 +162,9 @@ namespace Aoc.GameServer.Wire
             d.Name = FNameResolver.Resolve((int)nameIdx);
             d.BunchDataBits = (int)r.ReadSerializeInt(8192);
 
-            if (d.BunchDataBits != ClientServerMoveEmitter.ServerMoveBunchDataBits)
-                throw new ArgumentException(
-                    $"ServerMove BunchDataBits={d.BunchDataBits} (expected " +
-                    $"{ClientServerMoveEmitter.ServerMoveBunchDataBits})");
-
-            // ---- payload: recover the timestamp via the EXACT DetectServerMove byte math ----
+            // ---- payload: the capture-verified frame ----
             var payload = r.GetBytesAt(r.Position, d.BunchDataBits);
-            ulong tsLo = (ulong)payload[7] | ((ulong)payload[8] << 8) | ((ulong)payload[9] << 16) | ((ulong)payload[10] << 24);
-            ulong tsHi = (ulong)(payload[11] & 0x0F);
-            d.Timestamp = tsLo | (tsHi << 32);
+            d.Payload = ServerMovePayload.Decode(payload, d.BunchDataBits);
 
             return d;
         }
