@@ -201,7 +201,7 @@ public sealed class NativeConnectSequencer : IDisposable
         };
 
         PlayerPawnSequence sequence;
-        List<byte[]> spawnBunches = [];
+        List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> spawnRouted = [];
         try
         {
             // Generated (schema-driven) PC spawn is the only path. The captured/verbatim
@@ -210,8 +210,8 @@ public sealed class NativeConnectSequencer : IDisposable
             // cannot be relied on. The V3 content-block structure is emitted from first
             // principles via PlayerPawnSplicer.Assemble.
             sequence = PlayerPawnSplicer.Assemble(block, profile);
-            Console.Error.WriteLine($"[Sequencer] >> assembled (generated) {sequence.AllBunches().Count} bunches (emitting {SpawnBunchesToEmit(sequence).Count}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
-            spawnBunches = SpawnBunchesToEmit(sequence);
+            Console.Error.WriteLine($"[Sequencer] >> assembled (generated) {sequence.AllBunches().Count} bunches (emitting {SpawnRoutedBunches(sequence, profile).Count}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
+            spawnRouted = SpawnRoutedBunches(sequence, profile);
         }
         catch (Exception ex)
         {
@@ -221,7 +221,7 @@ public sealed class NativeConnectSequencer : IDisposable
 
         // Store on the session for Phase F transport framing.
         session.PendingSpawnBunches.Clear();
-        session.PendingSpawnBunches.AddRange(spawnBunches);
+        session.PendingSpawnBunches.AddRange(spawnRouted.Select(r => r.Bunch));
 
         // Pre-register the per-player actor NetGUIDs with the client via NMT
         // NetGUIDAssign BEFORE any spawn bunch references them. The possession
@@ -237,7 +237,9 @@ public sealed class NativeConnectSequencer : IDisposable
         // Frame each Session-G bunch into a proper S>C game packet and send it.
         // The outer (packet-level) sequence number is advanced inside
         // GamePacketBuilder.BuildGamePacket (mirrors C++ wrap_and_send_with_state).
+        ushort outSeqBeforeDump = session.OutSeq;
         DumpSpawnState(session, sequence, bunch => new GamePacketBuilder().BuildGamePacket(session, bunch));
+        session.OutSeq = outSeqBeforeDump; // the dump consumed OutSeq increments; re-stamp the same seqs for the real send
 
         if (session.RemoteEndpoint == null)
         {
@@ -250,23 +252,39 @@ public sealed class NativeConnectSequencer : IDisposable
 
             // TESTING DELAY
             // const int gapMs = 200;
-            
+
             try
             {
-                foreach (byte[] bunch in spawnBunches)
+                foreach ((byte[] bunch, uint channel, ushort chSeq, string label) in spawnRouted)
                 {
-                    byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch);
-                    _transport.Send(session.RemoteEndpoint, packet);
+                    // S1: fresh packet per bunch (BuildGamePacket advances OutSeq) + resend-until-acked
+                    // registration — the 2026-09-30 ledger showed one lost bunch parks the channel forever.
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        channel, chSeq, bunch, Environment.TickCount64);
                     spawnSequence.Add(session.OutSeq);
-                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} ({bunch.Length}B payload) seq={session.OutSeq} -> {session.RemoteEndpoint}");
+                    Console.Error.WriteLine($"[Sequencer] >> spawn bunch #{i} {label} (ch{channel} chSeq={chSeq}, {bunch.Length}B payload) seq={session.OutSeq} -> {session.RemoteEndpoint}");
                     i++;
-                    
+
                     // TESTING DELAY
                     //if (i < spawnBunches.Count)
                     //{
                     //    Thread.Sleep(gapMs);
                     //}
                 }
+
+                // S1b: hand the burst's last consumed chSeq per channel to the single tracker so
+                // post-spawn senders (SULV acks, NPC emit) continue without a gap.
+                Dictionary<uint, ushort> lastPerChannel = [];
+                foreach ((_, uint channel, ushort chSeq, _) in spawnRouted)
+                {
+                    if (!lastPerChannel.TryGetValue(channel, out ushort max) || chSeq > max) { lastPerChannel[channel] = chSeq; }
+                }
+                foreach ((uint channel, ushort max) in lastPerChannel)
+                {
+                    session.SeedReliableChSeq(channel, max);
+                }
+                Console.Error.WriteLine($"[Sequencer] >> reliable chSeq tracker seeded: {string.Join(", ", lastPerChannel.OrderBy(kv => kv.Key).Select(kv => $"ch{kv.Key}={kv.Value}"))}");
                 
                 Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
 
@@ -286,7 +304,18 @@ public sealed class NativeConnectSequencer : IDisposable
                         {
                             await Task.Delay(1000, _cancellationToken.Token);
                             if (session.RemoteEndpoint != null)
+                            {
                                 SendKeepAlive(session);
+                                // S1: heal any reliable bunch the client never acked (lost in the
+                                // load-time burst). The client dedups by chSeq, so resends are safe.
+                                int resends = ReliableDelivery.DrainResends(session,
+                                    pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                                    Environment.TickCount64);
+                                if (resends > 0)
+                                {
+                                    Console.Error.WriteLine($"[Sequencer] >> resent {resends} unacked reliable bunch(es) to {session.ClientKey}");
+                                }
+                            }
                         }
                         catch (OperationCanceledException) { break; }
                         catch (Exception ex)
@@ -320,36 +349,55 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Pkt78Emitted = true;
         session.WorldBootstrapComplete = true;
 
-        // SULV ACKs DEFAULT-ON (documented since 2026-08-25 live run #6; the code default was
-        // false until the 2026-09-28 P6.4 doc/code alignment): the client's world-load flow
-        // sends ServerUpdateLevelVisibility and waits for the ack through its loading screen.
-        // Set AOC_SEND_SULV_ACK=0 to disable.
-        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, true)) { return; }
+        // SULV ACKs DEFAULT-OFF (2026-09-30 live run): the first-ever live delivery of the ack
+        // (reachable only after the S1 transport fix) made the client parse it as actor-channel
+        // content on the PC's ch3 -> "ReadContentBlockPayload FAILED ... Closing connection" ->
+        // instant disconnect. The grammar is C++-RE-derived and never capture-verified; rebuild
+        // from the real capture (packets ~7349-7538) before re-enabling. Set AOC_SEND_SULV_ACK=1
+        // to experiment.
+        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
-            byte[] ackPacket = ClientAckUpdateLevelVisibilityBuilder.Build(session, ack.PackageName);
-            _server.SendPacket?.Invoke(session, ackPacket);
-            Console.Error.WriteLine($"[Sequencer] >> ClientAckUpdateLevelVisibility (pkg={ack.PackageName}) -> {session.ClientKey}");
+            (byte[] bunch, ushort chSeq) = ClientAckUpdateLevelVisibilityBuilder.BuildBunch(session, ack.PackageName);
+            ReliableDelivery.SendReliable(session,
+                pkt => _server.SendPacket?.Invoke(session, pkt),
+                3, chSeq, bunch, Environment.TickCount64);
+            Console.Error.WriteLine($"[Sequencer] >> ClientAckUpdateLevelVisibility (pkg={ack.PackageName} chSeq={chSeq}) -> {session.ClientKey}");
         }
         session.PendingSulvAcks.Clear();
     }
 
     /// <summary>
-    /// Choose which bunches to actually frame + send. Default (unset/=0): the four
-    /// proven-working bunches (PC/Pawn/PlayerState/Possession — the live-accepted set).
-    /// <c>AOC_SPAWN_MINIMAL=1</c> adds NameUpdate (the full 5-bunch sequence) for A/B
-    /// comparison. (Doc/code inversion fixed 2026-09-28 P6.4: the docs said "=0 adds
-    /// NameUpdate", the code reads the flag true→AllBunches — the code's live-proven
-    /// default=4 wins; docs aligned to it.)
+    /// Choose which bunches to actually frame + send, WITH their per-channel reliable chSeq
+    /// routing (S1b). Default (unset/=0): the four proven-working bunches (PC/Pawn/PlayerState/
+    /// Possession — the live-accepted set). <c>AOC_SPAWN_MINIMAL=1</c> adds NameUpdate (the full
+    /// 5-bunch sequence) for A/B comparison. The chSeq assignments mirror the emitters' own
+    /// allocations (PC open = PcChSequence; possession = +1; name = +2, all ch3; pawn fragments
+    /// = PcChSequence/+1 on ch4; PlayerState = PcChSequence on ch5) — verified byte-level by the
+    /// 2026-09-30 spawn ledger (Debugging/output/s1_spawn_ledger.txt).
     /// </summary>
-    private static List<byte[]> SpawnBunchesToEmit(PlayerPawnSequence sequence)
+    private static List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> SpawnRoutedBunches(
+        PlayerPawnSequence sequence, SpawnProfile profile)
     {
-        List<byte[]> bunches = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false)
-            ? sequence.AllBunches()
-            : [sequence.PcSpawn, ..sequence.PawnSpawnBunches, sequence.PlayerStateSpawn, sequence.Possession];
+        bool includeName = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false);
+        ushort pc = (ushort)(profile.PcChSequence & 0x3FF);
+        List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> routed =
+        [
+            (sequence.PcSpawn, profile.PcChannel, pc, "PC open"),
+        ];
+        for (int i = 0; i < sequence.PawnSpawnBunches.Count; i++)
+        {
+            routed.Add((sequence.PawnSpawnBunches[i], 4, (ushort)((pc + i) & 0x3FF), $"Pawn frag{(char)('A' + i)}"));
+        }
+        routed.Add((sequence.PlayerStateSpawn, 5, pc, "PlayerState open"));
+        routed.Add((sequence.Possession, profile.PcChannel, (ushort)((pc + 1) & 0x3FF), "Possession"));
+        if (includeName)
+        {
+            routed.Add((sequence.NameUpdate, profile.PcChannel, (ushort)((pc + 2) & 0x3FF), "NameUpdate"));
+        }
         // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
-        return bunches.Where(b => b.Length > 0).ToList();
+        return routed.Where(r => r.Bunch.Length > 0).ToList();
     }
 
     /// <summary>
@@ -364,7 +412,14 @@ public sealed class NativeConnectSequencer : IDisposable
     {
         try
         {
-            string path = Path.Combine(Path.GetTempPath(), "aoc_spawn_dump.txt");
+            // Repo dump-location rule: diagnostics go to Debugging/output, never %TEMP%.
+            string dir = Path.Combine(Directory.GetCurrentDirectory(), "Debugging", "output");
+            string path = Path.Combine(dir, "aoc_spawn_dump.txt");
+            if (!Directory.Exists(dir))
+            {
+                dir = Path.GetTempPath();
+                path = Path.Combine(dir, "aoc_spawn_dump.txt");
+            }
             StringBuilder builder = new StringBuilder();
             builder.AppendLine($"=== AOC spawn send dump ({DateTime.UtcNow:u}) ===");
             builder.AppendLine($"Session: Magic=0x{session.MagicHeader:X8} SessionId={session.SessionId} ClientId={session.ClientId} " +

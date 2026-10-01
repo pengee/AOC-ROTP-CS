@@ -108,25 +108,18 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// Per-channel ch=3 sequence tracker, replicated from the builder so this assembler
-        /// stays independent. Given identical initial session state it yields the same chSeq
-        /// the builder would.
+        /// Per-channel ch=3 sequence derivation, mirrored from the production tracker
+        /// (<see cref="ClientSession.NextReliableChSeq"/>) so this assembler stays byte-exact with
+        /// the builder. S1 (2026-09-30): the old fallback to <c>ReliableSeq</c> was the root cause
+        /// of the live ch3 sequence gap (the client expected the spawn burst's last ch3 seq + 1,
+        /// the fallback counter was already past it) — the tracker now seeds from InReliableBase+1
+        /// and post-spawn senders continue from the spawn burst's last consumed seq.
+        /// The wire ENCODING here remains the C++ RE ground truth (fixed 10-bit WriteBits) and is
+        /// what the BitDiff gate actually verifies.
         /// </summary>
         private static ushort GetNextCh3Seq(ClientSession session)
         {
-            ushort chSeq;
-            if (session.LastOutgoingReliableChSeq.TryGetValue(3u, out ushort lastCh3))
-            {
-                chSeq = (ushort)((lastCh3 + 1) & 0x3FF);
-                if (chSeq == 0) chSeq = 1;
-                session.LastOutgoingReliableChSeq[3u] = chSeq;
-                return chSeq;
-            }
-
-            chSeq = (ushort)(session.ReliableSeq & 0x3FF);
-            if (chSeq == 0) chSeq = 1;
-            session.ReliableSeq = (ushort)((session.ReliableSeq + 1) & 0x3FF);
-            return chSeq;
+            return session.NextReliableChSeq(3);
         }
     }
 }

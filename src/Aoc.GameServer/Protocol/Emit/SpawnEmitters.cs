@@ -350,8 +350,20 @@ namespace Aoc.GameServer.Protocol.Emit
             ExportEntry pawnCdo = ExportEntry.Asset(PawnClassCdoGuid, AssetStrings.Blueprints.PlayerPawn, 0, noLoad: false);
             pawnCdo.Outer = pawnAsset;
 
-            // No Outer: the component sub-object's class path resolves through the
-            // archetype chain. The 6 component leaves are pure instance bindings.
+            // P6.4 session-1 run-5 fix: each component leaf MUST carry the pawn ACTOR as its
+            // outer (the real server's form: "a recursive outer = the pawn actor's own GUID with
+            // flags 0x06 (no path)" — pawn_fullbunch_exports.md). The client's stably-named
+            // branch (ReadContentBlockHeader sub_3F2C340) requires the block GUID to be BOUND
+            // to an object: the leaf's path resolves relative to the outer
+            // (<pawn_actor>.AlignmentComponent) once the pawn actor's GUID binds at fragB's SNA,
+            // via the queued-guid outer-dependency machinery. The previous bare-name + no-outer
+            // leaves registered path-without-object ("InternalLoadObject loaded NULL") ->
+            // "Stably named sub-object not found. Its level may have streamed out." -> all 6
+            // component blocks skipped (the 2026-09-29 run-5 client log). Outer flags mirror
+            // the capture's 0x06 (no path, noLoad, hasChecksum); the actor GUID is already
+            // bound client-side (RegisterNetGUID_Client: ObjectId 16777218) when resolution fires.
+            ExportEntry actorRef = new() { Guid = pawnGuid, NoLoad = true, HasChecksum = true };
+
             List<ExportEntry> entries = new List<ExportEntry>(components.Length + 2) { pawnAsset, pawnCdo };
             foreach ((ulong obj, string path) in components)
             {
@@ -361,6 +373,8 @@ namespace Aoc.GameServer.Protocol.Emit
                     HasPath = true,
                     NoLoad = true,
                     Path = path,
+                    HasChecksum = true,
+                    Outer = actorRef,
                 });
             }
             return entries;

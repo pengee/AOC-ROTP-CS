@@ -1382,25 +1382,23 @@ the client's `ReadFieldHeaderAndPayload` + `ReceiveRPC` do not expect.
 
 ### Standalone Possession Bunch
 
-`PossessionBunch.Build()` constructs a standalone possession bunch using the AOC-intrepid
-field-loop format. Wraps in `[1][1]` actor-root block + `[0][1][SIP(0)]` end marker.
-
-```
-Bunch: [1][1][SIP(inner)] + SI(45,4096) + ... + SI(13,4096) + ... + [0][1][SIP(0)]
-```
-
-Wire format matches the captured server's possession data (HandleMax=4096, 13-bit handles).
-Verified by unit tests.
-
-The captured tail (`captured_pc_tail_bytes.bin`, 106 B) can also be replayed verbatim via
-`PossessionBunch.BuildVerbatim()` or with GUID substitution via `BuildFromCaptured()`.
+(SUPERSEDED 2026-09-29: the standalone-bunch possession model is RETIRED ? P6.2e deleted the
+`PossessionBunch` class and the whole captured-tail family. The live-proven possession is PC.Pawn
+PROPERTY REPLICATION: `PossessionEmitter.Build` emits the `PC.Pawn` property change
+(wire handle 90, the pawn's 129-bit FIntrepidNetworkGUID = 1 export-control bit + bare 128-bit
+GUID) on ch3 at `PcChSequence + 1`, wired into `PlayerPawnSplicer`'s assembly. The client's
+OnNewPawn fires and it answers with the C->S `ServerAcknowledgePossession` RPC ? live-verified
+2026-08-28 and again in the M6 run 5 (2026-09-29). The retired standalone bunch wrapped a
+[1][1] actor-root block + [0][1][SIP(0)] end marker (HandleMax=4096, 13-bit handles) ? the
+end-marker form itself is retired: the genuine stream never emits a [0][1] actor-root
+terminator.)
 
 ### Key Nuances
 
 #### HandleMax=4096 Confirmed
 
 The captured possession data uses 13-bit handles (SerializeInt with MAX=4096). The C#
-`BuildPossessionInner` and `PossessionBunch.Build()` both use HandleMax=4096, matching
+(Retired 2026-09-29 ? the standalone possession bunch is deleted; the current possession emitter is PossessionEmitter) ? the retired bunch used HandleMax=4096, matching
 the captured fixture. The earlier 8-bit (MAX=256) approach was incorrect.
 
 #### The AOC-Intrepid Field-Loop Format
@@ -1415,7 +1413,7 @@ raw value bits     — the actual parameter data (128-bit GUID + pad, or bare 12
 SIP(0)             — field-loop terminator
 ```
 
-This format is correctly implemented in `PossessionBunch.BuildPossessionInner`.
+(The retired standalone-bunch format is deleted 2026-09-29; the live possession is the PC.Pawn property change ? PossessionEmitter.)
 
 ---
 
@@ -1499,14 +1497,14 @@ Where:
 
 | Format | Headers seen | Produced by |
 |--------|--------------|-------------|
-| **Actor-root** (`bhr=1,bca=1`) | `[1][1][SIP(size)]` — explicit inner size | C++ `PropertyUpdateBunchBuilder`, C# `PossessionBunch.Build()`, captured block 10 |
+| **Actor-root** (`bhr=1,bca=1`) | `[1][1][SIP(size)]` — explicit inner size | C++ `PropertyUpdateBunchBuilder`, C# `PcV3BlockGenerator` root block + `PawnV3BlockGenerator` A1, captured block 10 |
 | **Null sub-object** (`bhr=0,bca=0`) | `[0][0][SIP(0)]` — implicit size, consumes remaining bits | Captured tail (standalone possession); also inner_block[4] inside block 10 |
 | **Stably-named** (`bhr=1,bca=0`) | `[1][0][SIP(guid)][stable]` — sub-object reference | Captured block 9, some inner blocks |
 
 #### HandleMax=4096 Confirmed
 
 The captured possession data uses 13-bit handles (SerializeInt with MAX=4096). The C#
-`BuildPossessionInner` and `PossessionBunch.Build()` both use HandleMax=4096, matching
+(Retired 2026-09-29 ? the standalone possession bunch is deleted; the current possession emitter is PossessionEmitter) ? the retired bunch used HandleMax=4096, matching
 the captured fixture. The earlier 8-bit (MAX=256) approach was incorrect.
 
 #### AOC-Intrepid Field-Loop Format
@@ -1521,7 +1519,7 @@ raw value bits     — the actual parameter data (128-bit GUID + pad, or bare 12
 SIP(0)             — field-loop terminator
 ```
 
-This format is correctly implemented in `PossessionBunch.BuildPossessionInner`.
+(The retired standalone-bunch format is deleted 2026-09-29; the live possession is the PC.Pawn property change ? PossessionEmitter.)
 
 #### Block 10 Inner Structure (SUPERSEDED)
 
@@ -1643,7 +1641,7 @@ Test copies at `src/Aoc.GameServer.Tests/Resources/`. Server copies at `src/Aoc.
 #### Tests
 | File | What it tests |
 |------|---------------|
-| `src/Aoc.GameServer.Tests/ActorBuilderTests.cs` | PC spawn, PossessionBunch wiring, PlayerPawnSplicer assembly |
+| `src/Aoc.GameServer.Tests/ActorBuilderTests.cs` | PC spawn, possession wiring, PlayerPawnSplicer assembly |
 | `src/Aoc.GameServer.Tests/SpawnWireTailDecodeTests.cs` | Captured tail decode, V3 block parsing, GUID substitution |
 | `src/Aoc.GameServer.Tests/ActorStateTests.cs` | Dirty flag tracking, enum/FGuid, serialization for delta updates |
 | `src/Aoc.GameServer.Tests/WorldSimTests.cs` | World simulation events |

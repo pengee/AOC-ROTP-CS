@@ -85,6 +85,122 @@ namespace Aoc.GameServer.Net
         // Per-channel outgoing reliable chSeq (Phase B needs this).
         public readonly Dictionary<uint, ushort> LastOutgoingReliableChSeq = new();
 
+        // ── S1 reliable-delivery bookkeeping (2026-09-30 spawn ledger) ──
+        // The live client discards any packet whose notify seq repeats and parks every reliable
+        // bunch behind the first missing per-channel chSeq forever (PersistentFault) — so every
+        // reliable bunch MUST be (a) sent with a fresh OutSeq, (b) sequenced from ONE per-channel
+        // tracker, and (c) retransmitted until the client's cumulative ack covers it.
+
+        /// <summary>One reliable S&gt;C bunch awaiting the client's cumulative packet ack.</summary>
+        public sealed class UnackedReliableBunch
+        {
+            public uint Channel;
+            public ushort ChSeq;
+            public byte[] Bunch = [];
+            public ushort CarrierOutSeq;
+            public long FirstSentMs;
+            public long LastSentMs;
+            public int SendCount;
+        }
+
+        public readonly List<UnackedReliableBunch> UnackedReliableBunches = [];
+        private readonly object _reliableLock = new();
+
+        /// <summary>
+        /// Allocate the next S&gt;C reliable chSeq for <paramref name="channel"/> from the single
+        /// per-channel tracker. First use on a channel seeds from InReliableBase+1 — AoC
+        /// initializes the client's InReliable[ch] from our server seq for ALL channels
+        /// (<see cref="InitSequences"/>), so that is the value the client expects first
+        /// (live-proven 2026-09-30: PC/Pawn/PS opens all carried InReliableBase+1 and were accepted).
+        /// </summary>
+        public ushort NextReliableChSeq(uint channel)
+        {
+            lock (_reliableLock)
+            {
+                if (LastOutgoingReliableChSeq.TryGetValue(channel, out ushort last))
+                {
+                    ushort next = (ushort)((last + 1) & 0x3FF);
+                    if (next == 0) { next = 1; }
+                    LastOutgoingReliableChSeq[channel] = next;
+                    return next;
+                }
+
+                ushort seed = (ushort)((InReliableBase + 1) & 0x3FF);
+                if (seed == 0) { seed = 1; }
+                LastOutgoingReliableChSeq[channel] = seed;
+                return seed;
+            }
+        }
+
+        /// <summary>Record the highest chSeq a bulk emitter consumed on a channel (spawn burst), so
+        /// post-spawn senders continue without a gap. <paramref name="lastUsedChSeq"/> is stored verbatim.</summary>
+        public void SeedReliableChSeq(uint channel, ushort lastUsedChSeq)
+        {
+            lock (_reliableLock)
+            {
+                LastOutgoingReliableChSeq[channel] = lastUsedChSeq;
+            }
+        }
+
+        /// <summary>Track a sent reliable bunch for resend-until-acked.</summary>
+        public void RegisterReliableBunch(uint channel, ushort chSeq, byte[] bunch, ushort carrierOutSeq, long nowMs)
+        {
+            lock (_reliableLock)
+            {
+                UnackedReliableBunches.Add(new UnackedReliableBunch
+                {
+                    Channel = channel,
+                    ChSeq = chSeq,
+                    Bunch = bunch,
+                    CarrierOutSeq = carrierOutSeq,
+                    FirstSentMs = nowMs,
+                    LastSentMs = nowMs,
+                    SendCount = 1,
+                });
+            }
+        }
+
+        /// <summary>
+        /// Retire every tracked bunch whose carrier packet seq is covered by the client's
+        /// cumulative ack (14-bit wrap-aware). Returns the number retired.
+        /// </summary>
+        public int RetireAckedReliable(ushort ackedSeq)
+        {
+            lock (_reliableLock)
+            {
+                int before = UnackedReliableBunches.Count;
+                UnackedReliableBunches.RemoveAll(b => IsSeqAcked(ackedSeq, b.CarrierOutSeq));
+                return before - UnackedReliableBunches.Count;
+            }
+        }
+
+        /// <summary>Snapshot of the unacked reliable bunches (oldest first).</summary>
+        public List<UnackedReliableBunch> SnapshotUnackedReliable()
+        {
+            lock (_reliableLock)
+            {
+                return [.. UnackedReliableBunches];
+            }
+        }
+
+        /// <summary>Remove a tracked bunch (resend budget exhausted or explicit retire).</summary>
+        public void RemoveUnackedReliable(UnackedReliableBunch bunch)
+        {
+            lock (_reliableLock)
+            {
+                UnackedReliableBunches.Remove(bunch);
+            }
+        }
+
+        /// <summary>14-bit wrap-aware "acked has reached target" (UE5 sequence semantics).</summary>
+        public static bool IsSeqAcked(ushort ackedSeq, ushort targetSeq)
+        {
+            const int mask = GamePacketConstants.SeqMask;
+            int delta = (ackedSeq - targetSeq) & mask;
+            return delta <= mask / 2;
+        }
+
+
         // Remote endpoint + Session-G spawn bunches produced by NativeConnectSequencer.
         public IPEndPoint? RemoteEndpoint;
         public readonly List<byte[]> PendingSpawnBunches = [];

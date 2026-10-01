@@ -260,6 +260,16 @@ namespace Aoc.GameServer.Net
             }
             // client's ack of OUR S>C seq (the real receipt signal for spawn packets)
             clientSession.ClientAckOfServerSeq = parsed.AckedSeq;
+            // S1: retire reliable bunches the cumulative ack now covers, then use this inbound
+            // packet as a bounded resend opportunity (a loading client acks constantly, which is
+            // exactly when our unacked bunches need healing).
+            clientSession.RetireAckedReliable(parsed.AckedSeq);
+            if (clientSession.SnapshotUnackedReliable().Count > 0)
+            {
+                ReliableDelivery.DrainResends(clientSession,
+                    pkt => SendPacket?.Invoke(clientSession, pkt),
+                    Environment.TickCount64);
+            }
             GameData?.Invoke(clientSession, parsed);
 
             // NMT control-channel handshake. Drive nmt_state 0->4, replying Challenge/Welcome
@@ -423,20 +433,28 @@ namespace Aoc.GameServer.Net
             // Queue SULV ACKs — before bootstrap they defer into PendingSulvAcks (drained by
             // NativeConnectSequencer on world-ready); after bootstrap they drain inline here
             // (level streaming).
-            foreach ((string packageName, uint chIndex) in scan.SULVAcks)
+            // S1 LIVE GATE (2026-09-30): the ack grammar is C++-RE-derived, never capture-verified,
+            // and the FIRST live delivery made the client parse it as actor-channel content on the
+            // PC's ch3 -> "ReadContentBlockPayload FAILED ... Closing connection" -> instant
+            // disconnect to character select. DEFAULT-OFF until the ack is rebuilt byte-exactly
+            // from the real capture (S2; capture packets ~7349-7538 per Ack_Wire_Format.md).
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false))
             {
-                if (clientSession.WorldBootstrapComplete)
+                foreach ((string packageName, uint chIndex) in scan.SULVAcks)
                 {
-                    clientSession.SulvAcksAfterBootstrap.Add((packageName, chIndex));
+                    if (clientSession.WorldBootstrapComplete)
+                    {
+                        clientSession.SulvAcksAfterBootstrap.Add((packageName, chIndex));
+                    }
+                    else if (clientSession.PendingSulvAcks.Count < 50)
+                    {
+                        clientSession.PendingSulvAcks.Add(new PendingSulvAck(packageName, chIndex));
+                    }
                 }
-                else if (clientSession.PendingSulvAcks.Count < 50)
+                if (clientSession is { WorldBootstrapComplete: true, SulvAcksAfterBootstrap.Count: > 0 })
                 {
-                    clientSession.PendingSulvAcks.Add(new PendingSulvAck(packageName, chIndex));
+                    DrainSulvAcks(clientSession);
                 }
-            }
-            if (clientSession is { WorldBootstrapComplete: true, SulvAcksAfterBootstrap.Count: > 0 })
-            {
-                DrainSulvAcks(clientSession);
             }
 
             // Send ClientAckGoodMove for each ServerMove timestamp detected above.
@@ -596,21 +614,22 @@ namespace Aoc.GameServer.Net
         /// Drain post-bootstrap SULV ACKs inline (level streaming). Pre-bootstrap SULVs
         /// stay in <see cref="ClientSession.PendingSulvAcks"/> until NativeConnectSequencer
         /// drains them on world-ready.
-        /// DEFAULT-ON (documented since 2026-08-25 live run #6; the code default was false
-        /// until the 2026-09-28 P6.4 doc/code alignment): the client's world-load flow sends
-        /// ServerUpdateLevelVisibility and waits through its loading screen for the ack;
-        /// leaving it unanswered stalls the client at "waiting for async loading".
-        /// Set AOC_SEND_SULV_ACK=0 to disable.
+        /// DEFAULT-OFF (2026-09-30 live run): the first live delivery of the C++-RE-derived ack
+        /// bunch made the client fail to parse it on the PC's ch3 actor channel
+        /// ("ReadContentBlockPayload FAILED ... Closing connection") — instant disconnect.
+        /// Set AOC_SEND_SULV_ACK=1 to experiment.
         /// </summary>
         private void DrainSulvAcks(ClientSession session)
         {
-            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, true)) { return; }
+            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
 
             foreach ((string packageName, _) in session.SulvAcksAfterBootstrap)
             {
-                byte[] ackPacket = ClientAckUpdateLevelVisibilityBuilder.Build(session, packageName);
-                SendPacket?.Invoke(session, ackPacket);
-                Console.Error.WriteLine($"[GameServer] >> ClientAckUpdateLevelVisibility (pkg={packageName}) -> {session.ClientKey}");
+                (byte[] bunch, ushort chSeq) = ClientAckUpdateLevelVisibilityBuilder.BuildBunch(session, packageName);
+                ReliableDelivery.SendReliable(session,
+                    pkt => SendPacket?.Invoke(session, pkt),
+                    3, chSeq, bunch, Environment.TickCount64);
+                Console.Error.WriteLine($"[GameServer] >> ClientAckUpdateLevelVisibility (pkg={packageName} chSeq={chSeq}) -> {session.ClientKey}");
             }
             session.SulvAcksAfterBootstrap.Clear();
         }

@@ -4,10 +4,12 @@ namespace Aoc.GameServer.Replication
 {
     /// <summary>
     /// Per-client actor-channel allocator. The UE5 channel namespace is per-client, so each connected
-    /// client gets its own pool of channel indices. Reserves 0 (none), 2 (DataStream) and 3
-    /// (PlayerController); treats &gt;=100 as reserved. Tracks a per-channel reliable sequence counter
-    /// (0..1023 wraparound) so the emitter can populate
-    /// <see cref="ClientSession.LastOutgoingReliableChSeq"/>.
+    /// client gets its own pool of channel indices. Reserves 0 (none), 2 (DataStream) and 3-5
+    /// (PlayerController / player Pawn / PlayerState — owned by the NativeConnectSequencer spawn
+    /// burst, which bypasses this allocator); treats &gt;=100 as reserved. The live 2026-09-30 run
+    /// proved a collision is FATAL: an NPC actor-open handed ch4 (already hosting the player pawn)
+    /// made the client log "Received channel open command for channel that was already opened
+    /// locally" and flag the packet "Received corrupted packet data".
     /// </summary>
     public sealed class ChannelAllocator
     {
@@ -22,7 +24,8 @@ namespace Aoc.GameServer.Replication
         // clientKey -> (channel -> last chSeq emitted)
         private readonly Dictionary<string, Dictionary<uint, uint>> _chSeq = new();
 
-        private const uint FirstChannel = 4;
+        // 0=none, 2=DataStream, 3/4/5 = the sequencer-owned player channels (PC/Pawn/PS).
+        private const uint FirstChannel = 6;
         private const uint MaxChannel = 99;
 
         /// <summary>Allocate (or return the existing) channel for an actor on a client.</summary>

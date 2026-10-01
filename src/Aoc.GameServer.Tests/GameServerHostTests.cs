@@ -133,7 +133,7 @@ namespace Aoc.GameServer.Tests
             // Drain datagrams; collect the framed game packets (the minimal spawn bunches).
             // By default the emitter sends the minimal proven-working set: PC ActorOpen +
             // Pawn ActorOpen (both bControl = 1 channel-opens) + the Possession control bunch.
-            // (PlayerState / NameUpdate / PC tail are omitted unless AOC_SPAWN_MINIMAL=0.)
+            // (PlayerState / NameUpdate are omitted when AOC_SPAWN_MINIMAL is unset; =1 adds NameUpdate.)
             // Deadline-based (not dgram-count-based): the in-process server's spawn ticks
             // are timer-driven, so under parallel-suite load keep-alive datagrams can
             // exhaust a fixed read budget before the spawn ticks fire.

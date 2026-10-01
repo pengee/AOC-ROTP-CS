@@ -50,7 +50,7 @@
 ```bat
 set AOC_SPAWN_NPC=1         :: seed: spawn ONE NPC at the fixture ground-truth location
 set AOC_SEND_ACK_GOODMOVE=1 :: M4: reply to the client's ServerMove acks
-set AOC_SEND_SULV_ACK=1     :: M4: ack level-visibility (SULV) changes (DEFAULT-ON since 2026-09-28 — explicit set redundant but harmless)
+set AOC_SEND_SULV_ACK=1     :: EXPERIMENTAL (DEFAULT-OFF 2026-09-30): the C++-RE-derived ack bunch is NOT parseable by the live client on the PC's ch3 actor channel - the first live delivery made it log "ReadContentBlockPayload FAILED ... Closing connection" and disconnect to character select. Rebuild from capture packets ~7349-7538 (S2) before re-enabling
 set AOC_DUMP_CS=1           :: diagnostic: dump the first 30 post-handshake C→S packets
 ```
 
@@ -107,6 +107,28 @@ python Debugging\m7_smoke_gate.py "%LocalAppData%\AOC\Saved\Logs\AOC.log"
 
 Exit code `0` = PASS, `1` = FAIL (any check), `2` = log missing/unreadable.
 
+### 7. Run the streaming (S1) gate
+
+```bat
+python Debugging\m6_streaming_gate.py "%LocalAppData%\AOC\Saved\Logs\AOC.log"
+```
+
+Exit code `0` = PASS, `1` = FAIL. Checks the 2026-09-30 spawn-ledger failure signatures are
+gone (S1 reliable-transport fix: per-channel chSeq tracker + resend-until-acked + fresh OutSeq
+per packet - see `docs/STATUS.md` S1 entry):
+
+| Check | Target |
+|-------|--------|
+| `Queuing bunch with unreceived dependency` | 0 (a lost bunch used to park the whole ch3 stream behind seq 335 forever) |
+| `Received outdated bunch` (ch >= 3) | 0 (the NPC emit used to send chSeq 0 on ch4 and get discarded) |
+| `NetFaultState` PersistentFault | 0 |
+| `Bunch header overflowed` | INFO ONLY - benign sentinel-tail parse, client continues (dispositioned 2026-09-30, not fixed by design) |
+| `_Generated_` sub-level load lines | INFO - the streaming-unblocked prize; terrain rendering is confirmed visually |
+
+The offline audit that diagnosed the stall lives in `Debugging/audit_spawn_ledger.py`
+(decodes `Debugging/output/aoc_spawn_dump.txt` + correlates the client log into a per-bunch
+sequence ledger: `Debugging/output/s1_spawn_ledger.txt`).
+
 ## Gate checks (what must hold)
 
 | Check | Marker / condition |
@@ -146,10 +168,32 @@ content-block failure).
   proof-of-loop *NPC* (M5, `AOC_SPAWN_NPC` / `AOC_SPAWN_NPC=1`). The player pawn spawn is a
   **separate** live gate (M6): PC + PlayerState emitters are fully synthetic (no captured
   bytes, 2026-08-18); the Pawn emitter now emits the TRUE 7-block topology with the full
-  296-bit transform (P6.2, 2026-09-29 — SNA ends at 680, blocks at the capture's exact
-  positions, payload interiors zero-filled at the capture bit-lengths; content stream =
-  4950 bits, bit-length-identical to the capture). Player-pawn no-fail + render status
+  296-bit transform (P6.2, 2026-09-29 — SNA ends at 680, the A1 = one real H4 bTearOff=false
+  entry, all sub-object interiors SIP(0), content stream = 1538 bits; the capture-constant
+  payload lengths survive as documentation only). Player-pawn no-fail + render status
   lives in `docs/STATUS.md` / `plans/PLAN - Roadmap.md` (M5/M6).
+
+### M6 session 1 status (2026-09-30, run 6) — CLOSED (render gate passed)
+
+Run 5 evidence (superseded by run 6 above, kept for the chain): the client **entered the game world** — ch3 PC + ch4 PlayerPawn_C_2147479043
+(the archetype export pair resolved through the static-form registration) + ch5 PS spawned;
+zero "Invalid replicated field" failures (the run-4 A1 bTearOff-entry fix); the client sent
+`ServerAcknowledgePossession`; the pawn rendered its presence marker (the PLAYER nameplate —
+`NameplateComponent`, a BP SCS component instanced client-side) at the exact SpawnProfile
+coordinates (sentry Location X=-777664.500 Y=616578.700 Z=15952.000). The client ran ~37 s
+in-world, then crashed (0xC0000005 AV read [0x8], RVA 0x3b82896 → sub_673E1D0 "UISave_v9"
+with a NULL object from sub_6ADCF80's v8=NULL path) — a client-side null-deref on incomplete
+world state (no HUD/UI wiring), not a wire-grammar bug. Two named residuals: the
+`Error reading RepIndex` logged noise (the A1 entry's 5-bit handle Max=31 vs the client's
+RepLayout width — graceful, the payload is consumed harmlessly) and the pawn's 6 component
+blocks skipped — FIXED and PROVEN in run 6: the component export leaves carry the pawn
+ACTOR as their outer + HasChecksum (the real server's 0x06/0x07 form) and ALL 6 resolved
+with real sub-object paths (`PlayerPawn_C_2147479043.<name>`; the client log names the real
+classes: CharacterSecondaryInfo, PlayerInfo, PlayerCombatInfo, AoCAbilityComponent,
+AoCStatsComponent). Run 6 also confirmed the crash is stable and movement-triggered:
+the viewport mouse-capture toggle (the input-mode flip) precedes the crash and ZERO
+ServerMove bunches reach the wire. World terrain + UI + this client-side crash = post-M6
+scope. M6 CLOSED 2026-09-30.
 
 ### M6 fallback ladder (if the pawn open bunch-fails)
 
@@ -157,10 +201,14 @@ The pawn A1/component payload interiors are the client's per-class command-table
 (uncracked Mode-A grammar — no FH events on those blocks; PawnBlockTrailingDiag). If the
 M6 session shows `ObjectReplicatorReceivedBunchFail` or `Invalid replicated field` on the
 pawn channel, try in order (each is a one-line change in `PawnV3BlockGenerator`):
-1. As shipped: zero interiors at the capture bit-lengths (the expected shape — exhaustion-
-   clean under every candidate reader).
+1. As shipped since run 4: the A1 = one real H4 bTearOff=false entry
+   (SIP(14) + WriteSerializeInt(4,31) + SIP(1) + 1 bit); component/D interiors = SIP(0)
+   (property-less sub-object blocks — the PC-live-proven 2026-08-28 shape).
 2. If `Invalid replicated field 0` fires on the A1: shrink the A1 payload to SIP(0)
    (a property-less channel-actor block — the P6.1b-legitimate shape) and keep the
    component blocks; the 7-block positions shift but stay self-consistent.
 3. If the component blocks fail: shrink them to SIP(0) the same way (the PC emitter's
    live-accepted 2026-08-28 shape).
+4. If the component blocks stay "Stably named sub-object not found" after the run-5
+   actor-outer fix: flip the component export leaves' NoLoad to false (the eager-load
+   path, proven for the PC class chains + the pawn asset pair — BuildPawnExportEntries).

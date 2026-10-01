@@ -131,10 +131,24 @@ namespace Aoc.GameServer.Replication
             foreach (string client in seenClients)
             {
                 VisibilityManager.VisibilityDiff diff = _visibility.DrainDiffForClient(client);
-            
+
+                // Diagnostics (2026-09-30, session-2 NPC smoke): the drain is fully silent on
+                // the success path, which made the missing-NPC failure undiagnosable. Log any
+                // non-empty diff — the player actors do not ride this path (the sequencer owns
+                // them), so in practice only the NPC seed and destroy diffs show up here.
+                if (diff.NewlyVisible.Count > 0 || diff.NewlyHidden.Count > 0)
+                {
+                    Console.Error.WriteLine(
+                        $"[Broadcast] drain {client}: newlyVisible=[{string.Join(",", diff.NewlyVisible)}] newlyHidden={diff.NewlyHidden.Count}");
+                }
+
                 foreach (ulong guid in diff.NewlyVisible)
                 {
-                    if (!actorLookup.TryGetValue(guid, out SimulationActor? actor)) continue;
+                    if (!actorLookup.TryGetValue(guid, out SimulationActor? actor))
+                    {
+                        Console.Error.WriteLine($"[Broadcast] !! newlyVisible guid={guid} has NO registry actor — skipped");
+                        continue;
+                    }
                     _emitter.EmitSpawn(client, actor);
                     Bump();
                 }

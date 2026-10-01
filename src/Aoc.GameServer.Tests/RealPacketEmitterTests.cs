@@ -84,10 +84,15 @@ namespace Aoc.GameServer.Tests
             Assert.True(transport.Sent[0].Bytes.Length > 0);
             Assert.True(transport.Sent[1].Bytes.Length > 0);
 
-            // Channel allocated in the per-client pool and chSeq recorded on the session.
-            Assert.Equal(4u, channels.GetChannel("c1", 0x03000000UL));
-            Assert.True(session.LastOutgoingReliableChSeq.TryGetValue(4, out ushort chSeq));
-            Assert.Equal((ushort)0, chSeq);
+            // Channel allocated in the per-client pool (floor 6: 3/4/5 are the sequencer-owned
+            // player channels — the 2026-09-30 live run proved handing ch4 to an NPC collides
+            // with the player pawn's open actor channel → "corrupted packet" → disconnect);
+            // chSeq from the session's per-channel tracker, seeded from InReliableBase+1 (S1b —
+            // the old zero-based allocator emitted chSeq 0, which the client discarded as
+            // "Received outdated bunch").
+            Assert.Equal(6u, channels.GetChannel("c1", 0x03000000UL));
+            Assert.True(session.LastOutgoingReliableChSeq.TryGetValue(6, out ushort chSeq));
+            Assert.Equal((ushort)1, chSeq);
         }
 
         [Fact]
@@ -101,8 +106,8 @@ namespace Aoc.GameServer.Tests
             emitter.EmitSpawn("c1", MakeNpc(0x03000000UL));
             emitter.EmitSpawn("c1", MakeNpc(0x03000001UL));
 
-            Assert.Equal(4u, channels.GetChannel("c1", 0x03000000UL));
-            Assert.Equal(5u, channels.GetChannel("c1", 0x03000001UL));
+            Assert.Equal(6u, channels.GetChannel("c1", 0x03000000UL));
+            Assert.Equal(7u, channels.GetChannel("c1", 0x03000001UL));
         }
 
         [Fact]
@@ -120,7 +125,7 @@ namespace Aoc.GameServer.Tests
 
             Assert.Single(transport.Sent);
             Assert.True(transport.Sent[0].Bytes.Length > 0);
-            Assert.Equal((ushort)1, session.LastOutgoingReliableChSeq[4]);
+            Assert.Equal((ushort)2, session.LastOutgoingReliableChSeq[6]);
         }
 
         [Fact]

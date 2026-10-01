@@ -4,9 +4,17 @@ using Aoc.Protocol.Wire;
 namespace Aoc.GameServer.Wire
 {
     /// <summary>
-    /// Builds the S&gt;C ClientAckUpdateLevelVisibility (SULV ACK) packet.
+    /// Builds the S&gt;C ClientAckUpdateLevelVisibility (SULV ACK) bunch.
     /// Reliable bunch on ch=3 with dispatch-byte encoding (0x0E) + soft FName parameter.
     /// See PLAN - Client Message Ack Handling.md Task 4.
+    ///
+    /// S1 (2026-09-30): the chSeq now comes from the session's single per-channel tracker
+    /// (<see cref="ClientSession.NextReliableChSeq"/>) and the chSeq/BDB encodings use the same
+    /// early-exit SerializeInt forms as ActorBuilder's live-proven bunch headers. Byte-identical
+    /// to the previous fixed-width encoding for all realistic values (chSeq &lt; 512, bdb &lt; 4112);
+    /// the old fixed WriteBits(10) form would have DESYNCED the client's read past chSeq 511.
+    /// Callers send via <see cref="ReliableDelivery.SendReliable"/> (fresh OutSeq per packet +
+    /// resend-until-acked registration).
     /// </summary>
     public static class ClientAckUpdateLevelVisibilityBuilder
     {
@@ -14,83 +22,63 @@ namespace Aoc.GameServer.Wire
         private const byte DispatchByte = 0x0E;
 
         /// <summary>
-        /// Build a ClientAckUpdateLevelVisibility packet acknowledging a SULV package.
+        /// Build the bare SULV ACK bunch (bunch header + payload, NO packet framing).
         /// </summary>
-        /// <param name="session">The client session (provides seq numbers, custom field, chSeq tracking).</param>
+        /// <param name="session">The client session (provides chSeq tracking).</param>
         /// <param name="packageName">The package name from the SULV bunch (soft FName).</param>
-        /// <returns>Complete game packet bytes ready for transmission.</returns>
-        public static byte[] Build(ClientSession session, string packageName)
+        /// <returns>The complete bunch bytes and the per-channel chSeq used.</returns>
+        public static (byte[] Bunch, ushort ChSeq) BuildBunch(ClientSession session, string packageName)
         {
-            // Determine next ch=3 sequence
-            ushort chSeq = GetNextCh3Seq(session);
+            ushort chSeq = session.NextReliableChSeq(3);
 
             // BunchDataBits = 114 + 8 * packageName.Length (C++ RE game_server.h:7482).
             //   dispatchByte(8) + Param1(1+32+N*8+8+32) + Param2(32) + Param3(1) = 114 + 8N.
-            // The AoC sentinel is written by Finish() OUTSIDE BunchDataBits (one bit, after the
-            // bunch payload) — do NOT write an in-bunch sentinel here (that double-counts).
             int bunchDataBits = 114 + 8 * packageName.Length;
 
-            var builder = new GamePacketBuilder();
-            builder.WriteServerPrefix(session, false);
-            builder.WritePacketInfo(true, 1023, false);
-
-            // Reliable bunch on ch=3
-            builder.Writer.WriteBit(0); // bControl
-            builder.Writer.WriteBit(0); // bIsRepPaused
-            builder.Writer.WriteBit(1); // bReliable
-            builder.Writer.WriteSip(3u); // ChIndex
-            builder.Writer.WriteBit(0); // bExports
-            builder.Writer.WriteBit(0); // bGuids
-            builder.Writer.WriteBit(0); // bPartial
-            builder.Writer.WriteBits(chSeq, 10); // ChSequence
-            builder.Writer.WriteBit(1); // ChName.bHardcoded
-            builder.Writer.WriteSip(102u); // ChName.EName = NAME_Actor
-            builder.Writer.WriteSerializeInt((uint)bunchDataBits, 1024 * 8); // BunchDataBits (C->S fixed-13)
+            var writer = new Ue5BitWriter(128);
+            writer.WriteBit(0); // bControl
+            writer.WriteBit(0); // bIsRepPaused
+            writer.WriteBit(1); // bReliable
+            writer.WriteSip(3u); // ChIndex
+            writer.WriteBit(0); // bExports
+            writer.WriteBit(0); // bGuids
+            writer.WriteBit(0); // bPartial
+            writer.WriteSerializeInt(chSeq, 1024); // ChSequence (same early-exit form as ActorBuilder)
+            writer.WriteBit(1); // ChName.bHardcoded
+            writer.WriteSip(102u); // ChName.EName = NAME_Actor
+            writer.WriteSerializeInt((uint)bunchDataBits, PacketParser.MaxPktBits); // BunchDataBits (8224 bound, S→C)
 
             // Payload
-            builder.Writer.WriteBits(DispatchByte, 8); // dispatch
+            writer.WriteBits(DispatchByte, 8); // dispatch
 
             // Param 1: soft FName (package name)
-            builder.Writer.WriteBit(0); // bHardcoded = 0 (soft)
-            builder.Writer.WriteBits((uint)(packageName.Length + 1), 32); // length incl. NUL
+            writer.WriteBit(0); // bHardcoded = 0 (soft)
+            writer.WriteBits((uint)(packageName.Length + 1), 32); // length incl. NUL
             foreach (char c in packageName)
             {
-                builder.Writer.WriteBits((byte)c, 8); // ASCII bytes
+                writer.WriteBits((byte)c, 8); // ASCII bytes
             }
-            builder.Writer.WriteBits(0u, 8); // NUL terminator (8 bits, per C++ RE)
-            builder.Writer.WriteBits(0u, 32); // number = 0
+            writer.WriteBits(0u, 8); // NUL terminator (8 bits, per C++ RE)
+            writer.WriteBits(0u, 32); // number = 0
 
             // Param 2: transactionId (placeholder 0)
-            builder.Writer.WriteBits(0u, 32);
+            writer.WriteBits(0u, 32);
 
             // Param 3: canMakeVisible = true (1 bit, NOT 8 bits)
-            builder.Writer.WriteBit(1);
+            writer.WriteBit(1);
 
-            // Sentinel + termination supplied by Finish() (single AoC sentinel, outside BunchDataBits).
-            return builder.Finish();
+            return (writer.ToArray(), chSeq);
         }
 
         /// <summary>
-        /// Get the next ch=3 sequence number, incrementing the tracker.
-        /// Falls back to ReliableSeq if ch=3 hasn't been tracked yet.
+        /// Build a complete SULV ACK game packet (test/diagnostic convenience). Production senders
+        /// use <see cref="BuildBunch"/> + <see cref="ReliableDelivery.SendReliable"/> so the packet
+        /// gets a fresh OutSeq and resend tracking.
         /// </summary>
-        private static ushort GetNextCh3Seq(ClientSession session)
+        public static byte[] Build(ClientSession session, string packageName)
         {
-            ushort chSeq;
-
-            if (session.LastOutgoingReliableChSeq.TryGetValue(3u, out ushort lastCh3))
-            {
-                chSeq = (ushort)((lastCh3 + 1) & 0x3FF);
-                if (chSeq == 0) chSeq = 1;
-                session.LastOutgoingReliableChSeq[3u] = chSeq;
-                return chSeq;
-            }
-
-            // Fallback: use ReliableSeq
-            chSeq = (ushort)(session.ReliableSeq & 0x3FF);
-            if (chSeq == 0) chSeq = 1;
-            session.ReliableSeq = (ushort)((session.ReliableSeq + 1) & 0x3FF);
-            return chSeq;
+            (byte[] bunch, _) = BuildBunch(session, packageName);
+            return new GamePacketBuilder().BuildGamePacket(session, bunch);
         }
     }
 }

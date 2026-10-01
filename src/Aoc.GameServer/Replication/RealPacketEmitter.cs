@@ -34,11 +34,21 @@ namespace Aoc.GameServer.Replication
         public void EmitSpawn(string clientKey, SimulationActor actor)
         {
             ClientSession? session = _resolveSession(clientKey);
-            if (session?.RemoteEndpoint == null) { return; }
+            if (session == null)
+            {
+                Console.Error.WriteLine($"[EmitSpawn] !! session NOT FOUND for clientKey={clientKey} guid={actor.NetGuid} — drop (the visibility clientKey does not match a live session)");
+                return;
+            }
+            if (session.RemoteEndpoint == null)
+            {
+                Console.Error.WriteLine($"[EmitSpawn] !! session for clientKey={clientKey} has NO RemoteEndpoint — drop");
+                return;
+            }
+            Console.Error.WriteLine($"[EmitSpawn] >> spawning guid={actor.NetGuid} type={actor.Type} to {clientKey}");
 
             uint channel = _channels.Allocate(clientKey, actor.NetGuid);
-            uint chSeq = _channels.NextChSequence(clientKey, channel);
-            session.LastOutgoingReliableChSeq[channel] = (ushort)chSeq;
+            ushort chSeq = session.NextReliableChSeq(channel);
+            Console.Error.WriteLine($"[EmitSpawn]    channel={channel} chSeq={chSeq}");
 
             // Register the NPC's actor NetGUID with the client (class path) before the spawn bunch,
             // mirroring the player's NetGUIDAssign pre-registration in NativeConnectSequencer.
@@ -68,8 +78,13 @@ namespace Aoc.GameServer.Replication
             Ue5BitWriter bunch = new Ue5BitWriter(2048);
             new ActorBuilder().BuildSpawn(schema, actor.Runtime, context, bunch);
 
-            byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch.ToArray());
-            _transport.Send(session.RemoteEndpoint, packet);
+            // S1: fresh packet per bunch + resend-until-acked (the 2026-09-30 ledger showed the
+            // NPC spawn bunch lost with chSeq 0 and never retransmitted).
+            byte[] bunchBytes = bunch.ToArray();
+            ReliableDelivery.SendReliable(session,
+                pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                channel, chSeq, bunchBytes, Environment.TickCount64);
+            Console.Error.WriteLine($"[EmitSpawn] << sent {bunchBytes.Length}B spawn bunch for guid={actor.NetGuid} (ch={channel}, bunchBits={bunch.BitPosition})");
         }
 
         public void EmitDestroy(string clientKey, ulong netGuid)
@@ -80,8 +95,7 @@ namespace Aoc.GameServer.Replication
             uint channel = _channels.GetChannel(clientKey, netGuid);
             if (channel == 0) { return; }
 
-            uint chSeq = _channels.NextChSequence(clientKey, channel);
-            session.LastOutgoingReliableChSeq[channel] = (ushort)chSeq;
+            ushort chSeq = session.NextReliableChSeq(channel);
 
             EmitContext context = new EmitContext
             {
@@ -95,8 +109,10 @@ namespace Aoc.GameServer.Replication
             Ue5BitWriter bunch = new Ue5BitWriter(256);
             new ActorBuilder().BuildDestroy(context, bunch);
 
-            byte[] packet = new GamePacketBuilder().BuildGamePacket(session, bunch.ToArray());
-            _transport.Send(session.RemoteEndpoint, packet);
+            byte[] bunchBytes = bunch.ToArray();
+            ReliableDelivery.SendReliable(session,
+                pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                channel, chSeq, bunchBytes, Environment.TickCount64);
         }
 
         /// <summary>
