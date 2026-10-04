@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x3f2e0b1",
+   "enabled": true,
+   "oldbytes": "0x3b44",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "RFH-B handle+node",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== RFH-B handle === handle={d:r8d} firstStart={d:[rbx]} firstCount={d:[rbx+0x28]} node={p:rbx}\"; savedata \"D:/DEV/AOC/AOC-ROTP-CS/Debugging/output/PC/v22_node.bin\", rbx-0xE0, 0x300",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f2e174",
+   "enabled": true,
+   "oldbytes": "0x8949",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "RFH-B fprop (masked name)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "([rdx+8]&0xFFFFFFFF)==45",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== RFH-B fprop === name={d:[([rdx+0x18]&0xFFFFFFFFFFFFFFFE)+0x18]} num={d:[([rdx+0x18]&0xFFFFFFFFFFFFFFFE)+0x1C]} field={p:[rdx+0x18]} cmd={p:rdx}\"; log \"=== SAVEDATA possession dumps ===\"; savedata \"D:/DEV/AOC/AOC-ROTP-CS/Debugging/output/PC/v22_cmds.bin\", rdx-0xF00, 0x1E00; savedata \"D:/DEV/AOC/AOC-ROTP-CS/Debugging/output/PC/v22_funcs.bin\", ([rdx+0x18]&0xFFFFFFFFFFFFFFFE)-0x1050, 0x4000; run",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f2e1f1",
+   "enabled": true,
+   "oldbytes": "0x3f6",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "RFH npb",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== RFH npb === npb={d:[rbp-0x41]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f3039b",
+   "enabled": true,
+   "oldbytes": "0x8b44",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "INVALID replicated field (cmd+handle)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== INVALID field === handle={d:[rbx+8]} cmd={p:rbx}\"; savedata \"D:/DEV/AOC/AOC-ROTP-CS/Debugging/output/PC/v22_hole.bin\", rbx-0x100, 0x400",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

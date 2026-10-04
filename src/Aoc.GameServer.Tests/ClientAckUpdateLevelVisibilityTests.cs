@@ -6,8 +6,9 @@ using Xunit;
 namespace Aoc.GameServer.Tests
 {
     /// <summary>
-    /// Tests for ClientAckUpdateLevelVisibilityBuilder — verifies dispatch byte,
-    /// reliable ch=3, soft FName encoding, and chSeq tracking.
+    /// Tests for ClientAckUpdateLevelVisibilityBuilder — verifies the S2 corrected form:
+    /// the possession's 17-bit V3 envelope + the tagged handle 14 (SI(14,2048)) + the
+    /// NumPayloadBits varint + the soft FName parameter, reliable ch=3, chSeq tracking.
     /// </summary>
     public class ClientAckUpdateLevelVisibilityTests
     {
@@ -49,8 +50,23 @@ namespace Aoc.GameServer.Tests
             reader.ReadSip(); // ChName.EName
             reader.ReadSerializeInt(1024 * 8); // BunchDataBits
 
-            byte dispatch = (byte)reader.ReadBits(8);
-            Assert.Equal(0x0E, dispatch);
+            // S2 FINAL FORM v2: [0][1][SIP(numPayloadBits) UNTAGGED] then the handle idx
+            // (bound 1032 - TRACE-GROUNDED; the possession's handle field reads as 45:
+            // the wire carries the idx directly). The possession byte-decode (2026-10-02)
+            // proves the envelope SIP is the UNTAGGED NumPayloadBits.
+            Assert.Equal(0, reader.ReadBit()); // hasRepLayout
+            Assert.Equal(1, reader.ReadBit()); // bIsActor
+            uint numPayload = (uint)reader.ReadSip(); // the UNTAGGED count
+            int strLen0 = "TestPackage".Length + 1;
+            int paramBits0 = 3 + 1 + 32 + strLen0 * 8 + 32 + 8 + 1; // the txn = 8 bits (v27) // +3 per-param flags
+            int varintBits0 = (paramBits0 < 128) ? 8 : 16;
+            uint expectedNumPayload = (uint)(10 + varintBits0 + paramBits0); // handle 21 = 10 bits
+            Assert.Equal(expectedNumPayload, numPayload);
+            uint handle = reader.ReadSerializeInt(1032);
+            Assert.Equal(21u, handle); // wire handle 21 = the ack's table slot 20 + the dispatch 1-off
+            uint payloadBits = (uint)reader.ReadSip(); // NumPayloadBits (chunked varint)
+            int strLen = "TestPackage".Length + 1;
+            Assert.Equal((uint)(3 + 1 + 32 + strLen * 8 + 32 + 8 + 1), payloadBits);
         }
 
         [Fact]
@@ -69,9 +85,14 @@ namespace Aoc.GameServer.Tests
             reader.Position += 10; // ChSeq
             reader.ReadBit(); reader.ReadSip(); // ChName
             reader.ReadSerializeInt(1024 * 8); // BunchDataBits
-            reader.Position += 8; // dispatch
+            Assert.Equal(0, reader.ReadBit()); // hasRepLayout
+            Assert.Equal(1, reader.ReadBit()); // bIsActor
+            reader.ReadSip(); // the UNTAGGED NumPayloadBits
+            Assert.Equal(21u, reader.ReadSerializeInt(1032)); // the wire handle (slot 20 + the dispatch 1-off)
+            reader.ReadSip(); // the value length
 
-            // Soft FName
+            // Per-param has-payload flag, then the soft FName
+            Assert.Equal(1, reader.ReadBit()); // param 1 has payload
             Assert.Equal(0, reader.ReadBit()); // bHardcoded = 0
             uint length = (uint)reader.ReadBits(32);
             Assert.Equal((uint)(packageName.Length + 1), length);
@@ -101,15 +122,30 @@ namespace Aoc.GameServer.Tests
             reader.ReadBit(); reader.ReadSip(); // ChName
 
             int bunchDataBits = (int)reader.ReadSerializeInt(1024 * 8);
-            int expected = 114 + 8 * packageName.Length;
+            // S2 FINAL form: 2 ([0][1]) + varintBits(numPayloadBits) + numPayloadBits;
+            // numPayloadBits = 10 (handle idx 19 = SI(19,1032): 19 >= max-1024 = 8 -> 10 bits)
+            // + varintBits(paramBits) + paramBits; paramBits = 98 + 8L (L = chars+1).
+            int strLen = packageName.Length + 1;
+            int paramBits = 3 + 1 + 32 + strLen * 8 + 32 + 8 + 1; // the txn = 8 bits (v27) // +3 per-param flags
+            int varintBits = (paramBits < 128) ? 8 : 16;
+            int numPayloadBits = 10 + varintBits + paramBits;
+            int countVarintBits = (numPayloadBits < 128) ? 8 : 16;
+            int expected = 2 + countVarintBits + numPayloadBits;
             Assert.Equal(expected, bunchDataBits);
         }
 
         [Fact]
         public void Payload_TerminatesWithSingleSentinel()
         {
-            // Locks the fix for the double-sentinel bug: the SULV builder must NOT write an
-            // in-bunch sentinel — the single AoC sentinel comes from Finish() (after BunchDataBits).
+            // S1-1d CORRECTED (2026-10-03 run 15): the AoC sentinel '1' is REQUIRED in the
+            // genuine S>C tail = [bunches][sentinel '1'][UE5 termination '1'][zero pad] - all
+            // 28,930 genuine packets with bunches have exactly that 2-bit gap. The sentinel
+            // sits OUTSIDE the client's bunch window (which ends exactly at the bunch data
+            // end), so it never triggers a phantom-bunch parse; it keeps the post-strip last
+            // byte non-zero (IDA: ReceivedPacket discards the whole packet on a zero last
+            // byte - run 15: the Challenge's FString NUL was the last byte, packet dropped).
+            // The bunch is still delivered BIT-EXACT: BuildGamePacket writes only
+            // header+BunchDataBits (not the byte-rounded array).
             var session = CreateSession();
             string packageName = "MyLevel";
 
@@ -125,12 +161,12 @@ namespace Aoc.GameServer.Tests
             reader.ReadBit(); reader.ReadSip(); // ChName
             int bunchDataBits = (int)reader.ReadSerializeInt(1024 * 8);
 
-            // Skip the entire bunch payload (BunchDataBits), then the only sentinel + termination
-            // must follow (no second in-bunch sentinel inside the payload).
+            // Right after the bunch payload: the AoC sentinel '1', then the UE5
+            // termination '1', then the zero pad. Nothing else.
             reader.Position += bunchDataBits;
 
-            Assert.Equal(1, reader.ReadBit()); // AoC sentinel (from Finish)
-            Assert.Equal(1, reader.ReadBit()); // UE5 termination bit
+            Assert.Equal(1, reader.ReadBit()); // AoC sentinel
+            Assert.Equal(1, reader.ReadBit()); // UE5 termination bit (the packet's last content bit)
             while (reader.RemainingBits > 0)
             {
                 Assert.Equal(0, reader.ReadBit()); // zero pad to byte boundary

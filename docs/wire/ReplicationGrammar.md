@@ -361,6 +361,35 @@ removed (2026-08-18).
   genuine never emits one); PreInit's success form describes what the CLIENT reads
   on a real channel-actor block, not something we synthesize as a standalone block.
 
+### 3.2b The A1 (channel-actor root) payload read chain - IDA-pinned (2026-10-03)
+
+The channel-actor root block's payload is NOT a plain property stream. Reader chain (all
+`AOCClient-Win64-Shipping.exe` RVAs): dispatch `sub_3F2F820` -> PreInit `sub_44E4A40` (on the
+hasInit gate) -> the field loop (two unrolled `sub_3F2DC60` call sites: `0x3F2FB8C` first,
+`0x3F30152` loop-back). Full record: `docs/STATUS.md` 2026-10-03 (late).
+
+- **PreInit (stock, mode flag clear) = `[1 magic bit][slot-51 firstDataNodeIdx][raw 32-bit
+  0xABADF00D if magic][sub_44E6570 cmd-tree walk]`**; the walk's per-data-node wire form =
+  `[u16][sub_44E0900][slot-51 nextIdx]` (leaves route via `sub_44E6B90`); success = walker-OK
+  AND the FINAL nextIdx == 0 (`ReceiveProperties: Invalid property terminator index`). The
+  pre-walk slot-51 value = the FIRST data-node index (1-based), not a count that must be zero.
+  The genuine pawn A1 prelude = `[0][SIP(1)]` (one data node) on all 31 reassembled channels.
+- **Field loop (`sub_3F2DC60`, Mode B)**: per entry = `[bounded SI(handle, Max=headRange.start+1+count)]
+  [slot-51 NumPayloadBits][payload]`; exits clean at Pos==End; a handle landing in no range =
+  null property + skip (SOFT - `GetFromIndex failed`, verbose-only). `Error reading RepIndex`
+  = the slot-50 read overran (archive error bit) - the run-13 failure on both the PC and pawn
+  A1s. Field-read failure is soft (the dispatcher returns 1; the block walker continues).
+- **Mode dispatch** = flag `*(*(conn+72)+240)&1`: Mode A = NetFieldExportGroup path (`a4` =
+  `sub_3F24AD0` result; handle bounded by the group count; checksum -> FProperty hash), Mode B
+  = the RepIndex path (`a3` = the per-class cache via `sub_1637400`). The genuine capture runs
+  Mode B (the fh-verified delta decode).
+- **Emitter consequence**: the minimal well-formed A1 payload = **`[0][SIP(0)]` (9 bits)** -
+  an empty changelist (PreInit walks nothing, succeeds; the field loop exits clean at Pos==End).
+  SUPERSEDES the pawn's `SIP(14)+H4 bTearOff` form (its `[0][SIP(1)]` head makes the client read
+  a data node from the trailing bits) and the PC's verbatim 15-bit constant (an Option-2
+  violation walked on the phantom ch3 reassembly). Emission gates on the v28 instrument run
+  (`docs/RUNBOOK-trace-capture.md` - v28: the reader-scope discriminator + the per-class Max).
+
 ### 3.3 Pawn ActorOpen verified topology (2026-08-15, BitDiff-certified)
 
 The pawn ActorOpen (reassembled, export-stripped frame — bit 0 = SNA actor GUID;

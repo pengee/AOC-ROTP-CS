@@ -54,6 +54,11 @@ print(f"  ULevel::OnLevelLoaded lines                : {len(level_loads)}")
 print(f"  _Generated_ sub-level load lines           : {len(generated_loads)}")
 
 fail = bool(queued or outdated or fault or timeout or corrupt or conn_lost)
+# S2 (2026-10-01): the ch14 world-streaming open is now sent by default
+# (AOC_SEND_WORLD_STREAMING). With it on the wire, zero _Generated_ sub-level loads is
+# itself a failure signature — the streaming gate, not just the transport gate.
+if not generated_loads and not conn_lost and not corrupt:
+    fail = True
 if corrupt:
     print(f"\n  FIRST CORRUPT: {corrupt[0].strip()[-140:]}")
 if queued:
@@ -70,9 +75,12 @@ if level_loads:
         print(f"    {l.strip()[:160]}")
 
 print()
+if not generated_loads and not corrupt and not conn_lost:
+    print("  NOTE: zero _Generated_ sub-level loads — with AOC_SEND_WORLD_STREAMING on (default),")
+    print("  this is the streaming-gate failure: the ch14 open was sent but the client did not")
+    print("  register/load the sub-level packages. The log's ch14 lines name what is missing.")
 if fail:
-    print("RESULT: FAIL — reliable-transport failure signature present.")
+    print("RESULT: FAIL — transport and/or streaming failure signature present.")
     sys.exit(1)
-print("RESULT: PASS — no lost/parked reliable bunches, no fault escalation.")
-print("  (World-streaming visual confirmation = terrain actually renders — is the user's call.)")
+print("RESULT: PASS — no lost/parked reliable bunches, no fault escalation, sub-levels loaded.")
 sys.exit(0)

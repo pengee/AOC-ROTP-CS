@@ -122,34 +122,78 @@ namespace Aoc.GameServer.Wire
         }
 
         /// <summary>
-        /// Finish the packet: append the AoC sentinel '1' bit (before UE5 termination)
-        /// add termination
-        /// return bytes.
+        /// Finish the packet: append the AoC sentinel '1' bit, then the UE5 termination '1'
+        /// bit, then pad with zeros to the next byte boundary.
+        ///
+        /// S1-1d CORRECTED (2026-10-03, run 15): the sentinel is REQUIRED in the genuine S>C.
+        /// Proof: all 28,930 genuine capture packets with bunches have the gap between the last
+        /// bunch's data end and the termination = exactly 2 bits, [sentinel '1'][termination '1']
+        /// (Debugging/output/s1d_genuine_challenge_parse.txt). The client's receive path
+        /// (IDA AOCClient sub_42453D0 = UNetConnection::ReceivedPacket + sub_1D4C9D0 =
+        /// FPacketHandler::ProcessPacket) strips the 38-bit outer header and the termination,
+        /// then discards the WHOLE packet when the remainder's last byte is 0 ("Received packet
+        /// with 0's in last byte of packet", failure 28). The sentinel guarantees that byte is
+        /// non-zero when the bunch data ends with zero bytes (e.g. an FString NUL - run 15: the
+        /// NMT Challenge's NUL was the last byte before the termination, the post-strip last
+        /// byte = 0x00, the challenge discarded, the client never sent Login). The sentinel sits
+        /// OUTSIDE the client's bunch window ([BunchStreamStartBit, TotalBits-1) ends exactly at
+        /// the bunch data end), so it does NOT cause phantom-bunch parse attempts - those came
+        /// from the byte-rounded wholesale bunch copy (fixed separately by BunchBitLength).
+        /// The earlier "111/224 packets lack the sentinel" reading is superseded (wrong bit
+        /// position measured). The C>S direction keeps its capture-faithful trailing
+        /// (ClientSulvEmitter); the S>C genuine form = [bunches][sentinel '1'][termination '1'][zero pad].
         /// </summary>
         /// <returns>The complete game packet bytes.</returns>
         public byte[] Finish()
         {
-            // AoC sends an extra sentinel '1' bit BEFORE the UE5 termination bit.
-            Writer.WriteBits(1u, 1);
+            Writer.WriteBit(1);   // AoC sentinel: keeps the post-strip last byte non-zero
             Writer.AddTermination();
             return Writer.ToArray();
         }
 
         /// <summary>
-        /// Wrap a pre-built bunch payload into a complete S&gt;C game packet:
+        /// Wrap a pre-built bunch payload into a complete S>C game packet:
         /// server prefix (outer + PacketNotify + custom field) + PacketInfo + bunch
         /// bits + UE5 termination. Used by Phase F to deliver spawn/delta bunches.
+        ///
+        /// S1-1d fix (2026-10-03): the bunch is delivered BIT-EXACT — only its true bit
+        /// length (header + BunchDataBits, self-describing via the bunch's own BDB field)
+        /// is copied into the packet, NOT the whole byte array. The bunch arrays are
+        /// byte-rounded, so copying them wholesale put the array's trailing pad bits
+        /// INSIDE the client's bunch window after the declared BunchDataBits — the
+        /// client's packet loop attempted a phantom bunch header on them once per packet
+        /// ("Bunch header overflowed" -> the NetFaultState quota). With the bit-exact
+        /// write the client's window = [bunch header][BunchDataBits] exactly and the
+        /// termination bit follows immediately (the genuine 29k-packet shape).
         /// </summary>
         public byte[] BuildGamePacket(ClientSession session, ReadOnlySpan<byte> bunch, uint[]? historyWords = null)
         {
             WriteServerPrefix(session, false, historyWords);
-        
+
             // Advance our outgoing sequence number, matching C++ wrap_and_send_with_state
             // (the S>C seq is bumped as each packet is emitted, not by the caller).
             session.OutSeq = (ushort)((session.OutSeq + 1) & GamePacketConstants.SeqMask);
             WritePacketInfo(true, 1023, false);
-            WriteBitRange(Writer, bunch, 0, bunch.Length * 8);
+            WriteBitRange(Writer, bunch, 0, BunchBitLength(bunch));
             return Finish();
+        }
+
+        /// <summary>
+        /// The bunch's true bit length: its own header bits + the declared BunchDataBits
+        /// (the bunch is self-describing: [header incl. BDB][content bits][byte pad]).
+        /// Falls back to the whole array when the header does not parse (a non-standard
+        /// bunch kind) — the pre-fix behaviour.
+        /// </summary>
+        private static int BunchBitLength(ReadOnlySpan<byte> bunch)
+        {
+            Ue5BitReader r = new(bunch.ToArray(), bunch.Length * 8);
+            ParsedBunch? b = PacketParser.ParseBunchHeader(ref r, bunch.Length * 8, enforceChannelCap: false);
+            if (b is null)
+            {
+                return bunch.Length * 8;
+            }
+            int bits = r.Position + (int)b.BunchDataBits;
+            return Math.Min(bits, bunch.Length * 8);
         }
 
         /// <summary>

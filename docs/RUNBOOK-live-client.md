@@ -50,9 +50,21 @@
 ```bat
 set AOC_SPAWN_NPC=1         :: seed: spawn ONE NPC at the fixture ground-truth location
 set AOC_SEND_ACK_GOODMOVE=1 :: M4: reply to the client's ServerMove acks
-set AOC_SEND_SULV_ACK=1     :: EXPERIMENTAL (DEFAULT-OFF 2026-09-30): the C++-RE-derived ack bunch is NOT parseable by the live client on the PC's ch3 actor channel - the first live delivery made it log "ReadContentBlockPayload FAILED ... Closing connection" and disconnect to character select. Rebuild from capture packets ~7349-7538 (S2) before re-enabling
+set AOC_SEND_SULV_ACK=1     :: EXPERIMENTAL (DEFAULT-OFF 2026-09-30): the C++-RE-derived ack bunch is NOT parseable by the live client on the PC's ch3 actor channel - the first live delivery made it log "ReadContentBlockPayload FAILED ... Closing connection" and disconnect to character select. The July capture then showed the real server barely uses ch3-reliable during streaming at all - the ch14 world-streaming channel is the gate, not this ack
 set AOC_DUMP_CS=1           :: diagnostic: dump the first 30 post-handshake C→S packets
 ```
+
+> **AOC_SEND_WORLD_STREAMING** (DEFAULT-ON 2026-10-01, S2): after the spawn burst the
+> server opens the world-streaming channel ch14 with the capture's pkt#62 open bunch
+> (actor-open, partial-initial, pme=1, EName[102]) carrying the 7-entry export section -
+> Goblin CDO pair, map chain, `_Generated_` sub-level actor chain, 4 AoC components of
+> actor 0x92610 - BitDiff byte-exact vs the capture (`WorldStreamingEmitterTests`). This
+> is THE streaming gate: without it the client never registers the `_Generated_` sub-level
+> packages and no terrain streams. Run 1 (2026-10-01) proved the open works end-to-end
+> (exports consumed bit-exactly, sub-level packages MAPPED, SULV storm ended); the bunch now
+> also carries the partial-FINAL continuation (SNA of the channel actor 0x92610 / Goblin CDO
+> archetype) so the parked chain completes. Set `AOC_SEND_WORLD_STREAMING=0` to A/B.
+
 
 Full gate table (all `AOC_*` vars, defaults, effects): `docs/STATUS.md` → "Env-var gates".
 

@@ -262,3 +262,281 @@ Same diagnosis path as `RUNBOOK-live-client.md` (stall at map load → ACK
 gates; `AOC_DUMP_CS=1` + `Debugging/output/walk_cs_packets.py` for C→S header
 misparse). The trace capture is only useful once `[Replay] Map load complete —
 starting replay now` appears on the host console.
+
+
+## 2026-10-01: the SULV-ack handle trace (v17 - the PC field-map capture)
+
+Purpose: the S2 ack bunch's framing is proven (run 3: BDB matched to the bit) but the
+client rejects the CONTENT - the wire handle index (C++-RE "wire_idx 7" -> handle 14) is a
+RUNTIME per-class value and is unverified. One log hit pins the client's true handle-space
+bound AND the descriptor FName (its index resolves offline against
+docs/reference/fname_dictionary.json) for EVERY field the client reads - including the
+true occupant of PC index 14.
+
+Setup file: `Debugging/x64_bp_setup_v17_sulv_ack.dd64` (2 log bps, breakCondition=0,
+silent=false per the standard):
+
+| RVA | What it logs |
+|-----|--------------|
+| 0x3F2DDC2 | `=== RFH handle === handle={r15} bound={[r14+0x20]} entry={r14}` (after the bounded SerializeInt handle read in sub_3F2DC60; r14 = the per-class map entry) |
+| 0x3F2DE33 | `=== RFH desc === handle={r15} descName={[r14+0x18]} descNum={[r14+0x1C]} flag14={[r14+0x14]} desc={r14}` (r14 = the descriptor, entry+0x18+handle*40; descName = the FName comparison index -> the dictionary resolves the field NAME) |
+
+Procedure:
+1. Launch the server with `AOC_SEND_SULV_ACK 1` (the ack must be on the wire) and attach
+   x64dbg to AOCClient-Win64-Shipping.exe; load the v17 file; run.
+2. Enter the game world; the ack fires within ~1-2 s (server console logs
+   `ClientAckUpdateLevelVisibility (pkg=...)`), then the client disconnects (expected -
+   the form is still wrong until this capture lands). Let the disconnect happen, then stop
+   the trace/log before quitting x64dbg.
+3. Deliver: the x64dbg log + the server console output.
+4. Offline analysis: grep `handle=14` (the ack's read) for bound + descName; resolve
+   descName through the dictionary (also grab the neighboring indices 13/15 to confirm the
+   alphabetical neighborhood: ClientAckTimeDilation=48733 < ClientAckUpdateLevelVisibility=48745
+   < ClientCapBandwidth=48751).
+
+
+### v18 CORRECTION (same day): the client runs MODE B - the v17 bps are on the dead branch
+
+The v17 run produced ZERO hits in both generative and replay modes (while the replay's UE
+log shows 6,306 content-parse lines) - the two v17 sites sit on sub_3F2DC60's **Mode A**
+(named) branch, and the live client takes **Mode B** (the legacy range-walk). Mode B mapped
+(2026-10-01, IDA):
+
+- handle read: slot 50 (sub_14F5520) at 0x3F2E010, bound = `firstRange.start + 1 + count`
+  (the FIRST range node only - `mov ecx,[r8]; mov r8d,[r8+28h]; inc ecx; add r8d,ecx`);
+- range walk (0x3F2E146..): node = `[node+0] start, [node+8] next, [node+0x28] count`;
+- result = a REAL FProperty*: `[foundNode+0x20] + (handle - foundNode.start) * 24`
+  (24-byte stride), stored at 0x3F2E174;
+- then slot 51 (sub_14F5750, the chunked varint) at 0x3F2E1EB = NumPayloadBits;
+- error strings on this path: "RepIndex too BIG" (0x3F2E0E2), "GetFromCheck"/"GetFromIndex".
+
+Setup file: `Debugging/x64_bp_setup_v18_sulv_ack.dd64` (2 log bps on the Mode-B path):
+
+| RVA | Logs |
+|-----|------|
+| 0x3F2E0B1 | `=== RFH-B handle === handle={r8d} firstStart={[rbx]} firstCount={[rbx+0x28]} node={rbx}` - the handle the client decoded + the read bound's range |
+| 0x3F2E174 | `=== RFH-B fprop === name={[rdx+0x18]} num={[rdx+0x1C]} fprop={rdx} rstart={[rbx]} rcount={[rbx+0x28]}` - the resolved FProperty's FName (Field NamePrivate) = the field's true NAME per handle |
+
+Procedure: same as v17 (server `AOC_SEND_SULV_ACK 1`, attach, load v18, enter the world,
+let the disconnect happen, stop the trace). The v17 caveat about the log destination
+applies: these `log` commands write to x64dbg's Log tab (File -> Log to file if needed) -
+the TraceExecLogger_*.txt files are the plugin's UE DebugString hook and will NOT contain
+the bp output.
+Analysis: resolve `name` via docs/reference/fname_dictionary.json -> the TRUE index->name
+map of the client's handle space in the mode it actually runs; the `handle=14` (or whatever
+the ack decodes to) row names the field the client resolves for our ack bunch.
+
+
+### v19 (same day): the field-NAME deref fixed + NumPayloadBits - the decisive capture
+
+The v18 replay (12,362 hits, the FULL real session: 888 SerializeNewActor ENDs, 2 possession
+acks) gives the real server's true handle population: 4 (x2811), 35 (x1638), 10 (x548),
+6 (x277), 9 (x273), 372 (x258), 232 (x105), 233 (x92), 11 (x74), 32 (x28), 236, 3, 108,
+260, 237, 2, 13, 29, 28, 213, 5, 214, 209, 219, 53, 70, 27, 69... with per-class first-range
+bounds 6/14/16/20/23/31/36/198/1032. **Handle 14 = ZERO hits; handle 90 = ZERO; handle 520 =
+ZERO** - the real server never sent them, and the possession/174-bit forms do NOT parse
+through Mode B (the content parse has multiple paths: PreInit sub_44E4A40 / cmd-reader
+sub_44E4620 / ReceivedRPC sub_3F33E80 / sub_3F2DC60 A+B).
+
+v18's `fprop name` field read a POINTER, not an FName: the 24-byte element at
+`[foundNode+0x20] + (handle-start)*24` = an FRepLayoutCmd whose **Field (FField*) is at
++0x18**; the field's NamePrivate FName = `[Field+0x18]` - ONE MORE DEREF. The logged
+`name=140688928129105` (= 0x7FF8... = the Field pointer) confirms it.
+
+Setup file: `Debugging/x64_bp_setup_v19_sulv_ack.dd64` (3 log bps):
+
+| RVA | Logs |
+|-----|------|
+| 0x3F2E0B1 | `=== RFH-B handle === handle={r8d}` (the decoded handle, register-only - unambiguous) |
+| 0x3F2E174 | `=== RFH-B fprop === name={[[rdx+0x18]+0x18]} num={[[rdx+0x18]+0x1C]} field={[rdx+0x18]} cmd={rdx}` - the FIELD's NamePrivate FName = the true field NAME per handle |
+| 0x3F2E1F1 | `=== RFH-B npb === npb={[rbp-0x41]}` - the NumPayloadBits chunked-varint value (slot 51, sub_14F5750) |
+
+Procedure: same as v17/v18 (server `AOC_SEND_SULV_ACK 1`; BOTH modes valuable - replay =
+the full real-server handle->name map, generative = our own bunches' reads). Log to file
+(x64dbg Log tab; the TraceExecLogger redirect caught it in v18 - either works).
+Analysis: pair each handle with its field NAME (same-order correlation within the log) ->
+the TRUE index->name map per class -> identify the PC's fields (Pawn/PlayerState/...) ->
+the ack's true wire handle + the PC's range bound; the npb values verify the
+[handle][NumPayloadBits][payload] param framing per real property.
+
+
+### v19 OUTCOME (same day): the PC's read bound = 1032 - the ack fix
+
+The v19 replay (6,114 handle reads, 2,038 complete handle/field/npb groups) attributed to
+channels via the interleaved UE logs: the PC's (ch3) distinctive handles (53/70/27/69/29/
+260/232/233/209) all read under the v18 range head [1025..1031) -> **the PC's read bound =
+1025+1+6 = 1032 -> a 10-bit handle read** (all PC handles < 520). That explains run 3
+exactly: our 11-bit SI(14,2048) write; the client's 10-bit read got the right value 14,
+then the NumPayloadBits varint started one bit late -> garbage -> ReadContentBlockPayload
+FAILED. FIX SHIPPED: HandleMax 2048 -> 1032 in ClientAckUpdateLevelVisibilityBuilder +
+AckReferenceAssembler (AckBitDiff + builder tests green).
+
+Bonus trace findings: the PC's possession = handle=53 npb=129 (a 129-bit GUID property on
+ch3, read via Mode B - NOT the [17-bit header][SI(90,2048)] form, which parses through the
+V3 block path); the odd Field pointers (308/2038) = the tagged FUNCTION descriptors
+(bit0=1 -> ReceivedRPC); the pawn's A1 = handle=4 npb=1565/1533 (ch94); the same-class
+handle/npb patterns repeat across many channels; per-class range heads: [2..30) bound 31
+(the pawn, x2582), [193..197) bound 198, [1025..1031) bound 1032 (the PC), [2..22) bound
+23, [2..19) bound 20, [2..5) bound 6, [35..35) bound 36, [2..13) bound 14, [13..15) bound
+16, [17..38) bound 39.
+
+
+### v20 (same day): the masked field-name read - the map capture
+
+RUN 5 (the possession-mirror ack, live): the framing was exact AGAIN ("Size 5.8+43.8" =
+350 bits = our exact content) and the content parsed THROUGH - no desync at all - but
+failed DEEPER, at the field lookup: "ReadFieldHeaderAndPayload: GetFromIndex failed" ->
+"ReceivedBunch: FieldCache == nullptr" -> "ReceivedBunch: Invalid replicated field 0" ->
+"ProcessBunch: Replicator.ReceivedBunch failed. Closing connection"
+(Result=ObjectReplicatorReceivedBunchFail). So the envelope + handle + npb + params all
+READ SUCCESSFULLY - the handle's FIELD LOOKUP failed: the handle (14, or 45 under the
+envelope-shift reading) is NOT in the PC's range list ("GetFromIndex failed" = the range
+walk exhausted; confirmed: handle 14 has zero reads in the whole real session).
+
+The v19 data gives the FUNCTION handles: odd (tagged bit0=1) fields on 35 (x132), 232,
+233, 372, 236, 108, 237, 213 + the singletons (53, 70, 27, 69, 29, 24, 260, 45, 50, 6,
+183, 257...). Handle 45 = a tagged function field (consistent with ClientRestart). The
+field pointers = 0x7FF4C103xxxx/0x7FF4C105xxxx (tagged |1) - the FField objects; their
+NamePrivate FName at [field&~1 + 0x18] = the field NAME (the v19 read hit the odd
+address -> garbage; the mask is the fix).
+
+Setup file: `Debugging/x64_bp_setup_v20_sulv_ack.dd64` (3 log bps):
+
+| RVA | Logs |
+|-----|------|
+| 0x3F2E0B1 | `=== RFH handle === handle={r8d}` |
+| 0x3F2E174 | `=== RFH fprop === name={[(field&~1)+0x18]} num={[(field&~1)+0x1C]} field={[rdx+0x18]} cmd={rdx}` - the MASKED field-name read |
+| 0x3F2E1F1 | `=== RFH npb === npb={[rbp-0x41]}` |
+
+Procedure: server `AOC_SEND_SULV_ACK 1` + x64dbg live (replay alone CANNOT show the ack's
+reads - the real server never sends the ack; run LIVE so our ack's handle read appears,
+then let it sit in-world 20-30 s for the full field-name map). Analysis: the ack's read =
+`handle=14` (or whatever) + the ABSENCE of the fprop hit = the lookup failure confirmed;
+the fprop names from the real traffic = the true index->name map -> the entry named
+"ClientAckUpdateLevelVisibility" = THE ACK'S TRUE WIRE HANDLE -> fix WireHandle -> run 6.
+
+## v21 - SULV ack dispatch probe (2026-10-02)
+
+**File:** `Debugging/x64_bp_setup_v21_sulv_ack.dd64` - the SAME three sites as v20 (they are
+RVA-stable for this binary):
+
+| Site | RVA | Logs |
+|------|-----|------|
+| RFH handle | `0x3F2E0B1` | `handle={d:r8d}` |
+| RFH fprop | `0x3F2E174` | masked field-name read: `name={d:[([rdx+0x18]&0xFFFFFFFFFFFFFFFE)+0x18]}` + `num` + `field` + `cmd` |
+| RFH npb | `0x3F2E1F1` | `npb={d:[rbp-0x41]}` |
+
+**Purpose (run 6 follow-up):** the final-form ack bunch (ch3 seq 519, 351 bits, client-framed
+"5.8+43.9") failed SILENTLY after the handle read - no "Error reading RepIndex". v21 answers
+two questions in one run:
+
+1. Does the client's Mode-B field read process the ack bunch at all? Look for an
+   `RFH handle` hit with `handle=7` followed by `RFH npb` `npb=306` (our paramBits).
+2. WHAT is field 7? The masked `name=` read gives the field's FName index - resolve it
+   through `docs/reference/fname_dictionary.json`. If it is NOT
+   ClientAckUpdateLevelVisibility (48745 = 0xBE69), the idx is wrong and the trace's
+   (handle, name) pairs re-anchor the field table.
+
+**Procedure:** load the client under x64dbg, apply the .dd64, run the server with
+`AOC_SEND_SULV_ACK 1`, connect. Save the log as
+`ClientLogs/x64dbg_TraceExecLogger_v21_sulv_ack.txt`. The in-session control = the possession
+bunch (expected handle=45 -> ClientRetryClientRestart, npb=129).
+
+**Interpretation:** NO npb=306 RFH hit at all = the ack fails BEFORE the field read
+(ReadContentBlockHeader or the ReceivedRPC gating) - then the next BPs go on sub_3F33E80's
+entry/error paths.
+
+## v22 - field-table base solver (2026-10-02)
+
+**File:** `Debugging/x64_bp_setup_v22_field_table.dd64` - the v21 RFH sites PLUS the
+invalid-field site:
+
+| Site | RVA | Logs |
+|------|-----|------|
+| RFH-B handle+node | `0x3F2E0B1` | `handle={d:r8d} firstStart={d:[rbx]} firstCount={d:[rbx+0x28]} node={p:rbx}` |
+| RFH-B fprop | `0x3F2E174` | masked name + `field` + `cmd={p:rdx}` |
+| RFH npb | `0x3F2E1F1` | `npb={d:[rbp-0x41]}` |
+| INVALID field | `0x3F3039B` | `handle={d:[rbx+8]} cmd={p:rbx}` (inside sub_3F2F820's invalid-replicated-field path, right at `mov r8d,[rbx+8]`) |
+
+**Purpose:** run 7 proved the ack envelope and showed the client rejecting handle 7 with
+"Invalid replicated field 7". The dispatcher (sub_3F2F820) resolves each handle to a
+24-byte cmd in a per-range array (`cmd = node+0x20 + (handle - node.start)*24`). One
+generative run with `AOC_SEND_SULV_ACK 1` under v22 yields:
+
+- cmd(45) from the possession bunch (a successful fprop hit),
+- cmd(7) from the INVALID hit (our ack bunch),
+- every other successful read's (handle, cmd).
+
+Both anchors solve the cmd-array base: `base = cmd(7) - 24*7` must equal
+`cmd(45) - 24*45` (cross-check). Dump ~30KB from that base with the live memory reader and
+the whole table decodes offline: cmd[i] field pointer at +0x18 (tagged bit0 = function),
+NamePrivate at ([field & ~1] + 0x18) resolved through `docs/reference/fname_dictionary.json`
+-> the true ClientAckUpdateLevelVisibility (48745 = 0xBE69) handle.
+
+### v22 run results (2026-10-02) and the dump request
+
+Anchors captured (x64dbg_TraceExecLogger_v22_field_table.txt):
+
+- Possession (handle 45): cmd = `0x23D2088A360`, field = `0x7FF451C4C051` (tagged function,
+  NamePrivate = 49046 = ClientRetryClientRestart), npb = 129.
+- Our ack (handle 7): cmd = `0x23CC305F6A8`, field = `0x23AD6CD8F00` (EVEN = a hole),
+  npb = 306 (the untagged envelope verified again), then the INVALID hit
+  (`[rbx+8]` low dword = 7 - the 8-byte-read quirk).
+- The two cmds live in different allocations: the handle space is segmented into per-range
+  cmd arrays; the ack function lives in the possession's (functions) segment.
+
+Memory-reader dump request (raw LE binaries under `Debugging/output/PC/`):
+
+| File | Start | Length | Contents |
+|------|-------|--------|----------|
+| `v22_cmds.bin` | `0x23D20889460` | `0x1E00` | the functions-segment cmd array; cmd45 sits at offset 0xF00 |
+| `v22_funcs.bin` | `0x7FF451C4B000` | `0x4000` | the static UFunction cluster; field45&~1 = `0x7FF451C4C050` at offset 0x1050 |
+| `v22_node.bin` (optional) | `0x23AE84E8F00` | `0x300` | the head range node |
+| `v22_hole.bin` (optional) | `0x23CC305F5A8` | `0x400` | the hole segment around handle 7 |
+
+Decoder: `Debugging/s2_decode_field_table.py` -> `Debugging/output/s2_field_table.txt`;
+it self-checks the cmd45 anchor, walks the 24B entries (handle at +8, field at +0x18),
+resolves each tagged field's NamePrivate (+0x18) through the dictionary, and reports the
+ClientAckUpdateLevelVisibility (48745) handle. Decoder math validated on synthetic dumps.
+
+### v23 - the same run also writes the dumps (2026-10-02)
+
+**File:** `Debugging/x64_bp_setup_v23_field_dump.dd64` - the v22 BPs with the dumps folded
+in, so ONE x64dbg run produces the trace AND the memory files (no separate memory reader;
+the heap addresses are session-specific so the dump must happen in the same run):
+
+| BP | Change |
+|----|--------|
+| handle+node `0x3F2E0B1` | also `savedata v22_node.bin` (rbx-0xE0, 0x300) on every hit |
+| fprop `0x3F2E174` | breakCondition `[rdx+8]==45` (fires only on the possession read), fastResume=true; command chain appends `savedata v22_cmds.bin` (rdx-0xF00, 0x1E00) + `savedata v22_funcs.bin` (([rdx+0x18]&~1)-0x1050, 0x4000) |
+| npb `0x3F2E1F1` | unchanged (log only) |
+| INVALID `0x3F3039B` | also `savedata v22_hole.bin` (rbx-0x100, 0x400) |
+
+**Procedure:** create `Debugging/output/PC/` first if it does not exist (x64dbg will not
+mkdir), load the client under x64dbg, apply the v23 .dd64, run the server with
+`AOC_SEND_SULV_ACK 1`, connect. The trace = `x64dbg_TraceExecLogger_v23_field_dump.txt`; the
+dump files land in `Debugging/output/PC/` (if x64dbg appends an extension, keep whatever it
+wrote and say so). Then: `python Debugging/s2_decode_field_table.py`.
+
+### v28 - the A1 read discriminator (2026-10-03)
+
+**File:** `Debugging/x64_bp_setup_v28_a1_read.dd64`. Purpose: resolve the last two unknowns of the
+A1 root-payload grammar in ONE run - (a) the **reader scope** for the A1's property processing
+(carved to NumPayloadBits vs bunch-level End), and (b) the **Mode-B handle Max** per class
+(`headRange.start + 1 + headRange.count`, logged directly at both field-call sites). Also shows
+whether PreInit runs on the A1 and where the `Error reading RepIndex` read dies.
+
+| BP | Site | Logs |
+|----|------|------|
+| PREINIT | `0x44E4A40` (entry) | reader ptr, End/Pos (scope + pre-consume position), mode flag `*(*(conn+72)+240)&1` |
+| FIELD1 | `0x3F2FB8C` (first field-read call) | End/Pos (scope), mode flag, `rstart`/`rcount` (Max = rstart+1+rcount), a4 |
+| FIELDN | `0x3F30152` (loop field-read call) | End/Pos, `rstart`/`rcount` |
+| SI50 | `0x3F2E016` (post slot-50 in `sub_3F2DC60`) | End/Pos after each handle read + the reader error byte |
+
+**Procedure:** server GENERATIVE mode (the current failing bytes are the specimen; a replay-mode
+run of the same rig afterwards also yields the genuine A1's numbers for the docs). Apply the v28
+.dd64 under x64dbg, connect, let the client reach the disconnect. Trace =
+`x64dbg_TraceExecLogger_v28_a1_read.txt` in `ClientLogs/`. Read-out: compare FIELD1 `End` against
+the A1 NumPayloadBits (14/15 today) - small = carved, ~1500 = bunch-level; PREINIT hit vs not =
+whether PreInit runs; `rstart`/`rcount` per class = the emitter's Max; the SI50 line where
+`errb` bit1 first sets = the overrun site.

@@ -84,10 +84,14 @@ namespace Aoc.GameServer.Tests
             ulong reconstructed = readTsLo | ((ulong)readTsHi << 32);
             Assert.Equal(timestamp, reconstructed);
 
-            // Tail: after the 68-bit payload only sentinel(1) + termination(1) + zero-pad remain.
-            // Pinpoints any payload/header width drift (e.g. an in-bunch sentinel).
-            Assert.Equal(1, reader.ReadBit()); // AoC sentinel (from Finish)
-            Assert.Equal(1, reader.ReadBit()); // UE5 termination bit
+            // Tail: after the 68-bit payload the AoC sentinel(1) + UE5 termination(1) +
+            // zero-pad remain. S1-1d CORRECTED (2026-10-03 run 15): the sentinel is REQUIRED
+            // in the genuine S>C tail ([bunches][sentinel '1'][termination '1'][zero pad],
+            // all 28,930 genuine packets measured) - it keeps the post-strip last byte
+            // non-zero so the client does not discard the packet. Pinpoints any
+            // payload/header width drift (e.g. a missing or doubled sentinel).
+            Assert.Equal(1, reader.ReadBit()); // AoC sentinel
+            Assert.Equal(1, reader.ReadBit()); // UE5 termination bit (the packet's last content bit)
             while (reader.RemainingBits > 0)
             {
                 Assert.Equal(0, reader.ReadBit()); // zero pad to byte boundary

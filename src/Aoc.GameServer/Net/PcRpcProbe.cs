@@ -40,7 +40,14 @@ namespace Aoc.GameServer.Net
     {
         public static bool HuntEnabled => GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_RPC_HUNT, false);
         
-        public static uint? CicHandleOverride => (uint) GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_HANDLE, 0);
+        public static uint? CicHandleOverride
+        {
+            get
+            {
+                int handleValue = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_HANDLE, -1);
+                return handleValue >= 0 ? (uint) handleValue : null;
+            }
+        }
 
         public static uint CicMaxHandle => (uint) GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CIC_MAXHANDLE, 512);
 

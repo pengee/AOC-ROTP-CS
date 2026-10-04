@@ -45,14 +45,18 @@ namespace Aoc.GameServer.Tests
         private static readonly ulong ArchetypeObj = SpawnEmitters.PawnClassCdoGuid;
         private static readonly ulong LevelObj = SpawnEmitters.PcLevelObj;
 
-        // P6.4 run-5: the A1 = [1][1] SIP(14) + one real H4 bTearOff=false entry (SIP(0) is
-        // the client's V3 TERMINATOR and drops every later block; zero fills error "Invalid
-        // replicated field 0"), the component/D interiors = SIP(0) (property-less sub-object
-        // blocks — the P6.1b-legitimate, PC-live-proven shape). Content stream =
-        // SNA 680 + A1 24 + 6 blocks x 139 = 1538 bits.
-        private static readonly int[] BlockStarts = { 680, 704, 843, 982, 1121, 1260, 1399 };
-        private const int ContentBits = 1538;
-        private const int A1EntryBits = 14;
+        // P2-A1 (2026-10-03, v28-trace-pinned): the A1 = [1][1] SIP(9) + [magic=0][SIP(0)]
+        // — the IDA-pinned stock PreInit empty changelist (zero data nodes: the walk reads
+        // nothing, the field loop exits clean at Pos==End; no "Error reading RepIndex").
+        // SUPERSEDED: SIP(14)+H4 bTearOff (its [0][SIP(1)] head made the PreInit walk read
+        // a data node from the trailing bits and poison the reader before the field loop).
+        // SIP(0) remains illegal for the A1 (the client's V3 TERMINATOR drops every later
+        // block) and zero fills remain illegal (trailing zeros parse as field entries).
+        // Component/D interiors = SIP(0) (live-proven: sub-objects instantiate, no errors).
+        // Content stream = SNA 680 + A1 19 + 6 blocks x 139 = 1533 bits.
+        private static readonly int[] BlockStarts = { 680, 699, 838, 977, 1116, 1255, 1394 };
+        private const int ContentBits = 1533;
+        private const int A1PayloadBits = 9;
 
         /// <summary>
         /// P6.4 run-2: the pawn open is TWO partial fragments (the capture's own over-cap open
@@ -122,7 +126,9 @@ namespace Aoc.GameServer.Tests
 
         /// <summary>
         /// The decode-back oracle: the GT content-block walk consumes our emitted pawn spawn
-        /// EXACTLY — 7 blocks, zero fails, positions = the client trace's own.
+        /// EXACTLY — 7 blocks, zero fails. Block 0 starts at the client trace's own 680; the
+        /// following starts shift 5 bits up vs the capture because our A1 = the 9-bit empty
+        /// changelist (the capture's genuine A1 = 672 bits of one-data-node changelist).
         /// </summary>
         [Fact]
         public void Emit_BlockStream_DecodesBack_AtClientTracePositions()
@@ -161,7 +167,7 @@ namespace Aoc.GameServer.Tests
 
                 ContentBlockReader.ContentBlock b = bn.Value;
                 Assert.False(b.HardOverflow, $"block {blocks} hard overflow");
-                Assert.Equal(blocks == 0 ? A1EntryBits : 0, b.PayloadBits);
+                Assert.Equal(blocks == 0 ? A1PayloadBits : 0, b.PayloadBits);
 
                 if (blocks == 0)
                 {
@@ -192,8 +198,8 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// Zero-captured-bytes + the A1 entry: the component/D interiors are ZERO bits; the A1's
-        /// 14-bit payload decodes back to exactly one H4 bTearOff=false entry.
+        /// Zero-captured-bytes + the A1 changelist: the component/D interiors are ZERO bits;
+        /// the A1's 9-bit payload decodes back to the empty changelist [magic=0][SIP(0)].
         /// </summary>
         [Fact]
         public void Emit_PayloadInteriors_ZeroWithA1Entry()
@@ -208,7 +214,6 @@ namespace Aoc.GameServer.Tests
             r.SetBunchEnd(payloadBits);
             SpawnHeaderReader.ReadSerializeNewActor(ref r);
 
-            var pawnSchema = Aoc.GameServer.Protocol.Schema.PlayerPawnSchema.Build();
             int interiors = 0;
             while (r.Position < payloadBits)
             {
@@ -219,18 +224,15 @@ namespace Aoc.GameServer.Tests
 
                 if (interiors == 0)
                 {
-                    // The A1's 14-bit payload = one bTearOff=false entry.
-                    Assert.Equal(A1EntryBits, b.PayloadBits);
+                    // The A1's 9-bit payload = the empty PreInit changelist:
+                    // [magic=0][SIP(firstDataNodeIdx)=0] — zero data nodes, terminator 0.
+                    Assert.Equal(A1PayloadBits, b.PayloadBits);
                     var a1 = new Ue5BitReader(
-                        r.GetBytesAt(r.Position - A1EntryBits, A1EntryBits), A1EntryBits);
-                    var props = Aoc.GameServer.Replay.PropertyValueDecoder.DecodeRepLayout(
-                        ref a1, pawnSchema, A1EntryBits, Aoc.GameServer.Protocol.Schema.PlayerPawnSchema.MaxHandle);
-                    Assert.NotNull(props);
-                    Assert.Single(props);
-                    Assert.Equal(4u, props[0].Handle);
-                    Assert.Equal("bTearOff", props[0].Name);
-                    // the value payload = 1 bit (the decoder's "(1b)" suffix)
-                    Assert.EndsWith("(1b)", props[0].Value);
+                        r.GetBytesAt(r.Position - A1PayloadBits, A1PayloadBits), A1PayloadBits);
+                    Assert.Equal(0, a1.ReadBit());
+                    Assert.Equal(0UL, a1.ReadSip());
+                    Assert.Equal(A1PayloadBits, a1.Position);
+                    Assert.False(a1.Overflowed);
                 }
                 else
                 {

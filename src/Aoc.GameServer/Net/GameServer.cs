@@ -320,8 +320,11 @@ namespace Aoc.GameServer.Net
                     {
                         int abs = bs.DataStartBit + bi;
                         if (((data[abs >> 3] >> (abs & 7)) & 1) != 0)
+                        {
                             payload[bi >> 3] |= (byte)(1 << (bi & 7));
+                        }
                     }
+                    
                     if (bs is { Channel: 3, IsReliable: true })
                     {
                         string rpcName = "";
@@ -339,6 +342,7 @@ namespace Aoc.GameServer.Net
                         Console.Error.WriteLine(
                             $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} " + $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}{rpcName}");
                     }
+                    
                     if (PcRpcProbe.HuntEnabled)
                     {
                         PcRpcProbe.LogBunch((int)bs.Channel, bs.CheckSequence, bs.IsOpen, bs.BunchDataBits, payload);
@@ -363,8 +367,7 @@ namespace Aoc.GameServer.Net
                             mode = $"sweep[{c - sw.Value.Start + 1}/{sw.Value.Count}]";
                         }
                     }
-                    else if (!clientSession.CicResponseSent &&
-                             PcRpcProbe.CicHandleOverride is { } fixedHandle)
+                    else if (!clientSession.CicResponseSent && PcRpcProbe.CicHandleOverride is { } fixedHandle)
                     {
                         candidate = fixedHandle;
                         clientSession.CicResponseSent = true;
@@ -385,7 +388,9 @@ namespace Aoc.GameServer.Net
                     ushort chSeq = clientSession.LastOutgoingReliableChSeq.TryGetValue(3, out ushort last3)
                         ? (ushort) ((last3 + 1) & 0x3FF)
                         : (ushort) ((clientSession.InReliableBase + 8) & 0x3FF); // +8: clear of the 3 spawn-open bunches so the probe can't be dropped as a duplicate
+                    
                     clientSession.LastOutgoingReliableChSeq[3] = chSeq;
+                    
                     try
                     {
                         byte[] bunch = PcRpcProbe.WrapRoot
@@ -433,11 +438,13 @@ namespace Aoc.GameServer.Net
             // Queue SULV ACKs — before bootstrap they defer into PendingSulvAcks (drained by
             // NativeConnectSequencer on world-ready); after bootstrap they drain inline here
             // (level streaming).
-            // S1 LIVE GATE (2026-09-30): the ack grammar is C++-RE-derived, never capture-verified,
-            // and the FIRST live delivery made the client parse it as actor-channel content on the
-            // PC's ch3 -> "ReadContentBlockPayload FAILED ... Closing connection" -> instant
-            // disconnect to character select. DEFAULT-OFF until the ack is rebuilt byte-exactly
-            // from the real capture (S2; capture packets ~7349-7538 per Ack_Wire_Format.md).
+            // S1 LIVE GATE (2026-09-30): the ORIGINAL C++-RE byte form (8-bit dispatch byte)
+            // desynced the client's bounded handle read -> "ReadFieldHeaderAndPayload: Error
+            // reading RepIndex" -> disconnect. REBUILT 2026-10-01 (S2 decode of the
+            // sub_3F2DC60 content grammar + sub_3F33E80 ReceivedRPC): the ack is a
+            // tagged-handle field call [SI(14,2048)][varint payloadBits][params] — see
+            // ClientAckUpdateLevelVisibilityBuilder. Still DEFAULT-OFF pending live
+            // verification (run 3, AOC_SEND_SULV_ACK=1).
             if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false))
             {
                 foreach ((string packageName, uint chIndex) in scan.SULVAcks)
@@ -629,7 +636,7 @@ namespace Aoc.GameServer.Net
                 ReliableDelivery.SendReliable(session,
                     pkt => SendPacket?.Invoke(session, pkt),
                     3, chSeq, bunch, Environment.TickCount64);
-                Console.Error.WriteLine($"[GameServer] >> ClientAckUpdateLevelVisibility (pkg={packageName} chSeq={chSeq}) -> {session.ClientKey}");
+                Console.Error.WriteLine($"[GameServer] >> ClientAckUpdateLevelVisibility (pkg={packageName} chSeq={chSeq} bunchBytes={bunch.Length}) -> {session.ClientKey}");
             }
             session.SulvAcksAfterBootstrap.Clear();
         }

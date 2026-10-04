@@ -285,6 +285,34 @@ public sealed class NativeConnectSequencer : IDisposable
                     session.SeedReliableChSeq(channel, max);
                 }
                 Console.Error.WriteLine($"[Sequencer] >> reliable chSeq tracker seeded: {string.Join(", ", lastPerChannel.OrderBy(kv => kv.Key).Select(kv => $"ch{kv.Key}={kv.Value}"))}");
+
+                // S2 (2026-10-01): open the world-streaming channel (ch14) — THE streaming gate.
+                // The real capture's pkt#62 shape: actor-open, partial-initial, pme=1, EName[102],
+                // bdb = the export section exactly (7 capture-derived entries: Goblin CDO pair,
+                // map chain, _Generated_ sub-level actor chain, 4 AoC components of actor 0x92610).
+                // Without it the client never registers the _Generated_ sub-level packages and no
+                // terrain streams (Debugging/sulv_s2c_capture_notes.md pass 4-5). The bunch is
+                // BitDiff-gated byte-exact vs the capture (WorldStreamingEmitterTests).
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_WORLD_STREAMING, true))
+                {
+                    ushort wsSeq = session.NextReliableChSeq(WorldStreamingEmitter.WorldStreamingChannel);
+                    byte[] wsBunch = WorldStreamingEmitter.BuildCh14OpenBunch(wsSeq);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        WorldStreamingEmitter.WorldStreamingChannel, wsSeq, wsBunch, Environment.TickCount64);
+                    Console.Error.WriteLine($"[Sequencer] >> world-streaming open ch14 chSeq={wsSeq} ({wsBunch.Length}B) -> {session.ClientKey}");
+
+                    // Partial-FINAL continuation: completes the open chain (exports -> SNA of the
+                    // channel actor 0x92610). The 2026-10-01 live run proved the client consumes
+                    // the export-only initial ("ReceiveNetGUIDBunch end. BitPos: 7329", sub-level
+                    // packages MAPPED) but then parks waiting for this fragment.
+                    ushort wsSeqFinal = session.NextReliableChSeq(WorldStreamingEmitter.WorldStreamingChannel);
+                    byte[] wsFinal = WorldStreamingEmitter.BuildCh14FinalBunch(wsSeqFinal);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        WorldStreamingEmitter.WorldStreamingChannel, wsSeqFinal, wsFinal, Environment.TickCount64);
+                    Console.Error.WriteLine($"[Sequencer] >> world-streaming final ch14 chSeq={wsSeqFinal} ({wsFinal.Length}B) -> {session.ClientKey}");
+                }
                 
                 Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
 
@@ -349,12 +377,12 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Pkt78Emitted = true;
         session.WorldBootstrapComplete = true;
 
-        // SULV ACKs DEFAULT-OFF (2026-09-30 live run): the first-ever live delivery of the ack
-        // (reachable only after the S1 transport fix) made the client parse it as actor-channel
-        // content on the PC's ch3 -> "ReadContentBlockPayload FAILED ... Closing connection" ->
-        // instant disconnect. The grammar is C++-RE-derived and never capture-verified; rebuild
-        // from the real capture (packets ~7349-7538) before re-enabling. Set AOC_SEND_SULV_ACK=1
-        // to experiment.
+        // SULV ACKs DEFAULT-OFF. The ORIGINAL C++-RE byte form failed live (2026-09-30: the
+        // client's bounded handle read desynced the 8-bit dispatch byte -> content-block
+        // failure -> disconnect). REBUILT 2026-10-01 as a tagged-handle field call
+        // ([SI(14,2048)][varint payloadBits][soft FName + txnId u32 + canMakeVisible bit])
+        // per the S2 decode of sub_3F2DC60/sub_3F33E80 — pending live verification (run 3).
+        // Set AOC_SEND_SULV_ACK=1 to experiment.
         if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_SULV_ACK, false)) { return; }
 
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
@@ -363,7 +391,7 @@ public sealed class NativeConnectSequencer : IDisposable
             ReliableDelivery.SendReliable(session,
                 pkt => _server.SendPacket?.Invoke(session, pkt),
                 3, chSeq, bunch, Environment.TickCount64);
-            Console.Error.WriteLine($"[Sequencer] >> ClientAckUpdateLevelVisibility (pkg={ack.PackageName} chSeq={chSeq}) -> {session.ClientKey}");
+            Console.Error.WriteLine($"[Sequencer] >> ClientAckUpdateLevelVisibility (pkg={ack.PackageName} chSeq={chSeq} bunchBytes={bunch.Length}) -> {session.ClientKey}");
         }
         session.PendingSulvAcks.Clear();
     }

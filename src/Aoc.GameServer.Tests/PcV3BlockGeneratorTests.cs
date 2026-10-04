@@ -128,14 +128,16 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// The root block must be the GENUINE 15-bit shape (raw-walk proof, 2026-08-25):
-        /// [1][1] SIP(15) + payload bits `000100000010000` (set at payload offsets 3 and 10).
-        /// This supersedes the fabricated h12/h13/h15/h14 delta stream that died live with
-        /// "Invalid replicated field 0" (AOC.log:1732) — see PcV3BlockGenerator doc comment.
-        /// Asserts exactly one occurrence so no stray copy of the pattern can exist.
+        /// The root block must be the EMPTY CHANGE-LIST (P2-A1, 2026-10-03, v28-trace-pinned):
+        /// [1][1] SIP(9) + payload [magic=0][SIP(0)] — the stock PreInit form with zero data
+        /// nodes (the walk reads nothing; the field loop exits clean at Pos==End). Supersedes
+        /// the verbatim 15-bit constant, whose [0][SIP(2)] head made the client's PreInit walk
+        /// read data nodes from the trailing bits and set the reader's error bit before the
+        /// field loop (the run-13 "Error reading RepIndex" quota feeder; v28: errb bit1 already
+        /// set at FIELD1). Asserts exactly one occurrence so no stray copy can exist.
         /// </summary>
         [Fact]
-        public void GeneratePc_RootBlock_IsGenuineFifteenBitShape()
+        public void GeneratePc_RootBlock_IsEmptyChangelist()
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
@@ -149,26 +151,22 @@ namespace Aoc.GameServer.Tests
 
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
-            // Bit-exact scan: [1][1] + SIP decoding to exactly 15 + 15 payload bits with only
-            // offsets 3 and 10 set (= (1<<3)|(1<<10) = 0x308), regardless of byte alignment.
-            const uint expectedPayload = (1u << 3) | (1u << 10);
+            // Bit-exact scan: [1][1] + SIP decoding to exactly 9 + payload [0][SIP(0)],
+            // regardless of byte alignment.
             int hits = 0;
-            for (int p = 0; p + 25 <= generated.Length * 8; p++)
+            for (int p = 0; p + 19 <= generated.Length * 8; p++)
             {
                 Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8)
                 {
                     Position = p
                 };
                 if (r.ReadBit() != 1 || r.ReadBit() != 1) continue;
-                if (r.ReadSip() is not (ulong and 15UL)) continue;
-                if (r.Position - (p + 2) != 8) continue; // SIP(15) must be the single-byte form
+                if (r.ReadSip() is not (ulong and 9UL)) continue;
+                if (r.Position - (p + 2) != 8) continue; // SIP(9) must be the single-byte form
 
-                uint v = 0;
-                for (int k = 0; k < 15; k++)
-                {
-                    if (r.ReadBit() != 0) v |= 1u << k;
-                }
-                if (v == expectedPayload) hits++;
+                if (r.ReadBit() != 0) continue;          // PreInit magic = 0 (no 0xABADF00D dword)
+                if (r.ReadSip() is not (ulong and 0UL)) continue; // firstDataNodeIdx = 0: terminator
+                hits++;
             }
             Assert.Equal(1, hits);
         }

@@ -36,23 +36,26 @@ namespace Aoc.GameServer.Protocol.Emit
     /// with NO Mode-B FH events — the A1 interior is the per-class command-table stream, not
     /// the fh property loop).
     ///
-    /// Payload interiors: the A1's and the components' interiors are the client's per-class
-    /// RepLayout command-table data (Mode-A/no-FH per the trace; neither the fh grammar nor a
-    /// fixed-width Mode-A sweep parses them — PawnBlockTrailingDiag / PawnModeADecodeDiag).
-    /// They are emitted as ZEROS of the exact capture bit-lengths: exhaustion-clean under
-    /// every candidate reader (the command walker's cmd=0 clean-END; the property loop's
-    /// H0/npb=0 entries), zero captured bytes, and bit-length parity with the capture so every
-    /// downstream offset stays capture-exact. The render-critical values ride the SNA transform
-    /// (real SpawnProfile values), the export GUID→path bindings, and the live-proven
-    /// possession path. Emitted content (never captured): all GUIDs are minted from the
-    /// NetGUID block; the transform values come from SpawnProfile.
+    /// Payload interiors (P2-A1, 2026-10-03): the A1 = the MINIMAL WELL-FORMED EMPTY
+    /// CHANGE-LIST `[1][1] SIP(9) + [magic=0][SIP(0)]` (9 bits) — the IDA-pinned stock
+    /// PreInit form with ZERO data nodes: the cmd-tree walk (sub_44E6570) reads nothing,
+    /// succeeds with the final terminator == 0, and the field loop (sub_3F2DC60) exits
+    /// clean at Pos==End. The earlier forms are SUPERSEDED with live evidence:
+    /// SIP(0) = the V3 terminator (drops every later block); 672 zero-filled bits =
+    /// the trailing zeros parse as field entries ("Invalid replicated field 0", run 4);
+    /// SIP(14)+H4 bTearOff = its [0][SIP(1)] head makes the PreInit walk read a data
+    /// node from the trailing bits, poisoning the reader before the field loop (the
+    /// "Error reading RepIndex" feeder, runs 4-13; v28: errb bit1 already set at FIELD1).
+    /// The component blocks stay SIP(0) empties (live-proven: the client instantiates
+    /// every sub-object and reads no errors from them). Grammar:
+    /// docs/wire/ReplicationGrammar.md §3.2b; IDA sub_44E4A40 / sub_44E6570 / sub_3F2DC60.
     /// </summary>
     public static class PawnV3BlockGenerator
     {
         // ── capture-pinned payload bit-lengths (DOCUMENTATION ONLY — superseded 2026-09-29,
         // run-4: zero-filled interiors at these lengths die client-side "Invalid replicated
         // field 0"; the shipped interiors are SIP(0) — the PC's live-proven shape) ──
-        public const int A1PayloadBits = 672;
+        // (A1PayloadBits moved below — the shipped 9-bit empty-changelist form, 2026-10-03.)
         public const int AlignmentPayloadBits = 529;
         public const int InteractInfoPayloadBits = 153;
         public const int BaseCharacterInfoPayloadBits = 241;
@@ -60,8 +63,15 @@ namespace Aoc.GameServer.Protocol.Emit
         public const int AbilityPayloadBits = 202;
         public const int StatsPayloadBits = 1563;   // the capture's D block
 
-        /// <summary>The A1 entry: handle(~5b, Max 31) + SIP(1) + 1 bit = 14 bits.</summary>
-        public const int A1EntryBits = 14;
+        /// <summary>
+        /// The A1 payload = the empty changelist: [magic=0][SIP(0)] = 9 bits (P2-A1, 2026-10-03).
+        /// SUPERSEDED: the "SIP(14) + one H4 bTearOff entry" form - its [0][SIP(1)] head makes
+        /// the client's PreInit walk read a data node from the trailing bits, setting the
+        /// reader's error bit before the field loop (the run-4..13 "Error reading RepIndex"
+        /// feeder). The 672-bit zero-filled interior (run 4's first failure) is likewise
+        /// superseded: SIP(0) head + 663 trailing zero bits = parsed as field entries.
+        /// </summary>
+        public const int A1PayloadBits = 9;
 
         /// <summary>The full transform: loc 81 + rot 20 (yaw present) + scale 194 + vel 1.</summary>
         public const int TransformBits = 296;
@@ -173,20 +183,27 @@ namespace Aoc.GameServer.Protocol.Emit
                 Randomizer = SpawnEmitters.RandomHash(objectId),
             };
 
-            // P6.4 run-4/5 fixes: the A1 CANNOT be SIP(0) — an actor-root block with
-            // NumPayloadBits==0 is the client's V3 TERMINATOR (the block stream ENDS there
-            // and every component block is dropped) — and it CANNOT be zero-filled (run 4:
-            // the zeros decode as handle-0 entries and the client errors "Invalid replicated
-            // field 0 in PlayerPawn_C" -> Closing connection). The capture's A1 first field
-            // is H4 bTearOff (a replicated bitfield = 1 bit client-side): emit ONE real
-            // bTearOff=false entry (PostV3PropertyStream's fh-verified form), so the loop
-            // consumes it and exits at exhaustion with no handle-0 reads.
+            // The A1 = the MINIMAL WELL-FORMED EMPTY CHANGE-LIST (P2-A1 fix, 2026-10-03,
+            // v28-trace-pinned). The A1 payload = the stock PreInit form `[1 magic bit]
+            // [slot-51 firstDataNodeIdx][0xABADF00D dword if magic]` + the cmd-tree walk:
+            // magic=0 (no dword), firstDataNodeIdx=0 (ZERO data nodes -> the walk's skip
+            // path reads NOTHING and succeeds with the final terminator == 0) = 9 bits.
+            // v28 proof: with the old [0][SIP(1)] head the walk's data-node read overran
+            // the carved payload and set the reader's error bit BEFORE the field loop
+            // (FIELD1 logged errb bit1 already set at Pos=10/12) — the field loop then
+            // reported the inherited error as "ReadFieldHeaderAndPayload: Error reading
+            // RepIndex" once per open (the run-13 quota feeder). With [0][SIP(0)] the
+            // field loop starts at Pos==End(9) and exits clean. The A1 also CANNOT be
+            // SIP(0) (an actor-root NumPayloadBits==0 = the client's V3 TERMINATOR, which
+            // drops every later block) and CANNOT be zero-filled (run 4: the 663 trailing
+            // zero bits parse as field entries -> "Invalid replicated field 0").
+            // IDA: sub_44E4A40 (PreInit) / sub_44E6570 (walk) / sub_3F2DC60 (field loop);
+            // docs/wire/ReplicationGrammar.md §3.2b.
             w.WriteBit(1);
             w.WriteBit(1);
-            w.WriteSip(A1EntryBits);
-            w.WriteSerializeInt(4, 31);   // H4 bTearOff
-            w.WriteSip(1);                // 1-bit payload (replicated bitfield)
-            w.WriteBit(0);                // bTearOff = false
+            w.WriteSip(A1PayloadBits);
+            w.WriteBit(0);   // PreInit magic = 0 (no 0xABADF00D dword)
+            w.WriteSip(0);   // firstDataNodeIdx = 0: the empty changelist terminator
 
             WriteStablyBlock(w, Slot(block.AlignmentComponent), 0);
             WriteStablyBlock(w, Slot(block.InteractInfo), 0);

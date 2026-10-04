@@ -1,0 +1,38 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x42446ef",
+   "enabled": true,
+   "oldbytes": "0x32c0",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "FAIL31 extra-packet-header (sub_4244590 return-0 = FBitReader error bit set)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== FAIL31 extra-pkt-hdr === readerPos={d:[rdx+0xA8]} readerBits={d:[rdx+0xA0]} errbyte={d:[rdx+0x29]} ver={d:r9d}\"; run",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x4245999",
+   "enabled": true,
+   "oldbytes": "0xba1c000000",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "FAIL28 0s-in-last-byte (sub_42453D0 v40=28 = whole-packet discard)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== FAIL28 0s-last-byte === postStripPtr={p:r12} byteLen={d:r14d}\"; savedata \"D:/DEV/AOC/AOC-ROTP-CS/Debugging/output/s1d_fail28_buf.bin\", r12, r14; run",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

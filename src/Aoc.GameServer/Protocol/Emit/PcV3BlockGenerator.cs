@@ -87,6 +87,13 @@ namespace Aoc.GameServer.Protocol.Emit
         /// </summary>
         public const int PostTransformTailBits = 40;
 
+        /// <summary>
+        /// The channel-actor root (A1) payload = the empty changelist [magic=0][SIP(0)] = 9 bits
+        /// (P2-A1, 2026-10-03, v28-trace-pinned — see WriteV3Blocks and ReplicationGrammar §3.2b).
+        /// SUPERSEDED: the 15-bit verbatim constant.
+        /// </summary>
+        public const int PcA1PayloadBits = 9;
+
         // The PC component sub-objects are referenced in the V3 blocks by their full 128-bit
         // FIntrepidNetworkGUID (instance + class). Per IDA (sub_141E960) the client reads object
         // refs as raw 128-bit GUIDs and resolves them from its global NetGUID cache (sub_4288D60);
@@ -222,54 +229,54 @@ namespace Aoc.GameServer.Protocol.Emit
         // wrong corpus.)
 
         /// <summary>
-        /// V3 content-block stream — GENUINE-SHAPE recalibration (2026-08-25, raw-byte proof):
+        /// V3 content-block stream — P2-A1 recalibration (2026-10-03, v28-trace-pinned):
         ///
-        /// The genuine PC open (captured_pc_spawn_reassembled_ch3.bin, 1314 bits) walks as:
-        ///   SNA 3×128 GUIDs [0..384) → transform 84b [384..468) → 40 zero bits [468..508)
-        ///   → ROOT BLOCK  @508: [bHasRepLayout=1][bIsActor=1] SIP(numPayloadBits=15)
-        ///     payload = 15 bits `000100000010000` (nonzero at payload offsets 3 and 10).
-        ///   → three sub-object blocks (~275 bits each) → EOF, no terminal marker.
-        ///
-        /// SUPERSEDED here: the "root-first 519-bit standard-delta" model (h12/h13/h15/h14 +
-        /// [magic=0][SIP(0)] trailer). Three independent proofs kill it:
-        ///   1. Raw byte walk above — the real root payload is FIFTEEN bits, not ~530.
-        ///   2. Replay-wide bit-scan (ReplayPcPawnBitScan): NO pawn/PC/PS object-ref exists
-        ///      anywhere on ch3 — the h15-Pawn possession trigger cannot be in this stream.
-        ///   3. Live run 2026-08-25: the fabricated stream dies client-side with
-        ///      "Invalid replicated field 0" → ObjectReplicatorReceivedBunchFail (AOC.log:1732).
-        /// Possession is established by the C→S RequestInitializeCharacter / S→C
-        /// ClientInitializeCharacter handshake (both parameterless per SDK) instead.
-        ///
-        /// The 15 payload bits carry NO identity data (zero GUID material — proof 2). They are
-        /// two isolated structural flags whose consumer semantics are not yet pinned; they are
-        /// emitted verbatim as a grammar constant (same precedent as the 40-zero-bit
-        /// post-transform tail / retired 127-bit residual: structure over invented content).
-        /// Decomposition into named fields is a follow-up once IDA covers the root-payload
-        /// reader for THIS length-delimited form.
+        /// ROOT BLOCK @SNA+508: [bHasRepLayout=1][bIsActor=1] SIP(numPayloadBits=9)
+        ///   payload = [PreInit magic=0][SIP(0)] — the empty changelist (9 bits):
+        ///   PreInit walks ZERO data nodes, succeeds, and the field loop exits clean at
+        ///   Pos==End — no "Error reading RepIndex", no reader poisoning.
+        ///   SUPERSEDED (2026-10-03): the "genuine 15-bit shape" model (payload bits set
+        ///   at offsets 3 and 10) — a verbatim capture constant whose [0][SIP(2)] head
+        ///   made the client's PreInit walk read two data nodes from the trailing bits,
+        ///   setting the reader's error bit BEFORE the field loop (the run-13
+        ///   "Error reading RepIndex" quota feeder; v28: FIELD1 logged errb bit1 already
+        ///   set at Pos=10). Its provenance was the PHANTOM ch3 reassembly fixture
+        ///   (ReplicationGrammar §3.1); the genuine PC A1 = the 519-bit payload with
+        ///   prelude [0][SIP(1)].
+        ///   The root's real values ride the CDO defaults + the possession/name paths.
+        ///   Grammar: docs/wire/ReplicationGrammar.md §3.2b.
+        /// → three sub-object blocks → EOF, no terminal marker.
         /// </summary>
         private static void WriteV3Blocks(Ue5BitWriter writer, FIntrepidNetworkGUID pcGuid, SpawnProfile profile, FIntrepidNetworkGUID[] compInstance, bool includeGmCommands, Action<V3BlockDumpRecord>? dump, PlayerNetGuidBlock block)
         {
             int blockIndex = 0;
 
-            // ── ROOT BLOCK: channel actor's own payload — genuine 15-bit shape ──
+            // ── ROOT BLOCK: the MINIMAL WELL-FORMED EMPTY CHANGE-LIST (P2-A1 fix,
+            // 2026-10-03, v28-trace-pinned) — payload = [magic=0][SIP(0)] = 9 bits.
+            // SUPERSEDED here: the "genuine 15-bit shape" (payload bits set at offsets
+            // 3 and 10) — a verbatim capture constant (an Option-2 violation) whose
+            // [0][SIP(2)] head made the client's PreInit walk read two data nodes from
+            // the trailing bits, setting the reader's error bit before the field loop
+            // (the "Error reading RepIndex" quota feeder; v28 logged errb bit1 already
+            // set at FIELD1). Its provenance is also void: the 15-bit "raw-walk proof"
+            // was taken on captured_pc_spawn_reassembled_ch3.bin, which
+            // ReplicationGrammar §3.1 identifies as a PHANTOM hand-stitched reassembly
+            // (the genuine PC A1 = the 519-bit payload, prelude [0][SIP(1)] = one data
+            // node). The empty changelist is the client-legal minimal form: PreInit
+            // walks zero data nodes, succeeds, and the field loop exits clean at
+            // Pos==End. IDA: sub_44E4A40 / sub_44E6570 / sub_3F2DC60;
+            // docs/wire/ReplicationGrammar.md §3.2b. The root's real values ride the
+            // CDO defaults + the possession/name paths, as before.
             int rootStart = writer.BitPosition;
             // bHasRepLayout = 1
             writer.WriteBit(1);
             // bIsActor = 1 (channel actor root)
             writer.WriteBit(1);
 
-            // Genuine payload: 15 bits, set at offsets 3 and 10 (raw-walk proof above).
-            // No GUIDs, no property handles — see doc comment for why the previous
-            // h12/h13/h15/h14 delta stream is retired.
-            // LSB-first packing: offset3 -> byte0 bit3 (0x08); offset10 -> byte1 bit2 (0x04).
-            ReadOnlySpan<byte> genuineRootPayload = stackalloc byte[] { 0x08, 0x04 };
-            int rootPayloadBits = 15;
+            const int rootPayloadBits = PcA1PayloadBits;
             writer.WriteSip((ulong)rootPayloadBits);
-            for (int i = 0; i < rootPayloadBits; i++)
-            {
-                int bit = (genuineRootPayload[i >> 3] >> (i & 7)) & 1;
-                writer.WriteBit(bit);
-            }
+            writer.WriteBit(0);   // PreInit magic = 0 (no 0xABADF00D dword)
+            writer.WriteSip(0);   // firstDataNodeIdx = 0: the empty changelist terminator
 
             dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 1, rootStart, writer.BitPosition - rootStart, rootPayloadBits,
                 "ActorRootRepLayout", V3BlockDump.HexBits(writer.RawBytes, rootStart, writer.BitPosition - rootStart)));

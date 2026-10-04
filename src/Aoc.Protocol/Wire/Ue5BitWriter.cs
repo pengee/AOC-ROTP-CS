@@ -142,6 +142,28 @@ namespace Aoc.Protocol.Wire
         }
 
         /// <summary>
+        /// The exact bit count <see cref="WriteSerializeInt"/> consumes for
+        /// <paramref name="value"/> with bound <paramref name="maxVal"/> — the early-exit
+        /// loop runs while mask + written &lt; maxVal. Used by emitters that must write a
+        /// BunchDataBits field BEFORE the content it counts (the header precedes the data).
+        /// </summary>
+        public static int SerializeIntBitCount(uint value, uint maxVal)
+        {
+            if (maxVal <= 1) { return 0; }
+            int bits = 0;
+            uint written = 0;
+            for (uint mask = 1; mask + written < maxVal; mask <<= 1)
+            {
+                bits++;
+                if ((value & mask) != 0)
+                {
+                    written |= mask;
+                }
+            }
+            return bits;
+        }
+
+        /// <summary>
         /// LSB-first packed uint — continuation bit is the LSB (0x01). Used for AoC custom bunch
         /// header channel and NMT index fields.
         /// </summary>

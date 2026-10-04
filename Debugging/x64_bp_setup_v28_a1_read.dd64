@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x44e4a40",
+   "enabled": true,
+   "oldbytes": "0x5540",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "PREINIT entry (sub_44E4A40) - reader scope + mode flag",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== PREINIT === reader={p:[rsp+0x30]} End={d:[[rsp+0x30]+0xA0]} Pos={d:[[rsp+0x30]+0xA8]} modeflag={d:[[rdx+0x48]+0xF0]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f2fb8c",
+   "enabled": true,
+   "oldbytes": "0xcfe8",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "FIELD1 first field-read call site - scope + ranges (Max=start+1+count)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== FIELD1 === End={d:[[rsp+0x20]+0xA0]} Pos={d:[[rsp+0x20]+0xA8]} modeflag={d:[[rcx+0x48]+0xF0]} rstart={d:[r8]} rcount={d:[r8+0x28]} a4={p:r9}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f30152",
+   "enabled": true,
+   "oldbytes": "0x09e8",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "FIELDN loop field-read call site - scope + ranges",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== FIELDN === End={d:[[rsp+0x20]+0xA0]} Pos={d:[[rsp+0x20]+0xA8]} rstart={d:[r8]} rcount={d:[r8+0x28]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3f2e016",
+   "enabled": true,
+   "oldbytes": "0xf641",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "SI50 done (post slot-50 in sub_3F2DC60) - per-entry Pos + error byte",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== SI50 === End={d:[r12+0xA0]} Pos={d:[r12+0xA8]} errb={d:[r12+0x29]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

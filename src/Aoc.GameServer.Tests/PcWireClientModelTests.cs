@@ -120,13 +120,15 @@ namespace Aoc.GameServer.Tests
 
         /// <summary>
         /// Decisive source-vs-wire check: the LIVE server's PcSpawn bunch (dump bunch #0) must carry
-        /// the 128-bit PC SNA actor GUID — proof the running server was built from the current
-        /// (fixed) emitter and the fix reached the wire. The earlier hypothesis (stale build) was
-        /// overturned: the dump's PcSpawn DOES contain the 128-bit PC archetype/level SNA, so the
-        /// live ContentBlockFail is NOT a stale-build artifact.
+        /// a 128-bit SNA actor GUID with the PC's ServerId (60) — proof the running server was built
+        /// from the current (fixed) emitter and the fix reached the wire.
         ///
-        /// Regression guard: if a future deploy ships a pre-fix build, the 128-bit SNA vanishes and
-        /// this test FAILS, flagging the regression. Skipped when no dump is present.
+        /// SESSION-AGNOSTIC (2026-10-01): the NetGuidAllocator MINTS ObjectIds per connection
+        /// (a fresh host's first attempt = 0x01000000; a second attempt = +0xC0 = 0x010000C0,
+        /// confirmed by the v20-session dump), so the ObjectId is NOT hardcoded here — the
+        /// assertion scans for ANY [obj >= 0x01000000][sid=60][nonzero rnd] 128-bit window.
+        /// Regression guard: if a future deploy ships a pre-fix build (the 32-bit GUID form),
+        /// the 128-bit window vanishes and this test FAILS. Skipped when no dump is present.
         /// </summary>
         [Fact]
         public void LiveDump_PcBunch_FixReachedWire_Has128BitSna()
@@ -140,7 +142,33 @@ namespace Aoc.GameServer.Tests
 
             byte[] pcBunch = ParseDumpBunch(path, 0);
             Assert.NotEmpty(pcBunch);
-            Assert.True(HasBitPattern(pcBunch, PcObj, 60, SpawnEmitters.RandomHash(PcObj)), "live PcSpawn must contain the 128-bit PC SNA — fix must reach the wire");
+
+            int totalBits = pcBunch.Length * 8;
+            bool found = false;
+            for (int startBit = 0; startBit <= totalBits - 128 && !found; startBit++)
+            {
+                int bit = startBit;
+                ulong obj = 0;
+                for (int b = 0; b < 64; b++, bit++)
+                {
+                    obj |= (ulong)((pcBunch[bit >> 3] >> (bit & 7)) & 1) << b;
+                }
+                uint sid = 0;
+                uint rnd = 0;
+                for (int b = 0; b < 32; b++, bit++)
+                {
+                    sid |= (uint)((pcBunch[bit >> 3] >> (bit & 7)) & 1) << b;
+                }
+                for (int b = 0; b < 32; b++, bit++)
+                {
+                    rnd |= (uint)((pcBunch[bit >> 3] >> (bit & 7)) & 1) << b;
+                }
+                if (sid == 60 && rnd != 0 && obj >= 0x01000000UL && obj < 0x02000000UL)
+                {
+                    found = true;
+                }
+            }
+            Assert.True(found, "live PcSpawn must contain a 128-bit SNA with ServerId 60 — fix must reach the wire");
         }
 
         /// <summary>
