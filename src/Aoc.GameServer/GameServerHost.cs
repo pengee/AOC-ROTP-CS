@@ -37,7 +37,8 @@ namespace Aoc.GameServer
         AOC_SEND_WORLD_STREAMING,
         AOC_SPAWN_MINIMAL,
         AOC_SEND_NETGUID_ASSIGN,
-        AOC_SEND_ACK_GOODMOVE
+        AOC_SEND_ACK_GOODMOVE,
+        AOC_SEND_TERRAIN
     }
     
     /// <summary>

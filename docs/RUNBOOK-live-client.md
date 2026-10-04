@@ -65,6 +65,17 @@ set AOC_DUMP_CS=1           :: diagnostic: dump the first 30 post-handshake C→
 > also carries the partial-FINAL continuation (SNA of the channel actor 0x92610 / Goblin CDO
 > archetype) so the parked chain completes. Set `AOC_SEND_WORLD_STREAMING=0` to A/B.
 
+> **AOC_SEND_TERRAIN** (DEFAULT-ON 2026-10-04, the terrain-cell emitter): after the ch14
+> pair the server opens the terrain channel ch114 with the capture's pkt#680 open bunch
+> (actor-open, partial-initial, pme=1, EName[102]) carrying the 8-entry export section -
+> the Guard_Soldier CDO pair, the LandscapeStreamingProxy terrain chain (_Generated_/
+> 0SCCYK8PS0M23WC7XLY6GA1AX -> LSP_..._1_12_26_0 -> LandscapeHeightfieldCollisionComponent
+> _10584, NoLoad=TRUE on every link), and 6 AoC components of the channel actor 0xD16 -
+> BitDiff bit-exact vs the capture (TerrainStreamingEmitterTests.
+> Ch114OpenBunch_BitDiff_VsCapture), followed by the partial-FINAL continuation (SNA of
+> actor 0xD16 / the Guard_Soldier CDO archetype / the chain's own PersistentLevel). Decode:
+> Ch114OpenDecode -> Debugging/output/ch114_open_decode.txt. Set `AOC_SEND_TERRAIN=0` to A/B.
+
 
 Full gate table (all `AOC_*` vars, defaults, effects): `docs/STATUS.md` → "Env-var gates".
 

@@ -285,5 +285,254 @@ namespace Aoc.GameServer.Protocol.Emit
             }
             return writer.ToArray();
         }
+
+        // ── ch114: the LandscapeStreamingProxy terrain cell ────────────────────────────
+        //
+        // Ground truth (Phase A, 2026-10-04: Ch114OpenDecode -> Debugging/output/
+        // ch114_open_decode.txt): the genuine capture's ch114 open (pkt#680, chSeq 954,
+        // BDB 6985 bits) is an EXPORTS-ONLY partial-initial — [51-bit header][export
+        // section] with ZERO leftover bits, exactly the ch14 shape. 8 entries:
+        // (0) the Guard_Soldier CDO pair (the channel actor's archetype, NoLoad=false),
+        // (1) the terrain chain — LandscapeHeightfieldCollisionComponent_10584 <-
+        //     LandscapeStreamingProxy_..._1_12_26_0 <- PersistentLevel <- Verra_World_Master
+        //     <- _Generated_/0SCCYK8PS0M23WC7XLY6GA1AX <- NULL, NoLoad=TRUE on every link
+        //     (the capture's own flags), (2-7) six AoC components of the channel actor
+        //     0xD16 (sid 60): Alignment/InteractInfo/BaseCharacterInfo/CombatInfo/
+        //     Ability/Stats. All 15 ch114 opens decoded clean; the cell re-opens as the
+        //     player moves (13 opens / 12 closes). Total ch114 traffic ~33 KB -> the
+        //     heightfield data is cooked client-side; replication only triggers the load.
+
+        /// <summary>The terrain-cell channel index (capture: every terrain bunch rides ch114).</summary>
+        public const uint TerrainChannel = 114;
+
+        // The ch114 channel actor (capture: the no-path outer owner of the 6 component exports).
+        private const ulong TerrainActorObjectId = 0xD16;
+        private const uint TerrainActorServerId = 60;
+        private const uint TerrainActorRandomizer = 1860730596;
+
+        // The channel actor's archetype: Default__Guard_Soldier_C (entry 0's CDO GUID).
+        private const ulong GuardSoldierCdoObjectId = 0xB12608D661943D8B;
+
+        // The terrain chain's own PersistentLevel GUID (the SNA's level reference must be
+        // THIS instance, not ch14's - the capture registers a fresh mapping per sub-level).
+        private const ulong TerrainPersistentLevelObjectId = 0xEE1853A542BF5F99;
+
+        /// <summary>
+        /// The 8 capture-derived ch114 export entries in capture order (the flags per link
+        /// are the capture's own, decoded by <see cref="Aoc.GameServer.Tests.Ch114OpenDecode"/>).
+        /// </summary>
+        public static ExportEntry[] BuildCh114ExportEntries()
+        {
+            // Entry 0 — the Guard_Soldier CDO pair (the channel actor's archetype).
+            // The capture's flags: NoLoad=FALSE on both links.
+            ExportEntry guardPackage = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = 0xB8DB3C5D45CFAFE9 },
+                HasPath = true,
+                HasChecksum = true,
+                Path = "/Game/DesignAssets/Population/NPC/PCRaces/Guards/Guard_Soldier",
+                Checksum = 0,
+            };
+            ExportEntry guardCdo = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = GuardSoldierCdoObjectId },
+                HasPath = true,
+                HasChecksum = true,
+                Path = "Default__Guard_Soldier_C",
+                Checksum = 0x2CDC5B6,
+                Outer = guardPackage,
+            };
+
+            // Entry 1 — the terrain chain (NoLoad=TRUE on every link, capture-faithful).
+            ExportEntry subLevelPackage = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = 0x49CB1191590B31E3 },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/0SCCYK8PS0M23WC7XLY6GA1AX",
+            };
+            ExportEntry mapWorld = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = 0xCFE3B8A50319E713 },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = "Verra_World_Master",
+                Outer = subLevelPackage,
+            };
+            ExportEntry mapPersistent = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = TerrainPersistentLevelObjectId },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = "PersistentLevel",
+                Outer = mapWorld,
+            };
+            ExportEntry landscapeProxy = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = 0x6A32BDD4958C25A9 },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = "LandscapeStreamingProxy_F031I1MYMUUQ78ZGOAN3J2L1U_1_12_26_0",
+                Checksum = 0xAC6F1251,
+                Outer = mapPersistent,
+            };
+            ExportEntry heightfieldComponent = new()
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = 0xCEAB8A138FA87AEF },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = "LandscapeHeightfieldCollisionComponent_10584",
+                Checksum = 0xB876932F,
+                Outer = landscapeProxy,
+            };
+
+            // The bNoLoad owner reference shared by entries 2-7 (no path; the flags byte
+            // 0x06 = bNoLoad|bHasChecksum, the ch14 IDA-verified form).
+            ExportEntry componentOwner = new()
+            {
+                Guid = new FIntrepidNetworkGUID
+                {
+                    ObjectId = TerrainActorObjectId,
+                    ServerId = TerrainActorServerId,
+                    Randomizer = TerrainActorRandomizer,
+                },
+                NoLoad = true,
+                HasChecksum = true,
+            };
+
+            // Entries 2-7 — the six AoC components of the channel actor.
+            ExportEntry alignmentComponent = TerrainComponentEntry(0xD1C, "AlignmentComponent", 0x3FBD829C, componentOwner);
+            ExportEntry interactInfo = TerrainComponentEntry(0xD1E, "InteractInfo", 0xE2E9AD91, componentOwner);
+            ExportEntry baseCharacterInfo = TerrainComponentEntry(0xD20, "BaseCharacterInfo", 0xCC5F18A9, componentOwner);
+            ExportEntry combatInfo = TerrainComponentEntry(0xD22, "CombatInfo", 0x38E78C41, componentOwner);
+            ExportEntry abilityComponent = TerrainComponentEntry(0xD24, "AbilityComponent", 0x9E63AE5C, componentOwner);
+            ExportEntry statsComponent = TerrainComponentEntry(0xD26, "StatsComponent", 0xF04938D2, componentOwner);
+
+            return
+            [
+                guardCdo,
+                heightfieldComponent,
+                alignmentComponent,
+                interactInfo,
+                baseCharacterInfo,
+                combatInfo,
+                abilityComponent,
+                statsComponent,
+            ];
+        }
+
+        /// <summary>One ch114 AoC component entry: flags 0x07 (path + noLoad + checksum).</summary>
+        private static ExportEntry TerrainComponentEntry(ulong objectId, string path, uint checksum, ExportEntry outer) => new()
+        {
+            Guid = new FIntrepidNetworkGUID
+            {
+                ObjectId = objectId,
+                ServerId = TerrainActorServerId,
+                Randomizer = TerrainActorRandomizer,
+            },
+            HasPath = true,
+            NoLoad = true,
+            HasChecksum = true,
+            Path = path,
+            Checksum = checksum,
+            Outer = outer,
+        };
+
+        /// <summary>
+        /// Build the ch114 open bunch (bunch header + export section, no packet framing) —
+        /// the capture's pkt#680 shape: exports-only partial-initial, no SNA, no content
+        /// blocks (the genuine content = the export section exactly).
+        /// </summary>
+        /// <param name="chSeq">The reliable chSeq (live: the S1 tracker's NextReliableChSeq(114)).</param>
+        /// <returns>The bunch bytes (byte-rounded).</returns>
+        public static byte[] BuildCh114OpenBunch(ushort chSeq)
+        {
+            ExportEntry[] entries = BuildCh114ExportEntries();
+
+            Ue5BitWriter data = new(2048);
+            PackageMapExporter.WriteExportSection(data, entries);
+            uint dataBits = (uint)data.BitPosition;
+
+            EmitContext context = new()
+            {
+                Channel = TerrainChannel,
+                ChSequence = chSeq,
+                IsReliable = true,
+                IsControl = true,
+                BOpen = true,
+                BClose = false,
+                IsPartial = true,
+                PartialInitial = true,
+                PartialCustomExportsFinal = false,
+                PartialFinal = false,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102, // Actor
+                PackageMapExports = [.. entries], // drives the pme bit (capture: 1)
+            };
+
+            Ue5BitWriter writer = new(data.ByteLength + 64);
+            ActorBuilder.WriteBunchHeader(writer, context, dataBits);
+            for (int i = 0; i < (int)dataBits; i++)
+            {
+                int bit = (data.RawBytes[i >> 3] >> (i & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+            return writer.ToArray();
+        }
+
+        /// <summary>
+        /// Build the ch114 partial-FINAL continuation bunch: completes the open chain the
+        /// same way the live-proven ch14 pair does (the genuine ch114 open is partial-initial
+        /// with the continuation riding the capture's PartialCont fragments). Carries ONLY
+        /// the SerializeNewActor of the channel actor 0xD16: archetype = the Guard_Soldier
+        /// CDO 0xB12608D661943D8B (entry 0), level = the terrain chain's own PersistentLevel
+        /// 0xEE1853A542BF5F99 (entry 1's chain — NOT ch14's instance). No transform (all
+        /// has-bits 0), no properties.
+        /// </summary>
+        /// <param name="chSeq">The next reliable chSeq on ch114 (open chSeq + 1).</param>
+        /// <returns>The bunch bytes (header + SNA, byte-rounded).</returns>
+        public static byte[] BuildCh114FinalBunch(ushort chSeq)
+        {
+            ActorRuntime runtime = new()
+            {
+                ActorNetGuid = TerrainActorObjectId,
+                ActorServerId = TerrainActorServerId,
+                ActorRandomizer = TerrainActorRandomizer,
+                ArchetypeNetGuid = GuardSoldierCdoObjectId,
+                LevelNetGuid = TerrainPersistentLevelObjectId,
+            };
+
+            Ue5BitWriter data = new(256);
+            ActorBuilder.WriteSerializeNewActor(data, runtime);
+            uint dataBits = (uint)data.BitPosition;
+
+            EmitContext context = new()
+            {
+                Channel = TerrainChannel,
+                ChSequence = chSeq,
+                IsReliable = true,
+                IsControl = false,
+                IsPartial = true,
+                PartialInitial = false,
+                PartialCustomExportsFinal = false,
+                PartialFinal = true,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102, // Actor
+            };
+
+            Ue5BitWriter writer = new(data.ByteLength + 64);
+            ActorBuilder.WriteBunchHeader(writer, context, dataBits);
+            for (int i = 0; i < (int)dataBits; i++)
+            {
+                int bit = (data.RawBytes[i >> 3] >> (i & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+            return writer.ToArray();
+        }
     }
 }

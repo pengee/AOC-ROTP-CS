@@ -29,6 +29,33 @@ namespace Aoc.GameServer.Wire
     /// </summary>
     public static class BunchScanner
     {
+        // The client's SULV request path = this constant 63-char prefix + the 25-char id
+        // (capture-verified: docs/wire/CS_Gameplay_Wire_Format.md). The ACK's PackageName
+        // must be the SAME FName the client keyed its visibility transaction with — the
+        // FULL path. Run 17: the acks echoed the bare 25-char id (the scanner dropped the
+        // prefix), so the client's transaction never matched and it re-requested 88 times.
+        public const string SulvPathPrefix = "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/";
+
+        // The first N SULV request payloads are dumped (hex) so the cell's trailing-bit
+        // layout (the Filename FName / VisibilityRequestId u32 positions, SDK
+        // FUpdateLevelVisibilityLevelInfo) can be pinned from live bytes. Always-on: it
+        // fires at most 4 times per server process and writes one file.
+        private const int SulvDumpLimit = 4;
+        private static int _sulvDumpCount;
+        private static readonly string SulvDumpPath =
+            Path.Combine(FindRepoRoot(), "Debugging", "output", "sulv_request_dump.txt");
+
+        private static string FindRepoRoot()
+        {
+            DirectoryInfo? dir = new(AppContext.BaseDirectory);
+            while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "AOC-ROTP-CS.sln")) &&
+                   !File.Exists(Path.Combine(dir.FullName, "AOC-ROTP-CS.slnx")))
+            {
+                dir = dir.Parent;
+            }
+            return dir?.FullName ?? AppContext.BaseDirectory;
+        }
+
         public static BunchScanResult Scan(ReadOnlySpan<byte> packetData)
         {
             BunchScanResult result = new();
@@ -63,7 +90,7 @@ namespace Aoc.GameServer.Wire
                 {
                     DetectServerMove(payload, result);
                 }
-            
+
                 DetectServerUpdateLevelVisibility(payload, result, bunch.Channel);
             }
 
@@ -99,6 +126,8 @@ namespace Aoc.GameServer.Wire
 
         // SULV detection (Active_Plans.md §2 lines 4459-4469): payload >= 32 bytes containing the 12-byte
         // ASCII signature "_Generated_/". Extract the package name (read forward to a non-printable byte).
+        // The reported PackageName = the FULL 88-char path (the 63-char constant prefix + the id) —
+        // the FName the client keyed its visibility transaction with; the ack must echo the same key.
         private static void DetectServerUpdateLevelVisibility(byte[] payload, BunchScanResult result, uint channel)
         {
             if (payload.Length < 32) { return; }
@@ -117,8 +146,9 @@ namespace Aoc.GameServer.Wire
             int nameStart = idx + sig.Length;
             int nameEnd = nameStart;
             while (nameEnd < payload.Length && payload[nameEnd] >= 0x20 && payload[nameEnd] < 0x7F) { nameEnd++; }
-            string name = Encoding.ASCII.GetString(payload, nameStart, Math.Max(0, nameEnd - nameStart));
+            string name = SulvPathPrefix + Encoding.ASCII.GetString(payload, nameStart, Math.Max(0, nameEnd - nameStart));
             result.SULVAcks.Add((name, channel));
+            DumpSulvPayloadOnce(payload, name, channel, aligned: true);
         }
 
         /// <summary>Signature length in bytes.</summary>
@@ -127,7 +157,8 @@ namespace Aoc.GameServer.Wire
         /// <summary>
         /// Bit-shift-tolerant SULV detection: scans every bit offset for the "_Generated_/"
         /// signature (chars assembled LSB-first), then reads the package name that follows,
-        /// also bit-wise. Each distinct name becomes one SULV ack entry.
+        /// also bit-wise. Each distinct name becomes one SULV ack entry; the reported
+        /// PackageName = the FULL 88-char path (the constant prefix + the scanned id).
         /// </summary>
         private static void DetectSulvBitShifted(byte[] payload, BunchScanResult result, uint channel)
         {
@@ -160,11 +191,47 @@ namespace Aoc.GameServer.Wire
                 }
                 if (nameChars.Count == 0) { continue; }
 
-                string name = Encoding.ASCII.GetString(nameChars.ToArray());
+                string name = SulvPathPrefix + Encoding.ASCII.GetString(nameChars.ToArray());
                 if (seen.Add(name))
                 {
                     result.SULVAcks.Add((name, channel));
+                    DumpSulvPayloadOnce(payload, name, channel, aligned: false);
                 }
+            }
+        }
+
+        /// <summary>
+        /// Dump the first few SULV request payloads (hex) so the cell's trailing-bit layout
+        /// (the Filename FName / the VisibilityRequestId u32 — SDK FUpdateLevelVisibilityLevelInfo)
+        /// can be pinned from live bytes. Fires at most <see cref="SulvDumpLimit"/> times per
+        /// process; never throws (a dump failure must not break the scan).
+        /// </summary>
+        private static void DumpSulvPayloadOnce(byte[] payload, string name, uint channel, bool aligned)
+        {
+            if (_sulvDumpCount >= SulvDumpLimit) { return; }
+            _sulvDumpCount++;
+            try
+            {
+                string dir = Path.GetDirectoryName(SulvDumpPath)!;
+                Directory.CreateDirectory(dir);
+                var sb = new StringBuilder();
+                sb.AppendLine($"=== SULV request #{_sulvDumpCount} ch={channel} aligned={aligned} " +
+                              $"payloadBytes={payload.Length} ({payload.Length * 8} bits) ===");
+                sb.AppendLine($"name: {name}");
+                for (int i = 0; i < payload.Length; i += 16)
+                {
+                    sb.Append($"{i / 2:X4}: ");
+                    for (int j = i; j < Math.Min(i + 16, payload.Length); j++)
+                    {
+                        sb.Append(payload[j].ToString("x2")).Append(' ');
+                    }
+                    sb.AppendLine();
+                }
+                File.AppendAllText(SulvDumpPath, sb.ToString() + Environment.NewLine);
+            }
+            catch
+            {
+                // Diagnostics only — never break the scan path.
             }
         }
     }

@@ -313,6 +313,30 @@ public sealed class NativeConnectSequencer : IDisposable
                         WorldStreamingEmitter.WorldStreamingChannel, wsSeqFinal, wsFinal, Environment.TickCount64);
                     Console.Error.WriteLine($"[Sequencer] >> world-streaming final ch14 chSeq={wsSeqFinal} ({wsFinal.Length}B) -> {session.ClientKey}");
                 }
+
+                // ch114: the LandscapeStreamingProxy terrain cell (capture pkt#680, decoded by
+                // Ch114OpenDecode -> Debugging/output/ch114_open_decode.txt). Same two-fragment
+                // shape as ch14: [exports-only partial-initial][partial-final SNA of the channel
+                // actor 0xD16]. The genuine open = exports ONLY (BDB 6985 = the export section
+                // exactly, zero leftover); the terrain chain (NoLoad on every link) + the
+                // Guard_Soldier CDO pair + 6 AoC components register the sub-level packages the
+                // World Partition loader needs. Default-on; AOC_SEND_TERRAIN 0 to A/B.
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_TERRAIN, true))
+                {
+                    ushort tSeq = session.NextReliableChSeq(WorldStreamingEmitter.TerrainChannel);
+                    byte[] terrainOpen = WorldStreamingEmitter.BuildCh114OpenBunch(tSeq);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        WorldStreamingEmitter.TerrainChannel, tSeq, terrainOpen, Environment.TickCount64);
+                    Console.Error.WriteLine($"[Sequencer] >> terrain open ch114 chSeq={tSeq} ({terrainOpen.Length}B) -> {session.ClientKey}");
+
+                    ushort tSeqFinal = session.NextReliableChSeq(WorldStreamingEmitter.TerrainChannel);
+                    byte[] terrainFinal = WorldStreamingEmitter.BuildCh114FinalBunch(tSeqFinal);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        WorldStreamingEmitter.TerrainChannel, tSeqFinal, terrainFinal, Environment.TickCount64);
+                    Console.Error.WriteLine($"[Sequencer] >> terrain final ch114 chSeq={tSeqFinal} ({terrainFinal.Length}B) -> {session.ClientKey}");
+                }
                 
                 Console.Error.WriteLine($"[Sequencer] >> sent {i} spawn bunches to {session.ClientKey} (MapLoaded={session.MapLoaded})");
 

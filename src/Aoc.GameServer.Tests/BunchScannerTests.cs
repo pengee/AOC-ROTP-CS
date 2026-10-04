@@ -209,6 +209,12 @@ public sealed class BunchScannerLiveSulvTests
         BunchScanResult result = BunchScanner.Scan(packet);
 
         Assert.NotEmpty(result.SULVAcks);
-        Assert.Contains(result.SULVAcks, a => a.PackageName == "BURBC5ANRLKIH8TQFZSRH1NC8" && a.ChIndex == 3u);
+        // The reported PackageName = the FULL 88-char path (the 63-char constant prefix +
+        // the scanned id) - the FName the client keyed its visibility transaction with.
+        // Run 17: the acks echoed the bare id, the transaction never matched, and the
+        // client re-requested 88 times with zero _Generated_ level loads.
+        Assert.Contains(result.SULVAcks, a => a.PackageName ==
+            "/Game/Levels/Verra_World_Master/Verra_World_Master/_Generated_/BURBC5ANRLKIH8TQFZSRH1NC8"
+            && a.ChIndex == 3u);
     }
 }

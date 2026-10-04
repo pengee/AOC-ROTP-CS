@@ -685,3 +685,33 @@ BP slots machine-code verified — `48 8D 55 77` / `44 8B 45 77` / `48 8D 55 BF`
 * `sub_1D30010` MAIN codec
 * Full trace + address table: `evidence/2026-08-23_postSNA_trace.md`
 * Nested-payload reader chain (field-by-field owner, §2.6): `ida/TRACE - Nested Payload Reader Chain.md`
+
+## 9. The ch114 Terrain-Cell Open (LandscapeStreamingProxy - VERIFIED 2026-10-04)
+
+The genuine capture's terrain streaming rides actor channel 114. The cell OPEN (pkt#680,
+chSeq 954) is an EXPORTS-ONLY partial-initial - [51-bit bunch header][export section],
+BDB 6985 = the export section exactly, ZERO leftover bits, no SNA, no content blocks
+(the ch14 shape; decode: `Ch114OpenDecode` -> `Debugging/output/ch114_open_decode.txt`).
+8 export entries, in order:
+
+1. The Guard_Soldier CDO pair - the channel actor's ARCHETYPE (NoLoad=FALSE):
+   `Default__Guard_Soldier_C` (ck=0x2CDC5B6) <- `/Game/DesignAssets/Population/NPC/
+   PCRaces/Guards/Guard_Soldier` (ck=0) <- NULL.
+2. The terrain chain - NoLoad=TRUE on EVERY link (the capture's own flags):
+   `LandscapeHeightfieldCollisionComponent_10584` (ck=0xB876932F) <-
+   `LandscapeStreamingProxy_F031I1MYMUUQ78ZGOAN3J2L1U_1_12_26_0` (ck=0xAC6F1251) <-
+   `PersistentLevel` (0xEE1853A542BF5F99) <- `Verra_World_Master` <-
+   `_Generated_/0SCCYK8PS0M23WC7XLY6GA1AX` <- NULL.
+3-8. Six AoC components of the channel actor 0xD16 (sid=60, rnd=1860730596; the no-path
+    bNoLoad owner reference, flags 0x06): AlignmentComponent (0x3FBD829C), InteractInfo
+    (0xE2E9AD91), BaseCharacterInfo (0xCC5F18A9), CombatInfo (0x38E78C41),
+    AbilityComponent (0x9E63AE5C), StatsComponent (0xF04938D2).
+
+The cell re-opens with byte-identical size as the player moves (13 opens / 12 closes in
+the capture). The prop actors' full-form SNAs (388 bits = 3 GUIDs + 4 transform has-bits)
+ride the partial chains (the PartialCont fragments), NOT the open. 6,926 ActorUpdates =
+~33 KB total -> the heightfield data is cooked client-side; replication only triggers the
+load. Emitter: `WorldStreamingEmitter.BuildCh114OpenBunch/BuildCh114FinalBunch` (the final
+= the ch14-proven partial-FINAL SNA completion: actor 0xD16 / the Guard_Soldier CDO
+archetype / the chain's own PersistentLevel). Live gate: `Debugging/m6_streaming_gate.py`
+(exit 0 = _Generated_ sub-level loads > 0).

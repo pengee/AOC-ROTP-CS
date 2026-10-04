@@ -43,7 +43,7 @@ namespace Aoc.GameServer.Wire
         // written 7 -> "Invalid replicated field 7"). Mechanism: the function-range node's
         // cmds array starts one entry before its range start. So the wire handle = the
         // table slot + 1 = 21 (dispatched -> the 20-entry = the ack).
-        public const uint WireHandle = 21;
+        public static uint WireHandle => (uint) RpcCommands.ClientAckUpdateLevelVisibility;
 
         // The handle-read bound: the PC's range-list head [1025..1031) -> Max = 1032
         // (TRACE-GROUNDED, v18/v19). SI(19, 1032) = 10 bits (19 >= max-1024 = 8).
