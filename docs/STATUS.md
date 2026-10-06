@@ -7,6 +7,22 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-06h - v31 TRACE ROUND 3: the probe worked - the client read our
+>   genuine-payload block with Max=7 at Pos=0 Total=7442 (RD50/RD51/PB lines: Max=7, the
+>   first entry h=5 pb=112 - matching the hand decode exactly), then FAILED with a NEW
+>   error: "ReceivedBunch: Invalid replicated field 5 in CharacterAppearanceComponent".
+>   The dispatcher's field-validation site (off_A8AA790 @ 0x3f3039f): a matched handle's
+>   property record (24B: FProperty*|tag, fieldIndex@+8, ...) must carry a non-null native
+>   FProperty; handle 5's record failed. Since the GENUINE session never failed here, the
+>   genuine block was almost certainly NEVER consumed as a pure change stream - the
+>   hasRep=1 initial-section hypothesis is back on the table (the v2 live Handle=65 run
+>   may have failed on a half-built layout state, or the walk consumes more than modeled).
+>   v32 SHIPPED: the probe flag now selects the header form (AOC_SEND_APPEARANCE_GENUINE 1
+>   = hasRep 0, 2 = hasRep 1) and x64_bp_setup_v32_init_walk.dd64 instruments the initial
+>   section's walk (INIT entry with Ar Total, INIT-OK @ 0x44e4d10, INIT-FAIL @ 0x44e4cb0,
+>   WVAL pb @ [rbp+0x6F] via 0x44e6731, WNEXT handle @ [rbp+0x7F] via 0x44e6799) plus the
+>   v31 change-loop sites. NEXT: trace round 4 with the flag = 2 -> the walk's actual
+>   (pb, nextHandle) consumption of the genuine bytes -> the grammar -> v3.
 > Updated: 2026-10-06f - v30 x64dbg TRACE ROUND 1 + v2c. The trace (FH BP @ sub_3F2DC60
 >   entry) landed: Mode=0 (ranged) live-confirmed; the FH rows dump full contiguous range
 >   lists (the 1032-property pawn/PC class: [0,13) [13,17) [17,98) [98,1025) [1025,1031),
