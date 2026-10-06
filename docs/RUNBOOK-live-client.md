@@ -79,26 +79,28 @@ set AOC_DUMP_CS=1           :: diagnostic: dump the first 30 post-handshake C→
 > **AOC_SEND_PAWN_APPEARANCE** (DEFAULT-ON 2026-10-05, P2 the visible pawn): extends the ch4
 > pawn open with the 7th export leaf (stably-named "Character Appearance", pawn+18, the
 > run-6 actor-outer + HasChecksum leaf shape) and the 8th/FINAL content block
-> [bHasRepLayout=1][bIsActor=0][full128 SubGUID][bStablyNamed=1][SIP(payloadBits)][payload]
-> (the IDA-confirmed stably form: sub_3F2C340 returns right after the stably bit).
-> v2 payload (2026-10-06, the terminator-envelope pin): the client's ReceiveProperties
-> (sub_44E4A40 Mode-B + sub_44E6570 walk) reads [1 bit v30][SIP handle0][4B if v30] then
-> [u16 pb][value][SIP next][4B if v30] per property until a 0 handle; the v1 raw morph
-> array failed here (byte0 0x52 bit0 fed the v30 read, first SIP = 20, the live
-> "Handle=20" disconnect of runs 22/23). v2 = the genuine property section shape with the
-> two discarded 4-byte words zeroed: [1][SIP 65][u32 0][u16 32][u32 0][SIP 0][u32 0]
-> = 129 bits. The genuine 7313-bit tail after the terminator = the post-ReceiveProperties
-> RPC section (where the 83 face morphs actually ride, plus later region blocks) = v3,
-> deferred; the decoded morph table stays in AppearanceMorphTable for it. The fragment
-> shape stays the run-16 pair (the envelope adds too little to force a third fragment).
-> Tests: PawnAppearanceEmitterTests (4/4) + AppearanceTerminatorWalk (the genuine-payload
-> decode and the v1 Handle=20 reproduction). Set
+> [bHasRepLayout=1][bIsActor=0][full128 SubGUID][bStablyNamed=1][SIP(0)] - payload EMPTY,
+> byte-shape identical to the 5 proven stably blocks (v2b, 2026-10-06b).
+> ENVELOPE HISTORY: v1 (raw morph array) and v2 (the genuine-shape [1][SIP 65][4B][u16 32]
+> [32 zeros][SIP 0][4B] section) both died in the client's dispatcher
+> (sub_3F2A2A0 -> sub_3F2F820): the terminator-checked initial property section
+> (sub_44E4A40, the "Invalid property terminator handle" reader: [1 bit v30][SIP handle0]
+> [4B if v30] then [u16 pb][value][SIP next][4B if v30] until a 0 handle) is gated on the
+> block's bHasRepLayout-derived bool, and any nonzero payload under hasRep=1 must satisfy
+> the class's parent-command walk (live: Handle=20 with v1 - the v1 byte0 0x52 bit0 fed the
+> v30 read; Handle=65 with v2 - the walk never matched command 65). The GENUINE appearance
+> blocks ride hasRep=0 (regions 959/962 walk hasRep=0), so the client skips the initial
+> section and reads the payload as a sub_3F2DC60 change stream - the 83 morph weights live
+> THERE (v3, with "RandomChar" at rpc+879 of the 7313-bit tail). Zeros are safe under BOTH
+> interpretations: v30=0 -> SIP 0 -> empty walk -> success, and the change loop ends on the
+> zero handle. Tests: PawnAppearanceEmitterTests (4/4) + AppearanceTerminatorWalk (the
+> genuine-payload decode and the v1 Handle=20 reproduction). Set
 > `AOC_SEND_PAWN_APPEARANCE 0` to A/B against the run-16 shape (the OFF path is byte-identical).
-> LIVE ORACLE (v2): NO "Invalid property terminator handle", no disconnect, the client binds
+> LIVE ORACLE (v2b): NO "Invalid property terminator handle", no disconnect, the client binds
 > CharacterAppearanceComponent (the "Character Appearance" sub-object + "creating new
-> replicator" lines), and the pawn body renders with the DEFAULT appearance (morph weights
-> are not yet sent - v3 = the RPC-section decode); zero new warnings / zero RepIndex errors.
-> The REN_M/KAE_M mesh-set lines may not fire until v3 feeds the morphs.
+> replicator" lines) and the pawn body renders with the DEFAULT appearance (morph weights
+> are not yet sent - v3 = the hasRep=0 change-stream decode); zero new warnings / zero
+> RepIndex errors. The REN_M/KAE_M mesh-set lines may not fire until v3 feeds the morphs.
 
 
 Full gate table (all `AOC_*` vars, defaults, effects): `docs/STATUS.md` → "Env-var gates".

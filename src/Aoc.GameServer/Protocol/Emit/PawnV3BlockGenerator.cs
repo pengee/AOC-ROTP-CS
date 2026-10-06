@@ -233,18 +233,17 @@ namespace Aoc.GameServer.Protocol.Emit
         /// [bHasRepLayout=1][bIsActor=0][full128 SubGUID][bStablyNamed=1][SIP(payloadBits)]
         /// [payload].
         ///
-        /// v2 payload (2026-10-06, the terminator-envelope pin): the client's ReceiveProperties
-        /// (sub_44E4A40 Mode-B path + sub_44E6570 walk) reads [1 bit v30][SIP handle0]
-        /// [4 bytes if v30] then per property [u16 payloadBits][value][SIP next][4 bytes if v30]
-        /// until a 0 handle; success requires the final handle == 0. The live Handle=20 failure
-        /// (runs 22/23) was the v1 raw morph array's byte0 0x52: its bit0 fed the v30 read and
-        /// the first SIP then returned 20. v2 mirrors the GENUINE capture's property section
-        /// shape exactly except the two 4-byte words, which the decompile proves are read and
-        /// discarded (dead store), so they are emitted as zeros (Option-2: no captured bytes):
-        /// [1][SIP 65][u32 0][u16 32][u32 0][SIP 0][u32 0] = 129 bits.
-        /// The genuine 7313-bit tail after the terminator is the post-ReceiveProperties RPC
-        /// section (the morph table's ride) - deferred to v3; our payload ends at the
-        /// terminator so the client sees Ar.AtEnd() and skips ReceivedRPC.
+        /// v2b payload (2026-10-06b, live-run A/B): EMPTY (SIP 0, zero payload bits) - byte-shape
+        /// identical to the 5 proven stably blocks (AlignmentComponent..AbilityComponent). The
+        /// dispatcher (sub_3F2A2A0 -> sub_3F2F820) gates the terminator-checked initial property
+        /// section (sub_44E4A40, the "Invalid property terminator handle" reader) on the block's
+        /// bHasRepLayout-derived bool; with hasRep=1 + a nonzero payload the walk must match the
+        /// first SIP handle against the class's parent-command walk, which our synthetic payload
+        /// cannot satisfy (live runs: Handle=20 with v1, Handle=65 with the v2 genuine-shape
+        /// section). The GENUINE appearance blocks ride hasRep=0 (regions 959/962) so the client
+        /// skips the initial section and reads the payload as a sub_3F2DC60 change stream - that
+        /// change stream (the 83 morph weights) is v3. Zeros are safe under BOTH interpretations:
+        /// v30=0 -> SIP 0 -> empty walk -> success, and the change loop ends on the zero handle.
         /// </summary>
         private static void WriteAppearanceBlock(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
         {
@@ -254,22 +253,11 @@ namespace Aoc.GameServer.Protocol.Emit
                 ServerId = profile.ServerId,
                 Randomizer = SpawnEmitters.RandomHash(block.Appearance),
             };
-            w.WriteBit(1);   // bHasRepLayout
-            w.WriteBit(0);   // bIsActor = 0 (sub-object block)
-            IntrepidNetGuid.Write(w, appearanceGuid);
-            w.WriteBit(1);   // bStablyNamed = 1 -> the client's early-return header path
-            w.WriteSip((ulong)AppearancePayloadBits);
-            w.WriteBit(1);               // v30: the 4-byte words accompany each SIP handle
-            w.WriteSip(65);              // handle0: parent command 64 carries one 32-bit zero value
-            w.WriteUInt32(0);            // the discarded 4-byte word
-            w.WriteUInt16(32);           // the property's payload bit count
-            w.WriteUInt32(0);            // the property's value: 32 zero bits
-            w.WriteSip(0);               // terminator: no more properties
-            w.WriteUInt32(0);            // the discarded post-terminator 4-byte word
+            WriteStablyBlock(w, appearanceGuid, 0);
         }
 
-        /// <summary>Bit length of the v2 appearance property section (see WriteAppearanceBlock).</summary>
-        public static int AppearancePayloadBits => 1 + 8 + 32 + 16 + 32 + 8 + 32;
+        /// <summary>Bit length of the v2b appearance payload (empty - see WriteAppearanceBlock).</summary>
+        public static int AppearancePayloadBits => 0;
 
         /// <summary>[bHasRepLayout=1][bIsActor=0] + GUID + [bStablyNamed=1] + SIP(len) + zeros.</summary>
         private static void WriteStablyBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, int payloadBits)

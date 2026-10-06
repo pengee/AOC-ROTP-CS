@@ -7,6 +7,24 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-06b - P2 v2 SHIPPED, live run KILLED it, v2b SHIPPED. Live run with the
+>   2026-10-06a 129-bit genuine-shape section: "Invalid property terminator handle -
+>   Handle=65" - the client read [v30=1][SIP 65] correctly but the parent-command walk
+>   (sub_44E6570) completed WITHOUT matching command 65. The dispatcher dig
+>   (sub_3F2A2A0 -> sub_3F2F820) explains everything: (1) sub_44E4A40 (the terminator-checked
+>   initial property section) is gated on the bool sub_3F2DA40 writes per content block
+>   (bHasRepLayout-derived); (2) after it, the payload continues as a sub_3F2DC60 CHANGE
+>   loop (bounded slot50 handle + slot51 payload-bits + value; struct props -> sub_44E4620,
+>   function props -> sub_3F33E80 RPC dispatch) - so the genuine 7313-bit tail is the change
+>   stream, not ReceivedRPC, and the genuine appearance blocks ride hasRep=0 (regions
+>   959/962) = the client SKIPS the initial section entirely for them; (3) any nonzero
+>   payload under hasRep=1 must satisfy the class's parent-command walk, which no synthetic
+>   payload can (we lack the layout). v2b = the appearance block emits the 5-proven-stably
+>   shape byte-for-byte: hasRep=1 + stably=1 + SIP(0) + ZERO payload bits (zeros are safe
+>   under both interpretations). Component binds with the DEFAULT appearance; the morph
+>   weights = v3 (decode the hasRep=0 change stream: bounded-handle + pb + value entries).
+>   Tests: PawnAppearanceEmitterTests 4/4, full GameServer suite 397/0/5. NEXT: live rerun
+>   (v2b oracle: no terminator error, binds, default-appearance body renders), then v3.
 > Updated: 2026-10-06 - P2 terminator-envelope PIN. IDA: the "Invalid property terminator
 >   handle" string xrefs to sub_44E4A40 only (the client's ReceiveProperties: Mode-A flag at
 >   (*(repLayout)+240)&1 -> sub_44E5420, else the inline path); vtable slot 51 (off_A8A13A8+408)

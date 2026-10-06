@@ -101,25 +101,17 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(ContentBlockReader.BlockType.StablyNamedSubObject, appearance.Type);
             Assert.True(appearance.StablyNamed);
             Assert.Equal(block.Appearance, appearance.SubGuid.ObjectId);
-            Assert.Equal(PawnV3BlockGenerator.AppearancePayloadBits, appearance.PayloadBits);
-            Assert.NotNull(appearance.PayloadBytes);
 
-            // The payload self-decode under the IDA-pinned client grammar
-            // (sub_44E4A40/sub_44E6570): [1 bit v30][SIP handle0][4B if v30]
-            // [u16 pb][value][SIP next][4B if v30]... [SIP 0][4B if v30].
-            byte[] pb = appearance.PayloadBytes!;
-            Ue5BitReader r = new Ue5BitReader(pb, pb.Length * 8);
-            r.SetBunchEnd(pb.Length * 8);
-            Assert.Equal(1, r.ReadBit());
-            ulong? handle = r.ReadSip();
-            Assert.Equal(65ul, handle);
-            Assert.Equal(0u, r.ReadUInt32());      // the discarded 4-byte word
-            ushort valueBits = r.ReadUInt16();
-            Assert.Equal(32u, valueBits);
-            Assert.Equal(0u, r.ReadUInt32());      // the property's 32-bit zero value
-            Assert.Equal(0ul, r.ReadSip());        // the terminator
-            Assert.Equal(0u, r.ReadUInt32());      // the discarded post-terminator word
-            Assert.True(r.RemainingBits < 8, $"payload consumed exactly, leftover={r.RemainingBits}");
+            // v2b: the payload is EMPTY (SIP 0) - byte-shape identical to the 5 proven
+            // stably blocks. The terminator-envelope dig (2026-10-06) proved the client's
+            // dispatcher gates the initial property section (sub_44E4A40, the "Invalid
+            // property terminator handle" reader) on the block's bHasRepLayout-derived
+            // bool, that the genuine appearance data rides hasRep=0 change streams (v3),
+            // and that any nonzero payload under hasRep=1 must satisfy the class's
+            // parent-command walk (live: Handle=20 with v1, Handle=65 with the v2
+            // genuine-shape section).
+            Assert.Equal(0, appearance.PayloadBits);
+            Assert.Equal(PawnV3BlockGenerator.AppearancePayloadBits, appearance.PayloadBits);
         }
 
         [Fact]

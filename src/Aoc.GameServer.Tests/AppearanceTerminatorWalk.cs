@@ -136,6 +136,14 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
             foreach (string s in strings.Take(12)) { lines.Add("  " + s); }
         }
 
+        // Ground-truth hex: the payload head (the property section) and the payload TAIL
+        // (the last 96 bytes - the stream must END with the final terminator form).
+        byte[] headBits = r.GetBytesAt(payloadStart, 176);
+        lines.Add("payload head 176b: " + string.Join(' ', headBits.Select(b => $"{b:x2}")));
+        int tailBits = Math.Min(768, payloadEnd - payloadStart);
+        byte[] tailBitsB = r.GetBytesAt(payloadEnd - tailBits, tailBits);
+        lines.Add($"payload last {tailBits}b: " + string.Join(' ', tailBitsB.Select(b => $"{b:x2}")));
+
         string outPath = RepoOutputPath("p2_appearance_terminator_walk.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
         File.WriteAllLines(outPath, lines);
