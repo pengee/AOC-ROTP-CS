@@ -253,16 +253,20 @@ namespace Aoc.GameServer.Protocol.Emit
                 ServerId = profile.ServerId,
                 Randomizer = SpawnEmitters.RandomHash(block.Appearance),
             };
-            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_GENUINE, false))
+            
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_GENUINE, 0) > 0)
             {
-                // TRACE-ROUND PROBE (v31, 2026-10-06g): the genuine payload verbatim under
-                // hasRep=0, so the client's sub_3F2DC60 change-loop reads it exactly as the
-                // genuine server's stream and the x64dbg read-site BPs pin the grammar.
-                w.WriteBit(0);   // bHasRepLayout = 0: SKIP the initial section entirely
+                // TRACE-ROUND PROBE (v31/v32, 2026-10-06g): the genuine payload verbatim, so
+                // the client's own reads pin the grammar. Flag value selects the header form:
+                //   AOC_SEND_APPEARANCE_GENUINE 1 -> hasRep=0 (pure change stream; v31 round)
+                //   AOC_SEND_APPEARANCE_GENUINE 2 -> hasRep=1 (initial section + change tail; v32)
+                int headerForm = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_GENUINE, 0);
+                w.WriteBit(headerForm == 2 ? 1 : 0);   // bHasRepLayout
                 w.WriteBit(0);   // bIsActor = 0
                 IntrepidNetGuid.Write(w, appearanceGuid);
                 w.WriteBit(1);   // bStablyNamed = 1
                 w.WriteSip(AppearanceGenuinePayloadProbe.PayloadBits);
+                
                 for (int i = 0; i < AppearanceGenuinePayloadProbe.PayloadBits; i++)
                 {
                     w.WriteBit((AppearanceGenuinePayloadProbe.Payload[i >> 3] >> (i & 7)) & 1);
