@@ -148,3 +148,12 @@ Type,Address(RVA),Module,State,Disassembly,Hits,Summary,OldBytes
 ,0x44E0900,aocclient-win64-shipping.exe,Enabled,"push rbp",0,"breakif(0), log(""=== FA state === U16={d:rcx} A2={p:rdx}"")",0x5540
 ,0x44E6B90,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x20],rbx",0,"breakif(0), log(""=== FA leaf === A1={p:rcx} CmdIdx={d:[rsp+0x48]}"")",0x8948
 ,0x44C9F00,aocclient-win64-shipping.exe,Enabled,"mov [rsp+0x18],rbx",0,"breakif(0), log(""=== FA init === State={p:rcx} Schema={p:rdx}"")",0x8948
+# P2 v3 (2026-10-06d): sub_3F2DC60 (ReadFieldHeaderAndPayload) ENTRY - args intact:
+#   rcx=a1 (state; [rcx+0x48]=RepLayout; [RL+0xF0]&1 = the Mode-A named flag),
+#   rdx=a2 = the OBJECT (correlates with AOC.log CreateReplicator pointers),
+#   r8=a3 = the range-list HEAD (start@dword+0, next@+8, FProperty array@+0x20,
+#   count@dword+0x28; encoding Max = start+1+count of the HEAD, per-class constant),
+#   r9=a4 = the named-handle table (0 = Mode B). One hit per content block; the
+#   appearance block (0-bit sub-reader) = the hit whose Obj matches the AOC.log
+#   "CreateReplicator ... Character Appearance (0x...)" pointer.
+,0x3F2DC60,aocclient-win64-shipping.exe,Enabled,"mov [rsp+8],rbx",0,"breakif(0), log(""=== FH === Obj={p:rdx} St={p:rcx} RL={p:[rcx+0x48]} Mode={d:byte:[[rcx+0x48]+0xF0]} RH={p:r8} S0={d:dword:[r8]} C0={d:dword:[r8+0x28]} P0={p:[r8+0x20]} N1={p:[r8+8]} S1={d:dword:[[r8+8]]} C1={d:dword:[[r8+8]+0x28]} P1={p:[[r8+8]+0x20]} N2={p:[[r8+8]+8]} S2={d:dword:[[[r8+8]+8]]} C2={d:dword:[[[r8+8]+8]+0x28]} N3={p:[[[r8+8]+8]+8]} S3={d:dword:[[[[r8+8]+8]+8]]} C3={d:dword:[[[[r8+8]+8]+8]+0x28]} N4={p:[[[[r8+8]+8]+8]+8]} S4={d:dword:[[[[[r8+8]+8]+8]+8]]} C4={d:dword:[[[[[r8+8]+8]+8]+8]+0x28]} N5={p:[[[[[r8+8]+8]+8]+8]+8]} A4={p:r9}"")",0x8948
