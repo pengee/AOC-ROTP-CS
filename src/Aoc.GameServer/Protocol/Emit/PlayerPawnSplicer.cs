@@ -61,7 +61,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// Returns the ordered bunches; callers frame each into a game packet via GamePacketBuilder.
         /// The live host (<c>NativeConnectSequencer</c>) calls this as the sole spawn path.
         /// </summary>
-        public static PlayerPawnSequence Assemble(PlayerNetGuidBlock block, SpawnProfile profile)
+        public static PlayerPawnSequence Assemble(PlayerNetGuidBlock block, SpawnProfile profile, bool includeAppearance = false)
         {
             // Optional V3 block dump for the synthetic PC spawn (no-op unless AOC_SPAWN_V3_DUMP).
             Action<V3BlockDumpRecord>? blockDump = V3BlockDump.Enabled ? V3BlockDump.WriteSpawn : null;
@@ -72,7 +72,7 @@ namespace Aoc.GameServer.Protocol.Emit
             return new PlayerPawnSequence
             {
                 PcSpawn = pcBunch,
-                PawnSpawnBunches = SpawnEmitters.BuildPawnSpawnFragments(block, profile),
+                PawnSpawnBunches = SpawnEmitters.BuildPawnSpawnFragments(block, profile, includeAppearance),
                 PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile),
                 NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 2, profile.CharacterName, 0x6A),
 

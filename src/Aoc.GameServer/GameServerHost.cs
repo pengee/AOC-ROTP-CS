@@ -38,7 +38,8 @@ namespace Aoc.GameServer
         AOC_SPAWN_MINIMAL,
         AOC_SEND_NETGUID_ASSIGN,
         AOC_SEND_ACK_GOODMOVE,
-        AOC_SEND_TERRAIN
+        AOC_SEND_TERRAIN,
+        AOC_SEND_PAWN_APPEARANCE
     }
     
     /// <summary>

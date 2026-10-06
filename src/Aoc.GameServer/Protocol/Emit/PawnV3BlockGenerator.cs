@@ -88,7 +88,8 @@ namespace Aoc.GameServer.Protocol.Emit
         /// B's bytes only, with fragment A's GUID paths registered first).
         /// </summary>
         public static (byte[] Exports, int ExportBits, byte[] Content, int ContentBits) BuildSplit(
-            ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block)
+            ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block,
+            bool includeAppearance = false)
         {
             Ue5BitWriter exportsW = new(1024);
             FIntrepidNetworkGUID pawnGuid = new FIntrepidNetworkGUID
@@ -97,7 +98,7 @@ namespace Aoc.GameServer.Protocol.Emit
                 ServerId = pawnServerId,
                 Randomizer = pawnRandomizer,
             };
-            List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId);
+            List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId, includeAppearance);
             if (exports.Count > 0)
             {
                 PackageMapExporter.WriteExportSection(exportsW, exports.ToArray());
@@ -106,14 +107,14 @@ namespace Aoc.GameServer.Protocol.Emit
             int exportBits = exportsW.BitPosition;
 
             Ue5BitWriter content = new(1024);
-            WriteSnaAndBlocks(content, pawnObjId, pawnServerId, pawnRandomizer, profile, block);
+            WriteSnaAndBlocks(content, pawnObjId, pawnServerId, pawnRandomizer, profile, block, includeAppearance);
             byte[] contentBytes = content.ToArray();
             int cBits = content.BitPosition;
 
             return (expBytes, exportBits, contentBytes, cBits);
         }
 
-        public static byte[] Build(ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeExports = true)
+        public static byte[] Build(ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeExports = true, bool includeAppearance = false)
         {
             Ue5BitWriter payload = new(1024);
 
@@ -126,7 +127,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     Randomizer = pawnRandomizer,
                 };
 
-                List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId);
+                List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, pawnServerId, includeAppearance);
                 if (exports.Count > 0)
                 {
                     PackageMapExporter.WriteExportSection(payload, exports.ToArray());
@@ -134,14 +135,14 @@ namespace Aoc.GameServer.Protocol.Emit
             }
 
             // ── SNA with the FULL 296-bit transform (real SpawnProfile values) ──
-            WriteSnaAndBlocks(payload, pawnObjId, pawnServerId, pawnRandomizer, profile, block);
+            WriteSnaAndBlocks(payload, pawnObjId, pawnServerId, pawnRandomizer, profile, block, includeAppearance);
 
             payloadBits = payload.BitPosition;
             return payload.ToArray();
         }
 
         /// <summary>SNA + the 7-block stream (fragment B's payload).</summary>
-        private static void WriteSnaAndBlocks(Ue5BitWriter payload, ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block)
+        private static void WriteSnaAndBlocks(Ue5BitWriter payload, ulong pawnObjId, uint pawnServerId, uint pawnRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, bool includeAppearance = false)
         {
             ActorRuntime runtime = new()
             {
@@ -165,7 +166,7 @@ namespace Aoc.GameServer.Protocol.Emit
             };
             ActorBuilder.WriteSerializeNewActor(payload, runtime);
 
-            WriteBlocks(payload, profile, block);
+            WriteBlocks(payload, profile, block, includeAppearance);
         }
 
         /// <summary>
@@ -174,7 +175,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// bit-lengths and zero-filled interiors (see the class doc for why zeros, not invented
         /// property content). Sub-object GUIDs = the SAME minted GUIDs the export section binds.
         /// </summary>
-        private static void WriteBlocks(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
+        private static void WriteBlocks(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block, bool includeAppearance = false)
         {
             FIntrepidNetworkGUID Slot(ulong objectId) => new()
             {
@@ -217,7 +218,58 @@ namespace Aoc.GameServer.Protocol.Emit
             IntrepidNetGuid.Write(w, Slot(block.StatsComponent));
             w.WriteBit(1);
             w.WriteSip(0);
+
+            if (includeAppearance)
+            {
+                WriteAppearanceBlock(w, profile, block);
+            }
         }
+
+        /// <summary>
+        /// The 8th/FINAL content block (P2, 2026-10-05): the stably-named "Character Appearance"
+        /// sub-object. Wire form (IDA-confirmed: sub_3F2C340 stably path returns right after the
+        /// stably bit; sub_3F2DA40 = the slot-51 SIP payload length; sub_14F5CB0 copies the payload
+        /// bits bit-wise):
+        /// [bHasRepLayout=1][bIsActor=0][full128 SubGUID][bStablyNamed=1][SIP(payloadBits)]
+        /// [payload].
+        ///
+        /// v2 payload (2026-10-06, the terminator-envelope pin): the client's ReceiveProperties
+        /// (sub_44E4A40 Mode-B path + sub_44E6570 walk) reads [1 bit v30][SIP handle0]
+        /// [4 bytes if v30] then per property [u16 payloadBits][value][SIP next][4 bytes if v30]
+        /// until a 0 handle; success requires the final handle == 0. The live Handle=20 failure
+        /// (runs 22/23) was the v1 raw morph array's byte0 0x52: its bit0 fed the v30 read and
+        /// the first SIP then returned 20. v2 mirrors the GENUINE capture's property section
+        /// shape exactly except the two 4-byte words, which the decompile proves are read and
+        /// discarded (dead store), so they are emitted as zeros (Option-2: no captured bytes):
+        /// [1][SIP 65][u32 0][u16 32][u32 0][SIP 0][u32 0] = 129 bits.
+        /// The genuine 7313-bit tail after the terminator is the post-ReceiveProperties RPC
+        /// section (the morph table's ride) - deferred to v3; our payload ends at the
+        /// terminator so the client sees Ar.AtEnd() and skips ReceivedRPC.
+        /// </summary>
+        private static void WriteAppearanceBlock(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
+        {
+            FIntrepidNetworkGUID appearanceGuid = new()
+            {
+                ObjectId = block.Appearance,
+                ServerId = profile.ServerId,
+                Randomizer = SpawnEmitters.RandomHash(block.Appearance),
+            };
+            w.WriteBit(1);   // bHasRepLayout
+            w.WriteBit(0);   // bIsActor = 0 (sub-object block)
+            IntrepidNetGuid.Write(w, appearanceGuid);
+            w.WriteBit(1);   // bStablyNamed = 1 -> the client's early-return header path
+            w.WriteSip((ulong)AppearancePayloadBits);
+            w.WriteBit(1);               // v30: the 4-byte words accompany each SIP handle
+            w.WriteSip(65);              // handle0: parent command 64 carries one 32-bit zero value
+            w.WriteUInt32(0);            // the discarded 4-byte word
+            w.WriteUInt16(32);           // the property's payload bit count
+            w.WriteUInt32(0);            // the property's value: 32 zero bits
+            w.WriteSip(0);               // terminator: no more properties
+            w.WriteUInt32(0);            // the discarded post-terminator 4-byte word
+        }
+
+        /// <summary>Bit length of the v2 appearance property section (see WriteAppearanceBlock).</summary>
+        public static int AppearancePayloadBits => 1 + 8 + 32 + 16 + 32 + 8 + 32;
 
         /// <summary>[bHasRepLayout=1][bIsActor=0] + GUID + [bStablyNamed=1] + SIP(len) + zeros.</summary>
         private static void WriteStablyBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, int payloadBits)

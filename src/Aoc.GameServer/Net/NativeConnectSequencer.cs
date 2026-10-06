@@ -209,7 +209,11 @@ public sealed class NativeConnectSequencer : IDisposable
             // incomplete GlobalGMCommands object and mismatched per-session GUIDs, so it
             // cannot be relied on. The V3 content-block structure is emitted from first
             // principles via PlayerPawnSplicer.Assemble.
-            sequence = PlayerPawnSplicer.Assemble(block, profile);
+            // P2 (2026-10-05): AOC_SEND_PAWN_APPEARANCE (default ON) appends the stably-named
+            // "Character Appearance" sub-object block + its export leaf, carrying the decoded
+            // morph-weight payload (AppearanceMorphTable). OFF = the byte-exact run-16 shape.
+            bool includeAppearance = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PAWN_APPEARANCE, true);
+            sequence = PlayerPawnSplicer.Assemble(block, profile, includeAppearance);
             Console.Error.WriteLine($"[Sequencer] >> assembled (generated) {sequence.AllBunches().Count} bunches (emitting {SpawnRoutedBunches(sequence, profile).Count}); PC={block.PlayerController} Pawn={block.Pawn} PS={block.PlayerState}");
             spawnRouted = SpawnRoutedBunches(sequence, profile);
         }

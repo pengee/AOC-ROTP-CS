@@ -313,7 +313,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// the exported GUIDs equal the ones the V3 blocks reference).
         /// Section size 2793 bits, identical across all nine captured channels.
         /// </summary>
-        public static List<ExportEntry> BuildPawnExportEntries(FIntrepidNetworkGUID pawnGuid, PlayerNetGuidBlock block, uint serverId)
+        public static List<ExportEntry> BuildPawnExportEntries(FIntrepidNetworkGUID pawnGuid, PlayerNetGuidBlock block, uint serverId, bool includeAppearance = false)
         {
             // The pawn's export section in the ch78/94/111 capture is exactly 6 entries
             // (one per component sub-object). The archetype and PersistentLevel are NOT in
@@ -373,6 +373,23 @@ namespace Aoc.GameServer.Protocol.Emit
                     HasPath = true,
                     NoLoad = true,
                     Path = path,
+                    HasChecksum = true,
+                    Outer = actorRef,
+                });
+            }
+
+            // P2 (2026-10-05): the 7th component leaf — the stably-named "Character Appearance"
+            // sub-object (the CharacterAppearanceComponent instance, pawn+18), the same
+            // actor-outer + HasChecksum leaf shape as the six proven components. Bound by the
+            // 8th/final content block's stably-named header (PawnV3BlockGenerator).
+            if (includeAppearance)
+            {
+                entries.Add(new ExportEntry
+                {
+                    Guid = new FIntrepidNetworkGUID { ObjectId = block.Appearance, ServerId = serverId, Randomizer = RandomHash(block.Appearance) },
+                    HasPath = true,
+                    NoLoad = true,
+                    Path = "Character Appearance",
                     HasChecksum = true,
                     Outer = actorRef,
                 });
@@ -512,28 +529,36 @@ namespace Aoc.GameServer.Protocol.Emit
         }
 
         /// <summary>
-        /// Build the Pawn ActorOpen as TWO partial bunches (P6.4 session-1 run-2 fix), the
-        /// capture's own shape for opens whose export section pushes the payload past the
-        /// 8191-bit BunchDataBits cap ("Received New partial bunch. It only contained
-        /// NetGUIDs" + the content fragment; the client's reassembly subtracts export bits
-        /// from the accumulated span, so the merged content = fragment B only):
+        /// Build the Pawn ActorOpen as a multi-fragment partial chain (P6.4 session-1 run-2
+        /// fix; extended to N fragments 2026-10-05 for the P2 appearance payload):
         ///   fragment A: open + partial-initial, BunchDataBits = the export section (with the
-        ///               pawn-class CDO pair), 0 content bits;
-        ///   fragment B: partial-final, BunchDataBits = SNA + the 7 blocks, no exports.
-        /// Both fragments carry consecutive reliable channel sequences (the fresh-channel
-        /// accept rule, IDA sub_3F34BA0: the first bunch must be InSeq[ch]+1).
+        ///               pawn-class CDO pair, + the Character Appearance leaf when gated on),
+        ///               0 content bits;
+        ///   fragments B..: the content stream (SNA + the blocks) split at the 8191-bit
+        ///               BunchDataBits cap — middle fragments = partial continuations
+        ///               (PartialCont: no initial/final bit), the last = partial-final.
+        /// All fragments carry consecutive reliable channel sequences (the fresh-channel
+        /// accept rule, IDA sub_3F34BA0: the first bunch must be InSeq[ch]+1) and the ChName
+        /// rides every reliable fragment (the P6.4 fix — a name-less fragment parses as null
+        /// and the client drops it).
         /// </summary>
-        public static List<byte[]> BuildPawnSpawnFragments(PlayerNetGuidBlock block, SpawnProfile profile)
+        public static List<byte[]> BuildPawnSpawnFragments(PlayerNetGuidBlock block, SpawnProfile profile, bool includeAppearance = false)
         {
+            // 7616 bits = the GENUINE capture's own middle-fragment BDB (region#49:
+            // 7616+7616+7616+6502) - the live-2026-10-05 lesson: 8191-bit fragments produce
+            // 1051-byte datagrams that the client DROPS with SE_EMSGSIZE ("Received Packet
+            // with bytes > max MTU"), parking the channel on the missing dependency.
+            const int Cap = 7616;
+
             ulong pawnObj = block.Pawn;
             uint random = RandomHash(pawnObj);
             var (exports, exportBits, content, contentBits) = PawnV3BlockGenerator.BuildSplit(
-                pawnObj, profile.ServerId, random, profile, block);
+                pawnObj, profile.ServerId, random, profile, block, includeAppearance);
 
-            if (exportBits > 8191 || contentBits > 8191)
+            if (exportBits > Cap)
             {
                 throw new InvalidOperationException(
-                    $"Pawn open fragments exceed BunchDataBits: exports {exportBits}b, content {contentBits}b (cap 8191).");
+                    $"Pawn open export fragment exceeds BunchDataBits: {exportBits}b (cap {Cap}).");
             }
 
             EmitContext fragA = new EmitContext
@@ -554,24 +579,9 @@ namespace Aoc.GameServer.Protocol.Emit
                 ChNameENameIdx = 102,
             };
 
-            EmitContext fragB = new EmitContext
-            {
-                Channel = profile.PcChannel + 1,
-                ChSequence = profile.PcChSequence + 1,
-                IsReliable = true,
-                IsPartial = true,
-                PartialInitial = false,
-                PartialFinal = true,
-                IsControl = false,
-                BOpen = false,
-                ExplicitHasPme = true,
-                HasPmeValue = false,
-                ChNameIsHardcoded = true,
-                ChNameENameIdx = 102,
-            };
+            List<byte[]> bunches = new List<byte[]>(4);
 
-            List<byte[]> bunches = new List<byte[]>(2);
-            foreach (var (context, payload, bits) in new[] { (fragA, exports, exportBits), (fragB, content, contentBits) })
+            void AppendFragment(EmitContext context, byte[] payload, int bits)
             {
                 Ue5BitWriter w = new Ue5BitWriter(2048);
                 ActorBuilder.WriteBunchHeader(w, context, (uint)bits);
@@ -581,6 +591,51 @@ namespace Aoc.GameServer.Protocol.Emit
                     w.WriteBit(bit);
                 }
                 bunches.Add(w.ToArray());
+            }
+
+            void AppendFragmentFromBits(EmitContext context, byte[] source, int srcBitOffset, int bits)
+            {
+                // The split offset is not byte-aligned (8191 % 8 != 0): extract the bit range
+                // bit-wise into a fresh buffer so fragment N starts at its own bit 0.
+                byte[] slice = new byte[(bits + 7) / 8];
+                for (int i = 0; i < bits; i++)
+                {
+                    if (((source[(srcBitOffset + i) >> 3] >> ((srcBitOffset + i) & 7)) & 1) != 0)
+                    {
+                        slice[i >> 3] |= (byte)(1 << (i & 7));
+                    }
+                }
+                AppendFragment(context, slice, bits);
+            }
+
+            AppendFragment(fragA, exports, exportBits);
+
+            // The content stream split across initial-continuation fragments at the cap.
+            int offset = 0;
+            ushort chSeq = (ushort)(profile.PcChSequence + 1);
+            while (offset < contentBits)
+            {
+                int chunk = Math.Min(Cap, contentBits - offset);
+                bool final = offset + chunk >= contentBits;
+                EmitContext frag = new EmitContext
+                {
+                    Channel = profile.PcChannel + 1,
+                    ChSequence = chSeq,
+                    IsReliable = true,
+                    IsPartial = true,
+                    PartialInitial = false,
+                    PartialFinal = final,
+                    IsControl = false,
+                    BOpen = false,
+                    ExplicitHasPme = true,
+                    HasPmeValue = false,
+                    ChNameIsHardcoded = true,
+                    ChNameENameIdx = 102,
+                };
+                AppendFragmentFromBits(frag, content, offset, chunk);
+                offset += chunk;
+                chSeq = (ushort)((chSeq + 1) & 0x3FF);
+                if (chSeq == 0) { chSeq = 1; }
             }
             return bunches;
         }

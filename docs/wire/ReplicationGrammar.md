@@ -701,7 +701,7 @@ BDB 6985 = the export section exactly, ZERO leftover bits, no SNA, no content bl
    `LandscapeHeightfieldCollisionComponent_10584` (ck=0xB876932F) <-
    `LandscapeStreamingProxy_F031I1MYMUUQ78ZGOAN3J2L1U_1_12_26_0` (ck=0xAC6F1251) <-
    `PersistentLevel` (0xEE1853A542BF5F99) <- `Verra_World_Master` <-
-   `_Generated_/0SCCYK8PS0M23WC7XLY6GA1AX` <- NULL.
+   the _Generated_ sub-level `0SCCYK8PS0M23WC7XLY6GA1AX` <- NULL.
 3-8. Six AoC components of the channel actor 0xD16 (sid=60, rnd=1860730596; the no-path
     bNoLoad owner reference, flags 0x06): AlignmentComponent (0x3FBD829C), InteractInfo
     (0xE2E9AD91), BaseCharacterInfo (0xCC5F18A9), CombatInfo (0x38E78C41),
@@ -711,7 +711,7 @@ The cell re-opens with byte-identical size as the player moves (13 opens / 12 cl
 the capture). The prop actors' full-form SNAs (388 bits = 3 GUIDs + 4 transform has-bits)
 ride the partial chains (the PartialCont fragments), NOT the open. 6,926 ActorUpdates =
 ~33 KB total -> the heightfield data is cooked client-side; replication only triggers the
-load. Emitter: `WorldStreamingEmitter.BuildCh114OpenBunch/BuildCh114FinalBunch` (the final
+load. Emitter: `WorldStreamingEmitter.BuildCh114OpenBunch` plus `BuildCh114FinalBunch` (the final
 = the ch14-proven partial-FINAL SNA completion: actor 0xD16 / the Guard_Soldier CDO
 archetype / the chain's own PersistentLevel). Live gate: `Debugging/m6_streaming_gate.py`
 (exit 0 = _Generated_ sub-level loads > 0).
