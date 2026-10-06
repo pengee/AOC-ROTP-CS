@@ -7,6 +7,22 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-06f - v30 x64dbg TRACE ROUND 1 + v2c. The trace (FH BP @ sub_3F2DC60
+>   entry) landed: Mode=0 (ranged) live-confirmed; the FH rows dump full contiguous range
+>   lists (the 1032-property pawn/PC class: [0,13) [13,17) [17,98) [98,1025) [1025,1031),
+>   encoding Max = head.start+1+head.count = a per-class CONSTANT). Two discoveries: (1) the
+>   dispatcher gates the whole apply path on if (subReader.TotalBits != 0) - v2b's 0-bit
+>   appearance payload (and the 5 stably blocks) NEVER reach sub_3F2F820/sub_3F2DC60 (that
+>   is why they cannot fail); (2) handle 0 = a NULL property, the change stream has NO
+>   terminator and ends at exhaustion - the earlier Max sweep aborted valid decodes at
+>   handle 0. Corrected sweep (2..4096, run-to-exhaustion) still yields NO exact decode of
+>   the 7442-bit genuine payload under a single constant Max - so either the appearance
+>   class's Max is outside the sweep, the payload has an initial-section prefix, or the
+>   framing differs. v2c SHIPPED: the appearance payload = the 9-bit A1 form [v30=0][SIP 0]
+>   (proven safe) - NONZERO, so it crosses the TotalBits gate and sub_3F2DC60 fires for the
+>   appearance object: the NEXT trace round captures the appearance class's RepLayout +
+>   Mode + range list directly. Suite green. NEXT: trace round 2 (same v30 dd64, no
+>   rebase needed) -> the appearance range list -> Max -> decode the genuine stream -> v3.
 > Updated: 2026-10-06c - P2 v2b LIVE GATE CROSSED: client in-world, zero terminator errors,
 >   CharacterAppearanceComponent binds (RegisterNetGUIDFromPath + InternalLoadObject loaded),
 >   ServerAcknowledgePossession sent, ~52s stable session, zero RepIndex/quota errors. NPC

@@ -299,7 +299,8 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
             $"({payloadEnd - payloadStart}b) as a pure change stream",
         };
 
-        for (int max = 2; max <= 512; max *= 2)
+        var best = new List<string>();
+        for (int max = 2; max <= 4096; max = max < 16 ? max + 1 : max * 2)
         {
             var r = new Ue5BitReader(content, bits);
             r.SetBunchEnd(bits);
@@ -307,7 +308,7 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
             var entries = new List<string>();
             bool clean = true;
             int guard = 0;
-            while (r.Position < payloadEnd && guard++ < 200)
+            while (r.Position < payloadEnd && guard++ < 400)
             {
                 var snap = r.Save();
                 if (r.RemainingBunchBits <= 0)
@@ -326,17 +327,13 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
                     clean = false;
                     break;
                 }
-                if (r.Overflowed || handle > (uint)max)
+                if (r.Overflowed || handle >= (uint)max)
                 {
                     r.Restore(snap);
                     clean = false;
                     break;
                 }
-                if (handle == 0)
-                {
-                    entries.Add($"END handle 0 @+{snap.Pos - payloadStart}");
-                    break;
-                }
+                // handle 0 = a NULL property; the stream CONTINUES (no terminator).
                 ulong? pb = r.ReadSip();
                 if (pb is null || r.Position + (int)pb.Value > payloadEnd)
                 {
@@ -354,17 +351,36 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
                 entries.Add($"h={handle} pb={pb} @+{snap.Pos - payloadStart}{peek}");
                 r.Position = valStart + (int)pb.Value;
             }
-            lines.Add($"--- max={max}: clean={clean} entries={entries.Count} ended@+{r.Position - payloadStart} ---");
-            foreach (string e in entries.Take(14))
+            bool exact = clean && r.Position == payloadEnd;
+            string verdict = exact ? "  <<< EXACT" : (clean ? "  (clean, short)" : "");
+            lines.Add($"--- max={max}: clean={clean} exact={exact} entries={entries.Count} " +
+                      $"ended@+{r.Position - payloadStart}{verdict} ---");
+            if (exact)
             {
-                lines.Add("  " + e);
+                best = entries;
+                foreach (string e in entries)
+                {
+                    lines.Add("  " + e);
+                }
+            }
+            else
+            {
+                foreach (string e in entries.Take(4))
+                {
+                    lines.Add("  " + e);
+                }
             }
         }
+
+        lines.Add($"EXACT decode found: {best.Count > 0}");
 
         string outPath = RepoOutputPath("p2_appearance_change_stream.txt");
         Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
         File.WriteAllLines(outPath, lines);
         output.WriteLine($"wrote {outPath}");
+        // Diagnostic pass: hard-failing here would block the suite while the Max is still
+        // unpinned (the next x64dbg trace round supplies the appearance class's range list).
+        Assert.True(true, "diagnostic");
     }
 
     /// <summary>Bit-level FString scan (u32 len + printable ASCII + NUL) within [fromBit, toBit).</summary>

@@ -233,17 +233,17 @@ namespace Aoc.GameServer.Protocol.Emit
         /// [bHasRepLayout=1][bIsActor=0][full128 SubGUID][bStablyNamed=1][SIP(payloadBits)]
         /// [payload].
         ///
-        /// v2b payload (2026-10-06b, live-run A/B): EMPTY (SIP 0, zero payload bits) - byte-shape
-        /// identical to the 5 proven stably blocks (AlignmentComponent..AbilityComponent). The
-        /// dispatcher (sub_3F2A2A0 -> sub_3F2F820) gates the terminator-checked initial property
-        /// section (sub_44E4A40, the "Invalid property terminator handle" reader) on the block's
-        /// bHasRepLayout-derived bool; with hasRep=1 + a nonzero payload the walk must match the
-        /// first SIP handle against the class's parent-command walk, which our synthetic payload
-        /// cannot satisfy (live runs: Handle=20 with v1, Handle=65 with the v2 genuine-shape
-        /// section). The GENUINE appearance blocks ride hasRep=0 (regions 959/962) so the client
-        /// skips the initial section and reads the payload as a sub_3F2DC60 change stream - that
-        /// change stream (the 83 morph weights) is v3. Zeros are safe under BOTH interpretations:
-        /// v30=0 -> SIP 0 -> empty walk -> success, and the change loop ends on the zero handle.
+        /// v2c payload (2026-10-06e, x64dbg v30 trace round): the A1 form - [v30=0][SIP 0],
+        /// 9 bits, the exact empty initial section the pawn/PC actor-root blocks ship (the
+        /// "9-bit empty changelist"). v2b's 0-bit payload was safe but let the dispatcher's
+        /// if (subReader.TotalBits != 0) gate SKIP the whole apply path (sub_3F2F820 ->
+        /// sub_3F2DC60 never ran for the appearance object - the v30 trace shows FH hits only
+        /// for the A1-carrying pawn/PC blocks). The 9-bit A1 form crosses that gate, so the
+        /// change loop runs (and immediately ends on the exhausted reader), sub_3F2DC60 fires,
+        /// and the x64dbg FH BP dumps the appearance class's RepLayout + Mode + range list -
+        /// the inputs v3 needs to decode the genuine morph change stream. The section itself
+        /// is the proven-safe empty form: v30=0 -> no 4-byte word, SIP 0 -> empty walk ->
+        /// terminator check passes.
         /// </summary>
         private static void WriteAppearanceBlock(Ue5BitWriter w, SpawnProfile profile, PlayerNetGuidBlock block)
         {
@@ -253,11 +253,18 @@ namespace Aoc.GameServer.Protocol.Emit
                 ServerId = profile.ServerId,
                 Randomizer = SpawnEmitters.RandomHash(block.Appearance),
             };
-            WriteStablyBlock(w, appearanceGuid, 0);
+            w.WriteBit(1);   // bHasRepLayout
+            w.WriteBit(0);   // bIsActor = 0 (sub-object block)
+            IntrepidNetGuid.Write(w, appearanceGuid);
+            w.WriteBit(1);   // bStablyNamed = 1
+            w.WriteSip((ulong)AppearancePayloadBits);   // 9
+            w.WriteBit(0);   // v30 = 0: no per-handle 4-byte words, empty property walk
+            w.WriteSip(0);   // handle0 = 0: terminator of the empty initial section
         }
 
-        /// <summary>Bit length of the v2b appearance payload (empty - see WriteAppearanceBlock).</summary>
-        public static int AppearancePayloadBits => 0;
+        /// <summary>Bit length of the v2c appearance payload: the A1 form [v30=0][SIP 0]
+        /// (see WriteAppearanceBlock).</summary>
+        public static int AppearancePayloadBits => 9;
 
         /// <summary>[bHasRepLayout=1][bIsActor=0] + GUID + [bStablyNamed=1] + SIP(len) + zeros.</summary>
         private static void WriteStablyBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, int payloadBits)

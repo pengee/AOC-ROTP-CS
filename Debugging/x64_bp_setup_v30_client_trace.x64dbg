@@ -1,0 +1,122 @@
+// Stage 6 - x64dbg native-script capture (auto-generated)
+//
+// Sets per-bunch / per-region / per-block log-only BPs from
+// x64_breakpoints.csv, configures TraceExecLogger, resumes
+// execution, and returns.
+//
+// Load via x64dbg's command bar:
+//   scriptload D:\\DEV\\AOC\\AOC-ROTP-CS\\Debugging\\output\\capture_client_trace.x64dbg
+//   scriptcmd 0 start
+//
+// x64dbg native-script commands used:
+//   bp <addr>                          - set software BP
+//   SetBreakpointSilent <addr>, 1       - log only (no break)
+//   SetBreakpointCommand <addr>, "..." - log line emitted on every hit
+//   TElogger.*                          - TraceExecLoggerPlugin config
+//   run                                 - resume execution
+
+bp 0x144231cab
+SetBreakpointSilent 0x144231cab, 1
+SetBreakpointCommand 0x144231cab, "log \"HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]} F={d:byte:[rbp+0x78]} B={d:byte:[r12+0xE8]} FB0={d:dword:[rbp+0x7C]} FB1={d:dword:[rbp+0x174]} BDB0={d:dword:[r12+0xD0]} BDB1={d:dword:[r12+0xD8]} BDB2={d:dword:[r12+0xDC]} BDB3={d:dword:[r12+0xC0]} BDB4={d:dword:[r12+0xC8]} BDB5={d:dword:[r12+0xCC]} Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}\""
+bp 0x1414f5cb0
+SetBreakpointSilent 0x1414f5cb0, 1
+SetBreakpointCommand 0x1414f5cb0, "log \"SD R={p:rcx} BD={d:r8d} T={d:[rcx+0xA0]} Pos={d:[rcx+0xA8]}\""
+bp 0x143f2a2a0
+SetBreakpointSilent 0x143f2a2a0, 1
+SetBreakpointCommand 0x143f2a2a0, "log \"=== PB entry === Ch={p:rcx} Actor={p:[rcx+0x88]} B={d:byte:[rdx+0xE8]} Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx} ChSeq={d:dword:[rcx+0x54]}\""
+bp 0x144285f10
+SetBreakpointSilent 0x144285f10, 1
+SetBreakpointCommand 0x144285f10, "log \"=== SNA entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} R={p:rdx}\""
+bp 0x143f2a488
+SetBreakpointSilent 0x143f2a488, 1
+SetBreakpointCommand 0x143f2a488, "log \"=== SNA ret === Actor={p:rcx} Pos={d:[r13+0xA8]} Total={d:[r13+0xA0]} R={p:r13}\""
+bp 0x144286b57
+SetBreakpointSilent 0x144286b57, 1
+SetBreakpointCommand 0x144286b57, "log \"=== SNA postVel === Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}\""
+bp 0x143f2a975
+SetBreakpointSilent 0x143f2a975, 1
+SetBreakpointCommand 0x143f2a975, "log \"=== PB preBlock === Pos={d:[r13+0xA8]} BDB={d:[r13+0xA0]} R={p:r13}\""
+bp 0x14427e810
+SetBreakpointSilent 0x14427e810, 1
+SetBreakpointCommand 0x14427e810, "log \"=== Export entry === Pos={d:[rdx+0xA8]} Total={d:[rdx+0xA0]} Pm={p:rcx} R={p:rdx}\""
+bp 0x14427e9ea
+SetBreakpointSilent 0x14427e9ea, 1
+SetBreakpointCommand 0x14427e9ea, "log \"=== Export exit === Pos={d:[rbx+0xA8]} Total={d:[rbx+0xA0]} R={p:rbx}\""
+bp 0x143f3e000
+SetBreakpointSilent 0x143f3e000, 1
+SetBreakpointCommand 0x143f3e000, "log \"=== SetChannelActor === Ch={p:rcx} Actor={p:rdx} AtEnd={d:r8d}\""
+bp 0x143f2da40
+SetBreakpointSilent 0x143f2da40, 1
+SetBreakpointCommand 0x143f2da40, "log \"=== RCP (entry) === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} buf={p:[rdx+0x90]}\""
+bp 0x143f2dc35
+SetBreakpointSilent 0x143f2dc35, 1
+SetBreakpointCommand 0x143f2dc35, "log \"=== Block payload === numBits={d:r8d} reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]}\""
+bp 0x143f2dc9d
+SetBreakpointSilent 0x143f2dc9d, 1
+SetBreakpointCommand 0x143f2dc9d, "log \"=== FieldHeader (a5=reader) === pos={d:[r12+0xA8]} total={d:[r12+0xA0]} obj={p:r13}\""
+bp 0x143f2f820
+SetBreakpointSilent 0x143f2f820, 1
+SetBreakpointCommand 0x143f2f820, "log \"=== ApplyContentBlock === reader={d:rdx} pos={d:[rdx+0xA8]} total={d:[rdx+0xA0]} err={d:byte:[rdx+0x29]}\""
+bp 0x1444e6570
+SetBreakpointSilent 0x1444e6570, 1
+SetBreakpointCommand 0x1444e6570, "log \"=== RepLayoutWalk === idx={d:dword:[rdx+0x18]} cnt={d:dword:[rdx+0x1C]} node={p:rcx}\""
+bp 0x14423189d
+SetBreakpointSilent 0x14423189d, 1
+SetBreakpointCommand 0x14423189d, "log \"=== HDR-ENUM v={d:[rsp+0x50]} F={d:byte:[rbp+0x78]}\""
+bp 0x1442319bf
+SetBreakpointSilent 0x1442319bf, 1
+SetBreakpointCommand 0x1442319bf, "log \"=== BDB-MAX Max={d:r8d} Pos={d:[r12+0xA8]}\""
+bp 0x1442319c5
+SetBreakpointSilent 0x1442319c5, 1
+SetBreakpointCommand 0x1442319c5, "log \"=== BDB-VAL v={d:[rsp+0x50]} Pos={d:[r12+0xA8]}\""
+bp 0x143f2e0a6
+SetBreakpointSilent 0x143f2e0a6, 1
+SetBreakpointCommand 0x143f2e0a6, "log \"=== FH handle === H={d:[rbp+0x77].4} S={d:[rbx].4} C={d:[rbx+0x28].4} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}\""
+bp 0x143f2e2d4
+SetBreakpointSilent 0x143f2e2d4, 1
+SetBreakpointCommand 0x143f2e2d4, "log \"=== FH payload === P={d:[rbp-0x41].4} prop={p:[r15]} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}\""
+bp 0x145e9b8c0
+SetBreakpointSilent 0x145e9b8c0, 1
+SetBreakpointCommand 0x145e9b8c0, "log \"=== SM send entry === Comp={p:rcx} Actor={p:[rcx+0x1E8]} Buf={p:[rcx+0xA20]} WBits={d:[rcx+0xA30]}\""
+bp 0x143dcd0e0
+SetBreakpointSilent 0x143dcd0e0, 1
+SetBreakpointCommand 0x143dcd0e0, "log \"=== SM packed entry === Comp={p:rcx} Buf={p:[rcx+0xA20]} WBits={d:[rcx+0xA30]}\""
+bp 0x143dcd1f1
+SetBreakpointSilent 0x143dcd1f1, 1
+SetBreakpointCommand 0x143dcd1f1, "log \"=== SM postV16 === Comp={p:rbx} Buf={p:[rbx+0xA20]} WBits={d:[rbx+0xA30]}\""
+bp 0x143dcd23b
+SetBreakpointSilent 0x143dcd23b, 1
+SetBreakpointCommand 0x143dcd23b, "log \"=== SM payload === Comp={p:rbx} Buf={p:rdx} Bits={d:[rbx+0xA30]} Pm={p:[rbx+0xA48]}\""
+bp 0x143d67750
+SetBreakpointSilent 0x143d67750, 1
+SetBreakpointCommand 0x143d67750, "log \"=== SM send === Conn={p:rcx} Out={p:rdx}\""
+bp 0x143dcd0e0
+SetBreakpointSilent 0x143dcd0e0, 1
+SetBreakpointCommand 0x143dcd0e0, "log \"=== SM container === Comp={p:rcx} Container={p:[rcx+0x988]} Vtbl={p:[[rcx+0x988]]} Slot2={p:[[[rcx+0x988]]+0x10]} WBits={d:[rcx+0xA30]}\""
+bp 0x1444e4a40
+SetBreakpointSilent 0x1444e4a40, 1
+SetBreakpointCommand 0x1444e4a40, "log \"=== FA prelude === L={p:rcx} Ctx={p:rdx} Rd={p:[rsp+0x28]} Pos={d:[[rsp+0x28]+0xA8]}\""
+bp 0x1444e6570
+SetBreakpointSilent 0x1444e6570, 1
+SetBreakpointCommand 0x1444e6570, "log \"=== FA walker === Key={d:[rcx+0x90]} Cnt={d:[rdx+0x2C]} State={p:rcx}\""
+bp 0x1444e0900
+SetBreakpointSilent 0x1444e0900, 1
+SetBreakpointCommand 0x1444e0900, "log \"=== FA state === U16={d:rcx} A2={p:rdx}\""
+bp 0x1444e6b90
+SetBreakpointSilent 0x1444e6b90, 1
+SetBreakpointCommand 0x1444e6b90, "log \"=== FA leaf === A1={p:rcx} CmdIdx={d:[rsp+0x48]}\""
+bp 0x1444c9f00
+SetBreakpointSilent 0x1444c9f00, 1
+SetBreakpointCommand 0x1444c9f00, "log \"=== FA init === State={p:rcx} Schema={p:rdx}\""
+bp 0x143f2dc60
+SetBreakpointSilent 0x143f2dc60, 1
+SetBreakpointCommand 0x143f2dc60, "log \"=== FH === Obj={p:rdx} St={p:rcx} RL={p:[rcx+0x48]} Mode={d:byte:[[rcx+0x48]+0xF0]} RH={p:r8} S0={d:dword:[r8]} C0={d:dword:[r8+0x28]} P0={p:[r8+0x20]} N1={p:[r8+8]} S1={d:dword:[[r8+8]]} C1={d:dword:[[r8+8]+0x28]} P1={p:[[r8+8]+0x20]} N2={p:[[r8+8]+8]} S2={d:dword:[[[r8+8]+8]]} C2={d:dword:[[[r8+8]+8]+0x28]} N3={p:[[[r8+8]+8]+8]} S3={d:dword:[[[[r8+8]+8]+8]]} C3={d:dword:[[[[r8+8]+8]+8]+0x28]} N4={p:[[[[r8+8]+8]+8]+8]} S4={d:dword:[[[[[r8+8]+8]+8]+8]]} C4={d:dword:[[[[[r8+8]+8]+8]+8]+0x28]} N5={p:[[[[[r8+8]+8]+8]+8]+8]} A4={p:r9}\""
+
+TElogger.set_breakpoint
+TElogger.set_register
+TElogger.set_thread
+TElogger.enable
+TElogger.proc.enable
+
+run
+ret

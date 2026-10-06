@@ -102,16 +102,20 @@ namespace Aoc.GameServer.Tests
             Assert.True(appearance.StablyNamed);
             Assert.Equal(block.Appearance, appearance.SubGuid.ObjectId);
 
-            // v2b: the payload is EMPTY (SIP 0) - byte-shape identical to the 5 proven
-            // stably blocks. The terminator-envelope dig (2026-10-06) proved the client's
-            // dispatcher gates the initial property section (sub_44E4A40, the "Invalid
-            // property terminator handle" reader) on the block's bHasRepLayout-derived
-            // bool, that the genuine appearance data rides hasRep=0 change streams (v3),
-            // and that any nonzero payload under hasRep=1 must satisfy the class's
-            // parent-command walk (live: Handle=20 with v1, Handle=65 with the v2
-            // genuine-shape section).
-            Assert.Equal(0, appearance.PayloadBits);
+            // v2c: the payload = the 9-bit A1 form [v30=0][SIP 0] - the proven empty
+            // initial section, but NONZERO so the dispatcher's if (subReader.TotalBits != 0)
+            // gate lets the apply path (sub_3F2F820 -> sub_3F2DC60) run for the appearance
+            // object (v2b's 0-bit payload skipped it entirely - the v30 x64dbg trace showed
+            // FH hits only for the A1-carrying pawn/PC blocks). The change loop ends on the
+            // exhausted reader; sub_3F2DC60 fires and the x64dbg FH BP dumps the class's
+            // RepLayout + Mode + range list for v3.
+            Assert.Equal(9, appearance.PayloadBits);
             Assert.Equal(PawnV3BlockGenerator.AppearancePayloadBits, appearance.PayloadBits);
+            byte[] pb = appearance.PayloadBytes!;
+            Ue5BitReader r = new Ue5BitReader(pb, pb.Length * 8);
+            r.SetBunchEnd(pb.Length * 8);
+            Assert.Equal(0, r.ReadBit());
+            Assert.Equal(0ul, r.ReadSip());
         }
 
         [Fact]
