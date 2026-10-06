@@ -7,6 +7,23 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-06i - STRUCTURAL BREAKTHROUGH (v32 trace + block map). The v32 round
+>   proved hasRep=1 ALSO fails on the "7442-bit payload" (INIT-FAIL, Handle=65, 0 walk
+>   hits) - BOTH forms fail on bytes the genuine client accepted, so the genuine block was
+>   never applied at all: the dispatcher's TotalBits gate SKIPPED it. Re-examining the
+>   original region-955 header report shows the "SIP@129=7442 -> payload [145,7587)" was a
+>   MIS-SLICE: the region is MANY content blocks (blk0 @0 = the channel-actor block
+>   [isActor=1] 20b payload; blk1 @30 = a sub-object; blk2 @279 = a 98b block; ...), the
+>   stably "Character Appearance" block on the pawn channel is 0-PAYLOAD (= v2b, FINAL
+>   FORM), and the MORPH DATA RIDES THE ch19 BLOCK CHAIN - a channel the emulator has
+>   never emitted (the sequencer only opens ch3/4/5/14/114). TmpRegion955BlockMap walked
+>   the region with the production ContentBlockReader: ~8 clean blocks then desync (the
+>   later "blocks" with ASCII guids = morph-entry bytes misread as headers) - the ch19
+>   block grammar (esp. the dynamic class-guid sub-object forms carrying the morph
+>   payloads: RandomChar @1153, Nose_Bridge_Hooked @10604, ...) is the v3 decode target.
+>   v3 PLAN: open ch19 with the appearance chain (channel-actor block + sub-object blocks)
+>   carrying the synthetic morph table. NEXT: decode the ch19 block chain grammar
+>   (ContentBlockReader desync at blk5) -> emit the ch19 chain -> the visible pawn.
 > Updated: 2026-10-06h - v31 TRACE ROUND 3: the probe worked - the client read our
 >   genuine-payload block with Max=7 at Pos=0 Total=7442 (RD50/RD51/PB lines: Max=7, the
 >   first entry h=5 pb=112 - matching the hand decode exactly), then FAILED with a NEW
