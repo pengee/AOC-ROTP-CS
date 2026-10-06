@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x3F2E010",
+   "enabled": true,
+   "oldbytes": "0x90FF",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V31 RD50 (bounded handle read: Max + reader pos)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V31 RD50 Max={d:r8} Pos={d:[rcx+0xA8]} Total={d:[rcx+0xA0]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3F2E1EB",
+   "enabled": true,
+   "oldbytes": "0x90FF",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V31 RD51 (payload-bits read: handle + reader pos)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V31 RD51 H={d:[rbp+0x77]} Pos={d:[rcx+0xA8]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3F2E1F4",
+   "enabled": true,
+   "oldbytes": "0x840F",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V31 PB (payload-bits value)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V31 PB={d:[rbp-0x41]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x44E4A40",
+   "enabled": true,
+   "oldbytes": "0x5540",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V31 INIT (initial-section entry)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V31 INIT Ar={p:[rsp+0x30]} Total={d:[[rsp+0x30]+0xA0]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

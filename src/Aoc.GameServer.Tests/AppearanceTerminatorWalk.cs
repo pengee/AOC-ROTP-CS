@@ -300,11 +300,17 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
         };
 
         var best = new List<string>();
+        // Sweep BOTH structural hypotheses: the change stream from payload bit 0, and the
+        // change stream AFTER the 129-bit initial section ([1][SIP 65][4B][u16 32][32 zeros]
+        // [SIP 0][4B] - the reading that consumed the head cleanly). The v30 trace round 2
+        // pinned the appearance class: Mode=0, ranges [4,6) [2,4) [0,2), Max = 7.
+        foreach (int startOff in new[] { 0, 129 })
+        {
         for (int max = 2; max <= 4096; max = max < 16 ? max + 1 : max * 2)
         {
             var r = new Ue5BitReader(content, bits);
             r.SetBunchEnd(bits);
-            r.Position = payloadStart;
+            r.Position = payloadStart + startOff;
             var entries = new List<string>();
             bool clean = true;
             int guard = 0;
@@ -321,40 +327,52 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
                 {
                     handle = r.ReadSerializeInt((uint)max);
                 }
-                catch
+                catch (Exception ex)
                 {
+                    byte[] fb = SafeDump(content, bits, snap.Pos, 24);
+                    entries.Add($"  FAIL throw {ex.GetType().Name} @+{snap.Pos - payloadStart} " +
+                                $"bits[" + string.Join(' ', fb.Select(b => $"{b:x2}")) + "]");
                     r.Restore(snap);
                     clean = false;
                     break;
                 }
-                if (r.Overflowed || handle >= (uint)max)
+                if (r.Overflowed)
                 {
+                    byte[] fb = SafeDump(content, bits, snap.Pos, 24);
+                    entries.Add($"  FAIL overflow @+{snap.Pos - payloadStart} " +
+                                $"bits[" + string.Join(' ', fb.Select(b => $"{b:x2}")) + "]");
                     r.Restore(snap);
                     clean = false;
                     break;
                 }
-                // handle 0 = a NULL property; the stream CONTINUES (no terminator).
+                // handle 0 = a NULL property and even handle >= Max is tolerated by the
+                // client (the range walk ends with *out = 0, then STILL reads [pb][value]);
+                // every entry consumes [handle][SIP pb][value] and the stream runs to
+                // exhaustion (v30 trace round 2: the appearance class = Max 7, Mode 0).
                 ulong? pb = r.ReadSip();
-                if (pb is null || r.Position + (int)pb.Value > payloadEnd)
+                int valStart = r.Position;
+                if (pb is null || pb.Value > (ulong)(payloadEnd - valStart))
                 {
+                    byte[] fb = SafeDump(content, bits, snap.Pos, 24);
+                    entries.Add($"  FAIL pb={pb} @+{snap.Pos - payloadStart} " +
+                                $"bits[" + string.Join(' ', fb.Select(b => $"{b:x2}")) + "]");
                     r.Restore(snap);
                     clean = false;
                     break;
                 }
-                int valStart = r.Position;
                 string peek = "";
                 if (pb.Value >= 32)
                 {
                     byte[] vb = r.GetBytesAt(valStart, 32);
                     peek = " head[" + string.Join(' ', vb.Select(b => $"{b:x2}")) + "]";
                 }
-                entries.Add($"h={handle} pb={pb} @+{snap.Pos - payloadStart}{peek}");
+                entries.Add($"h={handle} pb={pb} @+{snap.Pos - payloadStart - startOff}{peek}");
                 r.Position = valStart + (int)pb.Value;
             }
             bool exact = clean && r.Position == payloadEnd;
             string verdict = exact ? "  <<< EXACT" : (clean ? "  (clean, short)" : "");
-            lines.Add($"--- max={max}: clean={clean} exact={exact} entries={entries.Count} " +
-                      $"ended@+{r.Position - payloadStart}{verdict} ---");
+            lines.Add($"--- start=+{startOff} max={max}: clean={clean} exact={exact} " +
+                      $"entries={entries.Count} ended@+{r.Position - payloadStart - startOff}{verdict} ---");
             if (exact)
             {
                 best = entries;
@@ -370,6 +388,7 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
                     lines.Add("  " + e);
                 }
             }
+        }
         }
 
         lines.Add($"EXACT decode found: {best.Count > 0}");
@@ -412,6 +431,19 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
             hits.Add($"@bit{bit} (rpc+{bit - fromBit}) len={len} \"{s}\"");
         }
         return hits;
+    }
+
+    private static byte[] SafeDump(byte[] content, int bits, int bitPos, int bitCount)
+    {
+        if (bitPos < 0 || bitPos + bitCount > bits)
+        {
+            bitCount = Math.Min(Math.Max(bitCount, 0), bits - Math.Max(bitPos, 0));
+            if (bitPos < 0 || bitCount <= 0)
+            {
+                return Array.Empty<byte>();
+            }
+        }
+        return (new Ue5BitReader(content, bits)).GetBytesAt(bitPos, bitCount);
     }
 
     private static int ReadByteAtBits(byte[] content, int bit)

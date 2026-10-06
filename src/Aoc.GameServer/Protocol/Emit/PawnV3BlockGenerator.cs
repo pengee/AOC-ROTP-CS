@@ -253,6 +253,22 @@ namespace Aoc.GameServer.Protocol.Emit
                 ServerId = profile.ServerId,
                 Randomizer = SpawnEmitters.RandomHash(block.Appearance),
             };
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_GENUINE, false))
+            {
+                // TRACE-ROUND PROBE (v31, 2026-10-06g): the genuine payload verbatim under
+                // hasRep=0, so the client's sub_3F2DC60 change-loop reads it exactly as the
+                // genuine server's stream and the x64dbg read-site BPs pin the grammar.
+                w.WriteBit(0);   // bHasRepLayout = 0: SKIP the initial section entirely
+                w.WriteBit(0);   // bIsActor = 0
+                IntrepidNetGuid.Write(w, appearanceGuid);
+                w.WriteBit(1);   // bStablyNamed = 1
+                w.WriteSip(AppearanceGenuinePayloadProbe.PayloadBits);
+                for (int i = 0; i < AppearanceGenuinePayloadProbe.PayloadBits; i++)
+                {
+                    w.WriteBit((AppearanceGenuinePayloadProbe.Payload[i >> 3] >> (i & 7)) & 1);
+                }
+                return;
+            }
             w.WriteBit(1);   // bHasRepLayout
             w.WriteBit(0);   // bIsActor = 0 (sub-object block)
             IntrepidNetGuid.Write(w, appearanceGuid);
