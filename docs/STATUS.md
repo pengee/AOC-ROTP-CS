@@ -7,6 +7,22 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-06c - P2 v2b LIVE GATE CROSSED: client in-world, zero terminator errors,
+>   CharacterAppearanceComponent binds (RegisterNetGUIDFromPath + InternalLoadObject loaded),
+>   ServerAcknowledgePossession sent, ~52s stable session, zero RepIndex/quota errors. NPC
+>   replicators also created (Goblin_LanguidGoblin, Guard_Soldier) - the N1 path is alive.
+>   Pawn still invisible (expected: v2b sends no appearance data) and terrain still partial
+>   (WP streaming, tracked separately). sub_3F2C340 pin: the dispatcher's initial-section gate
+>   = the block's FIRST header bit (bHasRepLayout), bit1 = isActor, then GUID, then stably.
+>   Consequence: the earlier [1][SIP 65] reading of the genuine payload was a misread - with
+>   hasRep=0 the whole 7442-bit payload is a PURE sub_3F2DC60 change stream. v3 decode opened
+>   (AppearanceTerminatorWalk.Decode_Genuine_Payload_As_Change_Stream, Max sweep): the
+>   change-stream handle Max is layout-derived per range (sub_14F5520 = the variable-width
+>   bounded code, value+nextWeight >= Max early exit; Max = rangeStart+1+count from the
+>   RepLayout range list = RUNTIME data) - offline decode blocked; max=512 hints [h=261,
+>   pb=7087] with 7087+355 = 7442 exactly (one giant morph-blob value) but is unpinned.
+>   NEXT = x64dbg trace of sub_3F2DC60 on the live client (log handle+Max+pb per read while
+>   the genuine capture plays) to pin the range list, then emit the morph change stream (v3).
 > Updated: 2026-10-06b - P2 v2 SHIPPED, live run KILLED it, v2b SHIPPED. Live run with the
 >   2026-10-06a 129-bit genuine-shape section: "Invalid property terminator handle -
 >   Handle=65" - the client read [v30=1][SIP 65] correctly but the parent-command walk

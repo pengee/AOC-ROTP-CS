@@ -279,6 +279,94 @@ public class AppearanceTerminatorWalk(ITestOutputHelper output)
         output.WriteLine($"wrote {outPath}; blocks: {lines.Count(l => l.StartsWith("blk"))}");
     }
 
+    [Fact]
+    public void Decode_Genuine_Payload_As_Change_Stream()
+    {
+        // v3 groundwork (2026-10-06c): sub_3F2C340 pins the dispatcher gate = the block's
+        // FIRST header bit (bHasRepLayout). The genuine appearance blocks ride hasRep=0
+        // (the 959/962 weapon chain walks hasRep=0 ACTOR), so the whole 7442-bit payload =
+        // a pure sub_3F2DC60 change stream: [bounded slot50 handle][SIP slot51 pb][value]xK.
+        // The bounded handle's Max = rangeStart+1+count is layout-derived (unknown offline),
+        // so sweep it; the validation signal = the walk consuming the payload cleanly with
+        // the FString hits (RandomChar at payload-relative +1008) inside entry values.
+        (byte[] content, int bits) = LoadRegion955();
+        int payloadStart = 145;
+        int payloadEnd = 7587;
+
+        var lines = new List<string>
+        {
+            $"region 955: {bits} bits; appearance payload [{payloadStart},{payloadEnd}) " +
+            $"({payloadEnd - payloadStart}b) as a pure change stream",
+        };
+
+        for (int max = 2; max <= 512; max *= 2)
+        {
+            var r = new Ue5BitReader(content, bits);
+            r.SetBunchEnd(bits);
+            r.Position = payloadStart;
+            var entries = new List<string>();
+            bool clean = true;
+            int guard = 0;
+            while (r.Position < payloadEnd && guard++ < 200)
+            {
+                var snap = r.Save();
+                if (r.RemainingBunchBits <= 0)
+                {
+                    clean = false;
+                    break;
+                }
+                uint handle;
+                try
+                {
+                    handle = r.ReadSerializeInt((uint)max);
+                }
+                catch
+                {
+                    r.Restore(snap);
+                    clean = false;
+                    break;
+                }
+                if (r.Overflowed || handle > (uint)max)
+                {
+                    r.Restore(snap);
+                    clean = false;
+                    break;
+                }
+                if (handle == 0)
+                {
+                    entries.Add($"END handle 0 @+{snap.Pos - payloadStart}");
+                    break;
+                }
+                ulong? pb = r.ReadSip();
+                if (pb is null || r.Position + (int)pb.Value > payloadEnd)
+                {
+                    r.Restore(snap);
+                    clean = false;
+                    break;
+                }
+                int valStart = r.Position;
+                string peek = "";
+                if (pb.Value >= 32)
+                {
+                    byte[] vb = r.GetBytesAt(valStart, 32);
+                    peek = " head[" + string.Join(' ', vb.Select(b => $"{b:x2}")) + "]";
+                }
+                entries.Add($"h={handle} pb={pb} @+{snap.Pos - payloadStart}{peek}");
+                r.Position = valStart + (int)pb.Value;
+            }
+            lines.Add($"--- max={max}: clean={clean} entries={entries.Count} ended@+{r.Position - payloadStart} ---");
+            foreach (string e in entries.Take(14))
+            {
+                lines.Add("  " + e);
+            }
+        }
+
+        string outPath = RepoOutputPath("p2_appearance_change_stream.txt");
+        Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+        File.WriteAllLines(outPath, lines);
+        output.WriteLine($"wrote {outPath}");
+    }
+
     /// <summary>Bit-level FString scan (u32 len + printable ASCII + NUL) within [fromBit, toBit).</summary>
     private static List<string> FindFStringsAtBits(byte[] content, int fromBit, int toBit)
     {
