@@ -7,6 +7,18 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-07 - ch19 CHAIN EMITTER (v3 probe) SHIPPED. The bit dump + hand decode
+>   re-confirmed the region-955 form: [guid 128b byte-aligned at bit 0 (obj 0x9DCCA2 sid=60
+>   rnd=0x6EE87EE4)][stably@128=1][SIP@129=7442][payload [145,7587)] - the SAME sub-object
+>   block form as ch4's, on its own channel. The probe: AOC_SEND_APPEARANCE_CHAIN (default
+>   off) -> AppearanceChainEmitter opens ch19 = the exports-only partial-initial (the
+>   "Character Appearance" leaf, the ch4 7th-entry form) + the content fragments
+>   ([hasRep=0][isActor=0][guid=block.Appearance][stably=1][SIP 7442][genuine payload bits])
+>   split at 7616b. The round's question: WHICH client path consumes the ch19 payload (the
+>   v31/v32 rounds proved both the initial section and the plain change loop reject it as
+>   ch4 data - field 5 invalid / Handle=65; the ch19 context = the missing variable, since
+>   the ch19 block's object/class binding comes from ch19's own exports). Trace with the
+>   v32 dd64 (INIT/RD50/RD51/PB + INIT-OK/FAIL) + the FH BP. Suite green 401/0/5.
 > Updated: 2026-10-06i - STRUCTURAL BREAKTHROUGH (v32 trace + block map). The v32 round
 >   proved hasRep=1 ALSO fails on the "7442-bit payload" (INIT-FAIL, Handle=65, 0 walk
 >   hits) - BOTH forms fail on bytes the genuine client accepted, so the genuine block was

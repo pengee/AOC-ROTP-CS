@@ -40,7 +40,8 @@ namespace Aoc.GameServer
         AOC_SEND_ACK_GOODMOVE,
         AOC_SEND_TERRAIN,
         AOC_SEND_PAWN_APPEARANCE,
-        AOC_SEND_APPEARANCE_GENUINE
+        AOC_SEND_APPEARANCE_GENUINE,
+        AOC_SEND_APPEARANCE_CHAIN
     }
     
     /// <summary>

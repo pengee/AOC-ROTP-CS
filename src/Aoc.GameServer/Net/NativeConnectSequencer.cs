@@ -318,6 +318,27 @@ public sealed class NativeConnectSequencer : IDisposable
                     Console.Error.WriteLine($"[Sequencer] >> world-streaming final ch14 chSeq={wsSeqFinal} ({wsFinal.Length}B) -> {session.ClientKey}");
                 }
 
+                // P2 v3 probe (2026-10-07): the ch19 appearance chain. The v30-v32 x64dbg
+                // rounds proved the pawn-channel stably appearance block is 0-payload and the
+                // morph data rides the ch19 block chain ([guid][stably=1][SIP 7442][payload])
+                // that the genuine server opens separately. Flag-gated probe: emit the chain
+                // with the genuine payload so the x64dbg read-site BPs capture the client's
+                // consumption path. Default-off; AOC_SEND_APPEARANCE_CHAIN 1 to enable.
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_CHAIN, false))
+                {
+                    ushort acSeq = session.NextReliableChSeq(AppearanceChainEmitter.AppearanceChannel);
+                    List<byte[]> chain = AppearanceChainEmitter.BuildChain(block, profile, acSeq);
+                    ushort acCur = acSeq;
+                    foreach (byte[] acBunch in chain)
+                    {
+                        ReliableDelivery.SendReliable(session,
+                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                            AppearanceChainEmitter.AppearanceChannel, acCur, acBunch, Environment.TickCount64);
+                        acCur++;
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> appearance chain ch19 ({chain.Count} bunches, chSeq {acSeq}..{acCur - 1}) -> {session.ClientKey}");
+                }
+
                 // ch114: the LandscapeStreamingProxy terrain cell (capture pkt#680, decoded by
                 // Ch114OpenDecode -> Debugging/output/ch114_open_decode.txt). Same two-fragment
                 // shape as ch14: [exports-only partial-initial][partial-final SNA of the channel
