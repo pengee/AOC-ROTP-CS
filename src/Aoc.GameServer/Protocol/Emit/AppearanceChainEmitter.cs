@@ -67,8 +67,10 @@ public static class AppearanceChainEmitter
 
         var bunches = new List<byte[]>(5);
 
-        // fragA: the exports-only partial-initial open (the ch14 pattern).
-        AppendFragment(bunches, profile, chSeqBase, exportBytes, exportBits, initial: true, final: exportBits >= contentBits);
+        // fragA: the exports-only partial-initial open (the ch14 pattern, byte-for-byte
+        // the same context shape - the v33 round's NumGUIDsInBunch(33554468) misread was
+        // the header pme/BClose encoding diverging from it).
+        AppendFragment(bunches, chSeqBase, exportBytes, exportBits, initial: true, final: false, exports);
 
         // The content fragments.
         int offset = 0;
@@ -82,7 +84,7 @@ public static class AppearanceChainEmitter
             {
                 if ((content[(offset + b) >> 3] >> ((offset + b) & 7) & 1) != 0) { frag[b >> 3] |= (byte)(1 << (b & 7)); }
             }
-            AppendFragment(bunches, profile, chSeq, frag, chunk, initial: false, final);
+            AppendFragment(bunches, chSeq, frag, chunk, initial: false, final, null);
             offset += chunk;
             chSeq++;
         }
@@ -90,9 +92,12 @@ public static class AppearanceChainEmitter
         return bunches;
     }
 
-    private static void AppendFragment(List<byte[]> bunches, SpawnProfile profile, ushort chSeq,
-        byte[] data, int bits, bool initial, bool final)
+    private static void AppendFragment(List<byte[]> bunches, ushort chSeq,
+        byte[] data, int bits, bool initial, bool final, List<ExportEntry>? exports)
     {
+        // Mirror WorldStreamingEmitter.BuildCh14OpenBunch's context exactly (the proven
+        // export-carrying open): the pme bit comes from PackageMapExports, BClose and
+        // PartialCustomExportsFinal are explicit.
         EmitContext context = new()
         {
             Channel = AppearanceChannel,
@@ -100,13 +105,14 @@ public static class AppearanceChainEmitter
             IsReliable = true,
             IsControl = initial,
             BOpen = initial,
+            BClose = false,
             IsPartial = true,
             PartialInitial = initial,
+            PartialCustomExportsFinal = false,
             PartialFinal = final,
-            ExplicitHasPme = true,
-            HasPmeValue = true,
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102, // Actor
+            PackageMapExports = exports == null ? [] : [.. exports],
         };
 
         Ue5BitWriter writer = new(data.Length + 64);
