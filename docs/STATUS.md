@@ -7,6 +7,18 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-07b - ch19 TRACE ROUND 1: the chain REACHED the client - the ch19 open
+>   bunch was parsed as an export bunch but FAILED at "ReceiveNetGUIDBunch: NumGUIDsInBunch
+>   > MaxSerializedNetGuids (33554468 / 2048)" - 33554468 = 16777234 << 1 = our appearance
+>   ObjectId shifted one bit: the client's export-count read landed ON the guid bytes =>
+>   the fragA bunch header was misaligned. Root cause: my context used ExplicitHasPme/
+>   HasPmeValue while the proven ch14 open drives the pme bit via PackageMapExports and
+>   sets BClose/PartialCustomExportsFinal explicitly. FIXED: AppendFragment now mirrors
+>   BuildCh14OpenBunch's context byte-for-byte. Note: the bunch WAS processed on ch19
+>   (the header parsed, ReceiveNetGUIDBunch ran) - the transport + channel-open machinery
+>   works; only the header bit alignment was off. NEXT: rerun with the same v33 dd64 ->
+>   the exports register -> the content block (guid/stably/SIP 7442/payload) applies ->
+>   the read-site BPs show the consumption path (INIT vs the change loop vs neither).
 > Updated: 2026-10-07 - ch19 CHAIN EMITTER (v3 probe) SHIPPED. The bit dump + hand decode
 >   re-confirmed the region-955 form: [guid 128b byte-aligned at bit 0 (obj 0x9DCCA2 sid=60
 >   rnd=0x6EE87EE4)][stably@128=1][SIP@129=7442][payload [145,7587)] - the SAME sub-object
