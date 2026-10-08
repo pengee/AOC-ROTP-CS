@@ -46,9 +46,23 @@ public static class AppearanceChainEmitter
 
         var bunches = new List<byte[]>(5);
 
-        // The open bunch: partial-initial, no exports (pme=0) - the ch14 pattern minus the
-        // export section (nothing in this chain needs a wire export).
-        AppendFragment(bunches, chSeqBase, Array.Empty<byte>(), 0, initial: true, final: false);
+        // The open bunch: partial-initial with the archetype's export leaf. The 2026-10-08
+        // live run proved the SNA's actor guid reads byte-exact but the ARCHETYPE guid
+        // (0x817231B97E0AE84B) is "Guid not registered!" - it is NOT pre-known to the client
+        // like the level guid is; the genuine session's leaf rode the lost bunch 954. The
+        // archetype = the appearance component's class CDO, so the path follows the UE
+        // /Script convention; outer = null (the /Script package is client-local).
+        List<ExportEntry> chainExports = new(1);
+        ExportEntry archetypeLeaf = ExportEntry.Asset(
+            0x817231B97E0AE84B,
+            "/Script/GameSystemsPlugin.Default__CharacterAppearanceComponent",
+            0, noLoad: true);
+        chainExports.Add(archetypeLeaf);
+        Ue5BitWriter chainExportsW = new(1024);
+        PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
+        byte[] chainExportBytes = chainExportsW.ToArray();
+        int chainExportBits = chainExportsW.BitPosition;
+        AppendFragment(bunches, chSeqBase, chainExportBytes, chainExportBits, initial: true, final: false);
 
         // The content fragments at the genuine cap.
         int offset = 0;
