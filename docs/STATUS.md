@@ -7,6 +7,26 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-08 - CH19 CHAIN FULLY DECODED + the emitter rebuilt. The decisive
+>   corrections: (1) pkt#79's raw bytes = the SNA's 3 GUIDs in a row (the actor
+>   0x9DCCA2|60|0x6EE87EE4, the archetype 0x817231B97E0AE84B|0|0, the level
+>   0xE42F6AFE6AC5E219|0|0 = the Verra PersistentLevel, the SAME level guid as ch14);
+>   (2) the archetype/level = STATIC guids (sid=0, rnd=0) the client resolves from its
+>   OWN asset data (the level proved it: "InternalLoadObject loaded Level ... from
+>   NetGUID <ObjectId: 16442478405498561049 | ServerId: 0 | Randomizer: 0>") - NO export
+>   leaf needed; (3) EVERYTHING decoded as "blocks from bit 0" (incl. the "SIP 7442
+>   payload", the h=5/pb=112 reads, the "stably@128") = the SNA's header bytes misread -
+>   the SpawnHeaderReader decodes the region PERFECTLY (loc = [-777664.5, 616578.7, 15952]
+>   = the pawn's spawn location, rot [0, 90.91, 0], ends at bit 487); (4) the REAL blocks
+>   from 487: [ActorRootRepLayout 332b][stably 0x9DCCA4 337b = RandomChar][stably
+>   0x9DCCA6 90b][5 empty dynamic 0x9DCCA8..0x9DCCB0][stably 0x9DCCB2 26950b = THE MORPH
+>   BLOCK] - 9 blocks, ALL sid=60, stride-2 guids, EXACT END at 29350. The genuine ch19 =
+>   this content in 4 fragments at exactly the 7616-bit boundaries (7616*3 + 6502).
+>   The emitter rebuilt: AOC_SEND_APPEARANCE_CHAIN 1 -> [open bunch pme=0 no exports]
+>   + the region content verbatim in 4 fragments. Suite green 405/0/5. NEXT: live run
+>   (the chain validates end-to-end if the client resolves everything in-chain; watch
+>   for parked guids on the stably blocks) -> then the synthetic-table emitter (v3) with
+>   our decoded 83-morph table.
 > Updated: 2026-10-07b - ch19 TRACE ROUND 1: the chain REACHED the client - the ch19 open
 >   bunch was parsed as an export bunch but FAILED at "ReceiveNetGUIDBunch: NumGUIDsInBunch
 >   > MaxSerializedNetGuids (33554468 / 2048)" - 33554468 = 16777234 << 1 = our appearance

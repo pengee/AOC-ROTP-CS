@@ -4,15 +4,17 @@ using Aoc.Protocol.Wire;
 namespace Aoc.GameServer.Protocol.Emit;
 
 /// <summary>
-/// P2 v3 probe (2026-10-07): the ch19 appearance chain. The v30-v32 x64dbg rounds proved
-/// the pawn-channel stably "Character Appearance" block is 0-payload (v2b = final), and
-/// the morph data rides the ch19 block chain the genuine server opens separately:
-/// region 955 = [128b guid][stably=1][SIP 7442][payload] — the SAME sub-object block form
-/// as ch4's, on its own channel, with the 7442-bit payload. This emitter reproduces that
-/// chain flag-gated (AOC_SEND_APPEARANCE_CHAIN) so the x64dbg read-site BPs can capture
-/// which client path consumes the payload (the v31/v32 rounds proved both the initial
-/// section and the plain change loop reject it when applied as ch4 data — the ch19
-/// context is the missing variable).
+/// P2 v3 (2026-10-08): the ch19 appearance chain. The v30-v33 x64dbg rounds + the SNA
+/// decode proved the pawn-channel stably "Character Appearance" block is 0-payload
+/// (v2b = final) and the morph data rides the ch19 bunch the genuine server opens
+/// separately: region 955 = [SNA: actor 0x9DCCA2|60, archetype 0x817231B97E0AE84B|0|0,
+/// level 0xE42F6AFE6AC5E219|0|0, the pawn's transform (487b)] + 9 content blocks ending
+/// exactly at the region end (the actor's 332b property block, the RandomChar 337b block
+/// 0x9DCCA4, a 90b block 0x9DCCA6, 5 empty dynamic sub-objects 0x9DCCA8..0x9DCCB0, and
+/// THE MORPH BLOCK 0x9DCCB2 26950b with the 83 named morphs). The genuine ch19 = this
+/// content in 4 fragments at exactly the 7616-bit boundaries. Flag-gated probe
+/// (AOC_SEND_APPEARANCE_CHAIN): emit the content verbatim so the live run validates the
+/// chain end-to-end; the synthetic-table emitter replaces it once verified.
 /// </summary>
 public static class AppearanceChainEmitter
 {
@@ -30,49 +32,25 @@ public static class AppearanceChainEmitter
     /// </summary>
     public static List<byte[]> BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase)
     {
-        // The export section: the single "Character Appearance" leaf (the ch4 7th-entry form:
-        // HasPath + NoLoad + checksum, outer = the pawn actor reference, flags 0x06).
-        FIntrepidNetworkGUID pawnGuid = new()
-        {
-            ObjectId = block.Pawn,
-            ServerId = profile.ServerId,
-            Randomizer = SpawnEmitters.RandomHash(block.Pawn),
-        };
-        List<ExportEntry> exports = SpawnEmitters.BuildPawnExportEntries(pawnGuid, block, profile.ServerId, includeAppearance: true);
-        Ue5BitWriter exportsW = new(1024);
-        PackageMapExporter.WriteExportSection(exportsW, exports.ToArray());
-        byte[] exportBytes = exportsW.ToArray();
-        int exportBits = exportsW.BitPosition;
-
-        // The content: the same sub-object block form the region carries, with the
-        // genuine 7442-bit payload verbatim (probe; the synthetic-table emitter replaces
-        // it once the client's consumption path is pinned).
-        Ue5BitWriter contentW = new(4096);
-        contentW.WriteBit(0);   // hasRep = 0: the initial section stays skipped
-        contentW.WriteBit(0);   // isActor = 0
-        IntrepidNetGuid.Write(contentW, new FIntrepidNetworkGUID
-        {
-            ObjectId = block.Appearance,
-            ServerId = profile.ServerId,
-            Randomizer = SpawnEmitters.RandomHash(block.Appearance),
-        });
-        contentW.WriteBit(1);   // bStablyNamed = 1
-        contentW.WriteSip((ulong)AppearanceGenuinePayloadProbe.PayloadBits);
-        for (int i = 0; i < AppearanceGenuinePayloadProbe.PayloadBits; i++)
-        {
-            contentW.WriteBit((AppearanceGenuinePayloadProbe.Payload[i >> 3] >> (i & 7)) & 1);
-        }
-        byte[] content = contentW.ToArray();
-        int contentBits = contentW.BitPosition;
+        // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
+        // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
+        // the pawn's transform, 487 bits) + the 9 content blocks (the actor's 332b property
+        // block, the RandomChar block, the 90b block, 5 empty dynamic sub-objects, and the
+        // 26950b morph block). All guids in the chain are self-consistent: the actor and
+        // the 9 sub-objects are created by the SNA/blocks themselves, and the
+        // archetype/level are STATIC guids (sid=0, rnd=0) the client resolves from its own
+        // asset data (the same form the level was resolved by). The genuine ch19 = this
+        // content in 4 fragments at exactly the 7616-bit boundaries (7616*3 + 6502).
+        byte[] content = AppearanceChainRegionProbe.Content;
+        int contentBits = AppearanceChainRegionProbe.ContentBits;
 
         var bunches = new List<byte[]>(5);
 
-        // fragA: the exports-only partial-initial open (the ch14 pattern, byte-for-byte
-        // the same context shape - the v33 round's NumGUIDsInBunch(33554468) misread was
-        // the header pme/BClose encoding diverging from it).
-        AppendFragment(bunches, chSeqBase, exportBytes, exportBits, initial: true, final: false, exports);
+        // The open bunch: partial-initial, no exports (pme=0) - the ch14 pattern minus the
+        // export section (nothing in this chain needs a wire export).
+        AppendFragment(bunches, chSeqBase, Array.Empty<byte>(), 0, initial: true, final: false);
 
-        // The content fragments.
+        // The content fragments at the genuine cap.
         int offset = 0;
         ushort chSeq = (ushort)(chSeqBase + 1);
         while (offset < contentBits)
@@ -84,7 +62,7 @@ public static class AppearanceChainEmitter
             {
                 if ((content[(offset + b) >> 3] >> ((offset + b) & 7) & 1) != 0) { frag[b >> 3] |= (byte)(1 << (b & 7)); }
             }
-            AppendFragment(bunches, chSeq, frag, chunk, initial: false, final, null);
+            AppendFragment(bunches, chSeq, frag, chunk, initial: false, final);
             offset += chunk;
             chSeq++;
         }
@@ -93,10 +71,10 @@ public static class AppearanceChainEmitter
     }
 
     private static void AppendFragment(List<byte[]> bunches, ushort chSeq,
-        byte[] data, int bits, bool initial, bool final, List<ExportEntry>? exports)
+        byte[] data, int bits, bool initial, bool final)
     {
-        // Mirror WorldStreamingEmitter.BuildCh14OpenBunch's context exactly (the proven
-        // export-carrying open): the pme bit comes from PackageMapExports, BClose and
+        // Mirror WorldStreamingEmitter.BuildCh14OpenBunch's context (the proven open):
+        // the pme bit comes from PackageMapExports (empty here = 0), BClose and
         // PartialCustomExportsFinal are explicit.
         EmitContext context = new()
         {
@@ -112,7 +90,7 @@ public static class AppearanceChainEmitter
             PartialFinal = final,
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102, // Actor
-            PackageMapExports = exports == null ? [] : [.. exports],
+            PackageMapExports = [],
         };
 
         Ue5BitWriter writer = new(data.Length + 64);

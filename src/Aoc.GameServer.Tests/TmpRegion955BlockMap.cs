@@ -39,9 +39,10 @@ public class TmpRegion955BlockMap(ITestOutputHelper output)
         reassembler.AbandonAll();
         Assert.NotNull(content);
 
-        var lines = new List<string> { $"region 955: {bits} bits" };
+        var lines = new List<string> { $"region 955: {bits} bits - blocks from the SNA end (487)" };
         var r = new Ue5BitReader(content!, bits);
         r.SetBunchEnd(bits);
+        r.Position = 487;
         int blockIdx = 0;
         while (r.Position + 2 < bits && blockIdx < 64)
         {
