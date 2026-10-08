@@ -75,7 +75,11 @@ public static class AppearanceChainEmitter
         {
             if ((chainExportBytes[i >> 3] >> (i & 7) & 1) != 0) { openPayload[i >> 3] |= (byte)(1 << (i & 7)); }
         }
-        AppendFragment(bunches, chSeqBase, openPayload, chainExportBits + padBits, initial: true, final: false);
+        // The exports must be DECLARED in the bunch header (pme=1) as well as carried in
+        // the payload - the 2026-10-08c live run: with the header saying pme=0 the client
+        // skipped ReceiveNetGUIDBunch entirely and read the SNA from the exports' bytes
+        // (guid1 = garbage). Mirror the ch14 open exactly.
+        AppendFragment(bunches, chSeqBase, openPayload, chainExportBits + padBits, initial: true, final: false, chainExports);
 
         // The content fragments at the genuine cap.
         int offset = 0;
@@ -89,7 +93,7 @@ public static class AppearanceChainEmitter
             {
                 if ((content[(offset + b) >> 3] >> ((offset + b) & 7) & 1) != 0) { frag[b >> 3] |= (byte)(1 << (b & 7)); }
             }
-            AppendFragment(bunches, chSeq, frag, chunk, initial: false, final);
+            AppendFragment(bunches, chSeq, frag, chunk, initial: false, final, null);
             offset += chunk;
             chSeq++;
         }
@@ -98,11 +102,11 @@ public static class AppearanceChainEmitter
     }
 
     private static void AppendFragment(List<byte[]> bunches, ushort chSeq,
-        byte[] data, int bits, bool initial, bool final)
+        byte[] data, int bits, bool initial, bool final, List<ExportEntry>? exports)
     {
         // Mirror WorldStreamingEmitter.BuildCh14OpenBunch's context (the proven open):
-        // the pme bit comes from PackageMapExports (empty here = 0), BClose and
-        // PartialCustomExportsFinal are explicit.
+        // the pme bit comes from PackageMapExports, BClose and PartialCustomExportsFinal
+        // are explicit.
         EmitContext context = new()
         {
             Channel = AppearanceChannel,
@@ -117,7 +121,7 @@ public static class AppearanceChainEmitter
             PartialFinal = final,
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102, // Actor
-            PackageMapExports = [],
+            PackageMapExports = exports == null ? [] : [.. exports],
         };
 
         Ue5BitWriter writer = new(data.Length + 64);
