@@ -7,6 +7,19 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-09 - ch19 ROUND 6: TWO FIXES LANDED. (1) The pme declaration: the
+>   exports now parse AND register - "ReceiveNetGUIDBunch 1 NetGUIDs. ChIndex 19" +
+>   "RegisterNetGUIDFromPath_Client: ObjectId: 9327572450991073355 PathName:
+>   /Script/GameSystemsPlugin.Default__CharacterAppearanceComponent" - the archetype's
+>   leaf = REGISTERED for the first time. (2) The error CHANGED from "Guid not
+>   registered!" to "Unresolved Archetype GUID. Path: <the path>" = the path's OBJECT
+>   resolves NULL (the load never attempted): my leaf had NoLoad=1 while the proven
+>   pawn-archetype leaf = noLoad: false. FIXED (noLoad: false). ALSO: the complete-chain
+>   archetype survey (TmpWeaponChainSna): the deltas' archetype = 0x5BBA1FB9000 (leaf
+>   bytes in 12 packets), the character chain's = 0x817231B97E0AE84B (leaf in the LOST
+>   bunch 954 only). Suite green 405/0/5. NEXT: rerun -> the archetype LOADS (the
+>   /Script CDO resolves) -> the ch19 actor spawns -> the 9 blocks apply (the 26950b
+>   morph block) -> the synthetic-table emitter (v3).
 > Updated: 2026-10-08d - ch19 ROUND 5: THE CHAIN FULLY OPENED - "ReceivedNextBunch:
 >   Channel now fully open. ChIndex: 19" - the alignment fix held (no corrupt-bunch, no
 >   byte-alignment error; the 5 bunches = Seq 853-856 + the open all received). New
