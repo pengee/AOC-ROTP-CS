@@ -7,6 +7,19 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-08b - ch19 ROUND 3: the SNA's actor guid read BYTE-EXACT on the wire
+>   ("Unable to read Archetype for NetGUID ObjectId: 10341538 = 0x9DCCA2 | ServerId: 60 |
+>   Randomizer: 1860730596" = our probe's actor) - and the failure is now precise: the
+>   ARCHETYPE guid (0x817231B97E0AE84B) = "Guid not registered!" - it is NOT pre-known to
+>   the client (unlike the level guid, which the client resolved from its own asset data).
+>   The archetype = the appearance component's class CDO; the genuine session's leaf rode
+>   the lost bunch 954. FIXED: the ch19 open bunch now exports the archetype's leaf
+>   ([guid=0x817231B97E0AE84B|0|0 via FromU64][path=/Script/GameSystemsPlugin.
+>   Default__CharacterAppearanceComponent][NoLoad][outer=null]). Suite green 405/0/5.
+>   NEXT: rerun -> the archetype resolves -> the actor spawns on ch19 -> the 9 content
+>   blocks apply (the morph block's 26950b = the 83 morphs land on the component). If the
+>   /Script path guess is wrong, the AOC.log names it; the trace (v33 dd64) shows the
+>   consumption. Then the synthetic-table emitter (v3).
 > Updated: 2026-10-08 - CH19 CHAIN FULLY DECODED + the emitter rebuilt. The decisive
 >   corrections: (1) pkt#79's raw bytes = the SNA's 3 GUIDs in a row (the actor
 >   0x9DCCA2|60|0x6EE87EE4, the archetype 0x817231B97E0AE84B|0|0, the level
