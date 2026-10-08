@@ -53,10 +53,14 @@ public static class AppearanceChainEmitter
         // archetype = the appearance component's class CDO, so the path follows the UE
         // /Script convention; outer = null (the /Script package is client-local).
         List<ExportEntry> chainExports = new(1);
+        // noLoad: false - the pawn archetype leaf's proven form (BuildPawnArchetypeExportEntries);
+        // with NoLoad=1 the client only FINDS the object and never LOADS it, and the 2026-10-09
+        // run's "Unresolved Archetype" (the path registered but "loaded NULL") = the load path
+        // never attempted.
         ExportEntry archetypeLeaf = ExportEntry.Asset(
             0x817231B97E0AE84B,
             "/Script/GameSystemsPlugin.Default__CharacterAppearanceComponent",
-            0, noLoad: true);
+            0, noLoad: false);
         chainExports.Add(archetypeLeaf);
         Ue5BitWriter chainExportsW = new(1024);
         PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
