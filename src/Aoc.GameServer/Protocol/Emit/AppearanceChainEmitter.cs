@@ -62,7 +62,20 @@ public static class AppearanceChainEmitter
         PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
         byte[] chainExportBytes = chainExportsW.ToArray();
         int chainExportBits = chainExportsW.BitPosition;
-        AppendFragment(bunches, chSeqBase, chainExportBytes, chainExportBits, initial: true, final: false);
+
+        // The 2026-10-08b live run: "Corrupt partial bunch. Initial partial bunches are
+        // expected to be byte-aligned. BitsLeft = 841." - 841 % 8 = 1, so the client
+        // rejected the open bunch before reading the exports (the ch14 open = 923B
+        // exactly, which is why it passed). Pad the payload to a byte boundary; the
+        // trailing pad bits sit after the export section and are ignored (the SNA rides
+        // the next fragments).
+        int padBits = (8 - chainExportBits % 8) % 8;
+        byte[] openPayload = new byte[(chainExportBits + padBits + 7) / 8];
+        for (int i = 0; i < chainExportBits; i++)
+        {
+            if ((chainExportBytes[i >> 3] >> (i & 7) & 1) != 0) { openPayload[i >> 3] |= (byte)(1 << (i & 7)); }
+        }
+        AppendFragment(bunches, chSeqBase, openPayload, chainExportBits + padBits, initial: true, final: false);
 
         // The content fragments at the genuine cap.
         int offset = 0;
