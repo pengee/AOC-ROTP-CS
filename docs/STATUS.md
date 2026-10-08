@@ -7,6 +7,20 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-08d - ch19 ROUND 5: THE CHAIN FULLY OPENED - "ReceivedNextBunch:
+>   Channel now fully open. ChIndex: 19" - the alignment fix held (no corrupt-bunch, no
+>   byte-alignment error; the 5 bunches = Seq 853-856 + the open all received). New
+>   failure: the SNA read guid1 = garbage (0xFC15D09600000002) and "Unresolved Archetype
+>   GUID ... ObjectId: 25769803776 (0x600000000)" - with NO ReceiveNetGUIDBunch for ch19
+>   in the log. Root cause: the open bunch's header said pme=0 (the rewritten emitter's
+>   AppendFragment hardcoded PackageMapExports = []) while the export bytes sat in the
+>   payload - the client honors the header, skips ReceiveNetGUIDBunch, and reads the SNA
+>   from the exports' bytes. FIXED: the exports are now declared in the header
+>   (PackageMapExports = [.. exports], the ch14 pattern) AND carried in the payload.
+>   Suite green 405/0/5. NEXT: rerun -> ReceiveNetGUIDBunch parses the leaf -> the
+>   archetype registers (RegisterNetGUIDFromPath_Client ... Default__CharacterAppearance-
+>   Component appears) -> the SNA's archetype resolves -> the ch19 actor spawns -> the 9
+>   blocks apply (the 26950b morph block) -> then the synthetic-table emitter (v3).
 > Updated: 2026-10-08c - ch19 ROUND 4: the client's OWN log gave the smoking gun -
 >   "Corrupt partial bunch. Initial partial bunches are expected to be byte-aligned.
 >   BitsLeft = 841." - the open bunch's 841-bit export payload (841 % 8 = 1) was rejected
