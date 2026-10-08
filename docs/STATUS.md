@@ -7,6 +7,20 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-08c - ch19 ROUND 4: the client's OWN log gave the smoking gun -
+>   "Corrupt partial bunch. Initial partial bunches are expected to be byte-aligned.
+>   BitsLeft = 841." - the open bunch's 841-bit export payload (841 % 8 = 1) was rejected
+>   BEFORE the exports were even parsed (no archetype registration logged); the ch14 open
+>   = 923B exactly (7384 bits, aligned), which is why it passed. Also confirmed: the
+>   archetype guid the client read = 0x817231B97E0AE84B EXACTLY (= our decoded value; the
+>   earlier decimal mismatch was a mental-hex error), and the client's chSeq-520 bunch =
+>   our ch19 open (bReliable/bPartial/bPartialInitial all correct, "Created channel 19 of
+>   type Actor"). FIXED: the open payload is padded to a byte boundary (841 -> 848 bits,
+>   7 zero bits after the export section); the content fragments (7616 = 952B) were
+>   already aligned and the final fragment is exempt (the check is initial-only). Suite
+>   green 405/0/5. NEXT: rerun -> the exports parse -> the archetype leaf registers ->
+>   the SNA's archetype resolves -> the actor spawns on ch19 -> the 9 blocks apply (the
+>   26950b morph block lands) -> then the synthetic-table emitter (v3).
 > Updated: 2026-10-08b - ch19 ROUND 3: the SNA's actor guid read BYTE-EXACT on the wire
 >   ("Unable to read Archetype for NetGUID ObjectId: 10341538 = 0x9DCCA2 | ServerId: 60 |
 >   Randomizer: 1860730596" = our probe's actor) - and the failure is now precise: the
