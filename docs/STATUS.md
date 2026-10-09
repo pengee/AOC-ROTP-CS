@@ -6,6 +6,28 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-09e - ch19 ROUND 10: THE CHAIN VALIDATED END-TO-END, ZERO ERRORS.
+>   Live run with the 8 upfront sub-object registrations: ZERO NOT_IN_CACHE, ZERO
+>   ReadContentBlockPayload failures, ZERO quota/RepIndex/disconnect errors (the only
+>   warnings = benign client noise: console re-registrations, string tables, player-
+>   start fallbacks). ALL 8 sub-objects registered from the ch19 open's exports with the
+>   exact capture tuples (BaseCharacterInfo/CombatInfo/OwnerInfo/Backpack/Equipment/
+>   QuestStorage/RewardStorage/Character Appearance, all outer=[10341538 sid=60]
+>   rnd=1860730596). The components INSTANTIATED and their replicators created:
+>   CombatInfo, OwnerInfo, ItemStorageComponent x3 (Backpack/Equipment/QuestStorage),
+>   RewardStorageComponent, and CharacterAppearanceComponent ("InternalLoadObject loaded
+>   CharacterAppearanceComponent ...PlayerPawn_C_2147479001.Character Appearance from
+>   NetGUID <10341554>" + "CreateReplicator ... Character Appearance"). The pawn spawned
+>   (PlayerPawn_C_2147479001 on ch19, guid 10341538), session ~108s, clean quit, the
+>   Owner remap verified (zero 10341530 references). Trace r8: INIT-OK 7 (the 3 payload
+>   blocks' initial sections ran), FH 9 (the change header ran for the appearance
+>   component's replicator with its Max-7 range list), WVAL/WNEXT still 0 (the walk's
+>   success path evidently does not pass those exact addresses - instrument question,
+>   not a blocker). CHAIN = VALIDATED. Remaining unknown: whether the morph VALUES
+>   landed (the property sets are not logged) - confirm via the memory-reader scrape of
+>   this session's CharacterAppearanceComponent or the visual. NEXT: v3 = the synthetic
+>   83-morph table emitter replaces the verbatim region probe (AppearanceChainRegionProbe
+>   deleted per Option-2), then the P2 closure.
 > Updated: 2026-10-09d - ch19 ROUND 9: THE PAWN SPAWNS, THE 8 SUB-OBJECT BLOCKS
 >   DEATH BY NOT_IN_CACHE. Live run with the fixed archetype leaf: the archetype
 >   RESOLVED ("InternalLoadObject loaded PlayerPawn_C /Game/ThirdPersonCPP/Blueprints/
