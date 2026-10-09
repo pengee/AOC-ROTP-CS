@@ -46,25 +46,21 @@ public static class AppearanceChainEmitter
 
         var bunches = new List<byte[]>(5);
 
-        // The open bunch: partial-initial with the archetype's export leaf. The 2026-10-08
-        // live run proved the SNA's actor guid reads byte-exact but the ARCHETYPE guid
-        // (0x817231B97E0AE84B) is "Guid not registered!" - it is NOT pre-known to the client
-        // like the level guid is; the genuine session's leaf rode the lost bunch 954. The
-        // archetype = the appearance component's class CDO, so the path follows the UE
-        // /Script convention; outer = null (the /Script package is client-local).
-        List<ExportEntry> chainExports = new(1);
-        // The archetype = the component instance INSIDE the pawn's CDO (the UE component
-        // archetype law; the decompiled PlayerPawn blueprint: "CharacterAppearanceComponent
-        // 'PlayerPawn.Default__PlayerPawn_C:Character Appearance'" - the sub-object of the
-        // pawn's CDO). The bare class CDO (/Script/GameSystemsPlugin.Default__...) resolved
-        // NULL on the client (2026-10-09 runs). The pawn's BP package is loaded, so the
-        // /Game path resolves client-side; the guid = 0x817231B97E0AE84B (the SNA's own
-        // archetype read, byte-exact). noLoad: false = the pawn-archetype-leaf proven form.
-        ExportEntry archetypeLeaf = ExportEntry.Asset(
-            0x817231B97E0AE84B,
-            "/Game/ThirdPersonCPP/Blueprints/PlayerPawn.Default__PlayerPawn_C.Character Appearance",
-            0, noLoad: false);
-        chainExports.Add(archetypeLeaf);
+        // The archetype = the PAWN'S CDO (guid 0x817231B97E0AE84B = 9327572450991073355 =
+        // SpawnEmitters.PawnArchetypeObj - the same guid the ch4 exports carry; the
+        // replay-fed session's log proved the genuine leaf form: "RegisterNetGUIDFromPath_
+        // Client: ObjectId: 9327572450991073355, PathName: Default__PlayerPawn_C, OuterGUID:
+        // ObjectId: 9839620482321143831" -> "InternalLoadObject loaded PlayerPawn_C /Game/
+        // ThirdPersonCPP/Blueprints/PlayerPawn.Default__PlayerPawn_C"). The genuine leaf =
+        // the SHORT package name + a REAL outer guid (the package object, whose registered
+        // path composes the full resolution) - NOT the full path with a null outer (both of
+        // which resolved NULL on the client). noLoad: false.
+        List<ExportEntry> chainExports = new(2)
+        {
+            ExportEntry.Asset(SpawnEmitters.PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false),
+            ExportEntry.Asset(9839620482321143831UL, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, noLoad: false),
+        };
+        chainExports[0].Outer = chainExports[1];
         Ue5BitWriter chainExportsW = new(1024);
         PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
         byte[] chainExportBytes = chainExportsW.ToArray();
