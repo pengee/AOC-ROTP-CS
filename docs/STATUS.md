@@ -7,6 +7,26 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-09c - ch19 ROUND 8: THE ARCHETYPE SOLVED - it was in our own code
+>   the whole time. The replay-fed session's AOC.log (16 refs, the client re-entered
+>   several times): "RegisterNetGUIDFromPath_Client: ObjectId: 9327572450991073355,
+>   PathName: Default__PlayerPawn_C, OuterGUID: ObjectId: 9839620482321143831" ->
+>   "InternalLoadObject loaded PlayerPawn_C /Game/ThirdPersonCPP/Blueprints/PlayerPawn.
+>   Default__PlayerPawn_C" - the ch19 archetype guid 0x817231B97E0AE84B = 932757245099107-
+>   3355 = SpawnEmitters.PawnArchetypeObj = THE PAWN'S CDO (already emitted in the ch4
+>   exports!). The ch19 actor = a pawn-class instance at the pawn's spawn location (the
+>   decoded transform). The genuine leaf = the SHORT package name + a REAL outer guid
+>   (the package object 9839620482321143831, whose registered path composes the full
+>   resolution) - NOT the full path with a null outer (both prior forms resolved NULL).
+>   FIXED: the leaf = [PawnArchetypeObj + "Default__PlayerPawn_C"] -> outer = [9839620482-
+>   321143831 + "/Game/ThirdPersonCPP/Blueprints/PlayerPawn"], noLoad=false. Also: the
+>   user's scrape (Debugging/output/Appearance/) = the genuine component's live values
+>   (AppearanceIDs 4 equip slots Helmet/Chest/Legs/Feet, CharacterCustomization
+>   RandomSeed=1454, SharedAppearanceInfoId, bForceHideHeldItems=false, SilhouetteMesh
+>   SK_KAE_M_A_0_DECIMATED_A_0) = the v3 emitter's content inventory. Suite green 405/0/5.
+>   NEXT: rerun -> the archetype resolves (the pawn CDO = already in the client's guid
+>   table from the ch4 exports!) -> the ch19 actor spawns -> the 9 blocks apply (the
+>   26950b morph block) -> the synthetic-table emitter (v3).
 > Updated: 2026-10-09b - ch19 ROUND 7: THE ARCHETYPE OBJECT IDENTIFIED. The user's
 >   memory-reader dump (Debugging/Default__Objects.txt): Default__CharacterAppearance-
 >   Component EXISTS as an object in the client (the /Script class CDOs all exist), and
