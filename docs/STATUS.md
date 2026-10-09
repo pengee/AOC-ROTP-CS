@@ -6,6 +6,37 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-09d - ch19 ROUND 9: THE PAWN SPAWNS, THE 8 SUB-OBJECT BLOCKS
+>   DEATH BY NOT_IN_CACHE. Live run with the fixed archetype leaf: the archetype
+>   RESOLVED ("InternalLoadObject loaded PlayerPawn_C /Game/ThirdPersonCPP/Blueprints/
+>   PlayerPawn.Default__PlayerPawn_C" for 9327572450991073355), the outer package
+>   resolved (9839620482321143831), ZERO Unresolved-Archetype/Failed-path errors, and
+>   the SNA SPAWNED THE PAWN: PlayerPawn_C_2147478998 on ch19, guid 10341538 (0x9DCCA2,
+>   the verbatim SNA's actor), replicator created, alive until quit. The 3 remaining
+>   ReadContentBlockPayload failures = the 3 sub-object blocks WITH payloads
+>   (BaseCharacterInfo 337b, CombatInfo 90b, the 26950b morph block); the 5 empty
+>   dynamics fail the header lookup silently (0-bit payloads - the dispatcher TotalBits
+>   gate). ROOT CAUSE: the 8 stably-named sub-object guids were NEVER registered (8x
+>   NOT_IN_CACHE). GENUINE STRUCTURE RECOVERED from the capture (TmpCh19OpenExports,
+>   p2_ch19_open_exports.txt): the chain = region 955-958 (NO pme, NO ch19 open before
+>   it) then GUIDExport partial-initial fragments ONE export each (chSeq 959=
+>   BackpackComponent, 962=EquipmentComponent, 967=QuestStorageComponent, all checksum
+>   0x24e4d927) then chSeq 972 = 8 exports in one bunch (AlignmentComponent 0x9DCCB8,
+>   BaseCharacterInfo 0xaff9746f, CombatInfo 0xb9f1a7bc, AbilityComponent 0x9e63ae5c,
+>   StatsComponent 0xf04938d2, OwnerInfo 0xf05c630d, Character Appearance 0x864dde37 +
+>   one static asset), all outer=[0x9DCCA2 sid=60] with the shared Randomizer
+>   1860730596. The genuine client queues unresolved blocks and re-processes when the
+>   exports land ("Stably named sub-object not found" = 0 in the genuine replay log vs
+>   8 in ours). FIX (simpler than the retry flow, ch4-chain-proven): register all 8
+>   UPFRONT in the ch19 open's exports (path + NoLoad + checksum + actor-outer form,
+>   SpawnEmitters.RandomHash-free - the capture tuples verbatim). Also remapped the
+>   region's Owner guid (bit 690, the capture's PC 10341530) to block.PlayerController
+>   (RandomHash-derived rnd matches the live ch3 registration 1471507811) - was an
+>   "ignore (2)" owner miss. Content cloned before mutation. Suite green 408/0/5
+>   (GameServer; Server 1 fail = the pre-existing live-only ClearTextGrpc).
+>   NEXT: rerun -> 8 sub-objects resolve -> the 3 payload blocks apply (the 26950b
+>   morph block lands on Character Appearance) -> the pawn renders with the capture's
+>   morphs -> then the synthetic-table emitter (v3) replaces the verbatim region probe.
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
 > Updated: 2026-10-09c - ch19 ROUND 8: THE ARCHETYPE SOLVED - it was in our own code
 >   the whole time. The replay-fed session's AOC.log (16 refs, the client re-entered

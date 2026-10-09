@@ -24,6 +24,26 @@ public static class AppearanceChainEmitter
     // The genuine region-955 middle-fragment BDB (the live 2026-10-05 MTU lesson).
     private const int Cap = 7616;
 
+    // The capture's ch19 actor + its 8 stably-named sub-objects (2026-10-09d, from the
+    // genuine GUIDExport fragments chSeq 959/962/967/972). All sid=60 and share the
+    // actor's Randomizer (the capture's stride-2 family).
+    private const ulong Ch19ActorObj = 10341538;
+    private const uint Ch19Randomizer = 1860730596;
+    private static readonly ulong[] Ch19SubObjIds =
+        [10341540, 10341542, 10341544, 10341546, 10341548, 10341550, 10341552, 10341554];
+    private static readonly string[] Ch19SubObjPaths =
+    [
+        "BaseCharacterInfo", "CombatInfo", "OwnerInfo", "BackpackComponent",
+        "EquipmentComponent", "QuestStorageComponent", "RewardStorageComponent",
+        "Character Appearance",
+    ];
+
+    // The region's actor-root block carries the capture's PC (10341530) as the pawn's
+    // Owner at bit 690 - the live 2026-10-09d run read it as an unregistered "ignore (2)"
+    // owner miss. Our ch3 PC is block.PlayerController, so remap the guid in place.
+    private const int OwnerGuidBit = 690;
+    private static readonly ulong[] OwnerCapturedGuid = [10341530, 0, 60, 1860730596];
+
     /// <summary>
     /// Build the ch19 chain: fragA = the exports-only partial-initial open (the appearance
     /// leaf, the ch4 7th-entry form), then the content fragments carrying
@@ -41,8 +61,34 @@ public static class AppearanceChainEmitter
         // archetype/level are STATIC guids (sid=0, rnd=0) the client resolves from its own
         // asset data (the same form the level was resolved by). The genuine ch19 = this
         // content in 4 fragments at exactly the 7616-bit boundaries (7616*3 + 6502).
-        byte[] content = AppearanceChainRegionProbe.Content;
+        byte[] content = (byte[])AppearanceChainRegionProbe.Content.Clone();
         int contentBits = AppearanceChainRegionProbe.ContentBits;
+
+        // The Owner guid remap (2026-10-09d): the region's actor-root block carries the
+        // capture's PC (10341530) at bit 690; our ch3 PC is block.PlayerController. Remap
+        // in place so the Owner property resolves instead of reading NULL ("ignore (2)").
+        {
+            FIntrepidNetworkGUID pcGuid = new()
+            {
+                ObjectId = block.PlayerController,
+                ServerId = 60,
+                Randomizer = SpawnEmitters.RandomHash(block.PlayerController),
+            };
+            int cursor = OwnerGuidBit;
+            foreach (ulong u32 in new[] { pcGuid.ObjectId & 0xFFFFFFFFUL, pcGuid.ObjectId >> 32,
+                                           (ulong)pcGuid.ServerId, pcGuid.Randomizer })
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    int bit = cursor + i;
+                    int set = (int)((u32 >> i) & 1);
+                    int b = bit >> 3;
+                    if (set != 0) { content[b] |= (byte)(1 << (bit & 7)); }
+                    else { content[b] &= (byte)~(1 << (bit & 7)); }
+                }
+                cursor += 32;
+            }
+        }
 
         var bunches = new List<byte[]>(5);
 
@@ -55,12 +101,36 @@ public static class AppearanceChainEmitter
         // the SHORT package name + a REAL outer guid (the package object, whose registered
         // path composes the full resolution) - NOT the full path with a null outer (both of
         // which resolved NULL on the client). noLoad: false.
-        List<ExportEntry> chainExports = new(2)
+        List<ExportEntry> chainExports = new(10)
         {
             ExportEntry.Asset(SpawnEmitters.PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false),
             ExportEntry.Asset(9839620482321143831UL, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, noLoad: false),
         };
         chainExports[0].Outer = chainExports[1];
+
+        // The 8 sub-object registrations (2026-10-09d): the genuine GUIDExport fragments
+        // (chSeq 959/962/967/972) proved the paths and the outer = the ch19 actor. In the
+        // capture they arrive AFTER the region's blocks (the client queues unresolved
+        // bunches), but the ch4 chain's proven 7th-entry form resolves them UPFRONT - the
+        // blocks' ReadContentBlockPayload then finds/creates the components instead of
+        // failing NOT_IN_CACHE (the 2026-10-09d live run: the 8 guids were never registered
+        // so nothing ever resolved them).
+        ExportEntry actorRef = new()
+        {
+            Guid = new FIntrepidNetworkGUID { ObjectId = Ch19ActorObj, ServerId = 60, Randomizer = Ch19Randomizer },
+        };
+        for (int i = 0; i < Ch19SubObjIds.Length; i++)
+        {
+            chainExports.Add(new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = Ch19SubObjIds[i], ServerId = 60, Randomizer = Ch19Randomizer },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Path = Ch19SubObjPaths[i],
+                Outer = actorRef,
+            });
+        }
         Ue5BitWriter chainExportsW = new(1024);
         PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
         byte[] chainExportBytes = chainExportsW.ToArray();
