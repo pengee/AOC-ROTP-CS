@@ -29,9 +29,9 @@ public static class AppearanceChainEmitter
     // actor's Randomizer (the capture's stride-2 family).
     private const ulong Ch19ActorObj = 10341538;
     private const uint Ch19Randomizer = 1860730596;
-    private static readonly ulong[] Ch19SubObjIds =
+    internal static readonly ulong[] Ch19SubObjIds =
         [10341540, 10341542, 10341544, 10341546, 10341548, 10341550, 10341552, 10341554];
-    private static readonly string[] Ch19SubObjPaths =
+    internal static readonly string[] Ch19SubObjPaths =
     [
         "BaseCharacterInfo", "CombatInfo", "OwnerInfo", "BackpackComponent",
         "EquipmentComponent", "QuestStorageComponent", "RewardStorageComponent",

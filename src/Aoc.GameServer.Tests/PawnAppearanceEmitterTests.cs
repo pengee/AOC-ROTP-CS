@@ -212,5 +212,119 @@ namespace Aoc.GameServer.Tests
             Assert.False(b!.PartialInitial);
             Assert.True(b.PartialFinal);
         }
+
+        [Fact]
+        public void Chain_OpenExports_RegisterAll8SubObjects_AndRemapOwner()
+        {
+            (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
+            List<byte[]> bunches = AppearanceChainEmitter.BuildChain(block, profile, 853);
+            Assert.Equal(5, bunches.Count); // the open + 4 content fragments at the 7616-bit cap
+
+            // The open: pme=1 declared (the 2026-10-08d law) and initial.
+            Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
+            ParsedBunch? open = PacketParser.ParseBunchHeader(ref r, bunches[0].Length * 8, enforceChannelCap: false);
+            Assert.NotNull(open);
+            Assert.True(open!.HasPackageMapExports);
+            Assert.True(open.PartialInitial);
+            Assert.Equal(853u, open.CheckSequence);
+
+            // The export section: [bit0][u32 count][entries]. 10 = the archetype leaf
+            // (recursive outer = the package leaf) + the 8 sub-objects (the 2026-10-09d
+            // genuine GUIDExport paths, outer = the ch19 actor).
+            Assert.Equal(0, r.ReadBit());
+            uint count = r.ReadUInt32();
+            Assert.Equal(10u, count);
+            for (int e = 0; e < 10; e++)
+            {
+                Exported eOut = ReadExported(ref r);
+                Assert.NotEqual(0ul, eOut.ObjectId);
+                if (e == 1)
+                {
+                    // The package leaf (the archetype's outer).
+                    Assert.Equal(9839620482321143831UL, eOut.ObjectId);
+                    Assert.Equal("/Game/ThirdPersonCPP/Blueprints/PlayerPawn", eOut.Path);
+                }
+                else if (e == 0)
+                {
+                    Assert.Equal(SpawnEmitters.PawnArchetypeObj, eOut.ObjectId);
+                    Assert.Equal("Default__PlayerPawn_C", eOut.Path);
+                    Assert.Equal(9839620482321143831UL, eOut.Outer.ObjectId);
+                    Assert.Equal("/Game/ThirdPersonCPP/Blueprints/PlayerPawn", eOut.Outer.Path);
+                }
+                else
+                {
+                    Assert.Equal(AppearanceChainEmitter.Ch19SubObjIds[e - 2], eOut.ObjectId);
+                    Assert.Equal(AppearanceChainEmitter.Ch19SubObjPaths[e - 2], eOut.Path);
+                    Assert.Equal(60u, eOut.ServerId);
+                    Assert.True(eOut.NoLoad);
+                    // The outer = the ch19 actor, no path, the capture's tuple.
+                    Assert.Equal(10341538UL, eOut.Outer.ObjectId);
+                    Assert.Equal(60u, eOut.Outer.ServerId);
+                    Assert.Equal(1860730596u, eOut.Outer.Randomizer);
+                    Assert.False(eOut.Outer.HasPath);
+                }
+            }
+
+            // The Owner remap: the first content fragment carries the region's bit 690 =
+            // the capture's PC (10341530) replaced by block.PlayerController (our ch3 PC,
+            // the rnd matching the live ch3 registration).
+            Ue5BitReader r1 = new Ue5BitReader(bunches[1], bunches[1].Length * 8);
+            ParsedBunch? frag1 = PacketParser.ParseBunchHeader(ref r1, bunches[1].Length * 8, enforceChannelCap: false);
+            Assert.NotNull(frag1);
+            Assert.False(frag1!.PartialInitial);
+            r1.ReadBits(690);
+            ulong objLo = r1.ReadBits(32);
+            ulong objHi = r1.ReadBits(32);
+            ulong sid = r1.ReadBits(32);
+            ulong rnd = r1.ReadBits(32);
+            Assert.Equal(block.PlayerController & 0xFFFFFFFFUL, objLo);
+            Assert.Equal(block.PlayerController >> 32, objHi);
+            Assert.Equal(60u, sid);
+            Assert.Equal(SpawnEmitters.RandomHash(block.PlayerController), rnd);
+        }
+
+        // One decoded export entry (the PackageMapExporter recursive form).
+        private sealed record Exported
+        {
+            public ulong ObjectId;
+            public uint ServerId;
+            public uint Randomizer;
+            public bool NoLoad;
+            public bool HasPath;
+            public string Path = "";
+            public Exported? Outer;
+        }
+
+        private static Exported ReadExported(ref Ue5BitReader r)
+        {
+            FIntrepidNetworkGUID guid = IntrepidNetGuid.Read(ref r);
+            Exported e = new()
+            {
+                ObjectId = guid.ObjectId,
+                ServerId = guid.ServerId,
+                Randomizer = guid.Randomizer,
+            };
+            if (guid.ObjectId == 0) { return e; }
+            byte flags = r.ReadUInt8();
+            e.NoLoad = (flags & 0x02) != 0;
+            if ((flags & 0x01) == 0) { return e; }
+            e.HasPath = true;
+            ulong o0 = r.ReadBits(32);
+            ulong o1 = r.ReadBits(32);
+            ulong o2 = r.ReadBits(32);
+            ulong o3 = r.ReadBits(32);
+            if (o0 == 0 && o1 == 0 && o2 == 0 && o3 == 0)
+            {
+                // Explicit null outer terminator (128 zero bits).
+            }
+            else
+            {
+                r.Position -= 128;
+                e.Outer = ReadExported(ref r);
+            }
+            e.Path = r.ReadFString();
+            if ((flags & 0x04) != 0) { r.ReadBits(32); } // checksum, not asserted here
+            return e;
+        }
     }
 }
