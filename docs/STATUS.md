@@ -7,6 +7,21 @@
 >
 
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
+> Updated: 2026-10-09b - ch19 ROUND 7: THE ARCHETYPE OBJECT IDENTIFIED. The user's
+>   memory-reader dump (Debugging/Default__Objects.txt): Default__CharacterAppearance-
+>   Component EXISTS as an object in the client (the /Script class CDOs all exist), and
+>   the decompiled PlayerPawn blueprint shows the appearance components = SUB-OBJECTS of
+>   the pawn's CDO ("CharacterAppearanceComponent 'PlayerPawn.Default__PlayerPawn_C:
+>   Character Appearance'"). UE component-archetype law: a component's archetype = the
+>   CDO's sub-object, NOT the bare class CDO - that is why /Script/GameSystemsPlugin.
+>   Default__CharacterAppearanceComponent resolved NULL. FIXED: the ch19 archetype leaf's
+>   path = /Game/ThirdPersonCPP/Blueprints/PlayerPawn.Default__PlayerPawn_C.Character
+>   Appearance (a /Game path, the client's loaded pawn package, the same family as the
+>   proven pawn-archetype leaf; guid unchanged = 0x817231B97E0AE84B = the SNA's own
+>   byte-exact archetype read; noLoad=false). Suite green 405/0/5. NEXT: rerun -> the
+>   archetype resolves (the CDO sub-object = found in the loaded pawn BP) -> the ch19
+>   actor spawns -> the 9 blocks apply (the 26950b morph block lands on the component)
+>   -> then the synthetic-table emitter (v3).
 > Updated: 2026-10-09 - ch19 ROUND 6: TWO FIXES LANDED. (1) The pme declaration: the
 >   exports now parse AND register - "ReceiveNetGUIDBunch 1 NetGUIDs. ChIndex 19" +
 >   "RegisterNetGUIDFromPath_Client: ObjectId: 9327572450991073355 PathName:
