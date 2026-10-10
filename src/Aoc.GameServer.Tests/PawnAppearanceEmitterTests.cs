@@ -257,10 +257,11 @@ namespace Aoc.GameServer.Tests
                     Assert.Equal(AppearanceChainEmitter.Ch19SubObjPaths[e - 2], eOut.Path);
                     Assert.Equal(60u, eOut.ServerId);
                     Assert.True(eOut.NoLoad);
-                    // The outer = the ch19 actor, no path, the capture's tuple.
-                    Assert.Equal(10341538UL, eOut.Outer.ObjectId);
+                    // The outer = the ch19 actor = block.Pawn (2026-10-10d: the actor guid
+                    // remaps onto the possessed pawn so the parent check passes), no path.
+                    Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
                     Assert.Equal(60u, eOut.Outer.ServerId);
-                    Assert.Equal(1860730596u, eOut.Outer.Randomizer);
+                    Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
                     Assert.False(eOut.Outer.HasPath);
                 }
             }

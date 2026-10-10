@@ -197,12 +197,15 @@ public sealed class NativeConnectSequencer : IDisposable
         while (Environment.TickCount64 < deadline)
         {
             // Circular compare: the carrier is acked once the client's latest cumulative
-            // ack has moved up to or past it on the 16-bit sequence ring.
-            if ((ushort)(session.InAckSeq - carrier) < 0x4000) { return; }
+            // ack of OUR sequence space (ClientAckOfServerSeq = parsed.AckedSeq) has moved
+            // up to or past it on the 16-bit sequence ring. (InAckSeq is the client's own
+            // C>S packet seq - the wrong space, which is why the first paced run timed
+            // out on every bunch while the acks were actually flowing.)
+            if ((ushort)(session.ClientAckOfServerSeq - carrier) < 0x4000) { return; }
             Thread.Sleep(5);
         }
         Console.Error.WriteLine(
-            $"[Sequencer] !! ack-paced send timeout ch{channel} seq={chSeq} carrier={carrier} (InAckSeq={session.InAckSeq}) — continuing anyway");
+            $"[Sequencer] !! ack-paced send timeout ch{channel} seq={chSeq} carrier={carrier} (ClientAckOfServerSeq={session.ClientAckOfServerSeq}) — continuing anyway");
     }
 
     /// <summary>Bound on one ack-paced wait before sending continues regardless.</summary>

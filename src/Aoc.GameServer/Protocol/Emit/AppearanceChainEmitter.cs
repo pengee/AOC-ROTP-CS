@@ -102,7 +102,7 @@ public static class AppearanceChainEmitter
         // so nothing ever resolved them).
         ExportEntry actorRef = new()
         {
-            Guid = new FIntrepidNetworkGUID { ObjectId = Ch19ActorObj, ServerId = 60, Randomizer = Ch19Randomizer },
+            Guid = new FIntrepidNetworkGUID { ObjectId = block.Pawn, ServerId = 60, Randomizer = SpawnEmitters.RandomHash(block.Pawn) },
         };
         for (int i = 0; i < Ch19SubObjIds.Length; i++)
         {
@@ -176,13 +176,25 @@ public static class AppearanceChainEmitter
     }
 
     /// <summary>
-    /// The guid remaps shared by the region-955 content and the tail fragments: the
-    /// Owner guid (the capture's PC) and the three data-block guids remap onto the
-    /// possessed pawn's components so the property deltas land where the camera looks.
+    /// The guid remaps shared by the region-955 content and the tail fragments. The
+    /// 2026-10-10d run added the ACTOR remap: the client's ReadContentBlockHeader
+    /// rejects a sub-object block whose resolved component belongs to a different actor
+    /// than the channel's ("Actor component not in parent actor") — with only the
+    /// component guids remapped, the ch19 channel stayed bound to the capture's orphan
+    /// pawn while the blocks resolved to the ch4 pawn's components. Remapping the SNA's
+    /// actor guid (10341538, at bit 0 of the region content) onto block.Pawn rebinds the
+    /// whole ch19 chain to the possessed pawn — matching the genuine semantics where ch19
+    /// IS the pawn's own appearance channel — and the storage-component exports (outer =
+    /// the actor) then create their components on the possessed pawn as well.
     /// Each captured guid occurs at most once per fragment; absence is fine.
     /// </summary>
     private static void ApplyGuidRemaps(byte[] content, PlayerNetGuidBlock block)
     {
+        RemapGuid(content, [Ch19ActorObj, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.Pawn, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.Pawn),
+        });
         RemapGuid(content, OwnerCapturedGuid, new FIntrepidNetworkGUID
         {
             ObjectId = block.PlayerController,
