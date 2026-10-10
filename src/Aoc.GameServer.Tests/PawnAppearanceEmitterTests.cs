@@ -265,22 +265,34 @@ namespace Aoc.GameServer.Tests
                 }
             }
 
-            // The Owner remap: the first content fragment carries the region's bit 690 =
-            // the capture's PC (10341530) replaced by block.PlayerController (our ch3 PC,
-            // the rnd matching the live ch3 registration).
+            // The remaps (2026-10-09d/09f): the first content fragment carries the region's
+            // captured guids replaced by ours - the Owner = block.PlayerController, and the
+            // three data blocks (BaseCharacterInfo @839, CombatInfo @1323, Character
+            // Appearance @2247) = block.BaseCharacterInfo / block.CombatComponent /
+            // block.Appearance, so the morphs land on the POSSESSED pawn's components.
             Ue5BitReader r1 = new Ue5BitReader(bunches[1], bunches[1].Length * 8);
             ParsedBunch? frag1 = PacketParser.ParseBunchHeader(ref r1, bunches[1].Length * 8, enforceChannelCap: false);
             Assert.NotNull(frag1);
             Assert.False(frag1!.PartialInitial);
-            r1.ReadBits(690);
-            ulong objLo = r1.ReadBits(32);
-            ulong objHi = r1.ReadBits(32);
-            ulong sid = r1.ReadBits(32);
-            ulong rnd = r1.ReadBits(32);
-            Assert.Equal(block.PlayerController & 0xFFFFFFFFUL, objLo);
-            Assert.Equal(block.PlayerController >> 32, objHi);
-            Assert.Equal(60u, sid);
-            Assert.Equal(SpawnEmitters.RandomHash(block.PlayerController), rnd);
+            int contentStart = r1.Position; // the remap bit offsets are content-relative
+            foreach ((int bit, ulong objId) in new[]
+                     {
+                         (690, block.PlayerController),
+                         (839, block.BaseCharacterInfo),
+                         (1323, block.CombatComponent),
+                         (2247, block.Appearance),
+                     })
+            {
+                r1.Position = contentStart + bit;
+                ulong objLo = r1.ReadBits(32);
+                ulong objHi = r1.ReadBits(32);
+                ulong sid = r1.ReadBits(32);
+                ulong rnd = r1.ReadBits(32);
+                Assert.Equal(objId & 0xFFFFFFFFUL, objLo);
+                Assert.Equal(objId >> 32, objHi);
+                Assert.Equal(60u, sid);
+                Assert.Equal(SpawnEmitters.RandomHash(objId), rnd);
+            }
         }
 
         // One decoded export entry (the PackageMapExporter recursive form).

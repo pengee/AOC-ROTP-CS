@@ -39,10 +39,9 @@ public static class AppearanceChainEmitter
     ];
 
     // The region's actor-root block carries the capture's PC (10341530) as the pawn's
-    // Owner at bit 690 - the live 2026-10-09d run read it as an unregistered "ignore (2)"
-    // owner miss. Our ch3 PC is block.PlayerController, so remap the guid in place.
-    private const int OwnerGuidBit = 690;
-    private static readonly ulong[] OwnerCapturedGuid = [10341530, 0, 60, 1860730596];
+    // Owner - the live 2026-10-09d run read it as an unregistered "ignore (2)" owner
+    // miss. Our ch3 PC is block.PlayerController, so remap the guid in place.
+    private static readonly ulong[] OwnerCapturedGuid = [10341530, 60, 1860730596];
 
     /// <summary>
     /// Build the ch19 chain: fragA = the exports-only partial-initial open (the appearance
@@ -64,31 +63,36 @@ public static class AppearanceChainEmitter
         byte[] content = (byte[])AppearanceChainRegionProbe.Content.Clone();
         int contentBits = AppearanceChainRegionProbe.ContentBits;
 
-        // The Owner guid remap (2026-10-09d): the region's actor-root block carries the
-        // capture's PC (10341530) at bit 690; our ch3 PC is block.PlayerController. Remap
-        // in place so the Owner property resolves instead of reading NULL ("ignore (2)").
+        // The guid remaps. The 2026-10-09f discovery: the genuine ch19 chain = THE POSSESSED
+        // PAWN's chain, not a separate appearance actor - the genuine session's log shows
+        // ServerAcknowledgePossession sent immediately after the ch19 SNA resolves pawn
+        // 10341538. Our possessed pawn = the ch4 chain's block.Pawn, whose components are
+        // registered by BuildPawnExportEntries with the SAME paths ("BaseCharacterInfo",
+        // "CombatInfo", "Character Appearance"), so the ch19 chain's three data blocks remap
+        // onto the possessed pawn's components - the morphs then land where the camera looks.
+        // The 5 empty storage blocks have no ch4 counterparts and stay on the ch19 pawn.
+        FIntrepidNetworkGUID pcGuid = new()
         {
-            FIntrepidNetworkGUID pcGuid = new()
-            {
-                ObjectId = block.PlayerController,
-                ServerId = 60,
-                Randomizer = SpawnEmitters.RandomHash(block.PlayerController),
-            };
-            int cursor = OwnerGuidBit;
-            foreach (ulong u32 in new[] { pcGuid.ObjectId & 0xFFFFFFFFUL, pcGuid.ObjectId >> 32,
-                                           (ulong)pcGuid.ServerId, pcGuid.Randomizer })
-            {
-                for (int i = 0; i < 32; i++)
-                {
-                    int bit = cursor + i;
-                    int set = (int)((u32 >> i) & 1);
-                    int b = bit >> 3;
-                    if (set != 0) { content[b] |= (byte)(1 << (bit & 7)); }
-                    else { content[b] &= (byte)~(1 << (bit & 7)); }
-                }
-                cursor += 32;
-            }
-        }
+            ObjectId = block.PlayerController,
+            ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.PlayerController),
+        };
+        RemapGuid(content, OwnerCapturedGuid, pcGuid);
+        RemapGuid(content, [10341540, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.BaseCharacterInfo, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.BaseCharacterInfo),
+        });
+        RemapGuid(content, [10341542, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.CombatComponent, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.CombatComponent),
+        });
+        RemapGuid(content, [10341554, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.Appearance, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.Appearance),
+        });
 
         var bunches = new List<byte[]>(5);
 
@@ -172,6 +176,51 @@ public static class AppearanceChainEmitter
         }
 
         return bunches;
+    }
+
+    /// <summary>
+    /// Find the 128-bit captured guid [objLo][objHi=0][sid][rnd] (LSB-first bit order — the
+    /// content guids sit at non-byte-aligned bit offsets, so byte-aligned LE searches miss
+    /// them) and overwrite it in place with the replacement guid. The probe content is the
+    /// fixed verbatim region, so each guid occurs exactly once.
+    /// </summary>
+    private static void RemapGuid(byte[] content, ulong[] captured, FIntrepidNetworkGUID replacement)
+    {
+        ulong[] captured32 = [captured[0], 0, captured[1], captured[2]];
+        ulong[] repl32 =
+        [
+            replacement.ObjectId & 0xFFFFFFFFUL,
+            replacement.ObjectId >> 32,
+            replacement.ServerId,
+            replacement.Randomizer,
+        ];
+        int totalBits = content.Length * 8;
+        for (int start = 0; start + 128 <= totalBits; start++)
+        {
+            bool match = true;
+            for (int w = 0; w < 4 && match; w++)
+            {
+                ulong v = 0;
+                for (int i = 0; i < 32; i++)
+                {
+                    int bit = start + w * 32 + i;
+                    v |= (ulong)((content[bit >> 3] >> (bit & 7)) & 1) << i;
+                }
+                if (v != captured32[w]) { match = false; }
+            }
+            if (!match) { continue; }
+            for (int w = 0; w < 4; w++)
+            {
+                for (int i = 0; i < 32; i++)
+                {
+                    int bit = start + w * 32 + i;
+                    int b = bit >> 3;
+                    if (((repl32[w] >> i) & 1) != 0) { content[b] |= (byte)(1 << (bit & 7)); }
+                    else { content[b] &= (byte)~(1 << (bit & 7)); }
+                }
+            }
+            return; // each remapped guid occurs exactly once in the verbatim region
+        }
     }
 
     private static void AppendFragment(List<byte[]> bunches, ushort chSeq,
