@@ -235,6 +235,15 @@
 >   NEXT: rerun -> 8 sub-objects resolve -> the 3 payload blocks apply (the 26950b
 >   morph block lands on Character Appearance) -> the pawn renders with the capture's
 >   morphs -> then the synthetic-table emitter (v3) replaces the verbatim region probe.
+>   ROUND 17 ADDENDUM - the held items identified: the user's scrape of the
+>   MeshComponents = MainHand.StaticMesh = SM_Scepter_1H_Initiate_0, OffHand.StaticMesh
+>   = SM_Focus_OH_Copper_0 - the scepter = the EXACT weapon the chSeq-972 region carries
+>   (the earlier survey's "Weapon_1H_Scepter") = the tail's weapon-appearance deltas
+>   landed, resolved, and rendered end-to-end (the wire -> the components -> the meshes
+>   -> the pixels). The held items = the genuine capture character's actual weapons. The
+>   body mesh = the same component framework minus the merge pipeline - the remaining
+>   gate = the silhouette/merge build trigger.
+
 > Updated: 2026-10-05e (RUN 23 = run 22 on unchanged wire; the interior dig narrowed to the x64dbg ReceiveProperties trace) - run 23 reproduced run 22 exactly (no wire change between them; the disconnect IS the payload envelope). The interior dig state: the TRUE appearance payload ([145,7587), 7442b) (a) does NOT validate as a plain [bounded handle][SIP][value] stream at max 4..128, and (b) the 2.6 prelude walk STRUCTURALLY reads 3 pairs ending at +68 but the first handle = 1814402 (garbage-scale) - the prelude model is also wrong AS READ FROM BIT 0. Candidates: Mode-A named-map handles; a bRepLayout-export section inside the block; a bit shift from the [hasRep] out-param consumption. DEFINITIVE NEXT STEP: the x64dbg ReceiveProperties trace (the v28 instrument pattern) on the appearance replicator while the genuine capture plays - log the exact bit positions and handles the client reads; OR the IDA dig on sub_3F2DC60's caller for the stably-named replicator path. The oracle is sharp: the client itself surfaces the real handles (the Handle=20 error).
 > Updated: 2026-10-09c - ch19 ROUND 8: THE ARCHETYPE SOLVED - it was in our own code
 >   the whole time. The replay-fed session's AOC.log (16 refs, the client re-entered
