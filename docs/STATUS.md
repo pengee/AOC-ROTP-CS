@@ -6,6 +6,36 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10b - ch19 ROUND 13: THE USER SCRAPE DECODED + THE APPEARANCEIDS
+>   LOCATED AT chSeq 983 - THE CHAIN CONTINUES PAST 958. The user's generative-session
+>   scrape (Debugging/output/Appearance/Generated/): CharacterCustomization = FULLY
+>   populated (RandomSeed=1454 = the exact genuine value, the colors/hair/eyes, DecalData
+>   [2], DecalBlendGroups [2], bIsHelmetVisible/bIsCapeVisible, Gender/Race/Class, and
+>   FaceMorphWeightMaps = ALL 84 MORPH ENTRIES + SectionsValues [30]) - the walk's bulk-
+>   memcpy branch (sub_44E6B90) applied the whole struct in one shot. The Guid/TypeId
+>   struct scalars (SharedAppearanceInfoId, RaceGenderAppearanceId, StatusEffectVFX-
+>   MappingId, MasterMaterialTables) + bForceHideHeldItems=false = the genuine values.
+>   MISSING (exactly the mesh-building set): AppearanceIDs = [0 entries] (the genuine =
+>   4 equip slots Helmet/Chest/Legs/Feet), SilhouetteMesh = NULL (the genuine = SK_KAE_M
+>   _A_0_DECIMATED_A_0), MergedMesh/AssetLoader = 0; the pawn's mesh component + the
+>   MainHand/Offhand HeldItem components = zeroed (the held items = EXPECTED: their data
+>   rides the later weapon-appearance region ~972 which we never emitted). THE DECODE:
+>   the TypeId (2616523457551378613, shared by all 4 slots) + the 4 RecordGuids = ZERO
+>   bit-level hits in the region-955 probe; the whole-capture byte-aligned scan found the
+>   cluster at bytes 85431-85496 (19B wire-packed spacing) = pkt#118 = ch19/chSeq 983
+>   (PartialCont-final) - a delta region AFTER everything we emit (we stop at 958).
+>   TmpAppearanceIdsLocation (p2_appearance_ids_location.txt) + TmpCh19TailExtract
+>   (p2_ch19_tail.txt, 25 fragments, 151108 content bits): the tail = the GUIDExport
+>   partial-initials at 959/962/967/972 (pme=1, open=0), the content deltas between them,
+>   a FULL reliable bunch at 971, and 983 = the final carrying the AppearanceIDs (the
+>   TypeId at content byte 146, the RecordGuids at 154/173/192/211). SHIPPED:
+>   AppearanceChainTailProbe (the 25 verbatim fragments) + the emitter extension (the
+>   chSeq continuation at chSeqBase+5..+29, the ApplyGuidRemaps refactor applied per
+>   fragment, AppendTailFragment mirroring the extracted flags with ExplicitHasPme/
+>   HasPmeValue so the export fragments set pme without duplicating the export section).
+>   Suite green 411/0/5. NEXT: rerun -> the AppearanceIDs + SilhouetteMesh land -> the
+>   mesh builds -> the pawn renders -> then v3 (the synthetic emitter, the probes deleted
+>   per Option-2).
 > Updated: 2026-10-10a - ch19 ROUND 12: THE REMAPS LANDED, THE WALK NEVER MATCHES -
 >   PROPERTY VALUES LIKELY NEVER APPLIED. Live run with the data-block remaps: the
 >   remapped guids RESOLVED to the possessed pawn's components (BaseCharacterInfo =
