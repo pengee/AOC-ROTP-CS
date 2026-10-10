@@ -6,6 +6,29 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10d - ch19 ROUND 15: THE PARENT CHECK REJECTS THE HALFWAY REMAP -
+>   THE ACTOR GUID NOW REMAPS TOO. The user's run: the client ENTERED THE WORLD (the
+>   pacing held - the ack-paced waits all timed out but continued, so the chain drained
+>   slowly and the session survived) - but the pawn = still invisible. TWO bugs found.
+>   (1) SendAckPaced compared the carrier against InAckSeq = the client's OWN C>S packet
+>   seq (the wrong space - the acks were flowing at 7681-7780 while our carriers = 15804)
+>   - FIXED: compare against ClientAckOfServerSeq = parsed.AckedSeq = the client's
+>   cumulative ack of OUR sequence space (the same field RetireAckedReliable uses).
+>   (2) NEW ERROR 3x "UActorChannel::ReadContentBlockHeader: Actor component not in
+>   parent actor" for exactly the three remapped components (PlayerInfo/BaseCharacterInfo,
+>   PlayerCombatInfo/CombatInfo, CharacterAppearanceComponent): the log sequence =
+>   SetChannelActor (ChIndex 19) = the capture's orphan pawn (2147477717 = guid
+>   10341538), then the block's guid resolves to the ch4 pawn's component, then the
+>   parent check (the component's owner vs the channel's actor) REJECTS the block. The
+>   genuine semantics = ch19 IS the possessed pawn's own channel - the halfway remap
+>   (the components = the ch4 pawn's, the channel's actor = the orphan) violates it.
+>   FIXED: the actor guid (10341538) now remaps onto block.Pawn in ApplyGuidRemaps (the
+>   SNA's actor at bit 0 of the region content + every tail fragment) and the chain
+>   exports' outer actorRef = block.Pawn - the ch19 channel rebinds to the possessed
+>   pawn, every block passes the parent check, the storage components (the exports'
+>   outer = the actor) create on the possessed pawn too, and the orphan pawn disappears.
+>   Suite green 411/0/5. NEXT: rerun -> the AppearanceIDs + SilhouetteMesh land on the
+>   possessed pawn -> the mesh builds -> the pawn renders -> v3.
 > Updated: 2026-10-10c - ch19 ROUND 14: THE TAIL BURST OVERFLOWED THE CLIENT'S
 >   RELIABLE BUFFER - THE ACK-PACED SEND FIX. The user's run: the client never entered
 >   the world, stuck on the loading screen in a reconnect loop. The log: the ch19 tail
