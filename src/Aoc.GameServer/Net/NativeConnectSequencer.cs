@@ -177,8 +177,40 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
+    /// Send one reliable bunch and wait (bounded) for the client's cumulative ack to
+    /// cover the carrier packet before returning. The 2026-10-10c run: the 19KB ch19
+    /// chain sent as one burst while the client was still on the loading screen
+    /// overflowed its incoming reliable buffer (ClosedConnectionsDueToReliableBuffer-
+    /// Overflow) — the session died at ~8 tail bunches and the client reconnected in a
+    /// loop. The client DOES ack during loading, so waiting on its cumulative ack
+    /// (session.InAckSeq, updated per inbound packet) throttles the chain to what the
+    /// client has actually drained. Timeout is a safety valve, not the expected path.
+    /// </summary>
+    private void SendAckPaced(ClientSession session, uint channel, ushort chSeq, byte[] bunch)
+    {
+        ushort carrier = session.OutSeq; // BuildGamePacket stamps this seq, then increments
+        ReliableDelivery.SendReliable(session,
+            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+            channel, chSeq, bunch, Environment.TickCount64);
+
+        long deadline = Environment.TickCount64 + AckPaceTimeoutMs;
+        while (Environment.TickCount64 < deadline)
+        {
+            // Circular compare: the carrier is acked once the client's latest cumulative
+            // ack has moved up to or past it on the 16-bit sequence ring.
+            if ((ushort)(session.InAckSeq - carrier) < 0x4000) { return; }
+            Thread.Sleep(5);
+        }
+        Console.Error.WriteLine(
+            $"[Sequencer] !! ack-paced send timeout ch{channel} seq={chSeq} carrier={carrier} (InAckSeq={session.InAckSeq}) — continuing anyway");
+    }
+
+    /// <summary>Bound on one ack-paced wait before sending continues regardless.</summary>
+    private const int AckPaceTimeoutMs = 2000;
+
+    /// <summary>
     /// Allocate the block + build the 4 Session-G bunches for one client,
-    /// frame them into S&gt;C game packets, send them, and signal world-ready.
+    /// frame them into S>C game packets, send them, and signal world-ready.
     /// Safe to call once per client (guarded by ClientPhase).
     /// </summary>
     public PlayerPawnSequence OnHandshakeComplete(ClientSession session)
@@ -331,9 +363,7 @@ public sealed class NativeConnectSequencer : IDisposable
                     ushort acCur = acSeq;
                     foreach (byte[] acBunch in chain)
                     {
-                        ReliableDelivery.SendReliable(session,
-                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
-                            AppearanceChainEmitter.AppearanceChannel, acCur, acBunch, Environment.TickCount64);
+                        SendAckPaced(session, AppearanceChainEmitter.AppearanceChannel, acCur, acBunch);
                         acCur++;
                     }
                     Console.Error.WriteLine($"[Sequencer] >> appearance chain ch19 ({chain.Count} bunches, chSeq {acSeq}..{acCur - 1}) -> {session.ClientKey}");
