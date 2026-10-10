@@ -6,6 +6,29 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10f - ch19 ROUND 17: THE APPEARANCEIDS = THE EXACT GENUINE VALUES;
+>   THE HELD ITEMS RENDER. The user's scrape (Character Appearance_2.txt): AppearanceIDs
+>   = ArrayProperty [4 x AppearanceId] = Helmet/Chest/Legs/Feet with the EXACT genuine
+>   RecordGuids + the shared TypeId 2616523457551378613 - the FastArray deltas = landed
+>   AND applied. Everything value-based = the genuine-exact (the Customization
+>   RandomSeed=1454, SharedAppearanceInfoId, MasterMaterialTables, RaceGenderAppearanceId,
+>   bForceHideHeldItems=false, CharacterCreatorSubsystem = bound). MISSING = exactly the
+>   OBJECT-REFERENCE set: SilhouetteMesh = NULL, MergedMesh/AssetLoader/Skeleton/
+>   LODSettings/MergeableMeshes = 0. KEY NEGATIVE RESULT: "DECIMATED" = ZERO hits in the
+>   GENUINE replay log too - the SilhouetteMesh = never in any server traffic = CLIENT-
+>   COMPUTED from the race/gender data (SK-KAE-M = Kaelar Male, derived from
+>   RaceGenderAppearanceId which we deliver). The in-world mesh assembly = NOT running
+>   in ours: the KAE_M/REN_M "Recreating Clothing Actors" lines = at frames 117/123 =
+>   BEFORE the world load = the character-select-preview signature (the M6-era note),
+>   while the genuine = the assembly in-world at frames 752+. NEW USER OBSERVATION:
+>   teleporting to the pawn shows TWO attached objects = the main-hand + the off-hand
+>   items = RENDERING - the held-item appearance data (the weapon regions ~chSeq 972 in
+>   the now-emitted tail) = landed and the held-item meshes = drawn = the attach/render
+>   pipeline works on the pawn; the body mesh build = the remaining gate. The UISave
+>   crash = the separate known client issue (unaddressed; the caller-chain dig =
+>   deferred). NEXT: the IDA dig on the appearance component's in-world build trigger -
+>   what starts the merge/silhouette pipeline (the RepKey handler, the AssetLoader) -
+>   then v3.
 > Updated: 2026-10-10e - ch19 ROUND 16: THE ARRAYS LAND, THE CLIENT CRASHES ON THE
 >   KNOWN UISAVE NULL-DEREF. The user's run: the client IN-WORLD (no pacing timeouts -
 >   the corrected ack compare throttled the chain properly), the pawn = still invisible,
