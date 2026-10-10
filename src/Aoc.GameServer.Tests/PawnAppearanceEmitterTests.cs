@@ -218,7 +218,7 @@ namespace Aoc.GameServer.Tests
         {
             (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
             List<byte[]> bunches = AppearanceChainEmitter.BuildChain(block, profile, 853);
-            Assert.Equal(5, bunches.Count); // the open + 4 content fragments at the 7616-bit cap
+            Assert.Equal(30, bunches.Count); // the open + 4 content fragments + the 25 tail fragments (959-983)
 
             // The open: pme=1 declared (the 2026-10-08d law) and initial.
             Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
@@ -293,6 +293,74 @@ namespace Aoc.GameServer.Tests
                 Assert.Equal(60u, sid);
                 Assert.Equal(SpawnEmitters.RandomHash(objId), rnd);
             }
+
+            // The tail (bunches 5..29 = the genuine chSeq 959-983): the export fragments
+            // (959/962/967/972 = indices 5/8/12/17) = partial-initial with pme=1; 971
+            // (index 16) = a FULL bunch; 983 (index 29) = the partial-final carrying the
+            // AppearanceIDs delta. The captured TypeId guid must survive to the wire
+            // verbatim (the remaps only touch the ch19 actor's guid family). The guid sits
+            // at a non-byte-aligned bit offset behind the bunch header, so search bit-wise.
+            ulong appearanceTypeId = 2616523457551378613;
+            bool typeIdOnWire = false;
+            for (int i = 5; i < 30; i++)
+            {
+                bool hit = ContainsBits(bunches[i], appearanceTypeId);
+                output.WriteLine($"tail bunch[{i}] len={bunches[i].Length}B typeId={hit}");
+                typeIdOnWire |= hit;
+            }
+            Assert.True(typeIdOnWire, "the AppearanceIDs TypeId guid must ride the emitted tail fragments");
+            for (int i = 5; i < 30; i++)
+            {
+                Ue5BitReader rt = new Ue5BitReader(bunches[i], bunches[i].Length * 8);
+                ParsedBunch? tb = PacketParser.ParseBunchHeader(ref rt, bunches[i].Length * 8, enforceChannelCap: false);
+                Assert.NotNull(tb);
+                output.WriteLine($"tail bunch[{i}] chSeq={tb!.CheckSequence} rel={tb.IsReliable} " +
+                                 $"partial={tb.IsPartial} init={tb.PartialInitial} final={tb.PartialFinal} " +
+                                 $"pme={tb.HasPackageMapExports} bdb={tb.BunchDataBits}");
+                Assert.Equal((ushort)(853 + i), tb!.CheckSequence);
+                Assert.True(tb.IsReliable);
+                if (i == 17)
+                {
+                    Assert.False(tb.IsPartial); // chSeq 971 = the full reliable bunch (the 13th tail fragment)
+                }
+                else
+                {
+                    Assert.True(tb.IsPartial);
+                    // The tail's final fragments = the chSeq 961/966/970/983 region ends
+                    // (the bunches 7/12/16/29); everything else = a middle continuation.
+                    Assert.Equal(i is 7 or 12 or 16 or 29, tb.PartialFinal);
+                }
+            }
+        }
+
+        private static int IndexOf(byte[] haystack, byte[] needle)
+        {
+            for (int i = 0; i + needle.Length <= haystack.Length; i++)
+            {
+                bool m = true;
+                for (int j = 0; j < needle.Length; j++) { if (haystack[i + j] != needle[j]) { m = false; break; } }
+                if (m) { return i; }
+            }
+            return -1;
+        }
+
+        /// <summary>
+        /// Bit-level search for a 64-bit LSB-first value anywhere in the byte array
+        /// (property values sit at non-byte-aligned bit offsets behind the bunch header).
+        /// </summary>
+        private static bool ContainsBits(byte[] data, ulong value)
+        {
+            int totalBits = data.Length * 8;
+            for (int start = 0; start + 64 <= totalBits; start++)
+            {
+                ulong v = 0;
+                for (int i = 0; i < 64; i++)
+                {
+                    v |= (ulong)((data[(start + i) >> 3] >> ((start + i) & 7)) & 1) << i;
+                }
+                if (v == value) { return true; }
+            }
+            return false;
         }
 
         // One decoded export entry (the PackageMapExporter recursive form).

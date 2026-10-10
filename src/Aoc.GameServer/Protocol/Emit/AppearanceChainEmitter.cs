@@ -68,31 +68,12 @@ public static class AppearanceChainEmitter
         // ServerAcknowledgePossession sent immediately after the ch19 SNA resolves pawn
         // 10341538. Our possessed pawn = the ch4 chain's block.Pawn, whose components are
         // registered by BuildPawnExportEntries with the SAME paths ("BaseCharacterInfo",
-        // "CombatInfo", "Character Appearance"), so the ch19 chain's three data blocks remap
+        // "CombatInfo", "Character Appearance"), so the ch19 chain's data blocks remap
         // onto the possessed pawn's components - the morphs then land where the camera looks.
         // The 5 empty storage blocks have no ch4 counterparts and stay on the ch19 pawn.
-        FIntrepidNetworkGUID pcGuid = new()
-        {
-            ObjectId = block.PlayerController,
-            ServerId = 60,
-            Randomizer = SpawnEmitters.RandomHash(block.PlayerController),
-        };
-        RemapGuid(content, OwnerCapturedGuid, pcGuid);
-        RemapGuid(content, [10341540, 60, Ch19Randomizer], new FIntrepidNetworkGUID
-        {
-            ObjectId = block.BaseCharacterInfo, ServerId = 60,
-            Randomizer = SpawnEmitters.RandomHash(block.BaseCharacterInfo),
-        });
-        RemapGuid(content, [10341542, 60, Ch19Randomizer], new FIntrepidNetworkGUID
-        {
-            ObjectId = block.CombatComponent, ServerId = 60,
-            Randomizer = SpawnEmitters.RandomHash(block.CombatComponent),
-        });
-        RemapGuid(content, [10341554, 60, Ch19Randomizer], new FIntrepidNetworkGUID
-        {
-            ObjectId = block.Appearance, ServerId = 60,
-            Randomizer = SpawnEmitters.RandomHash(block.Appearance),
-        });
+        // Applied to BOTH the region-955 content and every tail fragment (the deltas
+        // reference the same guid families).
+        ApplyGuidRemaps(content, block);
 
         var bunches = new List<byte[]>(5);
 
@@ -175,7 +156,92 @@ public static class AppearanceChainEmitter
             chSeq++;
         }
 
+        // The tail (chSeq 959-983 verbatim): the GUIDExport partial-initials (959/962/967/
+        // 972 - the storage-component + the 8-bundle registrations), the content delta
+        // regions between them, the full reliable bunch at 971, and the AppearanceIDs delta
+        // at 983. The 2026-10-10b scan proved the 4 equip slots (the TypeId + the 4
+        // RecordGuids) ride chSeq 983 ONLY - region 955 has zero bit-level hits - which is
+        // why the scraped component had AppearanceIDs=[0] and SilhouetteMesh=NULL: the
+        // genuine client received the arrays in these later deltas and we never sent them.
+        // chSeq continues at chSeqBase+5; the same guid remaps apply per fragment.
+        foreach (AppearanceChainTailProbe.TailFragment tail in AppearanceChainTailProbe.Fragments)
+        {
+            byte[] tailContent = (byte[])tail.Content.Clone();
+            ApplyGuidRemaps(tailContent, block);
+            AppendTailFragment(bunches, chSeq, tail, tailContent);
+            chSeq++;
+        }
+
         return bunches;
+    }
+
+    /// <summary>
+    /// The guid remaps shared by the region-955 content and the tail fragments: the
+    /// Owner guid (the capture's PC) and the three data-block guids remap onto the
+    /// possessed pawn's components so the property deltas land where the camera looks.
+    /// Each captured guid occurs at most once per fragment; absence is fine.
+    /// </summary>
+    private static void ApplyGuidRemaps(byte[] content, PlayerNetGuidBlock block)
+    {
+        RemapGuid(content, OwnerCapturedGuid, new FIntrepidNetworkGUID
+        {
+            ObjectId = block.PlayerController,
+            ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.PlayerController),
+        });
+        RemapGuid(content, [10341540, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.BaseCharacterInfo, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.BaseCharacterInfo),
+        });
+        RemapGuid(content, [10341542, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.CombatComponent, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.CombatComponent),
+        });
+        RemapGuid(content, [10341554, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.Appearance, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.Appearance),
+        });
+    }
+
+    /// <summary>
+    /// Append one verbatim tail fragment: the header mirrors the extracted flags exactly
+    /// (the GUIDExport partial-initials = init+pme with open=0; 971 = a FULL bunch; the
+    /// content = PartialCont/PartialFinal). The exports ride the fragment's own content,
+    /// so the header only needs the pme bit - ExplicitHasPme/HasPmeValue set it without
+    /// duplicating the export section into the payload.
+    /// </summary>
+    private static void AppendTailFragment(List<byte[]> bunches, ushort chSeq,
+        AppearanceChainTailProbe.TailFragment frag, byte[] content)
+    {
+        EmitContext context = new()
+        {
+            Channel = AppearanceChannel,
+            ChSequence = chSeq,
+            IsReliable = frag.Reliable,
+            IsControl = false,
+            BOpen = frag.Open,
+            BClose = frag.Close,
+            IsPartial = frag.Partial,
+            PartialInitial = frag.PartialInitial,
+            PartialCustomExportsFinal = false,
+            PartialFinal = frag.PartialFinal,
+            ChNameIsHardcoded = true,
+            ChNameENameIdx = 102, // Actor
+            ExplicitHasPme = true,
+            HasPmeValue = frag.HasExports,
+            PackageMapExports = [],
+        };
+
+        Ue5BitWriter writer = new(content.Length + 64);
+        ActorBuilder.WriteBunchHeader(writer, context, (uint)(frag.ContentBits));
+        for (int i = 0; i < frag.ContentBits; i++)
+        {
+            writer.WriteBit((content[i >> 3] >> (i & 7)) & 1);
+        }
+        bunches.Add(writer.ToArray());
     }
 
     /// <summary>
