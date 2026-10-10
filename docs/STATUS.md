@@ -6,6 +6,29 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10e - ch19 ROUND 16: THE ARRAYS LAND, THE CLIENT CRASHES ON THE
+>   KNOWN UISAVE NULL-DEREF. The user's run: the client IN-WORLD (no pacing timeouts -
+>   the corrected ack compare throttled the chain properly), the pawn = still invisible,
+>   the client crashed ~88s after launch. THE WINS: (1) the "not in parent actor"
+>   errors = GONE - the actor remap worked; (2) SetChannelActor (ChIndex 19) = the
+>   POSSESSED pawn (guid 16777218) - the ch19 channel = the possessed pawn's own channel,
+>   matching the genuine semantics; (3) the FULL tail = received (the 30 bunches through
+>   chSeq 431 = the AppearanceIDs delta, 259.4B) with ZERO protocol errors; (4)
+>   FastArrayDeltaSerialize for EEquipSlotFRepHeldItemAppearanceMapElement = READING -
+>   the equip-slot FastArray deltas = APPLYING for the first time; (5) the Sentry user
+>   context = Race=Kaelar, Archetype=Mage - the CharacterCustomization = live client-
+>   side; (6) the crash screenshot = in-world, the terrain + the name tag + a SHADOW
+>   under the tag (something at the pawn = shadow-casting). THE CRASH (the minidump
+>   parsed): code 0xC0000005 read at fault_addr=0x8, the RIP = RVA 0x3B82896 = the FIRST
+>   instruction of sub_3B82890 (mov eax, [rcx+8]) = rcx = NULL - called from
+>   sub_673E1D0 = the UISave ENVIRONMENT RESOLVER (the strings UISave_v9/Dev/QA/PTR)
+>   with a NULL object - the SAME client-side UISave null-deref the M6-era run 6 hit
+>   (movement-triggered, the mouse-look viewport messages right before the crash) - NOT
+>   a new regression. The dump = sentry-native/reports/d76baaeb-6d5e-4845-bbc4-7d71b17e
+>   28f6.dmp (the parse = the python minidump walk: the exception stream + the module
+>   list + the crashing thread's stack from the Rsp). NEXT: the scrape (the AppearanceIDs
+>   = the 4 slots, the SilhouetteMesh = non-null) -> the mesh build -> v3; the UISave
+>   crash = the separate known client issue (the M6-era note).
 > Updated: 2026-10-10d - ch19 ROUND 15: THE PARENT CHECK REJECTS THE HALFWAY REMAP -
 >   THE ACTOR GUID NOW REMAPS TOO. The user's run: the client ENTERED THE WORLD (the
 >   pacing held - the ack-paced waits all timed out but continued, so the chain drained
