@@ -6,6 +6,24 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10c - ch19 ROUND 14: THE TAIL BURST OVERFLOWED THE CLIENT'S
+>   RELIABLE BUFFER - THE ACK-PACED SEND FIX. The user's run: the client never entered
+>   the world, stuck on the loading screen in a reconnect loop. The log: the ch19 tail
+>   WAS received (the sequences 610-617 = through the second GUIDExport, the sizes match
+>   the extracted fragments exactly), then the client registered
+>   ClosedConnectionsDueToReliableBufferOverflow and DIED - frame 802 = a FRESH
+>   InitSequence handshake ("Welcomed by server") = the reconnect; the loop = each
+>   reconnect re-bursts and re-overflows. ROOT CAUSE: the 19KB tail (25 bunches) sent
+>   back-to-back while the client is on the loading screen (the net driver barely
+>   ticked) overflowed its incoming reliable buffer. The client DOES ack during loading
+>   (the acks flowed for the spawn sequence), so the fix = throttle to the client's
+>   drain rate: SendAckPaced in NativeConnectSequencer - after each ch19 SendReliable,
+>   wait (bounded 2s, the 5ms poll) for the client's cumulative ack (session.InAckSeq,
+>   the circular 16-bit compare vs the carrier packet seq) to cover the carrier before
+>   sending the next; the timeout = a safety valve that logs and continues. The spawn
+>   sequence + ch14 + ch114 = unchanged (the proven path). Suite green 411/0/5.
+>   NEXT: rerun -> the client in-world -> the scrape (the AppearanceIDs = the 4 slots,
+>   the SilhouetteMesh populated) -> the mesh builds -> v3.
 > Updated: 2026-10-10b - ch19 ROUND 13: THE USER SCRAPE DECODED + THE APPEARANCEIDS
 >   LOCATED AT chSeq 983 - THE CHAIN CONTINUES PAST 958. The user's generative-session
 >   scrape (Debugging/output/Appearance/Generated/): CharacterCustomization = FULLY
