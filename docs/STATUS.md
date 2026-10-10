@@ -6,6 +6,34 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-09f - ch19 ROUND 11: ROOT CAUSE OF THE INVISIBLE PAWN FOUND - the
+>   ch19 chain = THE POSSESSED PAWN's chain, and ours creates TWO pawns. User visual:
+>   no change, no pawn, the default "player" name tag. The genuine session's log (the
+>   replay-fed) shows the possession flow: "InternalLoadObject loaded PlayerPawn_C
+>   ..._2147476974 from NetGUID <10341538>" IMMEDIATELY followed by "Sent RPC:
+>   AoCPlayerControllerBP_C_2147478994::ServerAcknowledgePossession" on the SAME frame -
+>   the ch19 chain's SNA creates the pawn, the parked PC Pawn property resolves, the
+>   possession completes. The genuine ch4 = the NPC channel (Node_Villager/Goblin/
+>   GatewaySentry), NOT the pawn. OUR FLOW: the ch4 chain (a remote-pawn-style chain,
+>   component set Alignment/InteractInfo/Ability/Stats - mirrored from the remote pawn
+>   chains ch78/94/111) creates the pawn block.Pawn = possessed = MESHLESS (empty
+>   appearance, the v2c form); the ch19 chain (the genuine local-pawn chain, component
+>   set BaseCharacterInfo/CombatInfo/OwnerInfo/Backpack/Equipment/QuestStorage/
+>   RewardStorage/Character Appearance + the 26950b morphs) creates a SECOND pawn
+>   10341538 = unpossessed orphan. The morphs process on the ORPHAN's components -
+>   nothing the camera looks at. FIX (this round, minimal): the ch19 chain's three
+>   data blocks remap onto the POSSESSED pawn's components - BaseCharacterInfo
+>   (10341540) -> block.BaseCharacterInfo, CombatInfo (10341542) -> block.CombatComponent,
+>   Character Appearance (10341554) -> block.Appearance; all with RandomHash rnds; the
+>   same paths BuildPawnExportEntries registers. RemapGuid helper = the bit-level search
+>   (the guids sit at non-byte-aligned bits: 839/1323/2247; byte-aligned LE searches miss
+>   them). The 5 empty storage blocks + the SNA stay on the ch19 pawn (no ch4
+>   counterparts; the orphan pawn is meshless/unpossessed = harmless). Suite green
+>   409/0/5. NEXT: rerun -> the morphs land on the possessed pawn -> the pawn renders
+>   with the capture's morphs -> then v3 = the full local-pawn chain rework (the
+>   genuine 9-block form with the 5 storage components + the synthetic 83-morph table),
+>   the probes deleted per Option-2. TERRAIN still broken/missing = the WP-streaming
+>   track (separate, not this round).
 > Updated: 2026-10-09e - ch19 ROUND 10: THE CHAIN VALIDATED END-TO-END, ZERO ERRORS.
 >   Live run with the 8 upfront sub-object registrations: ZERO NOT_IN_CACHE, ZERO
 >   ReadContentBlockPayload failures, ZERO quota/RepIndex/disconnect errors (the only
