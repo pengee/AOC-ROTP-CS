@@ -6,6 +6,37 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-10a - ch19 ROUND 12: THE REMAPS LANDED, THE WALK NEVER MATCHES -
+>   PROPERTY VALUES LIKELY NEVER APPLIED. Live run with the data-block remaps: the
+>   remapped guids RESOLVED to the possessed pawn's components (BaseCharacterInfo =
+>   PlayerInfo ...PlayerPawn_C_2147479035.BaseCharacterInfo loaded at the ch19 window;
+>   Character Appearance = CharacterAppearanceComponent loaded + a SECOND replicator
+>   created for it; zero NOT_IN_CACHE/failures). The pawn's CDO spawn creates its
+>   components, so no "Instantiating sub-object" lines (the stably lookup = FOUND).
+>   BUT: no visual change. IDA dig (the walk machinery fully mapped): sub_44E6570 =
+>   the property-application walk - the match path reads the u16 pb (slot 48), calls
+>   sub_44E0900 (the value reader = the set), reads the next handle (slot 51 SIP), and
+>   recurses per array element (the 32-byte command records: +8 = the next command idx,
+>   +10 = the element stride, +12/+16 = the data/value offsets, +22 = the FProperty idx,
+>   +28 = the special-command flag -> sub_44E6B90). The match = the iteration counter
+>   (state+0x2C, ++ per visit) == the expected handle (context+0x90 = the wire's current
+>   handle, updated after each match). sub_44E4A40 = the initial section: the Mode-A
+>   flag (*(repLayout+240))&1 -> sub_44E5420; the Mode-B path = the v30 bit + the SIP
+>   handle0 + the 4B-if-v30, the walk context v47 = the first handle, the state = [data,
+>   base, netguid][idx=0][count=*(a1+64)-1][counter=0]; SUCCESS = walk returns 1 AND the
+>   first handle == 0 (the INIT-OK BP path; INIT-FAIL = the walk-0 OR the handle!=0).
+>   WVAL/WNEXT = 0 in EVERY round = the walk's match path NEVER fired - even for the
+>   ch19's data blocks (the REAL payloads with the properties). The ch3/ch4 chains =
+>   the empty/A1 forms (the handle = 0, the commands all skipped = the expected walk
+>   behavior), so the property application has NEVER been verified to work at all.
+>   Also: the dispatcher's initial-section gate = a4 (the per-block bool) AND
+>   !vtable+1200(*(a1+88)+120); the struct reader (sub_44E4620) runs on the same !v68
+>   condition; the change section (sub_3F2DC60) always runs. SHIPPED: v34
+>   walk-internals BP set (14 bps = the v33 set + WALK-ENTRY @0x44E659D logging
+>   Idx/Cnt/Ctr/Exp, WALK-MATCH @0x44E65EC, WALK-EXIT1 @0x44E6A26). NEXT: rerun with
+>   v34 -> the walk's runtime state shows why the match never happens (Cnt=0 = the
+>   command copy empty; the counter never = Exp = the matching broken; WALK-MATCH
+>   fires = the values apply and the visual gap is elsewhere) -> v3.
 > Updated: 2026-10-09f - ch19 ROUND 11: ROOT CAUSE OF THE INVISIBLE PAWN FOUND - the
 >   ch19 chain = THE POSSESSED PAWN's chain, and ours creates TWO pawns. User visual:
 >   no change, no pawn, the default "player" name tag. The genuine session's log (the
