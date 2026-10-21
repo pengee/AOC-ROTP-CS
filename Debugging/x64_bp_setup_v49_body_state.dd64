@@ -1,0 +1,55 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x5FF2D80",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V49 B1: THE AIDs OnRep BODY ENTRY (sub_5FF2D80 - the live RVA 0x5FF2D80 captured by v48 = the IDB address, so the code + offsets = the live build's). THE FULL COMPONENT STATE AT THE NOTIFY: gate=[rcx+0xC8] (the validity-gated object sub_56F0E70 checks - the whole body is a no-op if it fails), ccn=[rcx+0x540] (the CC delegate subscriber count, v48-proven 0), and the SIX dispatch slots the handler iterates (comp+0x6D0/0x6D8/0x700/0x708/0x710/0x740 - the object set the r17 scrape showed all-NULL in ours). ONE LINE = the complete scaffolding state.",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V49 BODY comp={p:rcx} gate={p:[rcx+C8]} ccn={d:[rcx+540]} s0={p:[rcx+6D0]} s1={p:[rcx+6D8]} s2={p:[rcx+700]} s3={p:[rcx+708]} s4={p:[rcx+710]} s5={p:[rcx+740]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x5FF2DD0",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V49 B2: THE CC DELEGATE BROADCAST (sub_5FF2DD0, kept from v48) - the subscriber count [rcx+0x540] (v48 measured 0 = the smoking gun; keep it to correlate with the B1 state line).",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V49 BCAST d={p:rcx} n={d:[rcx+540]} arr={p:[rcx+538]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x4FA5E20",
+   "enabled": true,
+   "oldbytes": "0x8B48",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V49 B3: OnRep_AppearanceIDs TRAMPOLINE (kept from v48) - logs the live body address for the run record.",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V49 AIDSTRAMP comp={p:rcx} body={p:[[rcx]+570]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

@@ -15,6 +15,7 @@ namespace Aoc.GameServer.Protocol.Schema
             public const string GmCommands      = "GlobalGMCommands";
             public const string PersistentLevel = "PersistentLevel";
             public const string GameWorld       = "Verra_World_Master";
+            public const string HudClass        = "BP_AOCHUD_C";   // generated class of /Game/UI/Widgets/BP_AOCHUD
         }
 
         public static class AssetIds
@@ -32,6 +33,7 @@ namespace Aoc.GameServer.Protocol.Schema
             public const string PlayerPawn       = "/Game/ThirdPersonCPP/Blueprints/PlayerPawn";
             public const string PlayerState      = "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP";
             public const string PlayerController = "/Game/ThirdPersonCPP/Blueprints/AoCPlayerControllerBP";
+            public const string HudWidget        = "/Game/UI/Widgets/BP_AOCHUD";
         }
 
         public static string GetGmCommandObject() => $"{AssetPaths.GameSystemsPlugins}.{Assets.GmCommands}";

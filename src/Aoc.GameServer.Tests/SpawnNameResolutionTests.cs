@@ -60,7 +60,7 @@ namespace Aoc.GameServer.Tests
             // via BuildGamePacket), so the NameUpdate seq must be derived from the pre-call value.
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
         
             Assert.Equal(expected, nameUpdate);
         }
@@ -80,7 +80,7 @@ namespace Aoc.GameServer.Tests
 
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
             Assert.Equal(expected, nameUpdate);
         }
 
@@ -96,7 +96,7 @@ namespace Aoc.GameServer.Tests
 
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
             Assert.Equal(expected, nameUpdate);
         }
 
@@ -136,7 +136,7 @@ namespace Aoc.GameServer.Tests
 
                 byte[] nameUpdate = result.NameUpdate;
                 uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-                byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "Alice", 0x6A);
+                byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "Alice", 0x6A);
                 Assert.Equal(expected, nameUpdate);
             }
             finally
@@ -177,7 +177,7 @@ namespace Aoc.GameServer.Tests
 
                     // Fallback observable: name resolves to the latest selection (Bob).
                     uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-                    byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 2, "Bob", 0x6A);
+                    byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "Bob", 0x6A);
                     Assert.Equal(expected, result.NameUpdate);
                 }
                 finally

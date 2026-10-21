@@ -26,6 +26,7 @@ dump is the parent `AGENTS.md` at repo root. This file is specific to the C# por
 |-----|-----------|
 | `docs/INDEX.md` | **Entry point.** Maps every doc to its topic; one owner per fact |
 | `docs/STATUS.md` | **Current state**: what works, open items (dated), env-var gates, test status |
+| `docs/GRAMMAR_PARITY_PLAN.md` | The L0-L7 layer inventory + Phases A-D: the systematic program to finish the wire grammar |
 | `docs/DOX_AGENTS.md` | **Rules of the tree**: when and how any doc gets updated (ownership, supersession, plan lifecycle, evidence) |
 | `docs/RUNBOOK-live-client.md` | Driving the real `AOCClient.exe` against the emulator (prereqs, cert, env vars, failure table) |
 | `docs/wire/ReplicationGrammar.md` | Canonical SNA → V3 → post-V3 grammar (IDA-grounded) |

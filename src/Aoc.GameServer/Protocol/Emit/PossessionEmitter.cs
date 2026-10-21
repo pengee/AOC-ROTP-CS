@@ -42,7 +42,9 @@ namespace Aoc.GameServer.Protocol.Emit
 
         // 17-bit V3 property-block header, transmission order (verified against replay seq=992).
         // Structural envelope only — identical for all players, no player data.
-        private const string V3PropertyHeaderBits = "01111011000100000";
+        // Internal (2026-10-12): shared with PcPostOpenPropertyEmitter — the follow-up
+        // property bunches clone this exact live-proven block shape.
+        internal const string V3PropertyHeaderBits = "01111011000100000";
 
         /// <summary>Build the bare possession bunch content (no bunch header).</summary>
         /// <returns>The content bytes (padded to a byte boundary) and the exact content bit count.</returns>
@@ -84,7 +86,9 @@ namespace Aoc.GameServer.Protocol.Emit
             EmitContext context = new()
             {
                 Channel = profile.PcChannel,
-                ChSequence = profile.PcChSequence + 1,
+                // Round 38: PcChSequence + 2 — the PC open now occupies [+0, +1] as a partial
+                // window (the 954/955 form); the possession follows the window's close.
+                ChSequence = profile.PcChSequence + 2,
                 IsReliable = true,
                 IsPartial = false,
                 IsControl = false,

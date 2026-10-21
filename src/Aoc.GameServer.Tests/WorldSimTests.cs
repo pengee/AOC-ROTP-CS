@@ -172,10 +172,26 @@ namespace Aoc.GameServer.Tests
             // PC bunch is a control bunch with BOpen=true → first bit (LSB of byte 0) == 1.
             Assert.Equal(1, result.PcSpawn[0] & 1);
 
-            List<byte[]> expected = [result.PcSpawn, ..result.PawnSpawnBunches, result.PlayerStateSpawn, result.Possession];
-            Assert.Equal(expected.Count, cs.PendingSpawnBunches.Count);
+            List<byte[]> expected = [result.PcSpawn, result.PcSpawnFinal, ..result.PawnSpawnBunches, result.PlayerStateSpawn, result.PlayerStateFinal, result.Possession];
+            // Rounds 32+35: the PC init-chain follow-ups ride LAST on ch3 when
+            // AOC_SEND_PC_INIT_CHAIN is on (the default — no CLI args in the test environment):
+            // the BP_AOCHUD class-export bunch, then the HUD-setup RPC bunch (round 36), then
+            // the THREE Phase-D login-response bunches (2026-10-12: voice+streaming-status,
+            // ClientSetTime, ClientRestart+ClientSetCameraMode — bit-exact vs the genuine
+            // chSeq 958/959/992, gated AOC_SEND_PC_LOGIN_RESPONSES default ON). The
+            // round-42 PlayerState-link is gated behind AOC_SEND_PS_LINK (DEFAULT OFF since
+            // r43: the r46 law — the [0][1] delta path is RPC-only).
+            Assert.Equal(expected.Count + 5, cs.PendingSpawnBunches.Count);
             for (int i = 0; i < expected.Count; i++)
                 Assert.Equal(expected[i], cs.PendingSpawnBunches[i]);
+            Assert.NotEmpty(cs.PendingSpawnBunches[^5]);   // the BP_AOCHUD class-export bunch
+            Assert.NotEmpty(cs.PendingSpawnBunches[^4]);   // the HUD-setup RPC bunch (h53/BP_AOCHUD_C)
+            Assert.NotEmpty(cs.PendingSpawnBunches[^3]);   // voice+streaming-status (h70/h27/h69)
+            Assert.NotEmpty(cs.PendingSpawnBunches[^2]);   // ClientSetTime (h260)
+            Assert.NotEmpty(cs.PendingSpawnBunches[^1]);   // ClientRestart+ClientSetCameraMode (h45/h50)
+            // The PlayerState-link stays OFF by default (the r46 law: the [0][1] delta
+            // path is RPC-only; property writes are connection-killers -- the PS-ref
+            // moves to the Phase-A root-blob replication).
         }
     }
 }

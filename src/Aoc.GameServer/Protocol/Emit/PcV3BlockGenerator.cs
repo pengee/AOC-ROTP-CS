@@ -88,11 +88,38 @@ namespace Aoc.GameServer.Protocol.Emit
         public const int PostTransformTailBits = 40;
 
         /// <summary>
-        /// The channel-actor root (A1) payload = the empty changelist [magic=0][SIP(0)] = 9 bits
+        /// The GATED-OFF baseline root (A1) payload: the empty changelist [magic=0][SIP(0)] = 9 bits
         /// (P2-A1, 2026-10-03, v28-trace-pinned — see WriteV3Blocks and ReplicationGrammar §3.2b).
-        /// SUPERSEDED: the 15-bit verbatim constant.
+        /// Used when AOC_SEND_PC_ROOT_STATE=false; superseded for the default path by the
+        /// Phase A walk chain below.
         /// </summary>
         public const int PcA1PayloadBits = 9;
+
+        // ── PHASE A (2026-10-12, r47): the ROOT WALK CHAIN — the genuine open's property path ──
+        // IDA (sub_44E4A40 Mode B driver + sub_44E6570 walker + sub_44E6B90 serializer, all
+        // decompiled 2026-10-12): the root payload = [1 flag bit][slot51 SIP: v47 = the
+        // VISIT-COUNT of the first parent entry to process] then, per processed entry,
+        // [the entry's FProperty::SerializeItem value bits][slot51 SIP: v47 = the visit-count
+        // of the NEXT entry], until a status of 0 (the walker then runs off the table and the
+        // driver succeeds iff the final v47 == 0). The object serializer reads a RAW 128-bit
+        // FIntrepidNetworkGUID — no flag bit (proven by the guid anchor in the genuine blob).
+        // The genuine 519-bit blob decodes as this SPARSE chain (TmpPcRootChainDecode, every
+        // anchor bit-asserted, Debugging/output/p2_root_chain_decode.txt):
+        //   [0][ord 1][54b visit-1 value][s19][PS guid 128b][s22][FVector 192b = 3 raw doubles:
+        //   the exact spawn coords -777664.5/616578.6875/15952.05][s24][64b zero][s52][32b
+        //   float][s0] — 519 bits EXACT.
+        // Visit 19 = AController.PlayerState (the 128-bit guid = the session's own PS — the
+        // value the genuine sets and we never sent; the r46 law: the [0][1] delta path is
+        // RPC-only, so the ROOT is the only way to deliver it). Visit 22 = APlayerController
+        // .SpawnLocation (its 192-bit value = 3 raw doubles = the pawn's spawn point — the
+        // identity is confirmed by the decoded coordinates matching the fixture's transform).
+        // The genuine's visits 24 (a default zero u64) and 52 (a session-specific float) are
+        // SKIPPED — the client keeps equivalent defaults. Visit 1's 54-bit value is skipped
+        // likewise: the chain may start at any ordinal, and the skipped AActor state is
+        // default-able. OUR CHAIN = [0][Sip(19)][PS guid][Sip(22)][SpawnLocation][Sip(0)].
+        public const uint PlayerStateVisitOrdinal = 19;
+        public const uint SpawnLocationVisitOrdinal = 22;
+        public const int PcRootStatePayloadBits = 345;   // 1 + 8 + 128 + 8 + 192 + 8
 
         // The PC component sub-objects are referenced in the V3 blocks by their full 128-bit
         // FIntrepidNetworkGUID (instance + class). Per IDA (sub_141E960) the client reads object
@@ -100,7 +127,7 @@ namespace Aoc.GameServer.Protocol.Emit
         // the matching component instance + class GUIDs are NetGuidAssign'd by NativeConnectSequencer
         // .AssignPlayerGuids from the same pcObjId (block.PlayerController), so they resolve.
 
-        public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeGmCommands = false, Action<V3BlockDumpRecord>? blockDump = null)
+        public static byte[] Build(ulong pcObjId, uint pcServerId, uint pcRandomizer, SpawnProfile profile, PlayerNetGuidBlock block, out int payloadBits, bool includeGmCommands = false, Action<V3BlockDumpRecord>? blockDump = null, bool sendRootState = true)
         {
             FIntrepidNetworkGUID pcGuid = new()
             {
@@ -151,7 +178,18 @@ namespace Aoc.GameServer.Protocol.Emit
             // 128-bit inline reference and the export entry describe the same object and resolve.
 
             Ue5BitWriter payload = new(2048);
-            List<ExportEntry> exports = SpawnEmitters.BuildPcExportEntries(pcGuid, compInstance, includeGmCommands);
+            // INIT-CHAIN FORM (includeGmCommands, 2026-10-12): match the GENUINE open exactly —
+            // the export section carries ONLY the CDO chain + the level triple + the
+            // GlobalGMCommands class chain (the ch3 decode: the genuine open registers no
+            // component classes at all — the client constructs the PC's default-subobject
+            // components itself at actor creation), and the content blocks = [1][1 root] +
+            // [0][0 GMCommands] only. Our three SDK component chains (~1950 bits) + the
+            // GMCommands chain overflow the 8191-bit BunchDataBits cap in the legacy form
+            // (8500 measured), which is WHY the genuine keeps the open minimal. Chain-off =
+            // the legacy live-proven form unchanged.
+            List<ExportEntry> exports = includeGmCommands
+                ? SpawnEmitters.BuildPcExportEntries(pcGuid, includeGmCommands: true)
+                : SpawnEmitters.BuildPcExportEntries(pcGuid, compInstance, includeGmCommands: false);
             if (exports.Count > 0)
             {
                 PackageMapExporter.WriteExportSection(payload, exports.ToArray());
@@ -167,7 +205,7 @@ namespace Aoc.GameServer.Protocol.Emit
                 payload.WriteBit(0);
             }
 
-            WriteV3Blocks(payload, pcGuid, profile, compInstance, includeGmCommands, blockDump, block);
+            WriteV3Blocks(payload, pcGuid, profile, compInstance, includeGmCommands, blockDump, block, sendRootState);
 
             // The genuine AOC PC actor-open carries NO POST-V3 actor-property substream: the real
             // server's PC bunch is exactly 949 B / 7592 bits and V3 consumes all of it (POST-V3 region
@@ -181,14 +219,65 @@ namespace Aoc.GameServer.Protocol.Emit
             return payload.ToArray();
         }
 
+        /// <summary>
+        /// Build the DEDICATED exports-only ch3 bunch registering the BP_AOCHUD asset + class
+        /// pair (the genuine chSeq-956 form; the 2026-10-12 ch3 decode). Header = the same
+        /// live-proven shape as the PC open minus BOpen: reliable, non-partial, PME=1. The
+        /// content is JUST the export section (the genuine also appends a 155-bit [0][1]
+        /// command block we do not yet model; the class registrations are the load-bearing
+        /// piece for the client's HUD init). The bunch must be EMITTED AFTER every lower
+        /// ch3 sequence (the client drops out-of-order reliable bunches), so the sequencer
+        /// routes it last with the next free ch3 sequence.
+        /// </summary>
+        public static byte[] BuildHudClassExportBunch(uint channel, ushort chSeq)
+        {
+            Ue5BitWriter payload = new(256);
+            PackageMapExporter.WriteExportSection(payload, SpawnEmitters.BuildHudClassExportEntries().ToArray());
+            int payloadBits = payload.BitPosition;
+            byte[] payloadBytes = payload.ToArray();
+
+            EmitContext context = new()
+            {
+                Channel = channel,
+                ChSequence = chSeq,
+                IsReliable = true,
+                IsPartial = false,
+                IsControl = false,
+                BOpen = false,
+                ExplicitHasPme = true,
+                HasPmeValue = true,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102, // Actor
+            };
+            Ue5BitWriter writer = new(payloadBytes.Length + 64);
+            ActorBuilder.WriteBunchHeader(writer, context, (uint)payloadBits);
+            for (int i = 0; i < payloadBits; i++)
+            {
+                writer.WriteBit((payloadBytes[i >> 3] >> (i & 7)) & 1);
+            }
+            return writer.ToArray();
+        }
+
         public static byte[] BuildBunch(byte[] payload, int payloadBits, SpawnProfile profile)
         {
+            // ROUND 38 (2026-10-13): the PC open MUST be a PARTIAL window — the genuine's
+            // chSeq-954/955 form (bPartial:1, bPartialInitial:1, bPartialFinal:0 + a
+            // partial-cont FINAL continuation). The live r25/v39 proof: our non-partial open
+            // (the client logged "Bunch Create 3: ... bPartial: 0") NEVER triggers the
+            // client's PostNetInit/BeginPlay path — the PC's BeginPlay has 0 hits across
+            // every run (the v38 invoker chain) while the PARTIAL-open actors (the ch4 pawn,
+            // ch14/ch114 NPCs) demonstrably run their gameplay code. The whole init chain
+            // (BeginPlay → IntrepidInitialize → RequestInitializeCharacter) starves on this.
+            int splitBits = OpenSplitBits(payload, payloadBits);
+
             EmitContext context = new()
             {
                 Channel = profile.PcChannel,
                 ChSequence = profile.PcChSequence,
                 IsReliable = true,
-                IsPartial = false,
+                IsPartial = true,
+                PartialInitial = true,
+                PartialFinal = false,
                 IsControl = true,
                 BOpen = true,
                 ExplicitHasPme = true,
@@ -207,7 +296,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     "Shrink the export section or split the bunch.");
             }
 
-            uint bunchDataBits = (uint)payloadBits;
+            uint bunchDataBits = (uint)splitBits;
             Ue5BitWriter writer = new(2048);
             ActorBuilder.WriteBunchHeader(writer, context, bunchDataBits);
             for (int i = 0; i < bunchDataBits; i++)
@@ -216,6 +305,63 @@ namespace Aoc.GameServer.Protocol.Emit
                 writer.WriteBit(bit);
             }
             return writer.ToArray();
+        }
+
+        /// <summary>
+        /// The PC open's partial-cont FINAL bunch (the genuine chSeq-955 form): carries the
+        /// remaining open-content bits (from the split point to the end) and closes the
+        /// partial window — the client merges the pair and runs the actor's begin-play path.
+        /// Sequenced at PcChSequence + 1, one chSeq after the partial-initial open.
+        /// </summary>
+        public static byte[] BuildOpenFinalBunch(byte[] payload, int payloadBits, SpawnProfile profile)
+        {
+            int splitBits = OpenSplitBits(payload, payloadBits);
+            int finalBits = payloadBits - splitBits;
+
+            EmitContext context = new()
+            {
+                Channel = profile.PcChannel,
+                ChSequence = (ushort)((profile.PcChSequence + 1) & 0x3FF),
+                IsReliable = true,
+                IsPartial = true,
+                PartialInitial = false,
+                PartialFinal = true,
+                IsControl = false,
+                BOpen = false,
+                ExplicitHasPme = true,
+                HasPmeValue = false,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102,
+            };
+
+            Ue5BitWriter writer = new(2048);
+            ActorBuilder.WriteBunchHeader(writer, context, (uint)finalBits);
+            for (int i = 0; i < finalBits; i++)
+            {
+                int bit = (payload[(splitBits + i) >> 3] >> ((splitBits + i) & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+            return writer.ToArray();
+        }
+
+        /// <summary>
+        /// The open-content split point between the partial-initial and partial-final bunches.
+        /// ROUND 38 REGRESSION FIX (the r39 live lesson): the client reads the EXPORT SECTION
+        /// PER BUNCH (ReceiveNetGUIDBunch at each bunch's content head) — a split landing
+        /// MID-EXPORT (the old 73% rule did: the PC's exports are ~85% of the payload) truncates
+        /// an entry, errors the bunch ("InternalLoadObject: Failed to load path name" ->
+        /// "InBunch.IsError() after ReceiveNetGUIDBunch") and kills the whole channel. THE RULE:
+        /// the split MUST land at-or-after the export section's end — computed with the canonical
+        /// StripExportSection walk — with the genuine's ~1314-bit final-bunch tail as the floor
+        /// (the 954/955 shape: exports + SNA + root in the initial, the content tail in the final).
+        /// </summary>
+        private static int OpenSplitBits(byte[] payload, int payloadBits)
+        {
+            int exportEnd = Replay.PartialReassembler.StripExportSection(payload, 0, payloadBits, null, 0);
+            int split = Math.Max(exportEnd, payloadBits - 1314);
+            if (split < 8) split = 8;
+            if (split > payloadBits - 8) split = payloadBits - 8;   // both parts non-empty
+            return split;
         }
 
         // PC SNA is emitted via the shared ActorBuilder.WriteSerializeNewActor (first-principles):
@@ -247,7 +393,7 @@ namespace Aoc.GameServer.Protocol.Emit
         ///   Grammar: docs/wire/ReplicationGrammar.md §3.2b.
         /// → three sub-object blocks → EOF, no terminal marker.
         /// </summary>
-        private static void WriteV3Blocks(Ue5BitWriter writer, FIntrepidNetworkGUID pcGuid, SpawnProfile profile, FIntrepidNetworkGUID[] compInstance, bool includeGmCommands, Action<V3BlockDumpRecord>? dump, PlayerNetGuidBlock block)
+        private static void WriteV3Blocks(Ue5BitWriter writer, FIntrepidNetworkGUID pcGuid, SpawnProfile profile, FIntrepidNetworkGUID[] compInstance, bool includeGmCommands, Action<V3BlockDumpRecord>? dump, PlayerNetGuidBlock block, bool sendRootState)
         {
             int blockIndex = 0;
 
@@ -262,24 +408,85 @@ namespace Aoc.GameServer.Protocol.Emit
             // was taken on captured_pc_spawn_reassembled_ch3.bin, which
             // ReplicationGrammar §3.1 identifies as a PHANTOM hand-stitched reassembly
             // (the genuine PC A1 = the 519-bit payload, prelude [0][SIP(1)] = one data
-            // node). The empty changelist is the client-legal minimal form: PreInit
-            // walks zero data nodes, succeeds, and the field loop exits clean at
-            // Pos==End. IDA: sub_44E4A40 / sub_44E6570 / sub_3F2DC60;
-            // docs/wire/ReplicationGrammar.md §3.2b. The root's real values ride the
-            // CDO defaults + the possession/name paths, as before.
+            // node). SUPERSEDED (2026-10-12, Phase A): the root now carries the genuine
+            // WALK CHAIN (see the constants block) — [ord 19 -> PlayerState guid][ord 22
+            // -> SpawnLocation 3 doubles][terminator]. The empty changelist below
+            // remains only as the AOC_SEND_PC_ROOT_STATE=false rollback form.
+            // IDA: sub_44E4A40 / sub_44E6570 / sub_44E6B90 / sub_3F2DC60;
+            // docs/wire/ReplicationGrammar.md §3.2b.
             int rootStart = writer.BitPosition;
             // bHasRepLayout = 1
             writer.WriteBit(1);
             // bIsActor = 1 (channel actor root)
             writer.WriteBit(1);
 
-            const int rootPayloadBits = PcA1PayloadBits;
+            int rootPayloadBits = sendRootState ? PcRootStatePayloadBits : PcA1PayloadBits;
             writer.WriteSip((ulong)rootPayloadBits);
-            writer.WriteBit(0);   // PreInit magic = 0 (no 0xABADF00D dword)
-            writer.WriteSip(0);   // firstDataNodeIdx = 0: the empty changelist terminator
+            if (sendRootState)
+            {
+                // PHASE A (2026-10-12): the genuine walk chain, minimal faithful subset —
+                // [flag 0][ord 19: PlayerState][128-bit PS guid][ord 22: SpawnLocation]
+                // [3 raw doubles][terminator 0] = 345 bits (see the constants block for
+                // the IDA grounding + the genuine 519-bit decode). The PS guid uses the
+                // SAME construction as NativeConnectSequencer.AssignOne / the ch5 PS open
+                // (ObjectId=block.PlayerState, ServerId=profile.ServerId,
+                // RandomHash) so the client's FObjectProperty serializer resolves it to
+                // our PlayerState actor — the delivery the genuine performs and the r46
+                // law says can ONLY ride the root (the [0][1] delta path is RPC-only).
+                writer.WriteBit(0);                                  // PreInit magic = 0 (no 0xABADF00D dword)
+                writer.WriteSip(PlayerStateVisitOrdinal);            // -> visit 19 = AController.PlayerState
+                IntrepidNetGuid.Write(writer, new FIntrepidNetworkGUID
+                {
+                    ObjectId = block.PlayerState,
+                    ServerId = profile.ServerId,
+                    Randomizer = SpawnEmitters.RandomHash(block.PlayerState),
+                });
+                writer.WriteSip(SpawnLocationVisitOrdinal);          // -> visit 22 = APlayerController.SpawnLocation
+                writer.WriteUInt64(BitConverter.DoubleToUInt64Bits(profile.SpawnX));
+                writer.WriteUInt64(BitConverter.DoubleToUInt64Bits(profile.SpawnY));
+                writer.WriteUInt64(BitConverter.DoubleToUInt64Bits(profile.SpawnZ));
+                writer.WriteSip(0);                                  // terminator: the walk ends, final v47 == 0
+            }
+            else
+            {
+                // The gated-off r40 baseline (AOC_SEND_PC_ROOT_STATE=false): the empty
+                // changelist — PreInit walks zero data nodes, the field loop exits clean.
+                writer.WriteBit(0);   // PreInit magic = 0 (no 0xABADF00D dword)
+                writer.WriteSip(0);   // firstDataNodeIdx = 0: the empty changelist terminator
+            }
 
             dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 1, rootStart, writer.BitPosition - rootStart, rootPayloadBits,
                 "ActorRootRepLayout", V3BlockDump.HexBits(writer.RawBytes, rootStart, writer.BitPosition - rootStart)));
+
+            // ── GLOBALGMCOMMANDS SUB-OBJECT (2026-10-12, the ch3 decode / round 31): the genuine
+            // open's ONE dynamic sub-object, instantiated RIGHT AFTER the root block with an EMPTY
+            // payload (the capture: sub 10341532/60/1860730596, class 485698175673737329/0/0,
+            // payload 0 — its callout FastArray data follows in later bunches). Round 30 proved
+            // the client NEVER runs the PC's BeginPlay/IntrepidInitialize dispatch in our
+            // sessions while every client-side prerequisite exists — the leading mechanism = the
+            // PC's sub-object ecosystem never arrives, so initial replication plausibly never
+            // completes. The instance guid mints from the PC ObjectId (DeriveGmCommandsObjId);
+            // the class guid is the registered identity constant (AssetIds.GmCommandLeaf), the
+            // export chain for which BuildPcExportEntries just wrote.
+            if (includeGmCommands)
+            {
+                int gmStart = writer.BitPosition;
+                FIntrepidNetworkGUID gmInstance = new FIntrepidNetworkGUID
+                {
+                    ObjectId = SpawnEmitters.DeriveGmCommandsObjId(pcGuid.ObjectId),
+                    ServerId = pcGuid.ServerId,
+                    Randomizer = pcGuid.Randomizer,
+                };
+                FIntrepidNetworkGUID gmClass = new FIntrepidNetworkGUID
+                {
+                    ObjectId = Aoc.GameServer.Protocol.Schema.AssetStrings.AssetIds.GmCommandLeaf,
+                    ServerId = 0,
+                    Randomizer = 0,
+                };
+                WriteSubObjectDynamic(writer, gmInstance, gmClass);
+                dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 0, gmStart, writer.BitPosition - gmStart, 0,
+                    "GlobalGMCommands", V3BlockDump.HexBits(writer.RawBytes, gmStart, writer.BitPosition - gmStart)));
+            }
 
             // The three component CLASS GUIDs (ObjectId = DeriveComponentClassObjId(pcObjId, i+1)),
             // minted from the SAME pcGuid the emitter and NativeConnectSequencer.AssignPlayerGuids
@@ -297,16 +504,21 @@ namespace Aoc.GameServer.Protocol.Emit
                 };
             }
 
-            // Emit each PC component as a [0][0] DynamicSubObject — mirrors the genuine's sub-object
-            // blocks. The client creates the component and applies CDO defaults. The genuine PC has
-            // MORE sub-objects (internal archetype-typed ones we do not yet model); emitting our SDK
-            // components is a valid P3 subset.
-            for (int i = 0; i < compInstance.Length; i++)
+            // Emit each PC component as a [0][0] DynamicSubObject — the LEGACY live-proven form
+            // (chain-off only). The INIT-CHAIN form skips these: the genuine open's blocks are
+            // [1][1 root] + the one [0][0] GlobalGMCommands block — the client constructs the
+            // PC's default-subobject components itself at actor creation, so our synthetic
+            // component blocks (and their ~1950-bit class chains) are a legacy addition that
+            // the budget cap and the genuine topology both retire when the chain is on.
+            if (!includeGmCommands)
             {
-                int start = writer.BitPosition;
-                WriteSubObjectDynamic(writer, compInstance[i], compClass[i]);
-                dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 0, start, writer.BitPosition - start, 0,
-                    "ComponentSubObj_" + i, V3BlockDump.HexBits(writer.RawBytes, start, writer.BitPosition - start)));
+                for (int i = 0; i < compInstance.Length; i++)
+                {
+                    int start = writer.BitPosition;
+                    WriteSubObjectDynamic(writer, compInstance[i], compClass[i]);
+                    dump?.Invoke(new V3BlockDumpRecord(blockIndex++, 0, start, writer.BitPosition - start, 0,
+                        "ComponentSubObj_" + i, V3BlockDump.HexBits(writer.RawBytes, start, writer.BitPosition - start)));
+                }
             }
 
             // NO terminal marker after the last block: the genuine stream simply ENDS (the client's

@@ -163,20 +163,43 @@ namespace Aoc.GameServer.Protocol.Emit
         public static ulong DeriveComponentClassObjId(ulong baseObj, uint salt) => DeriveComponentObjId(baseObj, salt + 1000);
 
         /// <summary>
+        /// Deterministically mint the GlobalGMCommands SUB-OBJECT instance guid for a player's
+        /// PC (salt 200 — clear of the component instance salts 1..3 and class salts 1001..1003).
+        /// The genuine open's [0][0] block instantiates this sub-object from the
+        /// <see cref="AssetStrings.AssetIds.GmCommandLeaf"/> class guid (the 2026-10-12 ch3 decode:
+        /// sub 10341532 / class 485698175673737329 in the capture); ours mints both from the
+        /// PC ObjectId, never captured.
+        /// </summary>
+        public static ulong DeriveGmCommandsObjId(ulong pcObjId) => DeriveComponentObjId(pcObjId, 200);
+
+        // Minted BP_AOCHUD export guids (the HUD asset UPackage + its generated class). The
+        // genuine registers the pair via a DEDICATED exports-only ch3 bunch right after the
+        // open chain (the 2026-10-12 ch3 decode: asset 7805116325763694055
+        // "/Game/UI/Widgets/BP_AOCHUD" + class 8463636446363390223 "BP_AOCHUD_C"); the client
+        // resolves by path, so minted identity values are used (never captured).
+        internal const ulong HudAssetObj = 0x51A9E2C701D0F010UL;   // /Game/UI/Widgets/BP_AOCHUD
+        internal const ulong HudClassObj = 0x51A9E2C701D0F011UL;   // BP_AOCHUD_C
+
+        /// <summary>
         /// Build the PackageMap export entries for the PC ActorOpen:
         ///   [0] Default__AoCPlayerControllerBP_C → /Game/.../AoCPlayerControllerBP
         ///   [1] PersistentLevel → Verra_World_Master → /Game/Levels/Verra_World_Master
-        ///   [2] (GM ONLY) GlobalGMCommands class (ObjectId 485698175673737329) — capture-verified.
-        ///       It is UNHOOKED from the default spawn: appended only when
-        ///       <paramref name="includeGmCommands"/> is true (i.e. the logging-in account has been
-        ///       flagged as a GM). For normal players the bare "GlobalGMCommands" path plus its module
-        ///       outer (GmCommandOuter) cannot be resolved by the client (that module NetGUID is never
-        ///       assigned), so including it poisons the bunch → InternalLoadObject fails →
-        ///       Bunch.IsError → ReadContentBlockHeader fails → ContentBlockFail → disconnect
-        ///       (see the 2026-08-19 root-cause analysis in AOC-ROTP-CS docs / ClientLogs/AOC.log).
+        ///   [2] (INIT CHAIN) GlobalGMCommands class (ObjectId 485698175673737329) — the genuine
+        ///       open's export section carries this chain for EVERY player (the 2026-10-12 ch3
+        ///       decode: guid 485698175673737329, path "GlobalGMCommands", outer = the
+        ///       /Script/GameSystemsPlugin module package), and the open's [0][0] block then
+        ///       instantiates the sub-object from it. The 2026-08-19 "poisons the bunch" finding
+        ///       is SUPERSEDED on two counts: (a) the stub declared the CAPTURE's checksum
+        ///       0xCAAAEE3E — per the 2026-10-10i CHECKSUM LAW a declared nonzero mismatch
+        ///       disconnects (0 = the check skips); (b) the captured module-outer guid was
+        ///       unregistered in our sessions — the MINTED module outer
+        ///       (<see cref="GameSystemsPluginModuleObj"/>) is the live-proven form (the
+        ///       component class chains resolve through it every run).
         /// </summary>
         /// <param name="pcGuid">The PC actor's full minted NetGUID (ObjectId + ServerId + Randomizer).</param>
-        /// <param name="includeGmCommands">When true, append the GlobalGMCommands export (GM accounts only).</param>
+        /// <param name="includeGmCommands">When true, append the GlobalGMCommands export (the
+        /// init-chain extension; the genuine sends it for every player, so the sequencer passes
+        /// the AOC_SEND_PC_INIT_CHAIN flag through here).</param>
         public static List<ExportEntry> BuildPcExportEntries(FIntrepidNetworkGUID pcGuid, bool includeGmCommands = false)
         {
             ExportEntry leaf0 = ExportEntry.Asset(PcArchetypeObj, AssetStrings.Blueprints.PlayerController, 0x6b62891c, noLoad: false);
@@ -197,19 +220,65 @@ namespace Aoc.GameServer.Protocol.Emit
             List<ExportEntry> entries = [leaf0, leaf1];
             
             if (!includeGmCommands) return entries;
-            
-            // GM-only export. Kept (not deleted) so GM-flagged accounts can receive it, but unhooked
-            // from the default spawn — the bare "GlobalGMCommands" path + module outer is unresolvable
-            // on the client unless the GmCommandOuter NetGUID is assigned, which would poison the bunch
-            // (ContentBlockFail) for non-GM players. Only appended for GM accounts.
-            ExportEntry leaf2 = ExportEntry.Asset(485698175673737329UL, AssetStrings.Assets.GmCommands, 0xcaaaee3e, noLoad: false);
-            // Genuine capture: GlobalGMCommands is a module-level singleton parented to the
-            // GameSystemsPlugin module (AssetStrings.GmCommandOuter), NOT to the PC actor.
-            leaf2.Outer = new ExportEntry { Guid = FIntrepidNetworkGUID.FromU64(AssetStrings.AssetIds.GmCommandOuter) };
-            leaf2.HasChecksum = true;
-            entries.Add(leaf2);
+
+            // GlobalGMCommands class chain — shaped exactly like the live-proven component
+            // class chains: a PATHED leaf + the MINTED module-package outer (both checksummed;
+            // the declared values ride 0 per the 2026-10-10i CHECKSUM LAW). NoLoad=false on the
+            // leaf so the UClass binds eagerly (the 2026-08-24 lesson), NoLoad=true on the
+            // module outer (resident UPackage, the level-chain form).
+            ExportEntry gmModuleOuter = new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = GameSystemsPluginModuleObj },
+                HasPath = true,
+                NoLoad = true,
+                Path = AssetStrings.AssetPaths.GameSystemsPlugins,
+                HasChecksum = true,
+            };
+            ExportEntry gmLeaf = new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = AssetStrings.AssetIds.GmCommandLeaf, ServerId = 0, Randomizer = 0 },
+                HasPath = true,
+                NoLoad = false,
+                Path = AssetStrings.Assets.GmCommands,
+                Outer = gmModuleOuter,
+                HasChecksum = true,
+            };
+            entries.Add(gmLeaf);
 
             return entries;
+        }
+
+        /// <summary>
+        /// Build the BP_AOCHUD export pair for the DEDICATED exports-only ch3 bunch (the genuine
+        /// chSeq-956 form; the 2026-10-12 ch3 decode):
+        ///   [0] the BP ASSET ("/Game/UI/Widgets/BP_AOCHUD", a full path with a null outer —
+        ///       the genuine registers the asset guid with OuterGUID 0)
+        ///   [1] the generated class ("BP_AOCHUD_C") pathed onto the asset entry.
+        /// The genuine declared its session's computed checksum (2892960337) on the class; ours
+        /// declares 0 per the 2026-10-10i CHECKSUM LAW. The HUD class registration is what the
+        /// client's HUD init needs (the UISave/HUD crash family) and sits inside the open window
+        /// in the genuine flow (f541, before the IntrepidInitialize event at f543).
+        /// </summary>
+        public static List<ExportEntry> BuildHudClassExportEntries()
+        {
+            ExportEntry asset = new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = HudAssetObj, ServerId = 0, Randomizer = 0 },
+                HasPath = true,
+                NoLoad = true,      // a UPackage asset path registration (the level-chain outer form)
+                Path = AssetStrings.AssetPaths.HudWidget,
+                HasChecksum = true, // declares 0 (the CHECKSUM LAW)
+            };
+            ExportEntry cls = new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = HudClassObj, ServerId = 0, Randomizer = 0 },
+                HasPath = true,
+                NoLoad = false,     // bind the BlueprintGeneratedClass eagerly (the component-class form)
+                Path = AssetStrings.Assets.HudClass,
+                Outer = asset,
+                HasChecksum = true, // declares 0 (the CHECKSUM LAW)
+            };
+            return [asset, cls];
         }
 
         /// <summary>
@@ -331,14 +400,24 @@ namespace Aoc.GameServer.Protocol.Emit
             // BuildSpawnWithPossession was removed (2026-08-31, to retire the retired
             // ClientRestart model), the NetGuidAssign path is the only way to register
             // the Pawn class on the client without putting the archetype in the export.)
-            (ulong Obj, string Path)[] components =
+            // 2026-10-10i: the checksums MUST stay 0. The client VERIFIES a declared
+            // export checksum against its own computed value at first guid resolution
+            // (GetObjectFromNetGUID) and kills the connection on mismatch
+            // (NetChecksumMismatch -> "Connection to the Realm timed out"): the
+            // 2026-10-10h run declared the remote-pawn decode value for InteractInfo
+            // (0xE2E9AD91) and the client computed 0xC24B8DEE for OUR instance -
+            // instance-specific, unknowable without the client's algorithm. Declared 0
+            // = the check SKIPS (proven M6 -> r17). Only verbatim genuine bytes (the
+            // ch19 tail fragments) carry real checksums - those re-register
+            // already-resolved guids, which empirically do not re-verify (r17).
+            (ulong Obj, string Path, uint Checksum)[] components =
             [
-                (block.AlignmentComponent, "AlignmentComponent"),
-                (block.InteractInfo,       "InteractInfo"),
-                (block.BaseCharacterInfo,  "BaseCharacterInfo"),
-                (block.CombatComponent,    "CombatInfo"),
-                (block.AbilityComponent,   "AbilityComponent"),
-                (block.StatsComponent,     "StatsComponent"),
+                (block.AlignmentComponent, "AlignmentComponent", 0),
+                (block.InteractInfo,       "InteractInfo",       0),
+                (block.BaseCharacterInfo,  "BaseCharacterInfo",  0),
+                (block.CombatComponent,    "CombatInfo",         0),
+                (block.AbilityComponent,   "AbilityComponent",   0),
+                (block.StatsComponent,     "StatsComponent",     0),
             ];
 
             // P6.4 session-1 run-2 fix: the pawn CLASS CDO pair rides the export section (the
@@ -365,7 +444,7 @@ namespace Aoc.GameServer.Protocol.Emit
             ExportEntry actorRef = new() { Guid = pawnGuid, NoLoad = true, HasChecksum = true };
 
             List<ExportEntry> entries = new List<ExportEntry>(components.Length + 2) { pawnAsset, pawnCdo };
-            foreach ((ulong obj, string path) in components)
+            foreach ((ulong obj, string path, uint checksum) in components)
             {
                 entries.Add(new ExportEntry
                 {
@@ -374,6 +453,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     NoLoad = true,
                     Path = path,
                     HasChecksum = true,
+                    Checksum = checksum,
                     Outer = actorRef,
                 });
             }
@@ -381,7 +461,9 @@ namespace Aoc.GameServer.Protocol.Emit
             // P2 (2026-10-05): the 7th component leaf — the stably-named "Character Appearance"
             // sub-object (the CharacterAppearanceComponent instance, pawn+18), the same
             // actor-outer + HasChecksum leaf shape as the six proven components. Bound by the
-            // 8th/final content block's stably-named header (PawnV3BlockGenerator).
+            // 8th/final content block's stably-named header (PawnV3BlockGenerator). Checksum
+            // stays 0 (the 2026-10-10i NetChecksumMismatch law: declared nonzero values the
+            // client cannot reproduce kill the connection at first resolution).
             if (includeAppearance)
             {
                 entries.Add(new ExportEntry
@@ -391,6 +473,7 @@ namespace Aoc.GameServer.Protocol.Emit
                     NoLoad = true,
                     Path = "Character Appearance",
                     HasChecksum = true,
+                    Checksum = 0,
                     Outer = actorRef,
                 });
             }
@@ -642,6 +725,11 @@ namespace Aoc.GameServer.Protocol.Emit
 
         /// <summary>
         /// Build a PlayerState ActorOpen bunch payload using minted per-player GUIDs.
+        /// ROUND 38 (2026-10-13): the PS open = a PARTIAL window like the genuine (the client's
+        /// live log showed OUR ch5 open as "bPartial: 0" while the genuine = partial-initial +
+        /// partial-final — the non-partial form never triggers the client's begin-play path).
+        /// This builds the partial-INITIAL bunch (the exports + the first content split);
+        /// <see cref="BuildPlayerStateFinal"/> closes the window with the remainder.
         /// </summary>
         public static byte[] BuildPlayerStateSpawn(PlayerNetGuidBlock block, SpawnProfile profile)
         {
@@ -649,6 +737,7 @@ namespace Aoc.GameServer.Protocol.Emit
             uint random = RandomHash(psObj);
 
             byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, profile.ServerId, random, profile, block, out int payloadBits);
+            int splitBits = PsOpenSplitBits(payload, payloadBits);
 
             EmitContext context = new EmitContext
             {
@@ -656,7 +745,9 @@ namespace Aoc.GameServer.Protocol.Emit
                 // Base sequence — fresh-channel rule, see BuildPawnSpawn (IDA sub_3F34BA0).
                 ChSequence = profile.PcChSequence,
                 IsReliable = true,
-                IsPartial = false,
+                IsPartial = true,
+                PartialInitial = true,
+                PartialFinal = false,
                 IsControl = true,
                 BOpen = true,
                 PackageMapExports = BuildPlayerStateExportEntries(
@@ -667,14 +758,65 @@ namespace Aoc.GameServer.Protocol.Emit
             };
 
             Ue5BitWriter writer = new Ue5BitWriter(2048);
-            ActorBuilder.WriteBunchHeader(writer, context, (uint)payloadBits);
-            for (int i = 0; i < payloadBits; i++)
+            ActorBuilder.WriteBunchHeader(writer, context, (uint)splitBits);
+            for (int i = 0; i < splitBits; i++)
             {
                 int bit = (payload[i >> 3] >> (i & 7)) & 1;
                 writer.WriteBit(bit);
             }
-        
+
             return writer.ToArray();
+        }
+
+        /// <summary>The PS open's partial-cont FINAL bunch (ch5, PcChSequence + 1): the
+        /// remaining content bits; closes the partial window so the client's begin-play
+        /// path runs for the PlayerState actor.</summary>
+        public static byte[] BuildPlayerStateFinal(PlayerNetGuidBlock block, SpawnProfile profile)
+        {
+            ulong psObj = block.PlayerState;
+            uint random = RandomHash(psObj);
+
+            byte[] payload = PlayerStateV3BlockGenerator.Build(psObj, profile.ServerId, random, profile, block, out int payloadBits);
+            int splitBits = PsOpenSplitBits(payload, payloadBits);
+            int finalBits = payloadBits - splitBits;
+
+            EmitContext context = new EmitContext
+            {
+                Channel = profile.PcChannel + 2,
+                ChSequence = (ushort)((profile.PcChSequence + 1) & 0x3FF),
+                IsReliable = true,
+                IsPartial = true,
+                PartialInitial = false,
+                PartialFinal = true,
+                IsControl = false,
+                BOpen = false,
+                ChNameIsHardcoded = true,
+                ChNameENameIdx = 102,
+            };
+
+            Ue5BitWriter writer = new Ue5BitWriter(2048);
+            ActorBuilder.WriteBunchHeader(writer, context, (uint)finalBits);
+            for (int i = 0; i < finalBits; i++)
+            {
+                int bit = (payload[(splitBits + i) >> 3] >> ((splitBits + i) & 7)) & 1;
+                writer.WriteBit(bit);
+            }
+            return writer.ToArray();
+        }
+
+        /// <summary>
+        /// The PS open's split point (the round-38 regression fix, same law as the PC):
+        /// the client reads the export section PER BUNCH — the split must land at-or-after
+        /// the export section's end (the canonical StripExportSection walk), with the
+        /// genuine's ~1314-bit final tail as the floor.
+        /// </summary>
+        private static int PsOpenSplitBits(byte[] payload, int payloadBits)
+        {
+            int exportEnd = Replay.PartialReassembler.StripExportSection(payload, 0, payloadBits, null, 0);
+            int split = Math.Max(exportEnd, payloadBits - 1314);
+            if (split < 8) split = 8;
+            if (split > payloadBits - 8) split = payloadBits - 8;
+            return split;
         }
     }
 }

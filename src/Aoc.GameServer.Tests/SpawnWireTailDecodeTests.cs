@@ -413,74 +413,51 @@ namespace Aoc.GameServer.Tests
 
             int payloadBits;
             byte[] payload = PcV3BlockGenerator.Build(pcObj, pcSrv, pcRnd, profile, block, out payloadBits);
-            byte[] bunch = PcV3BlockGenerator.BuildBunch(payload, payloadBits, profile);
 
-            Ue5BitReader r = new Ue5BitReader(bunch, 48 + payloadBits);
-            StringBuilder sb = new System.Text.StringBuilder();
+            // Round 38: the PC open = a PARTIAL pair (initial 73% + final remainder). The
+            // client merges the pair into ONE content stream = the payload itself, so this
+            // walk parses the payload directly (equivalent to the merged partial window).
+            byte[] bunchInitial = PcV3BlockGenerator.BuildBunch(payload, payloadBits, profile);
+            byte[] bunchFinal = PcV3BlockGenerator.BuildOpenFinalBunch(payload, payloadBits, profile);
+            Assert.True(bunchInitial.Length > 6 && bunchFinal.Length > 6, "both partial open bunches non-empty");
 
-            // Skip the 48-bit bunch header, then export section + SNA. The SYNTHETIC PC emitter
-            // writes a clean SNA (3 GUIDs + MAIN location + hasRot/hasScale/hasVel) with NO captured
-            // residual, so we skip SNA directly rather than via SkipSna (which adds the 113-bit
-            // captured tail that does not exist here).
-            r.ReadBits(48);
-            SkipToSna(bunch, ref r, sb);
+            Ue5BitReader r = new Ue5BitReader(payload, payloadBits);
+
+            // The payload = [export section][SNA][tail][blocks] (the exports ride the
+            // CONTENT stream, not the bunch header): skip the export section first, then
+            // the clean synthetic SNA (3 GUIDs + MAIN location + has-bits, no captured
+            // residual).
+            var sbWalk = new System.Text.StringBuilder();
+            SkipToSna(payload, ref r, sbWalk);
             SkipPcSnaSynthetic(ref r);
 
-            int contentStart = r.Position;
+            // Round 38: walk with the IDA-grounded ContentBlockReader (the hand-rolled
+            // walker here had a latent block-grammar mismatch that the old slack-window
+            // bunch reader hid; the exact-end payload reader exposed it at block 3).
+            r.SetBunchEnd(payloadBits);
             int blockIndex = 0;
-            bool foundEndMarker = false;
-            const int maxBlocks = 20;
-
-            while (r.RemainingBits > 1 && !r.Overflowed && blockIndex < maxBlocks)
+            bool hardOverflow = false;
+            while (r.Position < payloadBits && blockIndex < 20)
             {
-                int bhr = r.ReadBit();    // bHasRepLayout
-                int bica = r.ReadBit();   // bIsActor
-
-                if (bica == 1) // Actor-root ([1][1]) or end-marker ([0][1] SIP(0))
+                ContentBlockReader.ContentBlock? blk;
+                try
                 {
-                    ulong numBits = r.ReadSip() ?? 0;
-                    if (numBits == 0) { foundEndMarker = true; break; }
-                    r.ReadBits((int)numBits);
+                    blk = ContentBlockReader.ReadBlock(ref r, capturePayload: false, forceUnconditionalGuid: true);
                 }
-                else // bIsActor == 0 -> sub-object (component)
+                catch
                 {
-                    // Correct IDA grammar (sub_141E960 / ReadContentBlockHeader):
-                    // SubObj (128-bit) + bStablyNamed + (!stably -> [bDeleted + (if !deleted)
-                    //   ClassObj(128) + (if !deleted) [bOuterIsActor + (if !outerIsActor) OuterGuid(128)]])
-                    //   + SIP(payload).
-                    IntrepidNetGuid.Read(ref r); // SubObj (128-bit raw FIntrepidNetworkGUID, IDA sub_141E960)
-                    int stably = r.ReadBit();
-                    if (stably == 0)
-                    {
-                        int deleted = r.ReadBit(); // bDeleted (EngineNetVer>=30)
-                        if (deleted == 0)
-                        {
-                            IntrepidNetGuid.Read(ref r); // ClassObj (128-bit)
-                            int outerIsActor = r.ReadBit();
-                            if (outerIsActor == 0)
-                                IntrepidNetGuid.Read(ref r); // OuterGuid (128-bit)
-                        }
-                        else
-                        {
-                            r.ReadUInt8(); // CloseReason byte
-                        }
-                    }
-                    ulong npb = r.ReadSip() ?? 0;
-                    if (npb > 0) r.ReadBits((int)npb);
+                    break;
                 }
-
+                if (blk is null) break;
+                if (blk.Value.HardOverflow) { hardOverflow = true; break; }
                 blockIndex++;
             }
 
-            sb.AppendLine($"Built PC spawn: blocks={blockIndex} endMarker={foundEndMarker} overflow={r.Overflowed} remaining={r.RemainingBits}");
-            _output.WriteLine(sb.ToString());
+            _output.WriteLine($"Built PC spawn: blocks={blockIndex} overflow={hardOverflow} consumed={r.Position}/{payloadBits}");
 
-            Assert.False(r.Overflowed, "Synthetic PC V3 block walk must not overflow the reader (ContentBlockFail guard)");
-            // The genuine PC ActorOpen ends its content-block stream with no explicit terminator;
-            // the synthetic emitter matches that — the walk stops when the payload is exhausted.
-            // An end-marker ([0][1] SIP(0)) is also acceptable if present.
-            Assert.True(foundEndMarker || r.RemainingBits < 8,
-                "Synthetic PC V3 block walk must terminate via end marker or clean payload exhaustion");
+            Assert.False(hardOverflow, "Synthetic PC V3 block walk must not overflow (ContentBlockFail guard)");
+            Assert.True(r.Position >= payloadBits - 8,
+                $"the walk must consume the payload to exhaustion (consumed {r.Position}/{payloadBits})");
             // Block count = ROOT [1][1] (possession round: carries the PC property stream
             // incl. the Pawn reference) + one per PcComponentScriptPaths entry.
             Assert.Equal(SpawnEmitters.PcComponentScriptPaths.Length + 1, blockIndex);

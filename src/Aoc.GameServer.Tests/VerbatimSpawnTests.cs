@@ -45,11 +45,19 @@ namespace Aoc.GameServer.Tests
             byte[] minted = MintedGuidBytes(ps, 60, rnd);
 
             Assert.True(seq.PlayerStateSpawn.Length > 6, "PlayerStateSpawn should be a real actor-open bunch");
-            // Bit-level search for the minted PS GUID inside the actor-open.
-            Assert.True(BitIndexOf(seq.PlayerStateSpawn, minted) >= 0, "minted PlayerState GUID not found in PlayerStateSpawn");
+            // Round 38: the PS open = a PARTIAL PAIR; the client merges them into one stream.
+            // The export section rides the A bunch, but the SNA (with the minted actor GUID)
+            // can land past the 73% split - search the MERGED content, like the client sees it.
+            byte[] psA = seq.PlayerStateSpawn;
+            byte[] psB = seq.PlayerStateFinal;
+            byte[] merged = new byte[psA.Length + psB.Length];
+            psA.CopyTo(merged, 0);
+            psB.CopyTo(merged, psA.Length);
+            Assert.True(BitIndexOf(merged, minted) >= 0 || BitIndexOf(psA, minted) >= 0 || BitIndexOf(psB, minted) >= 0,
+                "minted PlayerState GUID not found in the merged PS open stream");
             // The archetype blueprint path must be present in the export section.
             byte[] path = "/Game/ThirdPersonCPP/Blueprints/AoCPlayerStateBP"u8.ToArray();
-            Assert.True(BitIndexOf(seq.PlayerStateSpawn, path) >= 0, "PlayerState archetype path not present in export section");
+            Assert.True(BitIndexOf(psA, path) >= 0 || BitIndexOf(psB, path) >= 0, "PlayerState archetype path not present in export section");
         }
 
         [Fact]
@@ -67,9 +75,10 @@ namespace Aoc.GameServer.Tests
         public void AllBunches_ReturnsSixDistinctPayloads()
         {
             PlayerPawnSequence seq = BuildSequence();
-            // P6.4 run-2: the pawn open is two partial fragments -> six bunches total.
-            Assert.Equal(6, seq.AllBunches().Count);
-            Assert.Equal(6, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
+            // P6.4 run-2: the pawn open = two partial fragments; round 38: the PC + PS
+            // opens = partial pairs too -> eight bunches total.
+            Assert.Equal(8, seq.AllBunches().Count);
+            Assert.Equal(8, seq.AllBunches().Distinct(new ByteArrayComparer()).Count());
         }
 
         // ── helpers ──

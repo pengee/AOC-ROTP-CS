@@ -32,10 +32,45 @@ public static class AppearanceChainEmitter
     internal static readonly ulong[] Ch19SubObjIds =
         [10341540, 10341542, 10341544, 10341546, 10341548, 10341550, 10341552, 10341554];
     internal static readonly string[] Ch19SubObjPaths =
+        [
+            "BaseCharacterInfo", "CombatInfo", "OwnerInfo", "BackpackComponent",
+            "EquipmentComponent", "QuestStorageComponent", "RewardStorageComponent",
+            "Character Appearance",
+        ];
+
+    // The 5 ch19-local sub-objects the ch19 open registers UPFRONT (the static captured
+    // guids; the SIXTH registration - Character Appearance under the per-spawn
+    // block.Appearance guid - is added dynamically in BuildChain). 2026-10-11a: the
+    // component's creation OWNERSHIP moved to this chain: the live replay-vs-generative
+    // comparison proved the ch4-pre-created component NEVER ACTIVATES (the
+    // initial-section notify for SharedAppearanceInfoId is silent when the object
+    // pre-exists), while the ch19 stably-named block creating the component FRESH makes
+    // the notify fire, drive the setup copy, and activate it (the MergedMesh then
+    // builds - proven in the replay session). The appearance registration = the NoLoad
+    // path form (NOT a creation); the creation happens when the region's morph block
+    // references the guid. The checksums = 0 per the 2026-10-10i CHECKSUM LAW (the
+    // client verifies a declared checksum at FIRST guid resolution and disconnects on
+    // mismatch; only the verbatim tail bytes carry real ones). BaseCharacterInfo
+    // 10341540 / CombatInfo 10341542: the content blocks referencing them are remapped
+    // onto the ch4 pawn's block guids, which THIS chain's export bunch registers (see
+    // the blockComponents note in BuildChain) - their capture-form guids never appear
+    // as exports here.
+    internal static readonly (ulong Obj, string Path, uint Checksum)[] Ch19StorageExports =
     [
-        "BaseCharacterInfo", "CombatInfo", "OwnerInfo", "BackpackComponent",
-        "EquipmentComponent", "QuestStorageComponent", "RewardStorageComponent",
-        "Character Appearance",
+        (10341544, "OwnerInfo", 0),
+        (10341546, "BackpackComponent", 0),
+        (10341548, "EquipmentComponent", 0),
+        (10341550, "QuestStorageComponent", 0),
+        (10341552, "RewardStorageComponent", 0),
+        // 2026-10-12 (r51): the SIXTH storage component. The tail's chSeq-971
+        // ClientReceiveStoragePayload targets guid 10341556 (0x9DCCB4) — the r51 run:
+        // the payload at frame 709 hit "TargetStorage does not exist" because NOTHING
+        // registers B4 before the 972 bundle's own creation block resolves it at frame
+        // 721 (12 frames late). Registering it upfront in fragA (the same NoLoad-path
+        // form as its five siblings) lets the client resolve it on the payload's first
+        // reference — the tail now rides after the spawn route (Phase D-2), so the pawn
+        // (the outer) exists by then and the component creates on it.
+        (10341556, "ResourceStorageComponent", 0),
     ];
 
     // The region's actor-root block carries the capture's PC (10341530) as the pawn's
@@ -44,12 +79,51 @@ public static class AppearanceChainEmitter
     private static readonly ulong[] OwnerCapturedGuid = [10341530, 60, 1860730596];
 
     /// <summary>
+    /// The E-C default appearance: the capture's own SharedAppearanceInfoId (a real
+    /// 0x5429E4-family design ID the client resolves from its asset data) plus a minimal
+    /// sane member set. The full 83-name FaceMorphWeightMaps set rides the fixture-derived
+    /// name list once harvested (the names are the asset's slider names, not player data);
+    /// until then a representative sample proves the wire path live.
+    /// </summary>
+    private static AppearanceCustomization? _rung2Default;
+
+    private static AppearanceCustomization DefaultCustomization()
+    {
+        // RUNG-2 (2026-10-19): the v46 live trace proved the block payload =
+        // [flag 0][ord 4][the 64-bit guid][ord 7][THE WHOLE CharacterCustomization struct
+        // as one 0x202 bulk-leaf value][ord 0], with the ord-0 ending exactly at the
+        // payload limit. This default = the bit-exact reconstruction of the genuine
+        // 26950-bit payload: our chain head + the genuine's struct value (the fixture
+        // slice) + the ord-0. The run-4 81-bit rung (the guid record alone) was ACCEPTED
+        // live (no walker error, no fatal, in-world) but delivered no CC data — the
+        // OnRep never fires without the ord-7 record, so the appearance pipeline never
+        // starts. This rung delivers the capture's struct; rung-3 replaces it with the
+        // synthesized native member forms.
+        if (_rung2Default is null)
+        {
+            byte[] structBits = MorphBlockSynthesizer.ExtractGenuineStructBits(out int structLen);
+            _rung2Default = new AppearanceCustomization
+            {
+                SharedAppearanceInfoGuid = 0x5429E4D51CE60000,
+                GenuineStructBits = structBits,
+                GenuineStructBitsLen = structLen,
+            };
+        }
+        return _rung2Default;
+    }
+
+    /// <summary>
     /// Build the ch19 chain: fragA = the exports-only partial-initial open (the appearance
     /// leaf, the ch4 7th-entry form), then the content fragments carrying
     /// [hasRep=0][isActor=0][guid][stably=1][SIP 7442][the genuine payload bits],
     /// split under the cap, the last one partial-final.
     /// </summary>
-    public static List<byte[]> BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase)
+    /// <returns>Open = the fragA exports partial-initial + the region-955 content fragments
+    /// (ride BEFORE the first ch4 pawn bunch — the live-proven activation flow); Tail = the
+    /// chSeq 959-983 delta fragments (the ClientReceiveStoragePayload pushes + the equip
+    /// delta — ride LATE, AFTER the full spawn route, so the pawn's components exist before
+    /// the payloads reference them; see the Phase D-2 note at the tail loop).</returns>
+    public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -62,6 +136,22 @@ public static class AppearanceChainEmitter
         // content in 4 fragments at exactly the 7616-bit boundaries (7616*3 + 6502).
         byte[] content = (byte[])AppearanceChainRegionProbe.Content.Clone();
         int contentBits = AppearanceChainRegionProbe.ContentBits;
+
+        // 2026-10-12 (E-C, round 10): AOC_SYNTH_MORPH = true replaces the region's captured
+        // morph-block payload with the grammar-synthesized one (MorphBlockSynthesizer —
+        // the IDA-decoded chain form; the head chain and the FaceMorph pair form are
+        // byte-exact against the fixture per MorphBlockSynthesizerTests). The rest of the
+        // region (the SNA + the other 8 blocks) stays verbatim until their emitters land;
+        // the default-off flag keeps the live-proven verbatim path the default.
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, false))
+        {
+            AppearanceCustomization synth = DefaultCustomization();
+            byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out int synthBits);
+            content = MorphBlockSynthesizer.ReplaceMorphBlockPayload(content, contentBits, synthPayload, synthBits, out contentBits);
+            // The rung marker: proves which form went out (the fixture-validated
+            // chain-1 leaves only — see DefaultCustomization).
+            Console.WriteLine($"[Sequencer] AOC_SYNTH_MORPH: the synthetic morph block ({synthBits}b) spliced into the ch19 region ({contentBits}b)");
+        }
 
         // The guid remaps. The 2026-10-09f discovery: the genuine ch19 chain = THE POSSESSED
         // PAWN's chain, not a separate appearance actor - the genuine session's log shows
@@ -93,26 +183,81 @@ public static class AppearanceChainEmitter
         };
         chainExports[0].Outer = chainExports[1];
 
-        // The 8 sub-object registrations (2026-10-09d): the genuine GUIDExport fragments
-        // (chSeq 959/962/967/972) proved the paths and the outer = the ch19 actor. In the
-        // capture they arrive AFTER the region's blocks (the client queues unresolved
-        // bunches), but the ch4 chain's proven 7th-entry form resolves them UPFRONT - the
-        // blocks' ReadContentBlockPayload then finds/creates the components instead of
-        // failing NOT_IN_CACHE (the 2026-10-09d live run: the 8 guids were never registered
-        // so nothing ever resolved them).
+        // The 5 ch19-local sub-object registrations (2026-10-09d): the genuine GUIDExport
+        // fragments proved the paths and the outer = the ch19 actor, and the genuine
+        // per-class checksums ride the same fragments. In the capture they arrive AFTER
+        // the region's blocks (the client queues unresolved bunches), but the ch4 chain's
+        // proven 7th-entry form resolves them UPFRONT - the blocks' ReadContentBlockPayload
+        // then finds/creates the components instead of failing NOT_IN_CACHE (the
+        // 2026-10-09d live run: the 8 guids were never registered so nothing ever resolved
+        // them). The three ch4-counterpart components stay OUT (see Ch19StorageExports).
         ExportEntry actorRef = new()
         {
             Guid = new FIntrepidNetworkGUID { ObjectId = block.Pawn, ServerId = 60, Randomizer = SpawnEmitters.RandomHash(block.Pawn) },
         };
-        for (int i = 0; i < Ch19SubObjIds.Length; i++)
+        foreach ((ulong obj, string path, uint checksum) in Ch19StorageExports)
         {
             chainExports.Add(new ExportEntry
             {
-                Guid = new FIntrepidNetworkGUID { ObjectId = Ch19SubObjIds[i], ServerId = 60, Randomizer = Ch19Randomizer },
+                Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = 60, Randomizer = Ch19Randomizer },
                 HasPath = true,
                 NoLoad = true,
                 HasChecksum = true,
-                Path = Ch19SubObjPaths[i],
+                Checksum = checksum,
+                Path = path,
+                Outer = actorRef,
+            });
+        }
+
+        // The SIXTH registration = "Character Appearance" under the per-spawn
+        // block.Appearance guid (2026-10-11a: the creation-ownership move - see the
+        // Ch19StorageExports note). NoLoad path registration only; the region's
+        // stably-named morph block creates the component FRESH, which is what makes
+        // the initial-section notify fire and the component activate. Checksum 0
+        // (the 2026-10-10i law). The tail's verbatim 972-bundle re-registers the
+        // same guid/path/outer - a consistent no-op.
+        chainExports.Add(new ExportEntry
+        {
+            Guid = new FIntrepidNetworkGUID { ObjectId = block.Appearance, ServerId = 60, Randomizer = SpawnEmitters.RandomHash(block.Appearance) },
+            HasPath = true,
+            NoLoad = true,
+            HasChecksum = true,
+            Checksum = 0,
+            Path = "Character Appearance",
+            Outer = actorRef,
+        });
+
+        // 2026-10-11d: the remapped component registrations. The region-955 content and
+        // the tail fragments reference the ch4 pawn's components by their BLOCK guids
+        // (the remap table maps 10341540->block.BaseCharacterInfo, 10341542->block.
+        // CombatComponent, 10341560/64/66->Alignment/Ability/Stats), but only the ch4
+        // export bunch registered those guids - and the chain now runs BEFORE the first
+        // ch4 bunch (the spawn-order fix). Unregistered -> "Stably named sub-object not
+        // found ... NOT_IN_CACHE" -> the RandomChar (BaseCharacterInfo, 337b) and
+        // CombatInfo (90b) blocks were DISCARDED ("RepObj: NULL, Channel: 19", the
+        // 2026-10-11d run) and the tail's Alignment reference loaded NULL. Register all
+        // six under the same paths BuildPawnExportEntries uses so the pending-outer
+        // machinery resolves them the moment the SNA binds the pawn guid. Checksum 0
+        // (the 2026-10-10i law); the ch4 export bunch's later re-registration = a no-op.
+        (ulong Obj, string Path)[] blockComponents =
+        [
+            (block.AlignmentComponent,  "AlignmentComponent"),
+            (block.InteractInfo,        "InteractInfo"),
+            (block.BaseCharacterInfo,   "BaseCharacterInfo"),
+            (block.CombatComponent,     "CombatInfo"),
+            (block.AbilityComponent,    "AbilityComponent"),
+            (block.StatsComponent,      "StatsComponent"),
+        ];
+        foreach ((ulong obj, string path) in blockComponents)
+        {
+            chainExports.Add(new ExportEntry
+            {
+                Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = 60, Randomizer = SpawnEmitters.RandomHash(obj) },
+                HasPath = true,
+                NoLoad = true,
+                HasChecksum = true,
+                Checksum = 0,
+                Path = path,
                 Outer = actorRef,
             });
         }
@@ -164,15 +309,30 @@ public static class AppearanceChainEmitter
         // why the scraped component had AppearanceIDs=[0] and SilhouetteMesh=NULL: the
         // genuine client received the arrays in these later deltas and we never sent them.
         // chSeq continues at chSeqBase+5; the same guid remaps apply per fragment.
+        //
+        // 2026-10-12 (Phase D-2): the tail is returned SEPARATELY from the open. The r49
+        // live run proved the race: with the tail inside the chain (sent BEFORE the ch4
+        // pawn open), the ClientReceiveStoragePayload pushes (h108, the TargetStorage
+        // param = the pawn's BackpackComponent/EquipmentComponent/QuestStorage guids,
+        // 0x9DCCAA/AC/AE/B4) arrived while their components were still PENDING - the
+        // chain's export registrations hit "Missing outer" (the pawn guid unregistered)
+        // and the pending-outer machinery resolved them a dozen frames LATE (r49: the
+        // payloads at frame 622, OwnerInfoComponent only loaded at 623/634) -> "Target
+        // Storage does not exist on client yet! Replication race condition!!!" and the
+        // payloads discarded. The genuine itself sends these deltas LATE (pkt#84-#118,
+        // far after the opens) - the open stays pre-ch4 (the activation flow is
+        // live-proven: 0xB4 -> pending drained -> MergedMesh), the tail rides AFTER the
+        // full spawn route so the components exist first.
+        List<byte[]> tailBunches = new(AppearanceChainTailProbe.Fragments.Length);
         foreach (AppearanceChainTailProbe.TailFragment tail in AppearanceChainTailProbe.Fragments)
         {
             byte[] tailContent = (byte[])tail.Content.Clone();
             ApplyGuidRemaps(tailContent, block);
-            AppendTailFragment(bunches, chSeq, tail, tailContent);
+            AppendTailFragment(tailBunches, chSeq, tail, tailContent);
             chSeq++;
         }
 
-        return bunches;
+        return (bunches, tailBunches);
     }
 
     /// <summary>
@@ -186,7 +346,11 @@ public static class AppearanceChainEmitter
     /// whole ch19 chain to the possessed pawn — matching the genuine semantics where ch19
     /// IS the pawn's own appearance channel — and the storage-component exports (outer =
     /// the actor) then create their components on the possessed pawn as well.
-    /// Each captured guid occurs at most once per fragment; absence is fine.
+    /// 2026-10-10g: Alignment/Ability/Stats joined (the tail-972 8-bundle registers them;
+    /// they are the ch4 pawn's components), so the tail's re-registrations land on the
+    /// SAME guids the ch4 open already registered instead of minting a parallel set.
+    /// Captured guids may occur multiple times per fragment (the 972 bundle carries the
+    /// actor guid once per export outer); every occurrence must rewrite.
     /// </summary>
     private static void ApplyGuidRemaps(byte[] content, PlayerNetGuidBlock block)
     {
@@ -215,6 +379,34 @@ public static class AppearanceChainEmitter
         {
             ObjectId = block.Appearance, ServerId = 60,
             Randomizer = SpawnEmitters.RandomHash(block.Appearance),
+        });
+        // The 2026-10-12 (r52) discovery: the tail's chSeq-972 region carries the PAWN'S
+        // OWN mid-session ROOT-CHAIN ([1][1], 477b): [flag 0][ord 1][52b AActor value]
+        // [s18 -> the pawn guid][s21 -> the PLAYERSTATE guid 10341528][s22 -> the PC guid]
+        // [s0] — the pawn's self/PlayerState/Controller references. The pawn + PC guids
+        // were remapped by the existing entries, but the PS guid was NOT: our pawn's
+        // PlayerState reference resolved to the CAPTURE's PS guid — a guid our client has
+        // never registered -> the pawn never links to our PlayerState -> the character
+        // state incomplete (the nametag/weapons render; the body never builds).
+        RemapGuid(content, [10341528, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.PlayerState, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.PlayerState),
+        });
+        RemapGuid(content, [10341560, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.AlignmentComponent, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.AlignmentComponent),
+        });
+        RemapGuid(content, [10341564, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.AbilityComponent, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.AbilityComponent),
+        });
+        RemapGuid(content, [10341566, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+        {
+            ObjectId = block.StatsComponent, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(block.StatsComponent),
         });
     }
 
@@ -257,10 +449,14 @@ public static class AppearanceChainEmitter
     }
 
     /// <summary>
-    /// Find the 128-bit captured guid [objLo][objHi=0][sid][rnd] (LSB-first bit order — the
-    /// content guids sit at non-byte-aligned bit offsets, so byte-aligned LE searches miss
-    /// them) and overwrite it in place with the replacement guid. The probe content is the
-    /// fixed verbatim region, so each guid occurs exactly once.
+    /// Find every 128-bit captured guid [objLo][objHi=0][sid][rnd] (LSB-first bit order —
+    /// the content guids sit at non-byte-aligned bit offsets, so byte-aligned LE searches
+    /// miss them) and overwrite each occurrence in place with the replacement guid.
+    /// 2026-10-10g: ALL occurrences rewrite, not just the first — the tail-972 export
+    /// bundle carries the actor guid once per entry outer (8x); rewriting only the first
+    /// left 7 of 8 outers raw (10341538, unresolvable in our session), which is what fed
+    /// the SanityCheckExport outer mismatches. The replacements are synthetic guids that
+    /// never equal a captured pattern, so a rewrite cannot create a new match.
     /// </summary>
     private static void RemapGuid(byte[] content, ulong[] captured, FIntrepidNetworkGUID replacement)
     {
@@ -297,7 +493,6 @@ public static class AppearanceChainEmitter
                     else { content[b] &= (byte)~(1 << (bit & 7)); }
                 }
             }
-            return; // each remapped guid occurs exactly once in the verbatim region
         }
     }
 

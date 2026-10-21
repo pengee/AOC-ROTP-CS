@@ -78,6 +78,11 @@ namespace Aoc.GameServer.Tests
             Assert.Equal("Character Appearance", leaf.Path);
             Assert.Equal(block.Appearance, leaf.Guid.ObjectId);
             Assert.Equal(60u, leaf.Guid.ServerId);
+            // 2026-10-10i: the checksum law - emitters declare 0 (the client skips
+            // verification at first resolution; a nonzero declared value it cannot
+            // reproduce = NetChecksumMismatch disconnect). Only the verbatim tail bytes
+            // carry real checksums.
+            Assert.Equal(0u, leaf.Checksum);
             // The leaf's outer = the pawn actor reference (the run-6 component-leaf form).
             Assert.NotNull(leaf.Outer);
             Assert.Equal(block.Pawn, leaf.Outer.Guid.ObjectId);
@@ -214,11 +219,15 @@ namespace Aoc.GameServer.Tests
         }
 
         [Fact]
-        public void Chain_OpenExports_RegisterAll8SubObjects_AndRemapOwner()
+        public void Chain_OpenExports_RegisterStorageSubObjects_AndRemapOwner()
         {
             (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-            List<byte[]> bunches = AppearanceChainEmitter.BuildChain(block, profile, 853);
+            (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+            List<byte[]> bunches = [.. openBunches, .. tailBunches];
             Assert.Equal(30, bunches.Count); // the open + 4 content fragments + the 25 tail fragments (959-983)
+            // Phase D-2: the tail is now SEPARATE (rides late in the sequencer) — same bytes.
+            Assert.Equal(5, openBunches.Count);
+            Assert.Equal(25, tailBunches.Count);
 
             // The open: pme=1 declared (the 2026-10-08d law) and initial.
             Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
@@ -228,13 +237,31 @@ namespace Aoc.GameServer.Tests
             Assert.True(open.PartialInitial);
             Assert.Equal(853u, open.CheckSequence);
 
-            // The export section: [bit0][u32 count][entries]. 10 = the archetype leaf
-            // (recursive outer = the package leaf) + the 8 sub-objects (the 2026-10-09d
-            // genuine GUIDExport paths, outer = the ch19 actor).
+            // The export section: [bit0][u32 count][entries]. 15 = the archetype leaf
+            // (recursive outer = the package leaf) + the 6 ch19-local storage sub-objects
+            // (r51: + ResourceStorageComponent 10341556 — the tail's 971 payload targets
+            // it and NOTHING else registers it before the 972 bundle's own block) + "Character
+            // Appearance" (2026-10-11a: the component's creation OWNERSHIP moved to this
+            // chain - the ch4 no longer pre-creates it, because a pre-existing object never
+            // fires the initial-section notify and therefore never activates; the fresh ch19
+            // creation does) + the 6 block component registrations (2026-10-11d: the chain
+            // runs BEFORE the first ch4 bunch now, so the remapped content references -
+            // BaseCharacterInfo 16777230, Combat 16777228, Alignment 16777226 in the live
+            // run - must be registered HERE; unregistered they hit "Stably named sub-object
+            // not found ... NOT_IN_CACHE" and their payloads were discarded).
             Assert.Equal(0, r.ReadBit());
             uint count = r.ReadUInt32();
-            Assert.Equal(10u, count);
-            for (int e = 0; e < 10; e++)
+            Assert.Equal(15u, count);
+            (ulong obj, string path)[] blockComponentExports =
+            [
+                (block.AlignmentComponent, "AlignmentComponent"),
+                (block.InteractInfo, "InteractInfo"),
+                (block.BaseCharacterInfo, "BaseCharacterInfo"),
+                (block.CombatComponent, "CombatInfo"),
+                (block.AbilityComponent, "AbilityComponent"),
+                (block.StatsComponent, "StatsComponent"),
+            ];
+            for (int e = 0; e < 15; e++)
             {
                 Exported eOut = ReadExported(ref r);
                 Assert.NotEqual(0ul, eOut.ObjectId);
@@ -251,12 +278,30 @@ namespace Aoc.GameServer.Tests
                     Assert.Equal(9839620482321143831UL, eOut.Outer.ObjectId);
                     Assert.Equal("/Game/ThirdPersonCPP/Blueprints/PlayerPawn", eOut.Outer.Path);
                 }
-                else
+                else if (e == 8)
                 {
-                    Assert.Equal(AppearanceChainEmitter.Ch19SubObjIds[e - 2], eOut.ObjectId);
-                    Assert.Equal(AppearanceChainEmitter.Ch19SubObjPaths[e - 2], eOut.Path);
+                    // The appearance registration (the per-spawn block.Appearance guid,
+                    // NoLoad - the region's morph block CREATES the component).
+                    Assert.Equal(block.Appearance, eOut.ObjectId);
+                    Assert.Equal("Character Appearance", eOut.Path);
                     Assert.Equal(60u, eOut.ServerId);
                     Assert.True(eOut.NoLoad);
+                    Assert.Equal(0u, eOut.Checksum);
+                    Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
+                    Assert.Equal(60u, eOut.Outer.ServerId);
+                    Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
+                    Assert.False(eOut.Outer.HasPath);
+                }
+                else if (e <= 7)
+                {
+                    (ulong obj, string path, uint checksum) = AppearanceChainEmitter.Ch19StorageExports[e - 2];
+                    Assert.Equal(obj, eOut.ObjectId);
+                    Assert.Equal(path, eOut.Path);
+                    Assert.Equal(60u, eOut.ServerId);
+                    Assert.True(eOut.NoLoad);
+                    // 2026-10-10g: the genuine per-class checksums decoded from the
+                    // GUIDExport fragments (RewardStorage has no decoded value = 0).
+                    Assert.Equal(checksum, eOut.Checksum);
                     // The outer = the ch19 actor = block.Pawn (2026-10-10d: the actor guid
                     // remaps onto the possessed pawn so the parent check passes), no path.
                     Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
@@ -264,6 +309,27 @@ namespace Aoc.GameServer.Tests
                     Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
                     Assert.False(eOut.Outer.HasPath);
                 }
+            }
+            // The 6 block-component registrations ride entries 9..14 (2026-10-11d): the
+            // same NoLoad path form, checksum 0, outer = the pawn actor. Re-walk the
+            // section from the top and skip to entry 8.
+            Ue5BitReader rb = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
+            PacketParser.ParseBunchHeader(ref rb, bunches[0].Length * 8, enforceChannelCap: false);
+            Assert.Equal(0, rb.ReadBit());
+            Assert.Equal(15u, rb.ReadUInt32());
+            for (int e = 0; e < 9; e++) { ReadExported(ref rb); }
+            for (int e = 0; e < blockComponentExports.Length; e++)
+            {
+                Exported bc = ReadExported(ref rb);
+                Assert.Equal(blockComponentExports[e].obj, bc.ObjectId);
+                Assert.Equal(blockComponentExports[e].path, bc.Path);
+                Assert.Equal(60u, bc.ServerId);
+                Assert.True(bc.NoLoad);
+                Assert.Equal(0u, bc.Checksum);
+                Assert.Equal(block.Pawn, bc.Outer.ObjectId);
+                Assert.Equal(60u, bc.Outer.ServerId);
+                Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), bc.Outer.Randomizer);
+                Assert.False(bc.Outer.HasPath);
             }
 
             // The remaps (2026-10-09d/09f): the first content fragment carries the region's
@@ -334,6 +400,121 @@ namespace Aoc.GameServer.Tests
             }
         }
 
+        /// <summary>
+        /// 2026-10-10g: the tail-972 fragment (bunch[18]) carries the genuine 8-export
+        /// bundle verbatim with the guid remaps applied. After A1/A2 the bundle must land
+        /// ENTIRELY in the pawn guid space: the seven component entries resolve to the
+        /// ch4-registered block.* guids (OwnerInfo stays ch19-local raw) with every outer
+        /// = block.Pawn, and the genuine per-class checksums survive. Plus the chain-wide
+        /// guarantee: NO raw captured guid from a remapped family may survive anywhere in
+        /// the emitted chain (the first-match-only RemapGuid bug left 7 of 8 outers raw).
+        /// </summary>
+        [Fact]
+        public void Chain_Tail972_ExportBundle_LandsInPawnGuidSpace()
+        {
+            (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
+            (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+            List<byte[]> bunches = [.. openBunches, .. tailBunches];
+
+            // The 972 fragment = tail index 13 = bunch 5 + 13 = 18.
+            Ue5BitReader r = new Ue5BitReader(bunches[18], bunches[18].Length * 8);
+            ParsedBunch? frag = PacketParser.ParseBunchHeader(ref r, bunches[18].Length * 8, enforceChannelCap: false);
+            Assert.NotNull(frag);
+            Assert.True(frag!.HasPackageMapExports);
+
+            Assert.Equal(0, r.ReadBit());
+            uint count = r.ReadUInt32();
+            Assert.Equal(8u, count);
+
+            // The genuine bundle order (p2_ch19_open_exports.txt chSeq=972): the guid
+            // column remaps, the path + checksum columns survive verbatim.
+            (ulong objId, string path, uint checksum)[] expected =
+            [
+                (block.AlignmentComponent, "AlignmentComponent", 0x3FBD829C),
+                (block.BaseCharacterInfo, "BaseCharacterInfo", 0xAFF9746F),
+                (block.CombatComponent, "CombatInfo", 0xB9F1A7BC),
+                (block.AbilityComponent, "AbilityComponent", 0x9E63AE5C),
+                (block.StatsComponent, "StatsComponent", 0xF04938D2),
+                (10341544, "OwnerInfo", 0xF05C630D), // ch19-local: no block.* slot, stays raw
+                (block.Appearance, "Character Appearance", 0x864DDE37),
+                (0x9AA9372C55719A2DUL, "", 0), // the trailing static class-guid entry
+            ];
+            for (int e = 0; e < 8; e++)
+            {
+                Exported eOut = ReadExported(ref r);
+                Assert.Equal(expected[e].objId, eOut.ObjectId);
+                if (expected[e].path.Length > 0)
+                {
+                    Assert.Equal(60u, eOut.ServerId);
+                    Assert.Equal(expected[e].path, eOut.Path);
+                    Assert.Equal(expected[e].checksum, eOut.Checksum);
+                    // EVERY component outer = block.Pawn (the all-occurrences remap).
+                    Assert.NotNull(eOut.Outer);
+                    Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
+                    Assert.Equal(60u, eOut.Outer.ServerId);
+                    Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
+                }
+            }
+
+            // No raw captured guid from a remapped family survives anywhere in the chain
+            // (the open, the region fragments, and all 25 tail fragments).
+            (ulong obj, uint sid, uint rnd)[] remappedFamilies =
+            [
+                (10341538, 60, 1860730596), // the ch19 actor
+                (10341530, 60, 1860730596), // the capture's PC (the Owner)
+                (10341528, 60, 1860730596), // the capture's PLAYERSTATE (r52: the 972 root-chain's
+                                            // pawn.PlayerState ref — unremapped it pointed at a guid
+                                            // our client never registered)
+                (10341540, 60, 1860730596), // BaseCharacterInfo
+                (10341542, 60, 1860730596), // CombatInfo
+                (10341554, 60, 1860730596), // Character Appearance
+                (10341560, 60, 1860730596), // AlignmentComponent
+                (10341564, 60, 1860730596), // AbilityComponent
+                (10341566, 60, 1860730596), // StatsComponent
+            ];
+            for (int i = 0; i < bunches.Count; i++)
+            {
+                foreach ((ulong obj, uint sid, uint rnd) in remappedFamilies)
+                {
+                    Assert.False(ContainsGuid128(bunches[i], obj, sid, rnd),
+                        $"bunch[{i}] still carries the raw captured guid {obj}");
+                }
+            }
+
+            // The positive side (r52): the 972 root chain writes the pawn's PlayerState ref —
+            // OUR block.PlayerState guid must appear somewhere in the TAIL (the 972 window
+            // spans several 7616-bit fragments; the [1][1] root block rides one of them).
+            bool ourPsInTail = tailBunches.Any(b =>
+                ContainsGuid128(b, block.PlayerState, 60, SpawnEmitters.RandomHash(block.PlayerState)));
+            Assert.True(ourPsInTail,
+                "the 972 root-chain's pawn.PlayerState reference must carry OUR PlayerState guid");
+        }
+
+        /// <summary>
+        /// Bit-level search for a full 128-bit Intrepid guid [objLo][objHi=0][sid][rnd]
+        /// at ANY bit offset (the export sections sit behind non-byte-aligned headers).
+        /// </summary>
+        private static bool ContainsGuid128(byte[] data, ulong objId, uint sid, uint rnd)
+        {
+            ulong[] words = [objId & 0xFFFFFFFFUL, objId >> 32, sid, rnd];
+            int totalBits = data.Length * 8;
+            for (int start = 0; start + 128 <= totalBits; start++)
+            {
+                bool match = true;
+                for (int w = 0; w < 4 && match; w++)
+                {
+                    ulong v = 0;
+                    for (int i = 0; i < 32; i++)
+                    {
+                        v |= (ulong)((data[(start + w * 32 + i) >> 3] >> ((start + w * 32 + i) & 7)) & 1) << i;
+                    }
+                    if (v != words[w]) { match = false; }
+                }
+                if (match) { return true; }
+            }
+            return false;
+        }
+
         private static int IndexOf(byte[] haystack, byte[] needle)
         {
             for (int i = 0; i + needle.Length <= haystack.Length; i++)
@@ -373,6 +554,7 @@ namespace Aoc.GameServer.Tests
             public bool NoLoad;
             public bool HasPath;
             public string Path = "";
+            public uint Checksum;
             public Exported? Outer;
         }
 
@@ -404,7 +586,7 @@ namespace Aoc.GameServer.Tests
                 e.Outer = ReadExported(ref r);
             }
             e.Path = r.ReadFString();
-            if ((flags & 0x04) != 0) { r.ReadBits(32); } // checksum, not asserted here
+            if ((flags & 0x04) != 0) { e.Checksum = (uint)r.ReadBits(32); }
             return e;
         }
     }

@@ -217,6 +217,273 @@ client-logged first-property handle/position). Plain blocks have no prelude (the
 open to 0). Owner of the field-by-field nested-reader grammar:
 `ida/TRACE - Nested Payload Reader Chain.md`.
 
+### 2.7 The component-state WALK-CHAIN grammar (IDA-pinned 2026-10-16; 100% verified)
+
+Extends §2.5/§2.6 with the full driver/walker grammar, decompiled end-to-end
+(sub_44E4A40, sub_44E6570, sub_44E6B90, sub_44EC2A0, sub_44ECCC0, sub_14F5520, sub_14F5CB0).
+
+**The driver (sub_44E4A40), per block payload (gated by the block-open flag a4):**
+1. `[1-bit flag]`.
+2. `[slot-51 varint]` = the ord = the visit-count of the first command to process.
+3. `if (flag)`: skip 32 raw bits (read-and-DISCARDED, never validated — the "0xABADF00D"
+   region on flag=1 payloads). Emitters should use flag=0 chains.
+4. The walker (sub_44E6570). **Success requires the final status = 0** (the driver checks
+   the same stack slot the walker keeps updating).
+
+**The walker (sub_44E6570):** commands = 32-byte entries in a linked list (+8 = next index+1,
++22 = object index, +28 = type/leaf flag, +32-byte stride). The ord/status values are
+VISIT-COUNTS along that list (not raw indexes) — the counter pre-increments per visited node
+and the walk skips forward until the counter equals the expected value. Per processed command:
+* **Leaf** (cmd+28 != 0): the value = BARE bits read by the property's `SerializeItem`
+  (FProperty vtable+200) on the live reader — NO length prefix. Then `[slot-51 status]`
+  (= the next visit-count; if flag: +32 skipped bits).
+* **Array/parent** (cmd+28 == 0): `[raw u16]` (element count) + the parent processing
+  (sub_44E0900) + `[slot-51 status]`, then per-element recursive sub-walks. The "high
+  commands" (64..187) observed in captures = visit-counts inside these element sub-ranges.
+* Status 0 = the terminator: the walker skips the remaining list (no further wire reads) and
+  returns success. An EMPTY CHAIN `[flag 0][varint 0]` is valid (our ch3 root's "9-bit
+  empty changelist" was exactly this).
+
+**Verified wire facts (fixture-proven, IDA-consistent):**
+* Command index = flat replicated-property index **+ 1** for component channels / **+ 6**
+  for actor channels (pawn: Instigator=18, PlayerState=21, Controller=22; PC: PlayerState=19,
+  SpawnLocation(Vector)=22; CombatInfo ord5 = bIsDead 1-bit, payload 18/18 EXACT;
+  ResourceStorage ord3 = ItemLocationType 5-bit, 22/22 EXACT).
+* Serializer widths: bool=1b; i32/u32=32b raw; **f32 = 64b raw (8 bytes — see the dispatch
+  chain below; the morph-block chain 1 closes EXACTLY on it)**; i64=64b raw; FVector=3×f64 (192b);
+  objref = raw 128-bit FIntrepidNetworkGUID; FGuid net-form = 32b (CharacterGuid case);
+  FString = `[i32 count: negative⇒UTF-16 (2B/char) | positive⇒ANSI, count incl NUL][raw chars]`
+  (sub_1340770, IDA-pinned — matches the TMap-key decode); enums = ceil(log2(CCount)) bits
+  (EItemLocation CCount=19 → 5b, EXACT; ECharacterGender=1b, ECharacterRace=4b,
+  ECharacterClass=29→5b, EFCharacterCustomizationBodySections=21→5b).
+* **A block's INITIAL payload = ONE CHAIN consuming the WHOLE payload** (the v46 live trace,
+  2026-10-19 — SUPERSEDES the multi-chain reading AND the [chain][changelist-in-the-initial]
+  model): every one of the 14 traced initial walks ends with its ord-0 read EXACTLY at the
+  payload limit; the changelist records (§2.8) = the DELTA-bunch form. The morph block =
+  `[flag 0][ord 4][64b guid][ord 7][THE WHOLE CharacterCustomization STRUCT as one 0x202
+  bulk-leaf value, [81..26942)][ord 0 @26942..26950]` — **the ord-4 record = a 64-BIT GUID
+  LEAF (live-proven: the run-3 walker read the next ord at bit 73 = 9+64, the varint there
+  = 7 = its own printed ReadHandle)**, and the ord-7 record = the CC property's cmd with
+  kind 0x202 = a STRUCT-BULK leaf reading the entire FCharacterCustomizationSaveData as ONE
+  native value. The old `[s26 @137][64b float][s0 @209]` tail and the multi-chain split
+  (chain2/3/4) were misparses of the ord-7 struct-value region. The ord-0 at 26942 is proven
+  by the zero-tail + the handle-0-fatal law (a nonzero changelist tail of zeros cannot be
+  what the genuine parsed).
+
+**THE V46-MEASURED CH19 COMPONENT (2026-10-19, the complete ground truth):** the cmd list =
+11 cmds — [0]bReplicates(0x103) [1]bIsActive(0x103) [2]AppearanceIDs(a 0x000 PARENT, end=5:
+the element template = cmds [3,5)) [5]id.Guid(0x102, 64b) [6]id.TypeId(0x102) [7]id.Name
+(0x107 FName) [8]CharacterCustomization(0x202 STRUCT-BULK) [9]bForceHideHeldItems(0x103);
+the ords (the visit counter): 1/2 bools, 3 the AppearanceIDs parent (one slot), 4/5/6 =
+id.Guid/TypeId/Name, 7 = THE STRUCT, 8 = bForceHide. LIVE-MEASURED LEAF WIDTHS (the
+LEAF→ORD pos deltas across all traced classes): 0x102 i64 = 64b, 0x103 bool = 1b,
+0x104/0x105 = 32b, 0x106 = 8b, 0x008 object = 128b, 0x30A 3-double = 192b, 0x115 = 1b,
+0x006 = 3b (an enum); the 0x107 FName and the 0x202 struct = VARIABLE (a 152b struct element
+in a PCNT-4 array; a 960b struct consuming its whole 977b payload; the CC = 26861b). The
+element-walk ords climb 2,3,4... per element (the shared expected ord; the counter resets
+per element).
+
+**The primitive serializer dispatch chain (IDA 2026-10-12, name-verified):**
+walker → `FProperty::SerializeItem` (vtable+200) = the shared wrapper **sub_16DE940** →
+the per-class thunk (vtable+192) → the archive **adapter** (ctor sub_14EBF40, vtable
+`off_9E22E70`, wraps the live reader) → the per-type reader slots → `slot 48 = sub_14F48E0`
+(read N bytes) → `slot 49 = sub_14F5140` (**read 8×N raw bits** — everything bottoms out here).
+Reader widths: 1B (0x14F46A0), 2B (sub_14F46E0), 4B (sub_14F05C0), 8B (sub_14F4730); each has
+a fast byte-aligned path, a bitwise path, and a **byteswap (big-endian) path** (sub_14E7250/
+sub_14E72C0/sub_14E7320) gated on the archive's byte-order flag (**reader+0x2A bit0**).
+Gen-code property class enum (from the class-name string getters): 2=FInt16Property(→2B),
+3=FIntProperty(→4B), 4=FInt64Property, 5=FUInt16Property, 6=FUInt32Property,
+7=FUInt64Property, **0xA=FFloatProperty (→ the 8-BYTE reader = 64 wire bits)**,
+0x14=FStrProperty(→ the string form), 0x16=ArrayProperty (144B alloc, inner@+120,
+`+200` = the array serializer sub_16D55F0: [raw u32 count → resize → per-element ctor →
+per-element vtable+176]), 0x17=MapProperty (2 inner params). CAVEAT: in the STALE IDB the
+FInt64Property thunk (0x1610130) jumps to the 4-byte reader slot — an old-build artifact
+(the IDB's FDesignDataObjectId = 56B ≠ the live 24B; the live build is expected to point
+Int64 at the 8-byte reader — verify at the next live session).
+* The morph block (955 blk[8], 26,950b): chain 1 = `[flag 0][ord 4][64b guid][ord 7 @73]` + the
+  ord-7 record's bits (the 2026-10-18c live correction — see the chain paragraph above; the
+  old "[128-bit id][status 26 @137][64b float][status 0 @217]" reading is superseded); the
+  FaceMorphWeightMaps TMap pairs (the 83-pair region ~[8204..26943), count varint @8170 = 83)
+  are real (sane names/weights). Each pair = `[i32 len][ANSI chars][u8 0][i32
+  FNameNumber][f32 weight][1 zero pad]` (weights decode as clean floats: -0.7, 0.74, 1.0...;
+  the 'Racial' keys carry FName Numbers 2/3/4 = Racial_2/3/4 body-section variants).
+  ALL ARRAY COUNTS in the struct stream are slot-51 varints (raw-u32 count scans fail).
+
+### 2.8 The property CHANGELOG — `[ordinal][len][bits]` (IDA-pinned 2026-10-16; 100% verified)
+
+After the driver chain (one per block payload — §2.7), `sub_3F2F820` loops
+`sub_3F2DC60` (ReadPropertyChangeHeader) until the reader is AtEnd — the bunch length is
+the terminator, there is NO wire entry count:
+
+* `[slot-50 handle]` = sub_14F5520: LSB-accumulating bits with an early stop when
+  `mask + value >= Max` (NOT a plain varint; Max = the record/property count —
+  mode B: `rangeStart + 1 + count`). **The handle IS a command ordinal** — proven from
+  the writer side (sub_44ECCC0 writes exactly `[ord varint][len varint][value bits]`
+  per changed property, with `[0][parent-ord]` group headers and a final `[0]`).
+* `[slot-51 NumPayloadBits]` (§2.4 varint).
+* The payload = **length-prefixed standalone value bits** produced by the property's
+  SerializeItem into a temp (SetData sub_14F5CB0 COPIES the bits out of the main reader
+  via the slot-49 raw-bulk read — the main reader advances by NumPayloadBits).
+* Verified closure: the 972 BaseCharacterInfo residual closes EXACTLY at Max=513/514 with
+  4 entries (handles 0, 512, 0, 448; the last = 2682 bits). The earlier "24-entry clean at
+  Max 481..512" was an artifact: a reparse of the CHAIN bits from bit 0 (its handle-48 =
+  the [flag][ord-SIP] bits). The two leaf forms are now both grounded: chain values are
+  BARE (live-proven: the ch3 guid anchor sits at a fixed bit position), changelog values
+  are LENGTH-PREFIXED.
+
+**Round 8 (2026-10-12) — the chain grammar is now IDA-complete; the round-7 open list is superseded:**
+
+- **The chain driver = sub_44E4A40** (per chain, from sub_3F2F820 @0x3F2FA96): `[1 flag
+  bit]` → the walker-ctx `a1+0` = the "+32 raw bits discarded after EVERY ord read" gate
+  (this is what the flag means — round 7's fixture chains all had flag=0), then
+  `[slot-51 varint first ord]` (+32 if flag), then the walker over a FRESH state
+  `[0, count-1)` with counter=0. First ord 0 = an empty chain. Named mode
+  (sub_44E5420 → sub_44E55B0) when descriptor+240 bit0 is set.
+- **Walker (sub_44E6570) final semantics:** the counter counts ITERATIONS (++ per
+  visited command incl. skipped; a skipped parent's whole subtree = ONE slot via the
+  `v4 = cmd+8` jump); the expected ord (ctx a1+144) is shared across the walk INCLUDING
+  element recursions; leaf = `[value][ord]`; parent = `[u16 count][ord_A]`, elements over
+  `[p+1, cmd+8-1)` with the counter RESET per element, the pending ord MUST be 0 when the
+  elements end, then the jump + `[ord_B]`; ord 0 / an unreachable ord = skip-to-end (the
+  ord is consumed; the next `[flag][ord]` starts a fresh walk — ords can restart between
+  chains, which is why round 7 saw "non-monotonic" ords inside one apparent chain).
+- **cmd+28 = the data-kind code** (0 = parent; 4 = float; 7/0x14 = 64-bit; 8 = object;
+  0xA..0x12 = 3-double vector/rotator = 24B; 0x19 = object-record special; …). cmd+22
+  indexes the 48B property records (+8 FName, +28 assoc-cmd for types 7/10, +40 =
+  ArraySize, -1 = dynamic). The ord-less array handler sub_44EF330 = the same `[u16
+  count]` + per-element walks form (the full-state driver sub_44E4D20's path).
+- **The ord table (ch19 component) — THE 2026-10-18c LIVE+SDK CORRECTION (supersedes the
+  round-8 "five name anchors" table):** the component has SIX CPF_Net properties = the
+  walker's RECORDS (the Dumper-7 dump, declaration order): 0 bReplicates, 1 bIsActive,
+  2 AppearanceIDs (TArray<AppearanceId>), 3 SharedAppearanceInfoId (FDesignDataObjectId =
+  {Guid i64, TypeId i64, Name FName}), 4 CharacterCustomization (FCharacterCustomizationSaveData,
+  the 37 members in exact SDK order), 5 bForceHideHeldItems. The live run-3 print
+  ("Property=CharacterCustomization, Parent=4") = record 4 = CharacterCustomization — the
+  record list is CLIENT-CONFIRMED. The wire ORDS are the walker's per-visit counter over the
+  flattened cmd tree (a skipped parent's whole subtree = ONE slot via the cmd+8 jump; the
+  element-walk recursion RESETS the counter), NOT a flat property table — the round-8
+  one-ord-per-property table (4 = the 128b id, 5 = the struct slot, 6..42 = the members,
+  43 = bForceHideHeldItems) is REFUTED. LIVE-PROVEN ords so far: **4 = the id's Guid member,
+  a single 64-bit leaf**; the member/array ords await the v46 walk trace.
+- **Value-level confirmations (WalkerSim):** scalar floats = TRUE 64-bit doubles
+  (SkinColorPigmentation 0.4694, NormalDetailStrength01 0.6427 — sane); the ord-4/ord-18
+  values = the 0x5429E4D5/E57 DesignData guid family; the 83-pair FaceMorphWeightMaps
+  map @8204 is REAL — per pair `[32b len][chars+NUL][8b][32b num][32b f32][1b pad]` with
+  sane names/weights ('Cheekbone_UpDown' 0.74, 'Jaw_Corners_UpDown' 0.44 …).
+- **Refuted this round:** the flat-struct S=168 candidate (garbage values, crashes);
+  the v1 sim's "SectionsValues@1733 count=10" close (the 0x003FDE4E64C0 guid run
+  @2386..2714 with 64/72-bit spacing sits inside its extent — a lucky close); the
+  "192-bit full-struct element leaf" from round 7 (an ord-80..127 instance region, not
+  one leaf).
+
+**Round 9 (2026-10-12) — the mid-block decal form RESOLVED (supersedes the round-8 open item):**
+
+- **sub_16D55F0 = the FArrayProperty SerializeItem** (the vtable+200 slot of an
+  array-kind command): a version/name skip-gate, then `[raw u32 count]` → resize →
+  per-element ctors → per element the INNER property's **vtable+176** slot — the NATIVE
+  serializer, distinct from the chain form's +200. For the decal struct the +176 path =
+  the flat per-member form with **32-bit LE floats** (the chain-form scalars = 64-bit
+  doubles) — the round-8 "mixed widths" contradiction is resolved.
+- **The decal element layout = 424 bits, CONFIRMED by value-sane decode at S=1091:**
+  [Guid 64][Strength 32][ScaleU 32][ScaleV 32][Slot 8][Merge 64][OffU 32][OffV 32]
+  [Angle 32][Color 64][Discoloration 32] — decal[1] reads Guid=0x5429E5CF58CC0008,
+  Str=1.0, SU/SV=0.1, OffU=0.405, OffV=0.607, Ang=0, Discol=1.0 + two more real
+  0x5429E-family guids — every field sane; its i64 fields sit exactly on the 9E42-family
+  scan hits with the 168/160-bit flat spacings.
+- **Per-member presence gating:** the 9E42-family guid starts =
+  {9, 366, 431, 595, 661, 826, 891, 1091, 1259, 1419, 1516, 1684, 1844, 1975, 7758} with
+  varying gaps — present members consume their width, absent members only presence bits;
+  this explains the FF7EA-periodic regions (presence-bit runs) and the 003FDE4E-family
+  back-to-back 64-bit run [2386..2714).
+- The ch19 morph block model: [the chain head ~0..366 with the scalar records (+200,
+  64-bit doubles)] + [the decal/blend array region in the native gated form] + [the GRC
+  + the 83-pair FaceMorphWeightMaps map (8204..26943) + the tail]. The round-8 "flat
+  instance ords 44+11k+m" reading of the mid-block ords is superseded — those ords were
+  misframes of the gated native data.
+
+**Round 10 (2026-10-12) — sub_44EF550 decoded: NO presence bits in the ord-less form
+either** (unconditional +200 leaf values, [u16 count] parents, the same jump) — so no
+walk form has per-member presence gating; the mid-block's varying guid gaps = record
+interleaving. **E-C SHIPPED: MorphBlockSynthesizer** (src/Aoc.GameServer/Protocol/Emit)
+— the semantic AppearanceCustomization model → the chain-form payload (Build) + the
+reader twin (Parse), with the head chain BYTE-EXACT against the fixture's chain-1 and
+the FaceMorph pair-0 form byte-exact against the fixture's own 249 bits; the
+AOC_SYNTH_MORPH=1 flag splices the synthesized payload into the region-955 content
+(ReplaceMorphBlockPayload, the NumPayloadBits SIP length detected by decode-validation).
+Six MorphBlockSynthesizerTests green; the full suite 441/0/5.
+
+**Round 11 (2026-10-18, the live gate) — THE ONE-CHAIN LAW + THE CHANGELIST: the
+genuine morph block = [ONE sub_44E4A40 chain][the changelist records].** The live
+AOC_SYNTH_MORPH run failed with the known fatal ("ReceivedBunch: Invalid replicated
+field 0 in CharacterAppearanceComponent" → the connection closed) because our emitter
+wrote three chains: sub_3F2F820 runs the chain driver for exactly ONE chain, then the
+CHANGELIST loop (sub_3F2DC60 = ReadPropertyChangeHeader, the round-4-5 form now fully
+decoded): per record `[slot-50 bounded handle, Max = rangeStart + 1 + the range
+count][slot-51 NumPayloadBits varint][SetData(payload)]`, FProperty* = base +
+24*(handle - rangeStart); the clean terminator = the function's FIRST check (reader
+position == the payload limit → return 0 → ReceivedBunch SUCCEEDS). The genuine
+mid-block decal run / the GRC / the maps = the changelist records' PAYLOADS. The
+emitter now ships the one-chain form (chain A ending at its trailing ord-0, the
+at-limit terminator); the changelist-record emitter = the next step. The live log also
+confirmed: the splice + the component creation + the replicator attach all WORKED.
+
+**Round 11b (2026-10-18, the 2nd live run) — the driver/loop paths resolved by disasm:**
+sub_44E4A40's success = `r15w == the pending ord` (the chain ends with the ord-0
+TERMINATOR — not "firstOrd == 0" as the round-8 decompile rendered); its failure log =
+"ReceiveProperties: Invalid property terminator %d" (off_AA7BFE0 — absent from the live
+logs ⇒ the driver PASSED both runs). The printed "Invalid replicated field 0" = the
+changelist loop's fall-through (the format at 0xa8aa7b0), whose %i = a record slot the
+reader never writes (stale stack, always 0) — the real meaning = an unresolvable
+changelist handle with the reader MID-PAYLOAD. No Max ∈ [2..1200] closes the genuine's
+26950 bits from bit 0 (the pure-changelist model refuted). The prime desync suspect =
+the i32 leaf records (RandomSeed/SkinSet at 32b): never fixture-validated (no genuine
+chain carries one) + the stale-IDB Int32/Int64 reader caveat. The rung default =
+the chain-1-validated shape only ([ord4 id 128b][ord26 float 64b][ord0]) + the
+server-side marker log.
+
+**Round 11c (2026-10-18, the 3rd live run — the rung-1 217-bit chain) — THE DIVERGENCE
+DATUM + THE ORD-4 WIDTH LAW.** The failure MOVED INTO THE WALKER: the client printed its
+own rich diagnostic `ReceiveProperties_r: Failed to receive property, BunchIsError -
+Property=CharacterCustomization, Parent=4, Cmd=8, ReadHandle=7` (a stock-UE5-named
+print the IDB HAS — three wide copies at 0xaa7bbe0/bce0/be20, ALL inside sub_44E6570 =
+ReceiveProperties_r; the live hit the third: the LABEL_34 reader-IsError check after a
+MATCHED cmd's processing). The print args (disasm-pinned): Property = the cmd's record
+name (parents[cmd+22]+8), Parent = cmd+22 = the record index, Cmd = the cmd index,
+ReadHandle = ctx+144 = the pending ord. **The driver fully decoded:** [flag bit] → the
++32-discard gate; [first ord varint] → the initial expected ord; the walk over
+[0, cmdCount-1); success iff the walker's LAST ord read = 0 (the ctx+144 slot the
+walker keeps updating). **THE ORD-4 WIDTH LAW (live-proven):** the next ord read landed
+at payload bit 73 = 9+64 and the varint there = 7 = the printed ReadHandle (the unique
+offset whose varint = 7) ⇒ **the ord-4 record = a single 64-bit guid leaf; the "128-bit
+{Guid,TypeId}" reading is DEAD** (the fixture's own bits @73 decode to the same 7 — the
+old chain-1 tail [s26 @137][float][s0 @209] was a misparse of the ord-7 record's bits).
+The SDK dump (Extracted jsonl + the hpp) pins the record list: SIX CPF_Net properties —
+bReplicates(0), bIsActive(1), AppearanceIDs(2), SharedAppearanceInfoId(3, FDesignDataObjectId
+= {Guid i64, TypeId i64, Name FName}), CharacterCustomization(4, the 37 members),
+bForceHideHeldItems(5) — rec 4 = CharacterCustomization = the live print ✓; the wire ords
+= the per-visit counter over the flattened cmd tree (the round-8 43-slot table refuted).
+The emitter now ships the live-grounded minimum: **[flag 0][ord 4][64b guid][ord 0] =
+81 bits** (the changelist then finds the reader AT the payload limit = its clean exit).
+The remaining open item = the ord-7 record's cmd identity (cmd 8, record 4) and why its
+value read overran our 217-bit payload while the genuine's 26950 absorbed it — the v46
+x64dbg walk-trace instrument (Debugging/x64_bp_setup_v46_ch19_walk_trace.dd64, six
+log-only BPs: the chain start, per-visit, the leaf-read start, the parent count, both
+ord stores) captures the full visit-by-visit walk + the ground-truth cmd table in one
+login. The round-11b "i32 leaf width" desync hypothesis is SUPERSEDED — the desync began
+at the ord-4 record itself (the 64-bit read), not at any scalar.
+
+**Still open (do not treat as verified):** the ord-7 record's identity + value form (the
+v46 trace); the re-derivation of the member/array ords under the corrected counter model;
+the joint end-to-end frame of the genuine block (the [8186..8204) map-head gap; the float
+VALUE interpretation inside its 64 wire bits — the array elements use 32-bit native
+floats per the round-9 decals, so the two float forms are distinct). Also open: some
+varints are 2-chunk with a trailing zero chunk (83, 15) while the validated ord varints
+are 1-chunk — unexplained; the changelog entry interiors (sub_44E4620); the actor-channel
+prelude command-1 value; the AlignmentContainer schema; WHICH blocks take the chain form
+(morph) vs the changelist form (972); the live Int64 thunk slot (the stale IDB points it
+at the 4-byte reader — the ord-4 read = 64b live-proven, so the live chain path reads
+i64 as 8 bytes, but the stale-IDB caveat stands for other paths).
+
 ## 3. V3 → Post-V3 Transition
 
 ### 3.1 PC ActorOpen verified topology
@@ -503,6 +770,20 @@ BP slots machine-code verified — `48 8D 55 77` / `44 8B 45 77` / `48 8D 55 BF`
   reassembly must reset the open group on a second PartialInit (`GtContentPath.WalkReplay`),
   else it double-counts the first group's content (15454 = 7838+7616) and its merged walk
   parses the wrong bytes.
+* **(2026-10-19f, live-verified) Every emitted partial pair COMPLETES on the client**: the
+  run-9 AOC.log LogNetPartialBunch lines show all 10 windows closing (ch3 761->762 merged
+  1140 bits - the exports-only initial is consumed at arrival ("Received New partial bunch.
+  It only contained NetGUIDs", the window starts at 0 bits) and the partial-final carries the
+  content; ch19 x5 incl. the 29350-bit E-C splice window; ch4/ch5/ch14/ch114 388b each). The
+  client's "Bunch Create" lines print only for a channel's FIRST bunch (channel-creation
+  logging), so the absence of `bPartialFinal: 1` among them is log gating, not a parse
+  failure. The begin-play gate is therefore AFTER the close: the dispatch at the
+  UChannel::ReceivedBunch (sub_3F2A2A0) post-bunch tail, `call [actor vtable +0x5B8]`
+  @0x3F2B17B, gated on v110 = the return byte of the actor-CREATION call (@0x3F2A475,
+  `call [rax+0x358]` on X = *(conn+0x88); the created actor out-slot = [rbp+0x150], the
+  return stored by `mov [rbp+0x168], al` @0x3F2A47B) — set only on the actor-creating open
+  bunch, i.e. the MERGED partial open. (STATUS 2026-10-19f; the v51 instrument measures the
+  whole chain live, including the +0x5B8 target read from memory.)
 
 ## 5. Handle Maps
 

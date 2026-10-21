@@ -1,0 +1,38 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x5FF2DD0",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V48 B1: THE CC DELEGATE BROADCAST (sub_5FF2DD0 - OnRep_CharacterCustomization -> 0x5980430 -> JMP here; the invocation-list header at a1+0x538 {ptr@+0, Num@+8}, each invocation 16B). rcx = the delegate object. THE SUBSCRIBER COUNT = [rcx+0x540] low dword - 0 subscribers = the scaffolding smoking gun (the CC OnRep's work = the delegate subscribers; if none were ever bound, the data lands but nothing consumes it).",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V48 BCAST d={p:rcx} n={d:[rcx+540]} arr={p:[rcx+538]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x4FA5E20",
+   "enabled": true,
+   "oldbytes": "0x8B48",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V48 B2: OnRep_AppearanceIDs TRAMPOLINE (sub_4FA5E20: [a2+0x20] bookkeeping then TAIL-CALL [component-vtable+0x570] = THE BODY, the appearance-delta handler whose guards are the suspected stop point). rcx = the component. LOGS THE LIVE BODY ADDRESS = [[rcx]+0x570] - subtract the module base and we get the RVA to disassemble/map (the live vtable diverges from the stale IDB, so the address must be captured live).",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V48 AIDSBODY comp={p:rcx} vt={p:[rcx]} body={p:[[rcx]+570]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

@@ -1,0 +1,55 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x6A8D2C0",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V50 B1: AAoCPlayerController::BeginPlay (the v44/v45 standing gate signal - 0 hits in every prior run). THE ROUND-15 HYPOTHESIS: the assembly chain runs (the v49 state proved the refresh + queueing + dirty flag all happen) but the ASYNC-LOADER consumer stays dead because the component's BeginPlay never ran (the AssetLoader subsystem cache = NULL per the r17 scrape; the partial-window begin-play law). IF THIS FIRES NOW, BeginPlay is NOT the gap; if still 0 hits, the begin-play gate = the root and the dig = why the pawn/PC never begin play.",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V50 BEGINPLAY-PC pc={p:rcx} pawn={p:[rcx+3A8]} ps={p:[rcx+370]} hud={p:[rcx+450]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x5FF2D80",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V50 B2: THE AIDs OnRep BODY ENTRY (kept from v49) - the full component state at the notify (gate/ccn/the six guid slots). NOTE: s0..s4 = the 5429E design guids (the customization data IS in the component), gate = a valid object, ccn = 0.",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V50 BODY comp={p:rcx} gate={p:[rcx+C8]} ccn={d:[rcx+540]} s0={p:[rcx+6D0]} s1={p:[rcx+6D8]} s2={p:[rcx+700]} s3={p:[rcx+708]} s4={p:[rcx+710]} s5={p:[rcx+740]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x5FF2DD0",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "V50 B3: THE CC DELEGATE BROADCAST (kept) - the subscriber count (0 = the never-bound CC route).",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"V50 BCAST d={p:rcx} n={d:[rcx+540]} arr={p:[rcx+538]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

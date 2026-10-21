@@ -108,7 +108,8 @@ namespace Aoc.GameServer.Tests
             Assert.False(parsed.IsOpen);          // delta, not an actor-open
             Assert.True(parsed.IsReliable);
             Assert.Equal(3u, parsed.Channel);     // PC channel
-            Assert.Equal(profile.PcChSequence + 1, parsed.CheckSequence);
+            // Round 38: the PC open now occupies [+0, +1] as a partial window; possession = +2.
+            Assert.Equal(profile.PcChSequence + 2, parsed.CheckSequence);
             Assert.Equal("EName[102]", parsed.ChannelName); // Actor
 
             // Extract the bunch content and decode the property stream from the 17-bit V3 header.

@@ -128,16 +128,20 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// The root block must be the EMPTY CHANGE-LIST (P2-A1, 2026-10-03, v28-trace-pinned):
-        /// [1][1] SIP(9) + payload [magic=0][SIP(0)] — the stock PreInit form with zero data
-        /// nodes (the walk reads nothing; the field loop exits clean at Pos==End). Supersedes
-        /// the verbatim 15-bit constant, whose [0][SIP(2)] head made the client's PreInit walk
-        /// read data nodes from the trailing bits and set the reader's error bit before the
-        /// field loop (the run-13 "Error reading RepIndex" quota feeder; v28: errb bit1 already
-        /// set at FIELD1). Asserts exactly one occurrence so no stray copy can exist.
+        /// PHASE A (2026-10-12): the root block must carry the GENUINE WALK CHAIN —
+        /// [1][1] SIP(345) + [magic=0][SIP(19)][128-bit PlayerState guid][SIP(22)]
+        /// [SpawnLocation = 3 raw doubles][SIP(0)] — the client's ONLY legal
+        /// property-value path (the r46 law: the [0][1] delta blocks are RPC-only).
+        /// Both ordinals and every segment width are bit-anchored against the genuine
+        /// 519-bit blob (TmpPcRootChainDecode; status 19 names PlayerState, 22 names
+        /// APlayerController.SpawnLocation whose decoded 192-bit value = the fixture's
+        /// spawn coordinates). The PS guid must be the SAME construction the ch5 PS open
+        /// + AssignOne mint (ObjectId/ServerId/RandomHash) so the client resolves it.
+        /// Supersedes the empty-changelist form (still emitted when
+        /// AOC_SEND_PC_ROOT_STATE=false — see GeneratePc_RootBlock_GatedOffIsEmptyChangelist).
         /// </summary>
         [Fact]
-        public void GeneratePc_RootBlock_IsEmptyChangelist()
+        public void GeneratePc_RootBlock_CarriesWalkChain()
         {
             SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
             const ulong pcObj = 16777216UL;
@@ -151,8 +155,52 @@ namespace Aoc.GameServer.Tests
 
             byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _);
 
-            // Bit-exact scan: [1][1] + SIP decoding to exactly 9 + payload [0][SIP(0)],
-            // regardless of byte alignment.
+            // Bit-exact scan for the full chain, regardless of byte alignment.
+            int hits = 0;
+            for (int p = 0; p + 25 <= generated.Length * 8; p++)
+            {
+                Ue5BitReader r = new Ue5BitReader(generated, generated.Length * 8)
+                {
+                    Position = p
+                };
+                if (r.ReadBit() != 1 || r.ReadBit() != 1) continue;   // [1][1] actor-root block
+                if (r.ReadSip() is not (ulong and 345UL)) continue;    // SIP(345) payload length
+
+                if (r.ReadBit() != 0) continue;                        // PreInit magic = 0
+                if (r.ReadSip() is not (ulong and 19UL)) continue;     // -> visit 19 = PlayerState
+                FIntrepidNetworkGUID psGuid = IntrepidNetGuid.Read(ref r);
+                if (psGuid.ObjectId != block.PlayerState) continue;
+                if (psGuid.ServerId != profile.ServerId) continue;
+                if (psGuid.Randomizer != SpawnEmitters.RandomHash(block.PlayerState)) continue;
+                if (r.ReadSip() is not (ulong and 22UL)) continue;     // -> visit 22 = SpawnLocation
+                if (BitConverter.Int64BitsToDouble((long)r.ReadUInt64()) != profile.SpawnX) continue;
+                if (BitConverter.Int64BitsToDouble((long)r.ReadUInt64()) != profile.SpawnY) continue;
+                if (BitConverter.Int64BitsToDouble((long)r.ReadUInt64()) != profile.SpawnZ) continue;
+                if (r.ReadSip() is not (ulong and 0UL)) continue;      // terminator
+                hits++;
+            }
+            Assert.Equal(1, hits);
+        }
+
+        /// <summary>
+        /// The ROLLBACK FORM (AOC_SEND_PC_ROOT_STATE=false): the root block reverts to the
+        /// empty changelist [1][1] SIP(9) + payload [magic=0][SIP(0)] — the r40 baseline.
+        /// </summary>
+        [Fact]
+        public void GeneratePc_RootBlock_GatedOffIsEmptyChangelist()
+        {
+            SpawnProfile profile = new SpawnProfile { PcChannel = 3, PcChSequence = 954, ServerId = 60 };
+            const ulong pcObj = 16777216UL;
+            uint rnd = SpawnEmitters.RandomHash(pcObj);
+            PlayerNetGuidBlock block = new PlayerNetGuidBlock
+            {
+                PlayerController = pcObj,
+                Pawn = 16777218UL,
+                PlayerState = 16777220UL,
+            };
+
+            byte[] generated = PcV3BlockGenerator.Build(pcObj, profile.ServerId, rnd, profile, block, out _, sendRootState: false);
+
             int hits = 0;
             for (int p = 0; p + 19 <= generated.Length * 8; p++)
             {

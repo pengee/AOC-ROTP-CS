@@ -140,8 +140,15 @@ namespace Aoc.GameServer.Tests
                 return;
             }
 
-            byte[] pcBunch = ParseDumpBunch(path, 0);
-            Assert.NotEmpty(pcBunch);
+            // Round 38b: the PC open = a PARTIAL PAIR (the initial = the exports, the final =
+            // the content per the genuine 954/955 form) — the SNA rides EITHER bunch of the
+            // window, so scan both (the dump's bunch #0 and #1).
+            byte[] pcBunch0 = ParseDumpBunch(path, 0);
+            Assert.NotEmpty(pcBunch0);
+            byte[] pcBunch1 = ParseDumpBunch(path, 1);
+            byte[] pcBunch = new byte[pcBunch0.Length + (pcBunch1?.Length ?? 0)];
+            pcBunch0.CopyTo(pcBunch, 0);
+            pcBunch1?.CopyTo(pcBunch, pcBunch0.Length);
 
             int totalBits = pcBunch.Length * 8;
             bool found = false;
@@ -172,14 +179,15 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// Walk the LIVE server's PC ActorOpen (dump bunch #0) V3 content blocks with the client
-        /// oracle. Rather than trusting FindV3Boundary's MAIN-location decode, scan every bit offset
-        /// for the one offset that parses cleanly (>=4 blocks, >=4 real component sub-objects, no
-        /// early desync) — the same format-independent method that validates the genuine capture.
-        /// The >=4 threshold matches the simplified P3 emitter (4 SDK components, then the channel
-        /// actor's own actor-root block terminates V3 — ReadBlock returns null there, so it is not
-        /// counted). If a clean offset exists, the live PC bytes are wire-correct. If NO clean offset
-        /// exists, the live PC spawn V3 region is genuinely broken.
+        /// Walk the LIVE server's PC open pair content with the client oracle. The current
+        /// topology (round 31+): the [1][1] root block (the 9-bit empty-changelist form) + ONE
+        /// [0][0] GlobalGMCommands dynamic sub-object — the genuine's exact block shape. The
+        /// pair splits at the export boundary (the partial-window form), so the content rides
+        /// dump bunch #1 (the partial-final); scan every bit offset of it for the one that
+        /// parses as exactly [ActorRootRepLayout][DynamicSubObject(non-zero guid)] with no
+        /// overflow before the collected blocks. The old >=4-component criterion is RETIRED
+        /// (it matched the pre-round-31 emitter and only passed via false-positive offsets in
+        /// the export bytes).
         /// </summary>
         [Fact]
         public void LiveDump_PcBunch_WalksUnderClientGrammar()
@@ -187,29 +195,34 @@ namespace Aoc.GameServer.Tests
             string path = Path.Combine(Path.GetTempPath(), "aoc_spawn_dump.txt");
             Assert.True(File.Exists(path), $"live spawn dump not found at {path}; run the emulator against the live client first");
 
-            byte[] pcBunch = ParseDumpBunch(path, 0);
-            Assert.NotEmpty(pcBunch);
-            int totalBits = pcBunch.Length * 8;
+            // The partial-final bunch carries the content tail: the SNA's latter part, the
+            // root block, and the gm-commands sub-object block.
+            byte[] tail = ParseDumpBunch(path, 1);
+            Assert.NotEmpty(tail);
+            int totalBits = tail.Length * 8;
 
             int bestStart = -1;
             List<ContentBlockReader.ContentBlock> bestBlocks = null!;
             for (int start = 0; start <= totalBits - 64; start++)
             {
-                Ue5BitReader rr = new Ue5BitReader(pcBunch, totalBits)
+                Ue5BitReader rr = new Ue5BitReader(tail, totalBits)
                 {
                     Position = start
                 };
-                List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref rr, maxBlocks: 64, out int overflowAtBlock);
-                int validDynamic = blocks.Count(b => b.Type == ContentBlockReader.BlockType.DynamicSubObject && b.SubGuid.ObjectId != 0);
-                
-                if (blocks.Count < 4 || validDynamic < 4 || (overflowAtBlock >= 0 && overflowAtBlock < blocks.Count)) { continue; }
-                
+                List<ContentBlockReader.ContentBlock> blocks = WalkClientGrammar(ref rr, maxBlocks: 8, out int overflowAtBlock);
+
+                if (overflowAtBlock >= 0 && overflowAtBlock < blocks.Count) { continue; }
+                if (blocks.Count != 2) { continue; }
+                if (blocks[0].Type != ContentBlockReader.BlockType.ActorRootRepLayout || blocks[0].PayloadBits < 9) { continue; }
+                if (blocks[1].Type != ContentBlockReader.BlockType.DynamicSubObject || blocks[1].SubGuid.ObjectId == 0) { continue; }
+
                 bestStart = start;
                 bestBlocks = blocks;
                 break;
             }
 
-            Assert.True(bestStart >= 0, "no bit offset in the live PcSpawn yields a clean V3 parse under the client grammar — the live PC spawn V3 region is genuinely broken");
+            Assert.True(bestStart >= 0,
+                "no bit offset in the live PC open tail yields the genuine-shaped [root][gm-commands] topology under the client grammar — the live PC open content is genuinely broken");
             Assert.All(bestBlocks, b =>
             {
                 if (b.Type == ContentBlockReader.BlockType.DynamicSubObject)

@@ -41,7 +41,13 @@ namespace Aoc.GameServer
         AOC_SEND_TERRAIN,
         AOC_SEND_PAWN_APPEARANCE,
         AOC_SEND_APPEARANCE_GENUINE,
-        AOC_SEND_APPEARANCE_CHAIN
+        AOC_SEND_APPEARANCE_CHAIN,
+        AOC_SEND_PC_INIT_CHAIN,
+        AOC_SEND_PS_LINK,
+        AOC_SEND_PC_ROOT_STATE,
+        AOC_SEND_PC_LOGIN_RESPONSES,
+        AOC_SYNTH_MORPH,
+        AOC_SEND_GAMESTATE_CHAIN
     }
     
     /// <summary>

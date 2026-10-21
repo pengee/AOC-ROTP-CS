@@ -217,9 +217,12 @@ namespace Aoc.GameServer.Tests
             Assert.True(seq.PcSpawn.Length > 40,
                 "PC with V3 content blocks should be materially larger than an empty-content PC");
 
-            // All six bunches are non-empty (F1: possession is now always emitted;
-            // P6.4 run-2: the pawn open is two partial fragments).
-            Assert.Equal(6, seq.AllBunches().Count(b => b.Length > 0));
+            // All eight bunches are non-empty (F1: possession always emitted; P6.4 run-2:
+            // the pawn open = two partial fragments; round 38: the PC + PS opens = partial
+            // pairs — the client's begin-play path only fires when the window closes).
+            Assert.Equal(8, seq.AllBunches().Count(b => b.Length > 0));
+            Assert.True(seq.PcSpawnFinal.Length > 6, "the PC open's partial-final continuation");
+            Assert.True(seq.PlayerStateFinal.Length > 6, "the PS open's partial-final continuation");
         }
 
         private sealed class ByteArrayComparer : System.Collections.Generic.IEqualityComparer<byte[]>

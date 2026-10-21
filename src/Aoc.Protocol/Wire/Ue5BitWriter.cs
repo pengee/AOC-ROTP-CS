@@ -183,6 +183,20 @@ namespace Aoc.Protocol.Wire
         }
 
         /// <summary>
+        /// Copies a raw bit window from a source buffer (LSB-first per byte) into the
+        /// stream at the current position — used for bit-exact payload splicing (the
+        /// rung-2 genuine-struct slice).
+        /// </summary>
+        public void WriteBitWindow(byte[] src, int srcStartBit, int bitCount)
+        {
+            for (int i = 0; i < bitCount; i++)
+            {
+                int bit = srcStartBit + i;
+                WriteBit((src[bit >> 3] >> (bit & 7)) & 1);
+            }
+        }
+
+        /// <summary>
         /// MSB-first packed uint — continuation bit is the MSB (0x80). Matches UE5's
         /// SerializeIntPacked / ReadUInt32Packed used in V3 content-block fields.
         /// </summary>

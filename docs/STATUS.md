@@ -6,6 +6,1249 @@
 > keep-current contract.
 >
 
+> Updated: 2026-10-15l - PHASE E-B: THE MID-SIZE CHAINS EXTRACTED + THE FItemStorageData
+  HEAD PINNED. (1) THE ANCHORED+PRUNED DFS (the width-plausibility filter = the
+  discriminator: a value segment is <= 256b unless it contains a guid anchor — the
+  degenerate single-segment chains die, the real chains emerge): the CANONICAL EARLY
+  SEGMENTS are STABLE across all variants — Alignment(ord 4): [41b s64][0b s92][14b
+  s100][188b s112][5b s115][233b s121][... s176][243b]; BaseCharacterInfo(ord 12):
+  [0b s30][18b s64][5b s81][1b s88][1b s101][1b s105][79b s112][... the guid anchor
+  @1202 rides a later big segment]; OwnerInfo(ord 63): [2b s72][2b s120][... s187]
+  [106b]; CharacterAppearance(ord 3): [10b s64][1b s80][3b s81][15b s99][5b s120]
+  [55b s121][82b s124][...]. The residual ambiguity = the mid-sections (multiple
+  segmentations fit); the final pinning = the SDK property orders for the component
+  classes (UAlignmentComponent/UCharacterInfo/etc.) + the v45-map cross-check.
+  (2) THE FItemStorageData HEAD PINNED: the standard UE struct serialization with
+  int32-ANSI strings — ContainerName = the EMPTY string (len=1 incl. NUL),
+  MaximumWeight f32 = 0, MaximumItems i32 = 140/166/200/48 (a DISTINCT plausible
+  max-item count per container: Backpack/Equipment/QuestStorage/ResourceStorage),
+  then the zeroed percent/impulse fields; the bulk = the TArray<FItemStorageNode>
+  Storage array (the item nodes — the remaining sweep target). THE E-B REMAINING:
+  the mid-section pinning, the big payloads (Ability 13.9kb / Stats 57.5kb flag-1),
+  the morph block grammar (26.9kb), the FItemStorageNode array sweep. Then E-C.
+
+> Updated: 2026-10-15k - PHASE E-B CORE FINDING: THE COMPONENT STATE BLOCKS = ROOT
+  WALK-CHAINS — THE PHASE-A MECHANISM IS UNIVERSAL. The dual-grammar decode of the
+  972's state blocks: EVERY component payload opens [flag 0][SIP(ordinal)] with SMALL
+  ordinals (Alignment 4, BaseCharacterInfo 12, CombatInfo 5, Ability 3, OwnerInfo 63,
+  CharacterAppearance 3, ResourceStorage 3) and — for every payload under 3000 bits —
+  the TERMINATOR CHECK PASSES (a clean status-0 SIP at the exact payload end:
+  Alignment @969, BaseCharacterInfo @2860, OwnerInfo @458, CharAppearance @641 all
+  TRUE). The smallest chains read COMPLETE: ResourceStorage (22b) = [ord 3][5-bit
+  value][SIP(0)] exact; CombatInfo (18b) = [ord 5][1-bit value][SIP(0)]. The Stats
+  block (57,551b) opens with the FLAG-1 form (the 0xABADF00D magic dword follows).
+  The "field-grammar CLEAN" fits (BaseCharacterInfo 24 entries; Stats Max-23 with a
+  43k-bit len) = COINCIDENTAL — the r36 grammar can walk random bits; the root-chain
+  form is the real one (the terminator verification is the discriminator). THE
+  EMITTER CONSEQUENCE: ONE walk-chain writer (the Phase-A form) covers the ENTIRE
+  synthetic chain — the PC root, the pawn root, and every component state block.
+  REMAINING E-B: the multi-segment chain extraction for the mid-size payloads
+  (Alignment 977b / OwnerInfo 466b / CharAppearance 649b / BaseCharacterInfo 2868b —
+  the anchored approach: the session-family guid anchors + segment-width
+  plausibility; the brute candidate listing is too dense: 200-800 coincidental
+  SIP windows per payload), the big payloads (Ability 13,891b / Stats 57,551b
+  flag-1), the morph block grammar (26,950b, the 83 named morphs), and the
+  FItemStorageData body sweep.
+
+> Updated: 2026-10-15j - PHASE E-A COMPLETE: THE ENTIRE ch19 STREAM IS STRUCTURALLY
+  DECODED — NOTHING OPAQUE REMAINS AT THE BLOCK LEVEL. THE COMPONENT TREE (all TWELVE
+  identified, from the 972 fragment's own 25-entry export bundle — each entry = [guid]
+  [outer=the actor][guid+path]): 0x9DCCA4=BaseCharacterInfo, A6=CombatInfo, A8=OwnerInfo,
+  AA=BackpackComponent, AC=EquipmentComponent, AE=QuestStorageComponent, B0=
+  RewardStorageComponent, B2=Character Appearance, B4=ResourceStorageComponent (the
+  class-guid entry 0x9AA9372C55719A2D + /Script/GameSystemsPlugin), B8=**Alignment
+  Component**, BC=**AbilityComponent**, BE=**StatsComponent** — the "unknowns" were the
+  pawn's core stat trio all along. THE PER-FRAGMENT EXPORT PATTERN (the genuine's own
+  race prevention): each storage fragment (959/962/967) opens with [target guid]
+  [outer=the actor][target guid+path] — the payload's target is REGISTERED IN THE SAME
+  BUNCH that pushes it. THE 955 OPEN DECODED EXACTLY (from the documented 487b SNA:
+  3 guids + the 103-bit transform, bits captured): blk[0] the [1][1] root (332b) ->
+  BaseCharacterInfo creation (337b) -> CombatInfo (90b) -> the FIVE EMPTY dynamic storage
+  creations A8-B0 (139b each) -> THE MORPH BLOCK B2 (26,950b) -> the region end EXACT.
+  THE COMPLETE STREAM MAP (the synthetic emitter's spec): 955 open -> 959/962/967 the
+  storage payloads (Backpack/Equipment/QuestStorage) -> 971+985x4 ResourceStorage x5
+  (the retry loop) -> 972 the component-tree push (the 477b root chain + the state
+  blocks: Alignment 977b, BaseCharacterInfo 2868b, CombatInfo 18b, Ability 13,891b,
+  Stats 57,551b dynamic, OwnerInfo 466b, Character Appearance 649b, the B4 creation
+  22b) -> 986 ClientReceiveOrgWarStats(793b)+ClientReceiveRequestedActiveWars(633b).
+  NEXT (E-B): the per-component field-space solves (the state blocks walk under the
+  r36 grammar with per-component Maxes -> the handle tables = the schemas) + the
+  FItemStorageData body sweep vs the SDK field order + the morph block's 83-morph
+  grammar. Then E-C: the synthetic emitters (delete the probes + the remap layer;
+  re-push the retry payloads; cover 985x4+986).
+
+> Updated: 2026-10-15i - PHASE E-A WELL UNDERWAY: THE COMPLETE GENUINE ch19 INVENTORY +
+  THE RETRY-LOOP DISCOVERY. THE MAP (TmpTailStructuralDecode): the genuine's ch19 stream
+  = [955: the open (SNA + 9 blocks incl. the 26,950b morph block)] [959:
+  ClientReceiveStoragePayload -> BackpackComponent AA, 13,297b] [962: -> Equipment AC,
+  29,846b] [967: -> QuestStorage AE, 18,637b] [971 + 985 x4: -> ResourceStorage B4,
+  5,109b each — FIVE BYTE-IDENTICAL PUSHES] [972: the component-tree push — the 477b
+  pawn root chain (self/PS/PC) + the state blocks: BaseCharacterInfo A4 (2,868b),
+  CombatInfo A6 (18b), OwnerInfo A8 (466b), Character Appearance B2 (649b), the
+  ResourceStorage B4 creation (22b, class 0x9AA9372C55719A2D), + the unknowns B8 (977b),
+  BC (13,891b), BE (57,551b DYNAMIC)] [986: ClientReceiveOrgWarStats h106 (793b) +
+  ClientReceiveRequestedActiveWars h107 (633b)]. TWO HEADLINES: (1) THE RETRY LOOP —
+  the genuine server pushed the SAME ResourceStorage payload FIVE TIMES (971 + 985x4):
+  the "TargetStorage does not exist ... Replication race condition!!!" warning + the
+  re-push = the system's DESIGNED RECOVERY (the server re-sends until the component
+  exists). Our emitter sends it ONCE — when it beats the component creation it is lost
+  forever. THE SYNTHETIC EMITTER MUST RE-PUSH. (2) THE COVERAGE GAP — the tail probe
+  (built from the 959-983 scan) NEVER COVERED the capture's 985x4 + 986: more genuine
+  content we never send. The probe<->region map: the probe's 25 fragments = byte-slices
+  of the capture's 6 login-window regions (959{959+960+961}, 962{962..966}, 967{967..
+  970}, 971, 972{972..982}); the "983" label = the probe's own numbering. THE SDK
+  COMPONENT MAPPING (the pawn chain): BackpackComponent<->BackpackContainer,
+  EquipmentComponent<->EquipmentContainer, QuestStorageComponent<->QuestContainer,
+  OwnerInfo<->OwnerOnlyInfo, Character Appearance<->CharacterAppearance,
+  RewardStorageComponent<->RewardContainer (all UItemStorageComponent/URewardStorage/
+  UOwnerInfo/UCharacterAppearance) — with StorageContainer, TargetStorage (BOTH
+  UItemStorageComponent members!), GuildComponent, MantleComponent, InteractWidget
+  Component as the B8/BC/BE candidates (their export paths must live in a later window).
+  NEXT (E-A cont.): the B8/BC/BE path hunt + the 955 open's SNA-aware walk; then E-B
+  (the per-component field-space solves + the FItemStorageData body sweep).
+
+> Updated: 2026-10-15h - THE USER'S ARCHITECTURE CALLOUT IS CORRECT AND THE SYNTHETIC
+  DECODE (PHASE E) HAS BEGUN. First: the r54 log verified the r53 fix landed —
+  "REMOVED unmapped property: Guid: ObjectId: 16777220 ... PropName: PlayerState" =
+  OUR PlayerState guid resolved onto the pawn's link (the remap reached the wire and
+  the client consumed it); the visuals stayed unchanged, and the one remaining warning
+  is the known ResourceStorage creation-order gap. THE CALLOUT: the ch19 open + tail =
+  VERBATIM CAPTURE BYTES + GUID REMAPS = splicing, against the project intent (no
+  replay data verbatim, no splicing). THE HONEST HISTORY: the chain was built as an
+  explicit PROBE (the emitter's own doc: "emit the content verbatim so the live run
+  validates the chain end-to-end; the SYNTHETIC-TABLE EMITTER REPLACES IT ONCE
+  VERIFIED") during the r30-33 rounds when the chain's structure was unknown; the
+  replacement kept being deferred while live-blocking defects were chased — and the
+  r53 PS-remap miss (a hidden guid reference inside opaque bytes, broken for weeks) is
+  exactly the failure mode the user is calling out. THE DECODE STARTED
+  (TmpTailStructuralDecode -> Debugging/output/tail_structural_decode.txt): the four
+  storage pushes (959/962/967/971) = one [0][1] h108 entry each:
+  ClientReceiveStoragePayload([flag 1][128-bit TargetStorage guid][FItemStorageData])
+  — the bodies are the SDK-documented struct (ContainerName/MaximumWeight/.../TArray
+  <FItemStorageNode> Storage); the 972 window = the COMPLETE component-tree push: the
+  477b pawn root chain (self/PS/PC refs) + stably-named state blocks for
+  BaseCharacterInfo(2868b), CombatInfo(18b), OwnerInfo(466b), Character
+  Appearance(649b), ResourceStorage(22b, class 0x9AA9372C55719A2D — its creation
+  block!) + THREE components BEYOND the known 8: 0x9DCCB8(977b), 0x9DCCBC(13891b),
+  0x9DCCBE(57551b dynamic!) — the tree is TWELVE components, not 8. THE PLAN (PHASE
+  E): E2 = the payload grammars (the FItemStorageData body sweep vs the SDK struct +
+  the component state blocks vs the SDK schemas); E3 = the SYNTHETIC EMITTERS (replace
+  AppearanceChainRegionProbe + AppearanceChainTailProbe + ApplyGuidRemaps entirely:
+  our minted guids, our synthesized structures); E4 = the parity gates (structural
+  comparison vs the genuine + the live run). No more remap patches onto opaque bytes.
+
+> Updated: 2026-10-15g - THE r52/r53 SEQUENCE: THE PAWN'S PLAYERSTATE REFERENCE WAS THE
+  BROKEN LINK — FOUND AND FIXED. r52 (the run): visually unchanged again, BUT the log
+  showed the ResourceStorage registration landing at frame 451 (the fragA fix ✓) with
+  the warning STILL firing at 471 — a NoLoad PATH registration does NOT create the
+  component object; only the 972 bundle's block does (frame 483: "Reassigning NetGUID
+  ... (was assigned to object NULL)"). The remaining one-payload miss = a CREATION-
+  order gap, not a registration gap (the 971 payload targets ResourceStorage which
+  only the 972 block creates; the genuine had the same order — its B4 must have been
+  created by data lost from the capture). THE BIG r53 DISCOVERY (the 972 region's
+  first block decoded): a 477-bit [1][1] ROOT-CHAIN payload on the PAWN'S OWN CHANNEL —
+  [flag 0][ord 1][52b AActor value][s18 -> the PAWN guid][s21 -> the PLAYERSTATE guid
+  0x9DCC98][s22 -> the PC guid][s0] — the pawn's self/PlayerState/Controller
+  references written MID-SESSION via the Phase-A root mechanism. WE ALREADY EMIT IT
+  (the 972 tail fragment = verbatim) — BUT THE PLAYERSTATE GUID WAS MISSING FROM THE
+  REMAP TABLE: the pawn + PC guids remap onto ours; the PS guid (10341528) did NOT —
+  our pawn's PlayerState reference pointed at the CAPTURE's PS guid, a guid our client
+  NEVER REGISTERED -> the pawn never links to our PlayerState. The invisible-body +
+  visible-nametag/weapons pattern = a pawn whose character state is unlinked. THE FIX
+  (LANDED): the PS remap entry in ApplyGuidRemaps (10341528 -> block.PlayerState) +
+  the regression test extended (10341528 joins the no-raw-guid families; the positive
+  assert: OUR PS guid must appear in the tail). Suite 433/0/5 GREEN; host rebuilt +
+  MD5: Aoc.GameServer.dll=1e336070a1e29c0cb74e06c3649d28e6 (RESTART THE HOST).
+  NEXT LIVE RUN GATES: the pawn's PlayerState linkage (watch for the pawn's appearance
+  flow completing; the body/MergedMesh), the remaining single TargetStorage warning
+  (the ResourceStorage CREATION-order gap — the cheap fix = insert a 6th empty
+  dynamic sub-object block for B4 into the ch19 open, matching its 5 siblings), and
+  the phase-in.
+
+> Updated: 2026-10-15f - THE R51 LIVE RUN: THE TAIL-SPLIT WORKED — 3 OF 4 STORAGE PAYLOADS
+  NOW APPLY; THE LAST MISS DECODED AND FIXED (ResourceStorageComponent). THE RUN: the
+  world entered, visuals unchanged — BUT the log shows the race shrank from a systemic
+  discard to ONE warning: "TargetStorage does not exist" fired ONCE (frame 709), and
+  the decoded cause = the chSeq-971 payload's TargetStorage = guid 10341556 (0x9DCCB4) =
+  THE ResourceStorageComponent — the NINTH component, which NOTHING in our emission
+  registers before the 972 bundle's own creation block resolves it at frame 721 (12
+  frames AFTER the payload; "InternalLoadObject loaded NULL" x3 for 10341556). The
+  other three payloads (959->BackpackComponent, 962->Equipment, 967->QuestStorage)
+  now land clean — their targets are created by the ch19 open's 5 empty sub-object
+  blocks (the Phase D-2 tail-split did its job). THE FIX (LANDED): the sixth entry in
+  Ch19StorageExports — (10341556, "ResourceStorageComponent", 0) — registered upfront
+  in fragA (the same NoLoad-path form as its five siblings; the tail rides after the
+  spawn route so the pawn outer exists and the component creates on first reference).
+  The emitter note's "activation 0xB4 -> pending drained -> MergedMesh built" now reads
+  as the ResourceStorage activation — the remaining candidate for the body. The
+  NULL-load inventory: only the benign transients remain (the pawn guid's early
+  pending-outer window, the remote NPC guids, the PS pre-ch5). Suite 433/0/5 GREEN;
+  host rebuilt + MD5: Aoc.GameServer.dll=7d1a63bcad9021439fb35f7d8ae362ec (RESTART THE
+  HOST). NEXT LIVE RUN GATES: ZERO TargetStorage warnings (all four payloads apply);
+  then the body question — if the MergedMesh still doesn't build with all storage
+  landed, the next suspects = the phase-in completion (the ClientLoad answer) and the
+  gray terrain (the landscape state).
+
+> Updated: 2026-10-15e - PHASE D-2: THE TARGETSTORAGE RACE ROOT-CAUSED AND FIXED — THE
+  ch19 TAIL NOW RIDES LATE. THE VISUAL REPORT (r49, the user's): the world = GRAY
+  NONSENSICAL TERRAIN + a few random props + A NAMETAG over the player + TWO WEAPONS —
+  i.e. the ch19 chain's DATA LANDS (the nametag = the character info; the weapons = the
+  983 equip delta) but the BODY never builds. THE ROOT CAUSE (the log + the bytes):
+  the ch19 TAIL's ClientReceiveStoragePayload pushes (h108, the ch19-actor = THE PAWN's
+  own chain) target the pawn's STORAGE COMPONENTS — decoded from the value heads: 959
+  -> BackpackComponent 0x9DCCAA, 962 -> EquipmentComponent 0x9DCCAC, 967 ->
+  QuestStorageComponent 0x9DCCAE, 971 -> 0x9DCCB4 — and they arrived while those
+  components were still PENDING-OUTER: the chain rides BEFORE the ch4 pawn open, so its
+  20 export registrations hit "Missing outer" (the pawn guid unregistered), the
+  pending-outer machinery resolved them a dozen frames LATE (the payloads at frame 622;
+  OwnerInfoComponent only loaded at 623/634) -> "TargetStorage does not exist on client
+  yet! Replication race condition!!!" and the payloads DISCARDED. The SDK signature
+  confirms the shape: ClientReceiveStoragePayload(UItemStorageComponent* TargetStorage,
+  FItemStorageData). ch6 = A DEAD END: its 123,841-bit region is a middle-fragments
+  merge (the export+SNA head fragment was lost to the capture's packet drops; the r41
+  "SNA triple" for ch6 was a misparse of the block bits) — unrecoverable verbatim.
+  THE FIX (LANDED): AppearanceChainEmitter.BuildChain now returns (Open, Tail) — the
+  Open (fragA exports + the region-955 content incl. the morph block) still rides
+  BEFORE the first ch4 bunch (the live-proven activation flow: 0xB4 -> pending drained
+  -> MergedMesh), and the TAIL (the 25 chSeq-959-983 fragments: the storage payloads +
+  the equip delta) rides AFTER THE FULL SPAWN ROUTE (pawn open, possession, the init
+  chain) — matching the genuine's own timing (the deltas at pkt#84-#118, long after
+  the opens). Same bytes, same chSeqs, only the send order changed. Suite 433/0/5
+  GREEN; host rebuilt + MD5: Aoc.GameServer.dll=e8451b05e838a2b92ce97f710e4f0fcb
+  (RESTART THE HOST). NEXT LIVE RUN GATES: the "TargetStorage ... Replication race
+  condition!!!" warning should be GONE (or fire before the components exist and then
+  resolve cleanly); watch whether the storage payloads apply (the backpack/equipment
+  fill), whether the body's MergedMesh builds, and the client's phase-in. If the
+  warning persists, the next probe = a per-frame timeline of the component
+  registrations vs the tail arrival.
+
+> Updated: 2026-10-15d - THE r49 LIVE RUN: THE LOGIN-RESPONSE CLUSTER IS LIVE-PROVEN
+  CONSUMED, AND THE r46 HANDLE LIST GETS ITS CORRECTION. THE RUN: zero kills (no
+  "Invalid replicated field", no connection close, ~36s in-world, clean exit) — all
+  three Phase-D bunches (voice+status h70/h27/h69, ClientSetTime h260, ClientRestart
+  h45 + ClientSetCameraMode h50) consumed cleanly. THE DISPATCH PROOF: "AAoCPlayer
+  Controller::OnPossession(): OnTriggerAbility attempting to bind redundantly." — NEW
+  vs r48: OnPossession FIRED — the ClientRestart (h45, [1][our pawn guid]) dispatched
+  and RE-RAN the possession flow (the redundant ability-bind warning = the second
+  possession). The client's own chain then ADVANCED: ServerRequestClientLoad sent
+  TWICE (it re-asks — waiting for an answer we still don't give), ServerRequestStorage
+  Data/ServerClientIsReadyToPhaseIn/ServerSetPvpFlag/ServerShortTimeout/ServerSet
+  SpectatorLocation x3 as before; the TargetStorage race warning persists (the storage
+  TARGET still doesn't exist — the next slice). The spawn dump = the first 8 bunches
+  only (the init cluster rides after its window; the wire verification = the r49 suite's
+  bit-exact oracles). THE CORRECTION (the clean whole-capture ch3 decode): h55 appears
+  ONCE (a late region) and h56/h57/h60 NEVER ride the ch3 [0][1] path — the r46
+  inventory's ClientSetViewTarget(56)/ClientSpawnCameraLensEffect(57)/ClientStart
+  OnlineSession(60) were r36-Max-64 read artifacts. CONSEQUENCE: the ServerRequest
+  ClientLoad answer does NOT ride a ch3 delta block — hunt it in the [1][1] mid-session
+  ROOT-CHAIN payloads, the sub-object blocks (both unharvested), or another channel.
+  NEXT SLICE (Phase D-2): (1) the ServerRequestClientLoad answer (the client re-asks —
+  the hottest open request), (2) the storage target (the ch6 123,841-bit open at pkt#45
+  = the likely ServerRequestStorageData answer; the TargetStorage warning is the
+  inventory flow's blocker), (3) the ch19 appearance pushes (its own field space, Max
+  109..236). Rollback: AOC_SEND_PC_LOGIN_RESPONSES false.
+
+> Updated: 2026-10-15c - PHASE D SLICE 1 LANDED: THE GENUINE'S LOGIN RESPONSES DECODED AND
+  NOW EMITTED BIT-EXACT. THE DECODE (TmpPhaseDResponsesDecode -> Debugging/output/
+  phased_responses_decode.txt): the capture reassembles into 449,859 regions (a LONG
+  session, hundreds of channels); separating the [0][1] delta blocks from the [1][1]
+  mid-session root-chains, the ch3 LOGIN WINDOW walks 26/26 CLEAN under the r36 Max
+  plateau 773..1040 — the COMPLETE genuine post-open ch3 RPC inventory. THE GENUINE'S
+  RESPONSES (the r48 client sends the same five requests the genuine client did; the
+  server answers with these): chSeq 958 = ClientVoiceHandshakeComplete (h70, len 0) +
+  ClientEnableNetworkVoice (h27, len 1, value 0) + ClientUpdateMultipleLevelsStreaming
+  StatusCompressed (h69, len 3449 — THE STREAMING-STATUS PUSH, the top environment-
+  activation candidate); chSeq 959 = h29 + h24 + ClientSetTime (h260, len 130 = [11]
+  [i64][double 15061647.0144]); chSeq 992 = ClientRestart (h45, len 129 = [flag 1]
+  [128-bit PAWN guid] — the genuine's value decodes to 0x9DCCA2/60/1860730596 = the
+  SESSION-FAMILY PAWN, NOT ch4's 0xD30!) + ClientSetCameraMode (h50, len 18); chSeq
+  965/966-990/997/998 = ClientReceiveActionbarSlotPayload (h213, 2493b), ClientReceive
+  StorageEvent (h236, 1921b x13 ~1/sec), h183 callout (1194b), ClientSendPlayerAtWar
+  ToastOnLogin (h257, 4b); ch19's big deltas = the appearance pushes (its own field
+  space, Max 109..236). THE DECISIVE NEGATIVE: ch4 (the pawn channel in our model) IS
+  SILENT POST-OPEN IN THE CAPTURE — ZERO post-open writes, so NO PHASE-IN RPC EXISTS:
+  the client's ServerClientIsReadyToPhaseIn gets NO reply; the client SELF-COMPLETES the
+  phase-in once the server's data arrives (the r48 run: it waited with nothing to
+  consume). THE BLOCK FORM (verified against ALL genuine blocks: payload sizes
+  18/19/3475/156/155/36 EXACT): [0][1] + the block SIP whose FINAL chunk's LAST bit is
+  SHARED with the handle write's bit0 (V = 10 handle bits + lenSIP chunks + len).
+  WHAT SHIPPED (PcPostOpenPropertyEmitter.WriteRpcBlock + 3 bunch builders, wired in
+  NativeConnectSequencer at baseSeq+2..+4 after the HUD RPC, gate
+  AOC_SEND_PC_LOGIN_RESPONSES DEFAULT ON, false = the pre-Phase-D route): (1) voice +
+  streaming-status (h70/h27/h69, the genuine's 3449-bit status blob verbatim — the same
+  spawn-adjacent cells our client streams), (2) ClientSetTime (the genuine's 130-bit
+  value), (3) ClientRestart ([1][OUR pawn guid]) + ClientSetCameraMode (the genuine's
+  18-bit value). THE ORACLE: three new tests BIT-COMPARE our emitted contents against
+  the genuine capture's chSeq 958/959/992 region bytes — ours are BIT-IDENTICAL to the
+  real server's traffic except the pawn guid (LoginResponse_VoiceAndStatus_IsBitExact
+  WithTheGenuineChSeq958 etc., PcPostOpenPropertyEmitterTests). Suite 432/0/5 GREEN;
+  host rebuilt + MD5: Aoc.GameServer.dll=d947105c3fca643730249e66335d8b75 (RESTART THE
+  HOST). NEXT LIVE RUN GATES: AOC.log should show the ch3 login-response bunches
+  consumed (no Invalid-rep/connection kill), then watch for the client's phase-in
+  completing WITHOUT ServerRequestStorageData's TargetStorage race warning improving/
+  persisting; the visibility verdict decides the next slice: (a) the storage events
+  (h236 1921b + the storage-actor opens — the ch6 123k-bit channel at pkt#45 is the
+  likely ServerRequestStorageData answer), (b) the ch19 appearance pushes, (c) the
+  h69 blob needing session-specific content. Rollback: AOC_SEND_PC_LOGIN_RESPONSES
+  false (no rebuild).
+
+> Updated: 2026-10-15b - THE R48 LIVE RUN: THE ROOT WALK CHAIN IS LIVE-PROVEN END-TO-END --
+  PC.PlayerState IS SET ON THE CLIENT. THE WIRE (ClientLogs/aoc_spawn_dump.txt, decoded
+  bit-exact): bunch #1 @bit 557 = [1][1]+SIP(345)+[0][Sip(19)][PS guid
+  16777220/60/3174109782][Sip(22)][SpawnLocation -777664.5/616578.7/15952.0][Sip(0)] --
+  exactly as emitted (RandomHash(16777220) = 3174109782, matching the client's own
+  RegisterNetGUID line). THE CONSUMPTION: ZERO Rep errors, zero "Invalid replicated
+  field", zero connection kills -- the ch3 open completed as a clean partial window
+  (ChSequence 1001) and the client ran in-world ~90s to a normal exit. THE RESOLUTION
+  (AOC.log:3050): "FGuidReferences::UpdateUnmappedGUIDs: REMOVED unmapped property:
+  Offset: 880, Guid: 16777220/60/3174109782, PropName: PlayerState" -- offset 880 =
+  0x370, THE V39-BP FIELD: the root's guid was stored as a pending reference and RESOLVED
+  ONTO PC.PlayerState when the ch5 PS actor materialized (the PS channel opened fully:
+  RegisterNetGUID_Client -> AoCPlayerStateBP_C_2147478498, SetChannelActor ch5,
+  CreateReplicator). THE PHASE-A GATE IS CLOSED: the emulator now delivers the genuine
+  open's two load-bearing root values. THE VISIBILITY GAP IS NOW PRECISELY SCOPED --
+  IT IS NOT A WIRE BUG: the client completed its ENTIRE login semantic chain and is
+  WAITING AT THE PHASE-IN HANDSHAKE. The full client-sent RPC inventory (97 RPCs):
+  ServerUpdateLevelVisibility x87 (handled) + ServerUpdateMultipleLevelsVisibility x1
+  (handled) + THE UNANSWERED FIVE: ServerSetSpectatorLocation x3, ServerShortTimeout,
+  ServerRequestStorageData (the PAWN, 21.4B -- answered by "TargetStorage does not
+  exist on client yet! Replication race condition!!!"), ServerAcknowledgePossession,
+  ServerRequestClientLoad, ServerClientIsReadyToPhaseIn (3.1B -- THE visibility gate:
+  PcSchema's bClientIsReadyToPhaseIn on the pawn's CharacterInformationComponent; the
+  client asks, we never answer, the character stays phased-out), ServerSetPvpFlag.
+  The handshake ORDER (timestamps): ServerRequestStorageData -> ServerAcknowledgePossession
+  -> ServerRequestClientLoad -> ServerClientIsReadyToPhaseIn -> ServerSetPvpFlag -- the
+  client's own flow completes; every response is missing. THE PAWN IS ALIVE (anim
+  montages loading at frame 550, the NPC relationship warnings at frame 727 -- the
+  gameplay code runs); the world initialized (UWorldPartition::Initialize NetMode=Client
+  at frame 489). NEXT = PHASE D: decode the GENUINE capture's server responses to these
+  five RPCs (the genuine client sent the same chain; the capture carries both directions)
+  and emit ours -- starting with ServerRequestClientLoad + ServerClientIsReadyToPhaseIn
+  (the phase-in approval that makes the character/world visible).
+
+> Updated: 2026-10-15a - PHASE A COMPLETE: THE GENUINE ROOT BLOB IS FULLY DECODED AS A
+  WALK CHAIN, AND OUR OPEN NOW DELIVERS PC.PlayerState. THE IDA DIG (all four functions
+  decompiled this round): sub_44E4A40 (the Mode B driver) reads [1 flag bit][slot51 SIP
+  -> v47] where v47 = the VISIT-COUNT of the first parent entry to process, then calls
+  the walker sub_44E6570; the walker pre-increments a counter per entry VISITED and
+  processes ONLY the entry whose count == v47; after each processed entry it reads a
+  slot51 status SIP that OVERWRITES v47 (naming the next entry's visit-count); a status
+  of 0 ends the walk (driver success iff final v47 == 0 -- our live-proven [0][SIP(0)]
+  = "walk zero nodes"). The processed entry's value is read by its FProperty vtable+200
+  (SerializeItem) INSIDE sub_44E6B90 -- the entry+28 type-byte switch (4=float, 5/9=
+  dword, 6/0x15=byte, 7/0x14=qword, 8=object, 0xA..0x12=3-double vector, 0xC/0xE/0xF/
+  0x13=comparators) is the POST-READ identical check, not the read. THE OBJECT
+  SERIALIZER = A RAW 128-BIT FIntrepidNetworkGUID, NO FLAG BIT (the guid anchor sits
+  exactly at blob bits 71..198). THE GENUINE 519-BIT BLOB DECODES AS A SPARSE CHAIN
+  (TmpPcRootChainDecode, every anchor bit-asserted, Debugging/output/p2_root_chain_
+  decode.txt): [0][ord 1][54b visit-1 value][s19][PS guid 128b][s22][FVector 192b][s24]
+  [64b zero][s52][32b float][s0] = 519 bits EXACT. THE SEGMENT IDENTITIES: visit 19 =
+  AController.PlayerState (the guid = 0x9DCC98/60/1860730596 = the session's own PS,
+  obj = PC-2 -- the value the genuine sets and we never sent); visit 22 =
+  APlayerController.SpawnLocation -- CONFIRMED BY VALUE: its 192-bit segment = 3 raw
+  doubles = -777664.5 / 616578.6875 / 15952.0498 = THE EXACT FIXTURE SPAWN COORDS (the
+  pawn's SNA MAIN transform); the genuine also names visits 24 (a default-zero u64) and
+  52 (a session-specific float 1593462.4) -- both skipped in ours (defaults equivalent).
+  Visit 1's 54-bit value (mostly zeros, 4 one-bits) is left undecoded -- 13 candidate
+  sub-chains, none with clean serializer widths; the chain may START AT ANY ORDINAL so
+  the emitter skips it. THE EMITTER (LANDED): PcV3BlockGenerator's root block now writes
+  [flag 0][Sip(19)][128-bit PS guid][Sip(22)][SpawnLocation = profile.SpawnX/Y/Z as 3
+  raw doubles][Sip(0)] = 345 bits (was the 9-bit empty changelist) -- the PS guid uses
+  the SAME construction as AssignOne/the ch5 PS open (ObjectId=block.PlayerState, srv,
+  RandomHash) so the client's FObjectProperty serializer resolves it to our PlayerState
+  actor. GATED AOC_SEND_PC_ROOT_STATE, DEFAULT ON; false = the r40 baseline root (instant
+  rollback, no rebuild). THE BUNCH MATH: content 804->1140 bits, A/B split unchanged
+  (max(exportEnd=3545, payload-1314)), the B bunch stays far under the 7616-bit fragment
+  cap. TESTS: full suite 428/0/5 GREEN (the two root tests rewritten:
+  GeneratePc_RootBlock_CarriesWalkChain bit-scans the full chain incl. the guid +
+  doubles; GeneratePc_RootBlock_GatedOffIsEmptyChangelist pins the rollback form).
+  HOST REBUILT + MD5: Aoc.GameServer.dll=6b23d0167d29f9765530d9097f246603 (the host must
+  be RESTARTED -- standing stale-host law). NEXT: the live run -- watch AOC.log for the
+  ch3 open completing without Rep errors and the PC's PlayerState (+0x370) going
+  non-null (the v39 BP set still works for this), then BeginPlay firing; if the chain
+  mis-walks, the client logs error 77/Invalid at the root block -- flip
+  AOC_SEND_PC_ROOT_STATE false to restore the baseline in one run.
+
+> Updated: 2026-10-14e - P2 ROUND 46: THE DELTA PATH IS RPC-ONLY -- A HARD LAW, THREE LIVE
+  RUNS DEEP. THE R46 RUN (h13 = the r45-corrected PlayerState write): the wire form is
+  PROVEN PERFECT -- the trace's last FOUND line = idx=0 in the AController [13,17) node
+  with eidx=0xD (the client read field 13 EXACTLY as our 13<<1 write intended) -- and the
+  client STILL rejected it: "LogRep: ReceivedBunch: Invalid replicated field 13" ->
+  Replicator.ReceivedBunch failed -> connection closed -> character select. THE GATE,
+  pinned by disasm at 0x3F2FCB1: mov rax,[entry_obj+8]; mov ecx,[rax+10h]; shr rcx,14h;
+  test cl,1 -- the resolved FProperty must have bit 0x100000 set in the dword at
+  FProperty+0x10, and EVERY FProperty entry we have ever touched fails it (h13 AND h14,
+  both AController props). THE DECISIVE CROSS-CHECK: the r36 solver's full inventory of the
+  GENUINE capture's post-open ch3 handles = 53, 70, 27, 69, 29, 24, 260, 45, 57, 60, 55,
+  56, 16 -- ALL UFunctions (every handle >= 19 in the APlayerController RPC range, or the
+  AController fns 15/16). THE GENUINE SERVER NEVER WRITES A PROPERTY THROUGH THE [0][1]
+  DELTA PATH. Property values ride the ROOT BLOB (the r41 PreInit ordinal-chain initial
+  state), which bypasses this gate entirely. CONSEQUENCES: (1) the PS-link bunch is gated
+  OFF again (AOC_SEND_PS_LINK default false; the h13 constant stays -- it is the TRUE index
+  and will be needed by the root-blob work); (2) the r36-era "property writes via the delta
+  grammar" model is RETIRED -- the delta path carries RPCs only; (3) THE PLAYERSTATE
+  REFERENCE MOVES TO PHASE A: replicating the genuine's 519-bit root blob (the r41
+  skeleton: [flag 0][ordinal 1][62 bits of initial property values][the 128-bit PS guid]
+  [~320 more bits]) -- the per-property serializer sweep plus the v45 map's class/property
+  order IS the Phase A opening, exactly as GRAMMAR_PARITY_PLAN.md scoped it. Tests 11/11
+  green; host rebuilt + MD5-verified; the next run returns to the r40 baseline.
+
+> Updated: 2026-10-14d - P2 ROUND 45 COMPLETE: THE TRUE FIELD SPACE IS DUMPED, THE PLAYERSTATE
+  HANDLE IS PINNED AT 13, AND THE R43 KILL IS FULLY EXPLAINED. THE V45 RUN (the host properly
+  restarted -- the console shows no PS-link line and the AOC.log has ZERO invalid-field hits;
+  the client rode the clean r40 baseline): the three builder BPs logged 221 property entries
+  + 1211 UFunction entries + all 1211 function names + 32 list lines -- the full field space
+  of every class chain that processed a block, decoded offline by
+  Debugging/v45_decode_field_space.py -> Debugging/output/v45_field_space_map.txt.
+  THE MAP (the PC chain): AActor [0,13) (13 props) -> AController [13,17) (2 props +
+  ClientSetLocation(15)/ClientSetRotation(16)) -> APlayerController [17,98) (2 props +
+  79 fns, alphabetically: ClientRestart and friends; live-verified h45/h53 sit here) ->
+  AAoCPlayerController [98,1025) -> the BP class [1025,1031) (6 entries; Max = 1032).
+  THE R43/R44 DEATH FULLY EXPLAINED (trace + IDA, both directions): the "LogRep:
+  ReceivedBunch: Invalid replicated field 14" message lives at sub_3F2F820's TAIL GATE --
+  when a resolved entry's FProperty flags lack 0x100000 (CPF_Net), v25 is zeroed, the
+  "invalid field" log fires, and the function returns 0 -> Replicator.ReceivedBunch failed
+  -> connection close. The v44 trace PROVES the h14 write RESOLVED (the FOUND line: idx=1,
+  node start=13, eidx=14 -- the AController [13,17) node!) -- 14 is a valid handle whose
+  property lacks the Net flag. Per PcSchema's flags: PlayerState=true, Pawn=false ->
+  h13 = PlayerState (passes the gate into the SOFT-FAIL sub_44E4620 apply path, where a bad
+  value parse is flagged and the loop continues -- no connection risk), h14 = Pawn (the
+  r43 killer). THE FIX LANDED: PlayerStateHandle 14 -> 13 (written 13<<1 = 26; bit0 = 0
+  so the shared SIP(155) envelope still holds; the early-stop simulation test asserts the
+  client reads 13), and AOC_SEND_PS_LINK flips DEFAULT ON (safe by analysis: the fatal gate
+  is behind us; retained as an emergency OFF switch). Focused tests 11/11 green; host
+  rebuilt + MD5-verified. NEXT LIVE RUN (defaults, no gates): watch (1) the v45 FOUND line
+  idx=0 in the [13,17) node (h13 resolving), (2) no "Invalid replicated field", (3) the PC's
+  PlayerState pointer populating (the live object reader / the BEGINPLAY line's ps={}),
+  (4) BeginPlay at 0x6A8D2C0 firing -- the prize. OPEN ANOMALY (standing): the PS replicator
+  (AoCPlayerStateBP) still NEVER fires the field-loop LIST BP -- its sub_1637400 lookup may
+  fail or its open content never reaches the field loop; needs a dedicated look.
+  TOOLING NOTE: the property entries' NAMES are absent from the trace (the builder's parent
+  node +8 = the FProperty POINTER, not the inline FName -- the v45 name field logged the
+  pointer); the SDK schemas supply the names by declaration order; a future v46 could log
+  the FProperty's FName via a nested read if ever needed.
+
+> Updated: 2026-10-14c - THE V44 RUN: THE CAPTURE SUCCEEDED DESPITE THE EARLY EXIT -- AND THE
+  STALE-HOST TRAP BIT AGAIN. THE RUN DIED THE SAME WAY AS r43 (the server console still
+  shows the PlayerState-link bunch -- the standing host process predates the r43 gate
+  rebuild; note "ClientKey=3": that host had already served 3 logins before the gate
+  landed -- the run-12 stale-binary law applies to long-lived host processes). THE HOST
+  MUST BE RESTARTED before the next run; the on-disk binary is verified current.
+  THE CAPTURE ITSELF: everything we needed logged BEFORE the PS-link bunch killed the
+  connection -- 33 LIST lines (10 distinct replicator heads) + 12 FOUND anchors. THE
+  DECODE (the 8-byte reads: the LOW dword = the field at the offset): (1) THE NODE CHAIN
+  = THE CLASS HIERARCHY: sub_1637460 recurses into the FRepLayout's parent (a2+96) and
+  sets child.start = parent.start + parent.count -- the most-derived class's node is the
+  HEAD at the TOP of the handle space, the ancestor classes stack below, the root class
+  starts at 0. (2) THE PC: head node = [1025,1031) count 6 (the BP class's own entries),
+  so the handle-read Max = head.start+1+head.count = 1032 -- INSIDE the r36 solver's
+  clean window [773,1040], closing that question. (3) The [17,98) node (start 17, count
+  81 -- the r39 finding) = an ancestor class segment: h45 ClientRestart resolved at
+  idx=28, h53 ClientSetHUD at idx=36 (FOUND anchors, eidx +8 = the ABSOLUTE handle 45/53
+  -- the entry layout = {+0 obj (FProperty | UFunction<<1), +8 absolute handle, +C name
+  hash, +10 byte}). (4) The pawn: head [193,197), second node [84,193) count 109;
+  handle 108 resolved 4x (a UFunction). (5) StatsComponent resolved handles 3,5,6,10;
+  BaseCharacterInfo handle 28 -- the components' field loops resolve multiple properties.
+  (6) THE PS REPLICATOR (AoCPlayerStateBP) NEVER FIRED THE LIST BP -- its sub_1637400
+  lookup may fail or its open never reaches the field loop; a data point to watch.
+  (7) The HOLE BP stayed SILENT: the "Invalid replicated field 14" check is a DIFFERENT
+  site (not the walk-exhaust branch). THE V45 UPGRADE -- THE FULL MAP FROM LOGS ALONE:
+  Debugging/x64_bp_setup_v45_field_space_dump.dd64 adds three BPs INSIDE the builder
+  (sub_1637460's property-insert complete @0x1637813 [rbx=entry, r12=obj, rdi=node],
+  the function-insert complete @0x1637A24 [r14=entry, r12d=handle, r13d=hash], and the
+  UFunction name-read @0x163788F [rbx=untagged UFunction, [rbx+18]=FName]) -- one line
+  per entry as the list is built (once per class chain, cached), so a single login dumps
+  EVERY class's full handle->(property|function, FName) table into the log, immune to
+  early exits. The offline decoder Debugging/v45_decode_field_space.py joins the lines,
+  resolves FNames via the dictionary, and writes
+  Debugging/output/v45_field_space_map.txt. NEXT RUN: restart the host, load v45, log in
+  with default args, save the log soon after login, run the decoder -- the true
+  PlayerState handle and the whole field space fall out offline.
+
+> Updated: 2026-10-14b - THE V44 SEGMENT-TABLE CAPTURE SCRIPT IS STAGED (Phase B's instrument):
+  Debugging/x64_bp_setup_v44_segment_table_capture.dd64 -- four module-relative BPs, all
+  log-only (breakCondition 0, silent false, fastResume false, the v39-proven format):
+  (A) 0x3F2DC60 sub_3F2DC60 ENTRY: rdx = the channel ACTOR (identifies the replicator; the
+  PC's = the CreateReplicator log's AoCPlayerControllerBP_C pointer), r8 = the SEGMENT LIST
+  HEAD -- logs the head node inline (start/count/entries/next). Fires per field-loop call on
+  every channel, so ONE RUN captures the head of every replicator that processes a block
+  (PC ch3, appearance ch19, pawn ch4, PS ch5, world ch14, terrain ch114). (B) 0x3F2E174 the
+  FOUND store, enhanced vs v39 with the entry's idx/hash words and the node's ENTRIES
+  pointer. (C) 0x3F2E183 the HOLE branch (expect silent with the PS-link gated off). (D)
+  0x6A8D2C0 BeginPlay (the standing gate signal). THE RUN: load in x64dbg, run the client,
+  log in with DEFAULT args (the PS-link is off -- the session behaves like r40); the spawn
+  route logs the PC's LIST + FOUND idx=45/53 lines within seconds of reaching the world --
+  SAVE THE LOG SOON (the x64dbg log buffer is a ring; the ch114/ch14 world traffic keeps
+  firing BP A). With the client sitting in-world and the MCP bridge up, the walk is
+  interactive: from the logged head, read nodes (+0/+8/+0x20/+0x28) via the x64dbg MCP, then
+  count x 24-byte entries, resolve each entry's object to its FName (UObject +0x18 ->
+  fname_dictionary.tsv), and produce the TRUE handle->(FProperty|UFunction, name) map for
+  every replicator. That map unblocks the PS-link (the true PlayerState handle), every
+  future property write (Phase C's spine), and retires the SDK-ordinal assumption that the
+  r43 run disproved.
+
+> Updated: 2026-10-14a - P2 ROUND 43: THE PS-LINK LIVE RUN = A CLEAN NEGATIVE RESULT, AND A
+  NEW HARD LAW. THE USER'S RUN: the client DISCONNECTED before the gameworld and returned to
+  character select. THE VERBATIM CHAIN (AOC.log frame 690): "Received: Channel[3]. Seq 683"
+  (the PS-link bunch) -> "LogRep: ReceivedBunch: INVALID REPLICATED FIELD 14 in
+  AoCPlayerControllerBP_C" -> "UActorChannel::ProcessBunch: Replicator.ReceivedBunch failed.
+  Closing connection." -> UNetConnection::Close (Result=ObjectReplicatorReceivedBunchFail)
+  -> "Network Failure: Your connection to the host has been lost" -> the character-lobby
+  travel. THE WIRE FORM IS PROVEN CORRECT: the client read field 14 EXACTLY as our 14<<1
+  write intended (the r36 handle rule holds for property writes too) -- the failure is the
+  FIELD INDEX, not the encoding. TWO HARD CORRECTIONS: (1) THE CLIENT'S WIRE FIELD SPACE IS
+  NOT THE SDK PROPERTY-ORDINAL SPACE: PcSchema's Prop(14, "PlayerState") is the SDK/RepLayout
+  declaration ordinal; the client's live field space has ClientRestart=45 and
+  ClientSetHUD=53 (live-proven) and NO valid field 14 -- the true PlayerState index is
+  UNKNOWN until the Phase-B live segment-table dump. (2) AN INVALID REPLICATED FIELD IS
+  FATAL, NOT BENIGN: "Invalid replicated field" -> Replicator.ReceivedBunch failed -> THE
+  CONNECTION CLOSES. The r36-era model ("a failed handle resolution just logs and
+  continues" -- derived from the r24 h7 hole) is SUPERSEDED: unresolved/invalid fields in
+  property writes kill the connection. EVERY property-write experiment must go through the
+  segment-table dump first. THE REST OF THE RUN WAS THE HEALTHIEST YET: the possession
+  processed AND the client sent ServerAcknowledgePossession (173 bits) + ServerRequestStorageData
+  (201 bits) at frame 690, the HUD exports + HUD-setup RPC processed clean (the SanityCheckExport
+  "Package type mismatch" warning on BP_AOCHUD remains, non-fatal), the appearance chain + WP
+  streaming + terrain all landed -- the ONLY fatal step was the PS-link bunch. THE FIX: the
+  PS-link is gated behind AOC_SEND_PS_LINK (DEFAULT OFF; also requires AOC_SEND_PC_INIT_CHAIN);
+  the emitter machinery stays (it is byte-correct), the handle constant awaits the true index.
+  Suite: WorldSim route count reverted to +2 (the gate defaults off), 17/17 focused green,
+  host rebuilt + MD5-verified. NEXT: the Phase-B segment-table dump on the next live run --
+  a .dd64 that walks the PC replicator's segment list at Replicator+528 and logs every entry's
+  index + object + FName, resolving the TRUE handle space (the r39 v39 FOUND BP at 0x3F2E174
+  fires only for RESOLVED handles; the full-table dump needs the walk) -- then re-emit the
+  PS-link with the real index.
+
+> Updated: 2026-10-13e - P2 ROUND 42: THE PLAYERSTATE-LINK EMITTER IS BACK ON THE WIRE (the
+  r41 payload applied) + THE GRAMMAR PARITY PLAN. THE LOG REVIEW of the user's run (the
+  r38b build, no new emitter -- "no visual change" was expected): ZERO hard errors (all 22
+  ReceiveNetGUIDBunch hits are the normal per-bunch export reads), the full replicator
+  family spawns (PC, pawn x2, PlayerState, Character, BaseCharacterInfo, CombatInfo,
+  OwnerInfo, Ability/Stats/Alignment/ResourceStorage components, Guard + Goblin NPCs), and
+  THE NEW FRONTIER IS SEMANTIC: the client SENT ServerRequestStorageData (frame 582),
+  ServerAcknowledgePossession (583), then 30s later ServerClientIsReadyToPhaseIn -- and the
+  server answers NONE of them (no handlers, not even in RPCTable). The client told us it is
+  WAITING AT THE PHASE-IN GATE. Minor: SanityCheckExport "Package type mismatch" warning on
+  the BP_AOCHUD package registration (the class still loads + MyHUD was live-verified
+  earlier; non-blocking, fix in the export-schema pass). THE EMITTER: the r24 PS-link
+  retirement is SUPERSEDED -- it failed because it wrote RAW handle 14 (the client read
+  14>>1 = 7 = a hole) BEFORE the r36 handle rule existed; the correct write is 14<<1 = 28,
+  and PcSchema's SDK-derived field space already had PlayerState at handle 14. BuildPsLink
+  Content/Bunch (PcPostOpenPropertyEmitter) = the live-proven HUD-RPC shape exactly
+  ([0][1]+SIP(155) + [14<<1 write][SIP(129)][1][128-bit PS guid], the PS guid minted
+  identically to the ch5 PS open's SNA), routed on ch3 at baseSeq+2 after the HUD pair
+  (AOC_SEND_PC_INIT_CHAIN, default on). The early-stop simulation test proves the client
+  reads handle 14 from our bits; the block walks CLEAN (155b payload) under the client
+  reader. TESTS: +2 PS-link facts green; WorldSim route count 9 -> 10; the stale
+  LiveDump_PcBunch_WalksUnderClientGrammar (it still demanded the pre-r31 4-component
+  topology and only passed via false-positive offsets in the export bytes) now asserts the
+  CURRENT genuine shape: exactly [ActorRootRepLayout][gm-commands DynamicSubObject] in the
+  partial-final tail. SUITE 426/0/5 GREEN; host rebuilt + MD5-verified. THE PLAN: the user
+  asked to stop cycling on small fixes and scope full grammar parity ->
+  docs/GRAMMAR_PARITY_PLAN.md: the L0-L7 layer inventory (L0 transport through L4 actor
+  streams DONE and live-proven; L5 the per-property serializer layer MISSING (r41's
+  discovery); L6 class schemas/segment tables PARTIAL (the SDK schemas exist, the segment
+  numbering is only pinned for h45/h53); L7 semantic flows OPEN (the phase-in/storage RPCs
+  the client just invoked)), the measurable done-gates (G1 read parity = every genuine
+  bunch decodes to zero residual; G2 write parity = BitDiff byte-exact; G3 live = BeginPlay
+  + visible pawn), and Phases A-D (A: one IDA sweep over the ~20 serializer types, exit =
+  the 519-bit root blob decodes fully; B: the segment-table live dump cross-checking the
+  schemas -- the h14 PS-link bunch is the first live probe, watch the 0x3F2E174 FOUND BP
+  fire at idx=14; C: the generative spine rebuild -- BuildDelta/PropertyEmitter stubs
+  replaced by schema-driven writes, the PS-link becomes WriteProperty(PC,"PlayerState",guid);
+  D: the semantic flows from the capture, starting with the phase-in gate). NEXT LIVE RUN:
+  watch (1) the FOUND BP at 0x3F2E174 firing idx=14 (the handle resolves), (2) any
+  "GetFromIndex failed"-style line (it does not), (3) whether the PC's PlayerState ref
+  populates (the user's live object reader) and BeginPlay (0x6A8D2C0) fires.
+
+> Updated: 2026-10-13d - P2 ROUND 41: THE GENUINE ROOT BLOCK DECODED STRUCTURALLY -- AND IT
+  CARRIES THE PLAYERSTATE REFERENCE WE NEVER SEND. The dig: the genuine ch3 open's [1][1] root
+  block (519-bit payload, chSeq 954/955) vs our 9-bit root = the isolated content gap (the
+  open's budget closes to the bit: SNA 508 + root 537 + ONE gm-commands sub-object 269 = 1314;
+  we already emit the same shape except the root's 510 extra bits). THE PRELUDE (IDA,
+  sub_44E4A40 Mode B decompiled): [1 flag bit][slot51 SIP -> v47] where v47 = the 1-BASED
+  ORDINAL of the FRepLayout parent node the walker (sub_44E6570) must process; the walker
+  walks the in-memory node table and ONLY the node whose pre-incremented counter == v47 is
+  processed; per-node status SIPs OVERWRITE v47, and PreInit returns success iff the FINAL
+  status == 0. Our live-proven 9-bit form [0][SIP(0)] = "walk zero nodes" -- now fully
+  explained. THE REMAINDER IS NOT THE FIELD GRAMMAR: the round-40 conclusion ("the 519-bit
+  payload uses the changelist grammar") is SUPERSEDED twice over -- (a) the sub_44E55B0
+  [SIP handle][SIP subLen] pairs form belongs to MODE A (via sub_44E5420), not our Mode B
+  connection (the r39 trace proves Mode B: the 0x3F2E174 FOUND store fired); (b) a brute-force
+  of the [handle][len][value] field grammar from EVERY start 9..48 under every Max 8..4000
+  finds ZERO clean walks. THE ACTUAL CONSUMER (IDA, sub_44E6B90's top): the processed node's
+  FProperty serializer via vtable+200 (SerializeItem) READS THE PROPERTY VALUES FROM THE WIRE
+  into the actor's live data -- the type-byte switch previously mapped as "the leaf reader" is
+  the post-read IDENTICAL check (compare received vs shadow), NOT the read. So the ~494-bit
+  remainder = node 0's SERIALIZED INITIAL PROPERTY STATE (per-property serializers), and
+  ProcessBunch (sub_3F2A2A0) proves the root block MUST succeed: in Mode B a sub_3F2F820
+  return 0 -> error 77 + the WHOLE block loop aborts (the gm-commands block would never
+  parse -- it does in the genuine, so the genuine's root block succeeds and the walker
+  consumed the full payload). THE BLOB SKELETON (the guid-anchor sweep, TmpPcRootChangelist
+  -> Debugging/output/p2_root_changelist_decode.txt): bits 9..70 = 62 bits of small property
+  values; bits 71..198 = A RAW 128-BIT FIntrepidNetworkGUID (objLo,objHi,srv,rnd -- the same
+  wire order as the SNA/sub-object/RPC-param guids): obj=0x9DCC98, srv=60, rnd=1860730596 --
+  THE GENUINE SESSION'S OWN FAMILY (PC actor=0x9DCC9A, gm-commands=0x9DCC9C, pawn=0xD30, all
+  srv=60/rnd=1860730596) and obj = PC-2 => almost certainly THE PLAYERSTATE (stock UE spawns
+  the PS before the PC). bits 199..519 = 320 more bits of non-object values (secondary
+  sweeps: NO other session refs, NO asset-class refs). THE HEADLINE: THE GENUINE OPEN SETS
+  PC.PlayerState IN THE ROOT'S INITIAL STATE -- WE NEVER SEND IT (the old round-24 PS-link
+  emitter used a wrong handle and was retired in round 36). A PC with a NULL PlayerState is
+  the leading candidate for the dead BeginPlay chain. THE STRATEGIC PIVOT: replicating the
+  full 494-bit blob needs every per-property serializer form x the PC's whole RepLayout --
+  but the load-bearing piece (the PS ref) can instead ride the PROVEN post-open delta-block
+  field grammar ([handle][len][value], the r36 machinery) IF we find the PlayerState FProperty's
+  segment-list handle: hunt via the SDK's PC class property order or a live segment-table
+  dump (.dd64) on the next run. ALSO: the genuine capture's ch5 open (the channel we model as
+  "the PS channel") actually carries a REMOTE player's PlayerState (obj 0x9262A, srv=61,
+  rnd=961225289 -- a different server's family; srv=53 players exist too) -- our own PS never
+  appeared as an open window in the capture; the family inventory is in the decode output.
+
+> Updated: 2026-10-13c - P2 ROUND 38b: THE R39 REGRESSION DECODED AND FIXED (the export-per-bunch
+  law). THE LIVE RESULT: the client entered the world but NO PC/pawn/PS spawned (the
+  regression the user reported); the log showed the partial form landed everywhere
+  ("Bunch Create 3/5: bPartial: 1, bPartialInitial: 1") but the ch3 open DIED at its export
+  section: "ReceiveNetGUIDBunch 3 NetGUIDs -> InternalLoadObject: Failed to load path name
+  -> InBunch.IsError() after ReceiveNetGUIDBunch -> UChannel::ReceivedRawBunch:
+  Bunch.IsError()... ChIndex: 3" -- THE CHANNEL POISONED. THE MECHANISM: the client reads the
+  EXPORT SECTION PER BUNCH (ReceiveNetGUIDBunch at each bunch's content head); the round-38
+  73% split landed MID-EXPORT (the PC's exports are ~85% of the payload) -> a truncated
+  export entry -> the bunch error. THE FIX: the split now lands AT-OR-AFTER the export
+  section's end, computed with the canonical StripExportSection walk, with the genuine's
+  ~1314-bit final-tail as the floor: max(exportEnd, payloadBits - 1314). THE BONUS
+  DISCOVERY: the PC's export section (GM-chain form) measures EXACTLY 3545 bits = THE
+  GENUINE chSeq-954's OWN SIZE -- the genuine's 954 = THE EXPORTS-ONLY partial-initial
+  bunch and the 955 = THE CONTENT (the region decode's "exportBits=3545 contentBits=1314"
+  now fully explained!) -- the new split reproduces the genuine's exact A=exports /
+  B=content boundary. THE PS: exports 2433 / content 388, the same rule.
+
+> Updated: 2026-10-13b - P2 ROUND 38: THE BEGINPLAY ROOT CAUSE FOUND AND FIXED -- THE PC/PS
+  OPENS MUST BE PARTIAL WINDOWS. THE V39 RUN (the user's BPs + the live MCP reads): (1) the
+  FOUND-entry BP fired; the HOLE BP = SILENT (the h53 fix holds); the BeginPlay BP = 0 HITS --
+  re-proving the PC's BeginPlay NEVER RUNS. (2) THE LIVE FNAME RESOLUTION: h45's UFunction FName
+  0xBF8E = 49038 = ClientRestart and h53's = 0xBFFA = 49146 = CLIENTSETHUD (the pool = stable
+  across sessions, resolved via the fname dictionary) -- the round-36 "HUD-setup RPC" = literally
+  ClientSetHUD(BP_AOCHUD_C). (3) THE LIVE RE-ENTRY READS (the user backed out + re-entered;
+  the new PC 0x200C3C2C010): MyHUD (+0x450) = NON-NULL -- THE HUD ACTOR NOW SPAWNS; Pawn +
+  AcknowledgedPawn set; PlayerState (+0x370) = still NULL. (4) THE SMOKING GUN: the client's
+  "Bunch Create" lines -- OUR ch3 open: "bPartial: 0, bPartialInitial: 0, bPartialFinal: 0";
+  the GENUINE replay: ch3/ch4/ch5 ALL "bPartial: 1, bPartialInitial: 1, bPartialFinal: 0" +
+  cont-final continuations. OUR ch4 (pawn) + ch19 (appearance) + ch14/114 (NPCs) were already
+  partial -- AND EXACTLY THOSE ACTORS RUN THEIR GAMEPLAY CODE (the NPC relationship warnings!)
+  while the PC (BeginPlay 0 hits since round 30) and the PS never begin play. THE CLIENT'S
+  POSTNETINIT/BEGINPLAY PATH FIRES ONLY WHEN THE OPEN'S PARTIAL WINDOW CLOSES -- our non-partial
+  PC/PS opens starve the entire init chain (BeginPlay -> IntrepidInitialize ->
+  RequestInitializeCharacter), the HUD widget rendering, and the character visibility.
+  THE FIX (LANDED): the PC open = a 2-bunch partial window (BuildBunch = partial-initial
+  73% + BuildOpenFinalBunch = the partial-cont FINAL remainder, the genuine 954/955 split);
+  the PS open = the same pair on ch5 (BuildPlayerStateSpawn/BuildPlayerStateFinal); the
+  ch3 sequence shifts: possession +1->+2, NameUpdate +2->+3, the init-chain baseSeq +1 more;
+  the routed labels updated. TESTS: WorldSimTests/ActorBuilderTests updated for the +2
+  bunches (8 non-empty in the sequence). THE TEST-FIX SUB-ROUND (the 9 initially-failing
+  tests, all test-side): the possession seq assert +1->+2; NameUpdate expected seqs +2->+3
+  (5 sites); AllBunches 6->8; the WireTail walk = now the IDA ContentBlockReader on the
+  payload (the old hand-rolled walker had a latent block-grammar mismatch the slack-window
+  bunch reader hid) AND skips the EXPORT SECTION FIRST -- the "payload" = [export section]
+  [SNA][tail][blocks] (the exports ride the CONTENT stream, NOT the bunch header!); the PS
+  guid search = the MERGED A+B stream (the PS export section is so large the SNA lands past
+  the 73% split -- the guid lives in the FINAL bunch; the client's merge = concatenation so
+  the wire form was always right). FULL SUITE 423/0/5 GREEN; host rebuilt 2026-10-13 12:07.
+  NEXT LIVE RUN GATES: the client's "Bunch Create 3/5: bPartial: 1,
+  bPartialInitial: 1" in AOC.log; THE PRIZE = the PC's BeginPlay BP FIRES (0x6A8D2C0) ->
+  the IntrepidInitialize chain -> the HUD VISIBLE + the pawn mesh + PlayerState set by the
+  game's own flow.
+
+> Updated: 2026-10-13 - P2 ROUND 37: THE HUD-SETUP RPC BUNCH CONSUMED CLEANLY (the first
+  [0][1] field entry the client processes with ZERO errors). THE LIVE RESULT: ch3 seq 573
+  (BP_AOCHUD exports) + seq 574 (the HUD-setup RPC) both received; the log shows the client
+  resolved our BP_AOCHUD_C guid through the NetGUID cache and "InternalLoadObject loaded
+  BlueprintGeneratedClass /Game/UI/Widgets/BP_AOCHUD.BP_AOCHUD_C ... UPackageMapClient::
+  SerializeObject Serialized Object ... as <5884483732493103121>" - the h53 entry's object
+  value consumed exactly like the genuine chSeq-956. ZERO LogNet warnings/errors in the
+  WHOLE session (the first fully-clean run). The client re-sent ServerAcknowledgePossession +
+  ServerRequestClientLoad; the AoC gameplay code now logs (LogAoC_Inventory "TargetStorage
+  does not exist on client yet! Replication race condition!!!", the NPC relationship
+  warnings) - the game logic is executing deeper than ever. STILL NO HUD: h53's silent
+  object-value consumption = consistent with a PROPERTY SET (an HUDClass-ish field now set
+  on the PC) rather than an RPC - the actual HUD CREATION plausibly gates behind the init
+  chain (BeginPlay->IntrepidInitialize), which still never fires; PlayerState = NULL remains
+  the prime BeginPlay blocker candidate. NEXT (v39, Debugging/x64_bp_setup_v39_segment_table
+  .dd64): the segment-table dump - BPs at 0x3F2E174 (FOUND: rdx = the resolved 24b entry,
+  [rdx] = FProperty* or UFunction|1 - THE prop-vs-RPC answer for h53, rbx = the containing
+  node), 0x3F2E183 (the walk-exhausted hole - expect SILENT), and 0x6A8D2C0 (BeginPlay
+  entry: dump PC +0x370 PlayerState / +0x3A8 Pawn / +0x450 MyHUD live). The ENTRY node ptr
+  seeds a manual post-session chain walk (the entries + FName resolution = the full handle
+  table = PlayerState's true handle) while the client idles in-world.
+
+> Updated: 2026-10-12g - P2 ROUND 36: THE FIELD-READER GRAMMAR CRACKED (client-exact; the
+  r24 PS-link failure DECODED). THE LIVE RESULT FIRST: the PS-link bunch (ch3 seq 491, 173b)
+  reached the client's field reader (ReadFieldHeaderAndPayload) and failed with
+  "GetFromIndex failed / Error reading payload OutField: NULL" - the wire handle did not
+  resolve in the per-replicator segment list; the HUD class exports bunch (seq 492) landed
+  CLEANLY (BP_AOCHUD + BP_AOCHUD_C registered, checksum 0; one benign SanityCheckExport
+  "Package type mismatch" warning), the client SENT ServerAcknowledgePossession +
+  ServerRequestClientLoad, and pawn/PS/GlobalGMCommands replicators all existed. IDA GROUND
+  TRUTH (DB-stable 0x3F region): sub_3F2F820 = the [0][1] delta-block field loop; it calls
+  sub_3F2DC60 (ReadPropertyChangeHeader) per entry; Mode B reads the HANDLE via slot50 =
+  sub_14F5520 - AN EARLY-STOP BOUNDED SerializeInt (bits LSB-first, stop once
+  mask*2+value >= Max; Max = headSegment.start+count+1) - NOT fixed-width; NumPayloadBits =
+  slot51 = sub_14F5750 (8-bit chunks, 7 value bits + bit0 continuation, max 5); the handle
+  walks a per-replicator SEGMENT LIST (sub_1637400/46/60: a map on Replicator+528 keyed by
+  the channel's FRepLayout at +0x70, built recursively via layout+96 = one 208b node per
+  class: [+0 start][+8 next][+32 entries(24b)][+40 count]; entry = {ptr, index, hash, byte},
+  ptr|1 = UFunction -> ReceivedRPC (sub_3F33E80), plain ptr = FProperty -> the cmd-reader
+  (sub_44E4620)). WriteSerializeIntFull IS WRONG FOR HANDLES (the writer's own doc already
+  said so) - the write must be the early-exit WriteSerializeInt. THE SOLVER
+  (TmpPcFieldReaderSolve -> Debugging/output/p2_field_reader_solve.txt): brute-forcing the
+  client-exact reads over ALL genuine ch3 windows (956/958/959/992/997/998) gives a UNIQUE
+  clean Max window [773,1040] with EVERY handle exactly 10 bits: 956 h=53 len=129; 958
+  h=70/0, h=27/1, h=69/3449; 959 h=29/0, h=24/33, h=260/130; 992 (POSSESSION) h=45 len=129
+  (= CLIENTRESTART - its param = 1 export bit + the 128-bit pawn guid = exactly our
+  possession form), then h=50/18, h=16/21 (a PROPERTY write - [0][1] blocks carry BOTH RPC
+  calls and property writes); 997 h=183/1194; 998 h=257/4. THE POSSESSION'S "90" = AN
+  ACCIDENTAL EXACT REPRODUCTION: the block SIP eats the 11-bit write's LSB (0), and the
+  remaining bits 101101 0000 read back as 45 under the client's early stop - our full-2048
+  write of 90 reproduces the genuine's 10-bit early-stop form of 45 bit-for-bit. THE CLEAN
+  RULE: the client's handle = the WRITTEN VALUE >> 1 (the block SIP eats the write's bit 0;
+  90->45 ClientRestart, 106->53, 14->7 - all mechanically verified). OUR PS-LINK ("handle
+  14") READS BACK AS h=7 - BELOW THE SPACE'S LOW BOUNDARY (h7 = a hole: the walk exhausts =
+  the live GetFromIndex failure; the genuine's lowest observed valid handle = 16) - the
+  "h14 PlayerState" of the round-31 decode was a 6-bit fixed-width MISREAD of a 10-bit
+  early-stop space.
+  THE EMITTER SHIPPED (this round): (1) the HUD-SETUP RPC - the genuine chSeq-956 [0][1]
+  entry = [h53][len 129][1][128-bit BP_AOCHUD_C guid] (the guid decoded to 8463636446363390223
+  = BP_AOCHUD_C, the export-registered class!) - the client-RPC call that CREATES the HUD;
+  our round-32 exports bunch only REGISTERED the class. PcPostOpenPropertyEmitter now emits
+  it after the exports bunch (write 106 -> the client reads 53; the solver: CLEAN at Max 593
+  and 1077, entry h53/len129, bit-faithful to the genuine). (2) the round-35 PS-link bunch =
+  RETIRED from the sequencer (its h7 = a hole + the Error-reading-payload noise; returns
+  with the true handle). The 959 blk2 ([h260][len 130] an object-ish value) = the PS-link
+  candidate - its value's inner form did NOT decode as a plain session guid (no srv=60 at
+  any alignment) - queued for the live dump. The segment space = per class [props
+  with cmd-span holes (structs/arrays), then NetClient funcs] base-first: ClientRestart =
+  45 fits [AActor 11-13 props, AController 2 props (PlayerState is its #0!), APC 3 props +
+  53 NetClient funcs at [18,71) with CR at idx 27]; the csv (full_chain.csv, the LIVE chain
+  dump) gives the per-class function lists in real order with flags (0x1000000 = NetClient
+  family; CR flags 0x10202C2). REMAINING FOR THE EMITTER REWRITE: the exact handle table
+  (PlayerState's true handle - AController's prop #0 lands around h=11-17; bReplicates =
+  an AActor prop) - derivable offline from the SDK cmd-spans, DEFINITIVE via the live
+  segment dump (BP at the range-walk 0x3F2E153 logging the node chain + entries). The
+  2026-10-12f entry's "two genuine modes" (6-bit max-37 vs 11-bit 2048) is SUPERSEDED: one
+  early-stop space, one Max, 10-bit handles throughout; the "handle 14" transcription is
+  RETIRED.
+
+> Updated: 2026-10-12f - P2 ROUND 35: THE PC.PLAYERSTATE LINK EMITTER LANDED (the first piece of
+>   the post-open property layer; AOC_SEND_PC_INIT_CHAIN). THE GRAMMAR SETTLED first:
+>   TmpPossessionGrammarCompare parsed the GENUINE chSeq-992 possession bunch with the repo
+>   reader = [0][1]+SIP(155)+155b (consumed 173), and OUR possession parses IDENTICALLY -
+>   byte-identical through the envelope + handle + length region (50 leading bits), diverging
+>   only in the guid VALUE bytes. THE POSSESSION'S 17-BIT CONSTANT = THE PROVEN FORM (its
+>   1-bit overlap quirk = part of it); the genuine 958 blocks use 6-bit handles (max 37)
+>   while the possession uses 11-bit (max 2048) - two genuine modes; ours = the live-proven
+>   2048 mode throughout. THE EMITTER (PcPostOpenPropertyEmitter): the PlayerState link
+>   (handle 14 = the PcSchema-consistent handle the genuine's 958 block decoded) in the
+>   POSSESSION'S EXACT SHAPE (the shared envelope + SerializeIntFull(14, 2048) + SIP(129) +
+>   export + the PS's minted guid) - the value = the full 128-bit form (the same
+>   SerializeObject reading as the possession's Pawn; the genuine's 32-bit short form = the
+>   other legal reading). bReplicates (h6) DEFERRED: the Bool value encoding inside this
+>   block form = not yet derived from a proven sample (the genuine's 18-bit h6 payload uses
+>   the 6-bit-handle mode) - PlayerState is the load-bearing link (the round-34 live read:
+>   PlayerState=NULL vs Pawn/AcknowledgedPawn SET). THE ROUTING: [possession pc+1][NameUpdate
+>   pc+2 when minimal][PlayerState pc+2/3][HUD pc+3/4] - strictly increasing (the client drops
+>   out-of-order reliable bunches). TESTS: 2 new PcPostOpenPropertyEmitterTests (the content =
+>   the possession's exact bit count + the reader parses [0][1] 155b consumed-all + the PS
+>   guid present + handle 14 reads at bit 17; the bunch wraps it cleanly - locate-by-scan) +
+>   WorldSimTests updated (the routed set = +2); FULL SUITE 422/0/5; host rebuilt 2026-10-12
+>   20:40. NEXT (the live run): the gate = PC.PlayerState != NULL (the live read at +0x370)
+>   + the IntrepidInitialize/RequestInitializeCharacter prints + the invoker BP (RVA
+>   0x37881F0). If the link lands but the event still absent: the next layers = the
+>   bReplicates Bool encoding dig, the 958/959 remaining fields, the callout FastArray.
+> Updated: 2026-10-12e - P2 ROUND 34 (LIVE FIELD-LEVEL READS): THE MISSING LAYER = THE POST-OPEN
+>   PC PROPERTY CONTENT, NOW PROVEN AT THE FIELD LEVEL. The live PC (0x19657258020, the fresh
+>   session; the offsets = the user's runtime UE5CEDumper dumps = the compiled truth):
+>     PC.PlayerState (+0x370)      = NULL  <- the genuine's 958 content REPLICATES the link
+>                                        (h=14, a 32-bit NetGUID value); ours never sent it
+>     PC.bReplicates (+0xDB m0x10) = 0     <- the genuine's first 958 block sets it 1 (h=6)
+>     PC.MyHUD (+0x450)            = NULL  <- the downstream effect (the HUD init chain)
+>     PC.Pawn (+0x3A8)             = SET   <- the possession machinery fine
+>     PC.AcknowledgedPawn (+0x428) = SET   <- acknowledged
+>     PC.RootComponent (+0x248)    = SET
+>   CONCLUSION: the possession/root layer works; the PROPERTY layer (the genuine's 958/959
+>   post-open command bunches: [0][1] property blocks - bReplicates h6=1, PlayerState h14=
+>   the PS guid, bCanBeDamaged h5, Name_0 h18, bEnableVehicleRecovery h24, bAlwaysRelevant
+>   h12, Instigator h8, SummonCooldownTimer h29, + the callout FastArray inside the 3475b
+>   command-tree block) NEVER REPLICATED - the fields read as CDO defaults, exactly the set
+>   the genuine drives post-open. THE FIX PATH: extend the ch3 post-open flow with the
+>   property-change bunches IN THE POSSESSION-BUNCH FORM (the proven [0][1] handle+value
+>   emitter - the possession itself = the same form at handle 90); the handles align with
+>   our PcSchema (the decode resolved them by it). The PlayerState wire value = a 32-bit
+>   NetGUID reference (vs the possession's 129-bit Pawn form) - the exact property-type
+>   encoding = the implementation dig. ALSO: the UISave/HUD crash family + MyHUD=NULL all
+>   consistent with the init chain starving on PlayerState. NEXT: (1) the 958/959 property
+>   emitter (the possession-form extension), (2) optionally the timing experiment
+>   (AOC_SEND_APPEARANCE_CHAIN 0) to collapse the open->pawn spread, (3) the callout
+>   FastArray element decode for the GMCommands queue data.
+> Updated: 2026-10-12d - P2 ROUND 33 (the r23 run): THE INIT CHAIN VERIFIED LIVE AND CLEAN -
+>   THE EVENT STILL ABSENT. The round-32 chain processed EXACTLY as designed, first generative
+>   session ever: the open (549B, 3 NetGUIDs) -> "GlobalGMCommands has network checksum 0" ->
+>   RegisterNetGUIDFromPath (485698175673737329, outer = the minted module 5139539887107604481)
+>   -> InternalLoadObject LOADED THE CLASS -> "Instantiating sub-object. Class: GlobalGMCommands,
+>   Actor: AoCPlayerControllerBP_C_2147479054" -> RegisterNetGUID_Client bound our minted sub
+>   guid (16078096406859423709/60/1471507811) - THE EXACT GENUINE f541 SEQUENCE, reproduced.
+>   The BP_AOCHUD bunch (2 NetGUIDs, chSeq pc+2) registered both pairs (the asset's
+>   SanityCheckExport warning = the same benign family as the archetype path since r22). THE
+>   HEALTH: 0 ContentBlockFail, 0 NOT_IN_CACHE, 0 corrupted, no disconnect, all channels
+>   open, the session ended clean. THE EVENT: 0 IntrepidInitialize/RequestInitializeCharacter
+>   prints, 0 failure-branch lines -> the dispatch STILL never executes. THE REMAINING GAPS
+>   (the only candidates left from the decode): (1) the genuine's post-open ch3 CONTENT - the
+>   958/959 reliable command bunches ([0][1] property blocks carrying the PC's initial state
+>   incl. the PLAYERSTATE property h=14 and the CALLOUT FASTARRAY: FCalloutQueueInfoMapElement
+>   = 0 occurrences in our log vs the genuine's f541 writes - we send NOTHING on ch3 after
+>   the possession); (2) the root [1][1] 519-bit initial property payload vs our 9-bit empty
+>   changelist (the long-standing KNOWN DIVERGENCE, now a live candidate); (3) TIMING: the
+>   genuine completes the whole open window in 1-2 frames (f541->f543 event); ours spans
+>   f887 (open+GMCommands) -> f919 (pawn+HUD) = 32 frames apart (the 30-bunch ch19 chain
+>   paces between them) - IF the client evaluates init-completeness at the open's completion,
+>   the later bunches arrive too late. NEXT (live): read the PC's bActorInitialized flag (the
+>   PC pointer 0x1F40E4C4030 from this run's CreateReplicator line; per-run) = the one-read
+>   split between "BeginPlay never completes" (0) and "ran but dispatch silently skipped" (1)
+>   + the invoker BP (RVA 0x37881F0) + the GMCommands object's queue state.
+> Updated: 2026-10-12c - P2 ROUND 32: THE PC INIT-CHAIN EMITTER LANDED (the fix for the
+>   round-30/31 findings; AOC_SEND_PC_INIT_CHAIN, DEFAULT ON, flag = the A/B hatch).
+>   THE GENUINE-MINIMAL OPEN (includeGmCommands on): the export section = [the CDO chain,
+>   the level triple, THE GLOBALGMCOMMANDS CLASS CHAIN] (3 entries - the genuine registers
+>   NO component classes; the chain = the class leaf 485698175673737329 pathed onto the
+>   MINTED module outer GameSystemsPluginModuleObj, NoLoad=false eager-bind, checksums 0
+>   per the 2026-10-10i law), and the content blocks = [1][1 root] + [0][0 THE GMCOMMANDS
+>   INSTANTIATION] (sub guid minted via SpawnEmitters.DeriveGmCommandsObjId(pcObj) salt 200,
+>   class = the identity constant, payload 0 = the genuine form; its callout FastArray data
+>   follows in later bunches). THE BUDGET DISCOVERY: our 3 legacy SDK-component chains
+>   (~1950b) + GMCommands measured 8500 bits > the 8191 BunchDataBits cap - WHICH IS WHY
+>   the genuine keeps the open minimal. The legacy component chains + [0][0] blocks are
+>   CHAIN-OFF ONLY now (the client constructs the default-subobject components itself;
+>   the genuine never net-creates them). THE BP_AOCHUD BUNCH: a dedicated exports-only
+>   reliable ch3 bunch (PcV3BlockGenerator.BuildHudClassExportBunch; the genuine chSeq-956
+>   form) registering the minted HUD asset (0x51A9E2C701D0F010 "/Game/UI/Widgets/BP_AOCHUD")
+>   + class (0x51A9E2C701D0F011 "BP_AOCHUD_C" pathed onto the asset), checksums 0; routed
+>   LAST on ch3 (seq pc+2, or pc+3 when AOC_SPAWN_MINIMAL rides the NameUpdate) because the
+>   client DROPS out-of-order reliable bunches (the possession/nameupdate order lesson).
+>   THE OLD "GMCommands POISONS THE BUNCH" FINDING (2026-08-19) = SUPERSEDED on two counts:
+>   the stub declared the CAPTURE's checksum 0xCAAAEE3E (a CHECKSUM-LAW violation) and used
+>   the unregistered captured module outer; the minted-module form is live-proven by the
+>   component chains. TESTS: 3 new PcInitChainEmitterTests (the chain-on open: 3 entries +
+>   2 blocks + budget; the chain-off regression: 5 entries + 4 blocks; the HUD bunch
+>   locate-and-parse round-trip) + WorldSimTests updated for the 6th routed bunch; FULL
+>   SUITE 419/0/5; the host rebuilt explicitly 2026-10-12 18:07. NEXT: the live run - the
+>   gate = the invoker BP re-derived per run (RVA 0x37881F0 + the base) + the client log's
+>   IntrepidInitialize/RequestInitializeCharacter prints + the GMCommands/HUD registration
+>   lines; if the dispatch fires and the pawn activates, P2's activation gate closes.
+> Updated: 2026-10-12a-b - P2 ROUNDS 30-31: THE LIVE DISPATCH TEST + THE CH3 DECODE PASS.
+>   ROUND 30 (live, x64dbg): THE INSTRUMENTS = PATTERN-DERIVED (the DB-vs-live code drift is
+>   PER-FUNCTION and large: wrapper DB 0x4730EC0 -> live 0x7330EC0, invoker DB 0x41881F0 ->
+>   live 0x37881F0, iterator +0x80000; .rdata/.data delta-0 held; the getter 0x3A40790
+>   unchanged). THE INVOKER (the IntrepidInitialize FindFunction+ProcessEvent dispatcher,
+>   47-byte body, sole DB caller = AAoCPlayerController::BeginPlay) found live at
+>   0x7FF708C081F0 via the 47-byte pattern with its cache-slot rel32 verified = the
+>   perfect condition-free detector. THE RUN: 0 HITS through world entry (entry+result BPs,
+>   byte-verified addresses, all quiet at the menu) = THE DISPATCH IS NEVER ATTEMPTED.
+>   The old FName-cache watchpoint plan = DEAD (the slot is populated at BOOT by a static
+>   name resolution - 0xB302 pre-entry on a fresh client). THE CLIENT-SIDE PREREQS ALL EXIST
+>   (verified live in-world): world 0x1C47773F5D0 -> persistent level 0x1C641E432B0 (FName
+>   0x330 = "PersistentLevel") -> VALID LSA 0x1C47BEA9BA0 (class FName 0x218705). The fresh
+>   run log: 0 failure-branch lines, 0 event prints, 0 NOT_IN_CACHE, all channels open, all
+>   components instantiated = the spawn data path is CLEAN; the blocker is 100% upstream.
+>   ROUND 31 (the ch3 decode pass, TmpCh3PcChainDecode -> p2_ch3_pc_chain_decode.txt): the
+>   genuine ch3 open window fully decoded. THE STRUCTURE: [chSeq 954+955 = the ActorOpen
+>   partial chain: export section 3545b (the CDO pair + the level triple + THE
+>   GlobalGMCommands CLASS PAIR 485698175673737329/"GlobalGMCommands" outer
+>   "/Script/GameSystemsPlugin") + SNA + a 124-bit quantized-loc tail + [1][1] the PC's
+>   519-bit initial property block + [0][0] THE GlobalGMCommands INSTANTIATION (sub
+>   10341532/60/1860730596, class 485698175673737329, PAYLOAD 0)] then [chSeq 956+957 = a
+>   DEDICATED exports-only partial chain: the BP_AOCHUD asset+class pair (7805116325763694055
+>   "/Game/UI/Widgets/BP_AOCHUD" + 8463636446363390223 "BP_AOCHUD_C") + a 155b [0][1] command
+>   block] then [958 = three [0][1] command blocks incl. a 3475b command-tree block (the
+>   callout-queue carrier candidate)] then [959 = three small command blocks] then [960-964 =
+>   the 25833-bit chain: the QuestConsumer 10341534 + FTUE 10341536 export delta + THE
+>   QUESTCONSUMER INSTANTIATION with a 24361-BIT initial payload] then [chSeq 993 = the
+>   XPTracker 10341578 delta]. THE GAP LIST (genuine minus ours): (1) the GlobalGMCommands
+>   class export pair, (2) the [0][0] GMCommands instantiation block, (3) the BP_AOCHUD
+>   exports-only bunch, (4) the QuestConsumer/FTUE/XPTracker sub-object registrations +
+>   instantiations (QuestConsumer = 24361b of initial state), (5) the callout FastArray (the
+>   FGuidFCalloutQueueInfoMapElement initial delta - the element decode = the follow-up; the
+>   header-scan candidates in the QuestConsumer payload = shift artifacts). OUR ch3 sends
+>   NONE of the five: our 5-export open section = the CDO pair + level triple (the genuine's
+>   minus the GMCommands pair), our content = [SNA][1][1 props][0][1] with no sub-object
+>   blocks at all. THE HYPOTHESIS NOW HAS ITS MECHANISM: a net-spawned actor whose channel
+>   never receives its sub-object ecosystem plausibly never completes PostNetInit -> BeginPlay
+>   deferred forever -> no IntrepidInitialize -> no RequestInitializeCharacter -> no
+>   appearance activation -> THE INVISIBLE PAWN. THE FIX PATH: extend the ch3 chain with the
+>   five gaps (synthetic per Option-2, the callout FastArray via the solved FastArrayDelta
+>   grammar), then re-run with the invoker BP re-derived (0x37881F0 + base) as the gate.
+> Updated: 2026-10-11f - P2 ROUND 28: THE v38 RUN + THE DB-VS-LIVE SHIFT LAW. THE
+>   RUN: ONLY the LSA getter (DB RVA 0x3A40797; the live base = 0x7FF704A80000 derived
+>   from the fired address) fired - constantly; the other five v38 BPs = ZERO. THE SHIFT
+>   LAW (live-verified): the DB code RVAs = live ONLY in 0x3A/0x3F/0x44/0x4F; SHIFTED
+>   (the live = different code) in 0x47/0x5C-0x5F/0x6A - never trust a DB code RVA
+>   without a live disasm shape check. THE DECISIVE ELIMINATION: the BeginPlay failure
+>   log ("Unable to find World or LevelScriptActor when calling Intrepid Initialize")
+>   prints at the DEFAULT verbosity (the runtime byte >= 3; the UE default Log = 4
+>   passes) => if the else-branch ever ran, the message = in AOC.log - ZERO hits => the
+>   else never ran => EITHER the PC BeginPlay never runs in ours OR the dispatch ran
+>   with a NULL FindFunction (the wrong-class LSA, the ProcessEvent(null) = a no-op);
+>   the event's BP prints = 0 too. THE NEXT RUN (I drive via the MCP, the user enters
+>   the world): the getter BP break=1 + the step-out samples at the world-entry window;
+>   the BeginPlay wrapper = the caller-shape test (the [rcx+0x50] read + the call); its
+>   presence = the BeginPlay runs (then the Verra LSA read = the class check); its
+>   absence = the actor-startup dig. TOOLING: the step-out = blocked by a log-only BP on
+>   the ret (delete the old log BPs first); the [rsp] read at a leaf entry = unreliable;
+>   the GNames guess = stale (the block ptr = NULL); the fname_dictionary = a stale pool.
+> Updated: 2026-10-11e - P2 ROUND 27: THE ACTIVATION ROOT CAUSE = THE MISSING
+>   IntrepidInitialize CLIENT-INIT CHAIN. THE r22 RUN (the round-26 export fix) = CLEAN
+>   END-TO-END (0 "Stably named sub-object not found" / 0 RepObj NULL; 14 NetGUIDs in
+>   the first ch19 bunch; every component instantiated; the appearance replicator created
+>   DURING the pawn spawn at f466; the genuine checksums verified) - yet bIsActive stayed
+>   0x20. THE DIG: (1) the genuine ch19 bunches 984/985/986 decoded from the capture -
+>   984 = a 57-bit payload (10-bit header + SIP + payload, never sent by us), 985 = the
+>   SAME 5132-bit actor payload as 971 resent 4x, 986 = late - ALL ELIMINATED as the
+>   trigger: the replay log's mesh assemblies began at pkt#514 (the Kae_M_Hair line at
+>   frame 752 = max PacketId 14783), BEFORE 984 (pkt#620) and 985 (pkt#773) arrived; the
+>   notify traces = IDENTICAL in the replay and generative flows (ONREP-AIDs once,
+>   ONREP-Shared never) = the notifies are not the discriminator. (2) THE REPLAY LOG
+>   WINDOW f541-560 = THE ANSWER: frame 543 prints "[Verra_World_Master_C_0] Client
+>   Event IntrepidInitialize" -> "Calling RequestInitializeCharacter" -> "Calling
+>   InitializeHUDModeForInGame", then frame 545 the LogAoC_Character MeshSet resolution
+>   ({Name: KaeM, Type: 1129970719172867241, Guid: 108136688277113} DecalScale lines) and
+>   the KAE_M hair/gear Recreating-Clothing assemblies - the character-init chain the
+>   activation rides. THE COUNTS: IntrepidInitialize/RequestInitializeCharacter = 4x in
+>   the replay (one per pawn), 0x in EVERY generative run. (3) THE CODE (IDA, the
+>   reliable regions): sub_6A8D2C0 = AAoCPlayerController::BeginPlay; at its
+>   0x6a8d550 gate: world = sub_3B82890(a1) (GetWorld); if world && !GC-pending &&
+>   sub_4730EC0(world,0) -> sub_41881F0(v20, a1) - and sub_4730EC0 = world->Persistent-
+>   Level (UWorld+80) -> *(ULevel+0x110) = THE LevelScriptActor; sub_41881F0 =
+>   FindFunction(obj, FName "IntrepidInitialize") -> ProcessEvent via the vtable+744.
+>   The failure branch logs (Verbose) "AAoCPlayerController::BeginPlay-> Unable to find
+>   World or LevelScriptActor when calling Intrepid Initialize". The event = CLIENT-LOCAL
+>   (the LSA never rides a net channel in the replay log) = NOT a wire RPC we can emit;
+>   the gate = either the PC BeginPlay not running or the LSA missing - indistinguishable
+>   offline (the failure log = Verbose). THE PARALLEL DEFICIENCY (the next emitter work):
+>   the genuine ch3 chSeq 954-957 registers GlobalGMCommands (a PC SUB-OBJECT, checksum
+>   3400199742) + its FGuidFCalloutQueueInfoMap FastArray (the callout queue, active at
+>   f541-545) + the BP_AOCHUD/BP_AOCHUD_C class pair - OUR ch3 carries NONE of the three
+>   (0 hits), i.e. the PC's initial replication = incomplete. THE V38 INSTRUMENT
+>   (x64_bp_setup_v38_intrepid_initialize.dd64, 6 log-only BPs): BEGINPLAY @0x6A8D2C0,
+>   BEGINPLAY-WORLD @0x6a8d408, LSA-GETTER @0x3a40797 (rax = the LSA; NULL = the fail),
+>   INTREPID-DISPATCH @0x6a8d56a, INTREPID-FAIL @0x6a8d578, PROCESSEVENT @0x4188222 (rax
+>   = the found function; NULL = the event missing). THE NEXT LIVE TEST: the same
+>   generative run + the v38 DB - the read = which V38 line stops: none (BeginPlay never
+>   runs = the actor-startup dig), LSA-GETTER lsa=0 (the LSA dig), INTREPID-FAIL (same),
+>   or DISPATCH+PROCESSEVENT fire but the event is missing from the object (the class
+>   dig). CAVEAT: the 0x6A/0x41 regions = DB-vs-live unverified (the 0x3A/0x3B/0x44/0x47
+>   = verified); if the v38 lines = garbage, re-derive the RVAs live first.
+> Updated: 2026-10-11d - P2 ROUND 26: LIVE RUN r21 ANALYZED - THE SPAWN-ORDER FIX
+>   WORKED MECHANICALLY (the client log PROVES the ch19 chain consumed in order: the
+>   export bunch BitPos 4577, the SNA bunch spawning PlayerPawn_C_2147478732 at f548,
+>   the verbatim storage bunches BitPos 513/521/545 = the genuine BDBs exactly, the
+>   8-batch BitPos 4209 = the genuine 972; CharacterAppearanceComponent created DURING
+>   the spawn with its replicator at f548 - the ownership condition MET) - BUT bIsActive
+>   STAYED 0x20 AND MergedMesh STAYED NULL, AND THE LOG NAMES THE REMAINING BUG: THREE
+>   "Stably named sub-object not found ... NOT_IN_CACHE -> RepObj: NULL, Channel: 19"
+>   DISCARDS - guids 16777230 (= block.BaseCharacterInfo, THE RANDOMCHAR 337b RACE/GENDER
+>   BLOCK), 16777228 (= block.CombatComponent, the 90b CombatInfo block) at f548 and
+>   16777226 (= block.AlignmentComponent) at f562. ROOT CAUSE: the 2026-10-11a remap
+>   table points the ch19 content blocks at the ch4 pawn's BLOCK guids, but only the
+>   ch4 export bunch ever registered them - and the new send order runs the ch19 chain
+>   BEFORE the first ch4 bunch, so the blocks hit unregistered guids and their payloads
+>   (the race/gender data among them) were thrown away. THE FIX: the ch19 export bunch
+>   now registers all six block components (Alignment/InteractInfo/BaseCharacterInfo/
+>   Combat/Ability/Stats, the BuildPawnExportEntries paths, NoLoad, outer = the pawn
+>   actor, checksum 0 per the CHECKSUM LAW) so the pending-outer machinery resolves
+>   them the moment the SNA binds the pawn guid; the ch4 re-registration = a no-op.
+>   Export count 8 -> 14 (the test updated). ALSO NOTED (benign, unchanged from r20):
+>   the ch4 bunch's "SanityCheckExport: Package type mismatch" on the archetype path
+>   (processing continued) and the pawn guid's late registration (the first export
+>   bunch's 6 'Missing outer ... marking pending' lines all resolved). THE SUITE =
+>   PawnAppearanceEmitterTests 6/6 (the full suite = re-running at write time); the
+>   host rebuilt 19:48. THE NEXT LIVE TEST: the same run - the detector = the THREE
+>   NOT_IN_CACHE lines GONE + bIsActive + MergedMesh; if activation STILL fails the
+>   next dig = the genuine ch19 chSeq 971 (5150b ActorReliable, the only unsent genuine
+>   bunch) + the pre-955 init for the activation trigger.
+> Updated: 2026-10-11c - P2 ROUND 25: THE SPAWN-ORDER FIX - THE CH19 CHAIN NOW
+>   PRECEDES THE CH4 PAWN BUNCHES. THE DECODE (TmpMorphBlockPayloadDecode): the ch19
+>   region = bisected (the SNA skip = 301 bits; the 10 blocks = the actor root + the
+>   332b + 337b + 90b + the 5 empty storages + THE MORPH BLOCK 26950b) and the morph
+>   block's payload = THE CHARACTERCUSTOMIZATION SERIALIZE (the morph-name strings:
+>   Cheekbone_Protrusion, Chin_Pointy, Lips_Bottom_Thickness, Eyes_UpDown_OuterCorners,
+>   Nose_Bridge_Hump, Ears_Scale...) - NO active-state property anywhere = the
+>   activation is NOT in the replicated data. THE V37 DETECTOR RUN: the AppearanceIDs
+>   notify fires in generative AND the worker ran (the pending = 11 items at the pause
+>   = the record lookup + the appends work!); the Shared notify = still silent; the
+>   component = still inactive. THE ACTIVATOR HUNT EXHAUSTED LIVE: the setup-copy
+>   writer = caught (the SSE block copies into the component's +0x390..+0x428, rdi =
+>   the component itself, called from the replication property-apply region) but the
+>   hardware BPs = thread-dead in this game and the page guard = fires on every
+>   component-field write - the one-byte catch = not instrumentable. THE
+>   ARCHITECTURAL ROOT CAUSE (the decode + the replay evidence combined): the genuine
+>   ch19 = the PAWN'S SPAWN CHANNEL - the SNA inside it spawns the pawn, the
+>   appearance component is created DURING the spawn, and the spawn finalization
+>   registers + ACTIVATES it; ours = the ch4 pawn spawned first + the ch19 = an
+>   accessory arriving seconds later = the component created post-finalization =
+>   nothing ever activates it. THE FIX (the spawn-order swap, flag-gated
+>   AOC_SEND_APPEARANCE_CHAIN = ON): the ch19 chain = PRE-BUILT and sent BEFORE the
+>   first ch4 (pawn) bunch inside the spawn loop (the ack-paced insert) - the ch19
+>   SNA = the FIRST reference to the pawn guid = the actor spawns through the genuine
+>   path; the ch4's own pawn SNA = lands on the existing actor and is skipped while
+>   its content blocks still apply; the late ch19 send site = removed. THE SUITE =
+>   413/0/5 GameServer (+1 = the decode test) + the known live-only ClearTextGrpc;
+>   the binaries rebuilt. THE NEXT LIVE TEST: the generative run = the pawn spawned
+>   via the ch19 SNA = the component created during the spawn = ACTIVATED -> the
+>   MergedMesh -> THE PAWN VISIBLE. The detector = the log line "ch19 appearance
+>   chain (...) sent BEFORE the ch4 pawn bunches" + the user's scrape (bIsActive +
+>   MergedMesh). RISKS: the ch4's pawn SNA = skipped correctly (the existing-actor
+>   path); the NMT pawn-guid assignment = before both; the possession references =
+>   unchanged.
+> Updated: 2026-10-11b - P2 ROUND 24: THE OWNERSHIP FIX IMPLEMENTED - THE CH19
+>   CHAIN NOW CREATES THE COMPONENT FRESH. THE ROOT CAUSE (the replay run named it):
+>   our ch4 pawn chain PRE-CREATED the Character Appearance component (the 7th leaf +
+>   the 0-payload stably-named block), so the ch19 initial state landed on an EXISTING
+>   object -> no change vs the shadow -> the initial-section notify (the
+>   SharedAppearanceInfoId family) NEVER FIRED -> no setup copy -> no activation -> no
+>   consumer -> no MergedMesh. THE REPLAY SESSION PROVED the genuine flow: the
+>   component went inactive+empty at the notify pause to ACTIVATED (0xBD 0x20->0xB4) +
+>   9 pending + THE MERGEDMESH BUILT (+0x258 = 0x1ECA85A9280 non-null); the activation
+>   driver = the setup-copy write (the record's VFX/material data into the component's
+>   +0x390 region) from the REPLICATION property-apply region (the return chain RVA
+>   0x436C8D <- 0x411C07) = the initial-section notify family. THE CHANGES: (1) the
+>   flag defaults FLIPPED in NativeConnectSequencer: AOC_SEND_PAWN_APPEARANCE = OFF
+>   (the ch4 no longer pre-creates; ON = the legacy escape hatch) +
+>   AOC_SEND_APPEARANCE_CHAIN = ON (the ch19 chain = the default; 0 = the legacy
+>   disable). (2) the ch19 open = the SIXTH registration: "Character Appearance" under
+>   the per-spawn block.Appearance guid, NoLoad, outer = block.Pawn, checksum 0 (the
+>   2026-10-10i law) - the path registration only; the region's stably-named morph
+>   block CREATES the component fresh; the tail's verbatim 972-bundle re-registers the
+>   same guid/path/outer = a consistent no-op. (3) the tests: the ch19-open = 8
+>   exports (the 2 leaves + the 5 storages + the appearance entry asserted with the
+>   block.Appearance guid); the suite = 412/0/5 GameServer + the known live-only
+>   ClearTextGrpc; the binaries rebuilt. THE LIVE-RUN PROTOCOL (the success
+>   detectors): the v36 set loaded -> enter the world -> the ONREP-AIDs BP pauses
+>   (condition 1) -> the log line + the state check: SUCCESS = the V36
+>   REPLAY-ONREP-Shared line FIRES (the initial-section notify now dispatches!) + the
+>   component's 0xBD flips to 0xB4-ish + the MergedMesh @+0x258 = non-null + THE PAWN
+>   VISIBLE. The tooling notes: the hardware BPs = thread-fragile in this game (the
+>   4 armed on comp#1 = 0 hits while the watched bytes changed) -> the script-form
+>   bpm/bphws with the restore + the memory (page) BPs = the working instruments (the
+>   page hits = filtered by the access address: the comp#1's +0x390 SSE copy = the
+>   setup writer, rdi = the component itself). REMAINING: the v3 synthetic tables per
+>   Option-2 after the visible-pawn gate; the HUD/UI-boot incompleteness (the UISave
+>   crash = the controller NULL) = the related client-init workstream.
+> Updated: 2026-10-11a - P2 ROUND 23: THE LIVE WALK RESOLVED THE MESH GATE - THE
+>   HANDLER WORKS END TO END; THE COMPONENT IS NEVER ACTIVATED. THE PROTOCOL (the
+>   client live in x64dbg via the MCP): the ONREP-AIDs BP pauses at the trampoline ->
+>   rcx = the fresh comp (0x2331CA4DCC0, verified by the 4-elem AppearanceIDs TArray
+>   @0x4D0) -> single-stepped the trampoline's jmp [vtable+0x570] -> LANDED IN THE
+>   BODY (the live RVA 0x5F2D80) -> DECODED THE CURRENT BUILD: the body = guard call
+>   0x570E70([this+0xC8], 1) -> jz-end; then CALL [vtable+0x690] = THE WORKER (the
+>   live RVA 0x5D3290, 283 instrs) + call 0x5D2F10 + set [this+0x200] = 1. THE WORKER
+>   DECODED: guard1 = byte [this+0x534] must be 0 (PASSES - read 0); rbx =
+>   [this+0x560] = THE RaceGenderAppearanceId STRUCT = {Guid = 108136760497790 (OUR
+>   DELIVERED VALUE!), TypeId = 0x55A077F5C133D504 = THE HARDCODED LOOKUP KEY IN THE
+>   CODE = OUR DELIVERED TypeId!}; the lookup find(TypeId, Guid) -> guard2 = null ->
+>   bail; THE FORK BPs SET (the success 0x7FF70AA53384 vs the bail 0x7FF70AA5363C) ->
+>   THE USER RESUMED -> **THE SUCCESS PATH HIT: THE RECORD LOOKUP RESOLVES** -> the
+>   worker walks the record's 5 sub-lists ([rec+0x1C8/0x288/0x248/0x268/0x1E8]) and
+>   calls the item processor (vtable+0x588 -> the live RVA 0x5D28E0) per item; THE
+>   PROCESSOR DECODED = PURE BOOKKEEPING: append a 24-byte item to the pending array
+>   [this+0x218] + set the dirty flag [this+0x200] = 1 - NO mesh creation, NO loads.
+>   THE STATE: the pending array = 11 items (from the repeated passes), the flag = 1,
+>   and NOTHING CONSUMES IT. THE GATE: byte [this+0xBD] = 0x20 = bit4 clear =
+>   **bIsActive = FALSE - THE COMPONENT IS NEVER ACTIVATED** (the r17 scrape +
+>   re-verified live on the fresh comp) -> the activation-gated consumer (the tick /
+>   the init flow) never drains the pending parts = NO MESHES. The held items =
+>   unaffected (the direct StaticMesh property path needs no activation). THE UISAVE
+>   CRASH = CONNECTED (not deferred): sub_673E1D0 (the r16 crash site, the SAME
+>   address in the current DB) = the UISave environment resolver: a1 = the HUD
+>   CONTROLLER, the crash = sub_3B82890(NULL) = the controller itself NULL; the
+>   neighbor strings = "Controller failed to get UISave" +
+>   "AAoCHUDBase::UISaveGetCallback" = **the HUD/UI boot = incomplete = the same
+>   client-init failure family as the missing activation** (the env-slot switch
+>   v9/Dev/QA/PTR happens AFTER the crash point - the env theory RETRACTED). THE
+>   TOOLING: the disk file vs the live image = SHIFTED code at some addresses
+>   (0x4FA5E20 = a different function live vs the DB; 0x474E330 = identical) - the
+>   live image = the ground truth for the gates; the IDA DB = the semantics + the
+>   old addresses. THE NEXT EXPERIMENT (decisive): THE REPLAY MODE + the same BP
+>   protocol - the genuine capture ACTIVATES the component in the replay-fed
+>   sessions -> arm the [comp+0xBD] write-BP + the [comp+0x218] access-BP at the
+>   ONREP pause -> the genuine flow flips the byte -> THE STACK = THE ACTIVATOR =
+>   the missing server-side signal identified -> check our generative flow against
+>   it -> the emitter fix. CURRENT WATCHERS (the live session): [comp+0x218] access,
+>   [comp+0xBD] write, [comp+0x1D8]/[comp+0x1C0] writes; the client = unplayable
+>   state (the known generative-session state) - walking = the UISave/HUD crash.
+> Updated: 2026-10-10k - P2 ROUND 22: THE NOTIFY CHAIN WORKS (the v35 run + the
+>   user's vanilla-semantics reasoning CONFIRMED); the bail = inside the handler; the
+>   one missing artifact = the class VTABLE pointer. THE v35 READ: DIRTYMARK @0x44E29B0
+>   = 1 hit (fld=0x1CA346F2800 cmd=0); ONREP-AIDs @0x4FA5E20 = 1 HIT (comp=0x1CA630584A0)
+>   - the OnRep_AppearanceIDs DISPATCHED; ONREP-Shared @0x474E330 = silent (its
+>   property rides the ch19 INITIAL section whose notify dispatch = the walk's separate
+>   path - consistent). Per the user's point (a RepNotify fires on initial replication
+>   when the value differs from default - all three of ours do): HandleAppearanceDelta's
+>   path RUNS in our session and bails downstream. THE DIG (the session b4282e53):
+>   (1) sub_597F000 = GetPrivateStaticClass for CharacterAppearanceComponent
+>   (qword_D8CE178 = the class cache; ClassSize 2096; the parent getter sub_593D880 =
+>   BaseModularAppearanceComponent's). (2) The natives pairs-table off_B22FEA0 (7
+>   entries, [name][native]): OnRep_CharacterCustomization -> 0x5980430 = a 21-byte
+>   prologue + DIRECT JMP rel32 -> 0x5FF2DD0 = a DELEGATE BROADCAST ONLY (iterates the
+>   delegate array at component+0x538 runtime, invokes vtable+96/vtable+40) - the
+>   CharacterCustomization notify does NOTHING but broadcast; the work = the
+>   subscribers. OnRep_AppearanceIDs -> 0x4FA5E20 = prologue + TAIL-JMP
+>   [rcx vtable+0x570] = the body = vtable slot 0x570. UpdateEquipmentAppearanceIds ->
+>   0x59805A0. (3) TOOLING LAW: the Dumper-7 SDK offsets = STALE for this build (the
+>   SDK says AppearanceIDs @0x6D8; the runtime = 0x4D0 per the user's scrape = the
+>   COMPILED truth) - the v35 BP log offsets (SDK-based) read the wrong fields; the
+>   scrape offsets are the only valid ones for BPs/memory reads. (4) The static hunt
+>   for the body via the field offsets (0x4D0/0x1D8 reads across all modrm forms)
+>   = scattered (common displacements across classes) - no class-context filter
+>   without the vtable. THE ONE MISSING ARTIFACT: comp = 0x1CA630584A0 (live in the
+>   v35 trace) -> [comp+0] = the vtable -> [vtable+0x570] = the OnRep_AppearanceIDs
+>   body -> decompile -> HandleAppearanceDelta -> the guards. NEXT: the user reads
+>   [comp+0] and [vtable+0x570] (x64dbg at the trampoline: RAX = the vtable; or the
+>   memory reader from comp) -> the body dig -> the fix.
+> Updated: 2026-10-10j - P2 ROUND 21: THE r20 RUN = CLEAN AND STABLE; THE IDA DIG
+>   MAPPED THE NOTIFY CHAIN; THE v35 BPs = WRITTEN. THE r20 VERIFICATION: 0
+>   NetChecksumMismatch, 0 parent errors, 1 benign SanityCheckExport line, the FULL
+>   ch19 chain delivered (30 bunches, seq 266-295, the ack pacing worked), the client
+>   STABLE in-world, MH/OH still render. RESIDUAL: TWO CreateReplicator lines for
+>   Character Appearance (frames 185+190) vs the genuine ONE - the two bindings = our
+>   ch4 pawn chain + the ch19 chain (a structural artifact, harm unassessed). THE IDA
+>   DIG (the session a4a94ec1, rebased to 0 = the addresses = RVAs): (1) THE SDK CLASS
+>   MAP: UBaseModularAppearanceComponent carries AppearanceIDs @0x6D8 (Net+RepNotify ->
+>   OnRep_AppearanceIDs), SharedAppearanceInfoId @0x6E8 (Net+RepNotify ->
+>   OnRep_SharedAppearanceInfo), AssetLoader @0x1A0 = the UASyncAssetLoadingSubsystem
+>   pointer (Transient - NOT replicated - set client-side!), MergedMesh @0x2A0,
+>   MergeParams @0x2B0 (the async merge runnable), MergeableMeshes @0x4B8,
+>   SilhouetteMesh @0x438, UnmergedMeshComponents @0x250 + HandleAppearanceDelta();
+>   UCharacterAppearanceComponent adds CharacterCustomization @0x838 (Net+RepNotify ->
+>   OnRep_CharacterCustomization) + InitCharacterAppearanceFromIds. THE TRIGGER CHAIN =
+>   the RepNotifies -> HandleAppearanceDelta -> the loader -> the merge. (2) THE CHANGE-
+>   SECTION DISPATCH (mapped to the end): sub_3F2F820's loop -> sub_3F2DC60 (the field
+>   header) -> sub_44E4620 (the command executor: the 48B command table at a1+40, the
+>   flags bit-3 gate at rec+44, the per-command vtable+88 executor, and the tail gate
+>   rec+40 != -1) -> sub_44E29B0 (THE DIRTY-MARK: the notify-capability gate = the
+>   +212 flag on the sub_1741E80(class, field) lookup, then the command idx appended
+>   to the pending-notify map at a1+128) -> the drain dispatches the notifies LATER.
+>   The OnRep natives = the name->native pairs tables in .rdata (OnRep_AppearanceIDs
+>   -> 0x4FA5E20, OnRep_SharedAppearanceInfo -> 0x474E330 - both tiny trampolines that
+>   call the component vtable+1392 = the bodies are virtuals). HandleAppearanceDelta =
+>   NOT reflected (no string) - a plain C++ function. (3) THE TWO LIVE HYPOTHESES:
+>   H-a = the notify chain BREAKS in our session (the +212 capability flag = 0 for our
+>   subobject class, or the deltas never reach sub_44E4620); H-b = the notifies FIRE
+>   but HandleAppearanceDelta bails on a guard - the prime candidate = AssetLoader
+>   NULL (the r17 scrape showed NULL while CharacterCreatorSubsystem = bound - the
+>   loader pointer is set client-side, possibly on a path we don't reach). THE v35
+>   BPs (x64_bp_setup_v35_appearance_notify.dd64, 3 BPs): DIRTY-MARK @0x44E29B0 (logs
+>   the field desc + the cmd idx + the map), ONREP-AIDs @0x4FA5E20, ONREP-Shared
+>   @0x474E330 (both log the component + loader/merged/sil/idsN). READ: the ONREP BPs
+>   hit = the notify chain WORKS -> dig the HandleAppearanceDelta guards (H-b); the
+>   DIRTY-MARK hits but the ONREP BPs never = the drain breaks (H-a mid); neither
+>   hits = the deltas diverge earlier (H-a early). NEXT: the v35 live run -> read the
+>   trace -> follow the branch.
+> Updated: 2026-10-10i - P2 ROUND 20: THE TANGLE FIX VERIFIED, THE CHECKSUMS
+>   REVERTED (the 2026-10-10h live run + the fix). THE RUN: the client processed the
+>   spawn + the ch19 open and DISCONNECTED to character select; the server never saw
+>   it (the ack-paced timeouts dripped into the void; ClientAckOfServerSeq frozen at
+>   4024 = the ch19 open was the last acked bunch). THE STRUCTURAL GOALS ALL HELD
+>   before the kill: "not in parent actor" = ZERO (the actor remap), SanityCheckExport
+>   = ONE line (the known benign Pawn-BP type mismatch; was 4 outer-mismatch pairs),
+>   ONE CreateReplicator for Character Appearance (was two) - A1/A2/the A3 dedup
+>   WORK. THE KILL = my A4 checksum values: "UEngine::BroadcastNetworkFailure:
+>   FailureType = NetChecksumMismatch, GetObjectFromNetGUID: Network checksum mismatch.
+>   FullNetGUIDPath: ...PlayerPawn_C_2147479114.InteractInfo, 3806965137, 3257521646"
+>   -> Browse Character_Lobby NET_ERROR="Connection to the Realm timed out". THE
+>   CHECKSUM LAW (2026-10-10i): the client VERIFIES a declared export checksum against
+>   its OWN computed value at FIRST guid resolution and kills the connection on
+>   mismatch; declared 0 = the check SKIPS (proven M6 -> r17); the computed value is
+>   instance-specific (our InteractInfo computes 0xC24B8DEE vs the remote-pawn decode's
+>   declared 0xE2E9AD91) and unknowable without the client's algorithm; the verbatim
+>   tail bytes carry real checksums but re-register ALREADY-RESOLVED guids which do
+>   not re-verify (r17: 0x864DDE37 declared, no mismatch). THE FIX: all
+>   emitter-declared checksums reverted to 0 (the ch4 BuildPawnExportEntries + the ch19
+>   open's 5 storage entries; the A3/A4 structure kept, the 2-tuple shape kept); the
+>   tail bytes untouched. THE TIMING COROLLARY: the verify fired at 24.887, 66ms after
+>   the ch4 exports landed - the first-resolution trigger = the ch19 open's
+>   outer-dependent queue flush. TESTS: suite 412/0/5 GameServer (the tail-972 test
+>   unchanged - the verbatim checksums still asserted; the leaf test asserts 0), all
+>   other projects green except the known live-only ClearTextGrpc. NEXT: the r20 LIVE
+>   RE-TEST = the checksum lines must all read 0 and no NetChecksumMismatch; the
+>   tangle criteria must hold; and THE REAL QUESTION: does the body mesh build
+>   (Recreating Clothing Actors lines in-world); if not -> H2 (the C>S request scan) +
+>   H3 (the SDK-seeded IDA dig on the build entry + the x64dbg guard BP).
+> Updated: 2026-10-10h - P2 ROUND 19: STEP A SHIPPED (the guid-space tangle fixes
+>   A1-A4; A5 = no-change). (1) A1: RemapGuid rewrites ALL occurrences - the tail-972
+>   bundle carries the actor guid 8x as export outers; first-match-only left 7/8 raw
+>   (10341538 = unresolvable in our session) which fed the frame-574 SanityCheckExport
+>   pairs. (2) A2: the Alignment/Ability/Stats remap rules added (10341560/64/66 -> the
+>   ch4 block slots) so the tail's re-registrations land on the ch4-registered guids.
+>   (3) A3: the ch19 open = 2 leaves + the 5 ch19-local storage entries ONLY
+>   (BaseCharacterInfo/CombatInfo/Character Appearance entries DROPPED - the ch4 pawn
+>   open registers their block.* guids; the raw duplicates minted replicator set #2)
+>   with the genuine per-class checksums decoded from the GUIDExport fragments
+>   (OwnerInfo 0xF05C630D, Backpack/Equipment/QuestStorage 0x24E4D927; RewardStorage =
+>   no genuine value in any decoded fragment, stays 0). (4) A4: the ch4
+>   BuildPawnExportEntries checksums 0 -> the GENUINE possessed-pawn values (Alignment
+>   0x3FBD829C, InteractInfo 0xE2E9AD91 = the remote-pawn decode value, BaseCharacterInfo
+>   0xAFF9746F, CombatInfo 0xB9F1A7BC, Ability 0x9E63AE5C, Stats 0xF04938D2, Character
+>   Appearance 0x864DDE37) - the checksum evidence: Alignment/Ability/Stats =
+>   class-constants across pawns, BaseCharacterInfo/CombatInfo = per-character (remote
+>   pawns decode 0xCC5F18A9/0x38E78C41), so ours carry the capture character's values =
+>   what the tail re-registers for the same guids. (5) A5 RESOLVED NO-CHANGE: the ch19
+>   open's archetype/package leaves (0x817231B97E0AE84B + 9839620482321143831) =
+>   verbatim-genuine (the replay-fed log proves the pair) and guid-distinct from the
+>   ch4's PS-proven pair - both load-bearing, not duplicates. TESTS: the suite =
+>   412/0/5 GameServer (+1 = the new Chain_Tail972_ExportBundle_LandsInPawnGuidSpace:
+>   the 8-bundle's 7 component entries = the block.* guids with the genuine checksums +
+>   EVERY outer = block.Pawn + zero raw captured guids anywhere in the 30-bunch chain),
+>   all other projects green except the known live-only ClearTextGrpc (Server 3/4); the
+>   host binary rebuilt explicitly. NEXT: the LIVE RE-TEST = the pass criteria:
+>   SanityCheckExport = ZERO warnings, ONE CreateReplicator per component (no
+>   duplicate), the checksum lines = the genuine values, and THE REAL QUESTION: does
+>   the body mesh build (Recreating Clothing Actors lines in-world); if not -> H2 (the
+>   C>S request scan) + H3 (the SDK-seeded IDA dig on the build entry + the x64dbg
+>   guard BP).
+> Updated: 2026-10-10g - P2 FINAL GATE OPENED: the body mesh/material build trigger -
+>   the planning round + the evidence pass. (1) THE LOG SIGNATURES: the genuine log's
+>   in-world assembly = "Recreating Clothing Actors" for MANY characters at frames
+>   723-777+ (hair, waist, back, forearms gear pieces); ours = ONLY the two character-
+>   select-preview lines at frames 117/123 (= the genuine's 58/64, client-local). ZERO
+>   Silhouette/Merged/AssetLoader/MorphTarget/DECIMATED lines in EITHER log - the
+>   pipeline logs only via LogSkeletalMesh + NetTraffic. (2) THE GUID-SPACE TANGLE =
+>   THE NEW TOP LEAD: the GENUINE session registers "Character Appearance" ONCE and
+>   cleanly (guid 10341554, checksum 2253250103 = 0x864dde37 - the tail-972 8-export
+>   bundle's value, outer = the genuine pawn 10341538); SanityCheckExport = ZERO hits
+>   in the whole 1.37GB genuine log. OURS registers the 8 sub-objects THREE CONFLICTING
+>   WAYS: the ch4 pawn open (synthetic guids, checksum 0 - Checksum never assigned in
+>   BuildPawnExportEntries), the ch19 open (RAW captured guids 10341540..54, outer
+>   remapped, checksum 0 - HasChecksum=true but Checksum unset in chainExports), and
+>   the tail-972 exports (entry guids remapped EXCEPT OwnerInfo 10341544 - no remap
+>   rule; OUTERS RAW 10341538 on 7 of 8 entries - RemapGuid rewrites only the FIRST
+>   occurrence and fragment 972 carries the actor guid 8x as the export outers;
+>   checksums = genuine). CLIENT RESULT: 4 SanityCheckExport warning pairs at frame 574
+>   (the raw outer 10341538 = unresolvable in our session - Expected NULL) + TWO
+>   replicators created for the ONE component (frame 555, one per registered guid).
+>   (3) ch23 (the ActorOpen sharing pkt#118 with the AppearanceIDs final) =
+>   Goblin_Gravehide_C_2147476907 NPC - the other-channel trigger candidate = DEAD.
+>   THE GENUINE PER-CLASS CHECKSUM TABLE (decoded from the tail exports):
+>   Backpack/Equipment/QuestStorage = 0x24e4d927, Alignment = 0x3fbd829c,
+>   BaseCharacterInfo = 0xaff9746f, CombatInfo = 0xb9f1a7bc, Ability = 0x9e63ae5c,
+>   Stats = 0xf04938d2, OwnerInfo = 0xf05c630d, Character Appearance = 0x864dde37.
+>   PLAN: STEP A = fix the tangle (A1 RemapGuid rewrites ALL occurrences; A2 add the
+>   missing remap rules Alignment/Ability/Stats -> the ch4 block slots; A3 the ch19
+>   open's exports -> synthetic guids + the genuine checksum table; A4 the ch4
+>   BuildPawnExportEntries checksums 0 -> genuine; A5 dedupe the chainExports
+>   archetype/package leaves vs the ch4 pawnAsset/pawnCdo pair) -> LIVE RE-TEST: the
+>   warnings must vanish + ONE replicator per component; if the mesh builds, the tangle
+>   WAS the trigger -> v3. STEP B (if not): H2 = scan the fixture's C>S side in the
+>   appearance window for client requests; H3 = SDK-seeded IDA dig on the build entry +
+>   guards + x64dbg BP the failing guard; fallback = replay-mode stream bisection.
+>   MATERIALS: MasterMaterialTables already landed; materials flow from the same build
+>   once armed - one gate, verify after meshes appear.
 > Updated: 2026-10-10f - ch19 ROUND 17: THE APPEARANCEIDS = THE EXACT GENUINE VALUES;
 >   THE HELD ITEMS RENDER. The user's scrape (Character Appearance_2.txt): AppearanceIDs
 >   = ArrayProperty [4 x AppearanceId] = Helmet/Chest/Legs/Feet with the EXACT genuine
@@ -1145,3 +2388,1112 @@ captured-replay paths exist for diagnostics only.
   Resolution path: derive SNA archetype class chain (`sub_4285F10`) to resolve class CDO
   path → class GUID mapping. Flagged as a follow-on (Layer 1.5 or rolled into M7 ActorUpdate
   work). Owner doc: `wire/ReplicationGrammar.md` §5 (extended).
+
+
+### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
+
+**Schema source found (no more guessing):** the Dumper-7 live dump
+Extracted/AOCClient-Win64-Shipping-dump-20260801-154126.jsonl (repo-external) (7,806 classes with
+raw property flags; `CPF_Net = 0x20` calibrated against ResourceContainers/Pawn.PlayerState/
+Actor.Owner/Character.ReplicatedMovement). All 12 pawn components identified:
+'BaseCharacterInfo' = `CharacterInfo`, 'CombatInfo' = `PlayerCombatInfo` (super
+`CharacterCombatInfo`), plus AlignmentComponent/OwnerInfoComponent/CharacterAppearanceComponent/
+AoCAbilityComponent/AoCStatsComponent/ItemStorageComponent/ResourceStorageComponent —
+super `IntrepidRepKeyComponent` → `ActorComponent`. The SDK hpp files supply the struct
+schemas + enum cardinalities.
+
+**Serializer laws (empirically pinned, then confirmed by IDA):**
+- walk-chain command = flat Net-prop index + 1 (components) / + 6 (actor channels);
+  verified: pawn Instigator=18/PlayerState=21/Controller=22, PC PlayerState=19/
+  SpawnLocation(Vector)=22, CombatInfo ord5=bIsDead (1-bit, EXACT 18/18), ResourceStorage
+  ord3=ItemLocationType (5-bit = ceil(log2(19)) — the PACKED-ENUM law), 972 BaseCharInfo
+  chain1 = [ord 12 bHideNameplate][s15][bGmNoClip][s0].
+- bool=1b, i32/u32/f32=32b raw, i64=64b raw, FVector=3×f64, objref = raw 128-bit
+  IntrepidNetGuid, FGuid net-form = 32b (CharacterGuid 0xD8B2FE19 + status 4=CharacterType
+  probe), FString = [i32 len incl NUL][ANSI 8b LSB] ('RandomChar' = the capture player's
+  name @bit 169 of the 955 BaseCharacterInfo).
+
+**IDA grammar dig (2026-10-12, per the user's "derive from IDA, not guesses" callout):**
+- `sub_44E4A40` (driver): [1b flag][slot-51 ord][if flag: skip 32 raw bits] → walker.
+  Success requires the walker's LAST status = 0 (the same stack slot). The 32-bit
+  skip-fields are read and DISCARDED (never validated).
+- `sub_44E6570` (walker): ords/statuses = VISIT-COUNTS along a 32-byte command
+  linked-list (+8 = next+1); the counter pre-increments per visited node; per processed
+  leaf cmd the value is read via the FProperty's vtable+200 (SerializeItem), then
+  [slot-51 status][if flag: +32b]. Array/parent cmds (cmd+28==0) read a RAW u16
+  (element count) then recurse per element — the "high commands" (64..187) are
+  visit-counts inside element/member sub-ranges. Status 0 = skip the rest of the list.
+- `sub_3F2F820`: ONE driver chain per block payload, then the changelist loop.
+- `sub_3F2DC60` = ReadPropertyChangeHeader: [slot-50 handle = sub_14F5520][slot-51
+  NumPayloadBits = sub_14F5750 varint][NumPayloadBits payload sub-reader] until the
+  reader is AtEnd (the bunch length is the terminator — no wire count).
+- `sub_14F5520` (slot 50): LSB-accumulating bits, early-stop when mask+value >= Max
+  (Max = the record count); NOT a plain varint. `sub_44E4620` (cmd-reader): per entry
+  [1b flag (net-version ≥ 11)][slot-51 handle unless single-candidate][params via the
+  record's own reader vtable+88].
+- Our ch3 root block's "9-bit empty changelist" = the valid EMPTY CHAIN [flag 0][SIP 0]
+  — consistent with the driver; our gated root chain [ord 19][PS guid][ord 22][3×f64]
+  [s0] is exactly this grammar (live-proven consumed in r48).
+
+**THE MORPH BLOCK (955 blk[8], 26,950b) — the appearance push decoded:**
+- chain = [flag 0][ord 4 (SharedAppearanceInfoId)][value = ~0 bits][s 0] (17 bits),
+  then the changelist residual (26,933b).
+- The 83 FaceMorphWeightMaps pairs are FULLY ENUMERATED (greedy reconstruction,
+  V=73 uniform, no gaps): 'Nose_Bridge_Hooked', 'Temples_Sharp', 'Cheekbone_UpDown',
+  'Jaw_Corners_InOut', 'Chin_Cleft', 'Lips_Corners_Pinch', 'Eyebrows_Cocked_Right',
+  'Eyes_UpDown_OuterCorners', 'Nose_Tip_Bulge', 'Ears_Tip_Pointy', 'Racial'×3, ...,
+  'Eyebrows_Shape2' (pair[82], the last, ending ~26,943).
+- PAIR GRAMMAR PINNED: [i32 len (incl NUL)][ANSI chars 8b LSB][u8 0][i32 FNameNumber]
+  [f32 weight][1 zero pad]. The u32 = the FName Number ('Racial' pairs carry Numbers
+  2/3/4 = Racial_2/3/4 — the body-section variants). Weights decode CLEAN:
+  FaceWidth=0.64, Racial=0.77/0.63/0.31, Eyebrows_Thickness=1.0, ±0.5/−0.7 etc.
+- OPEN (next session): the map count position (u32@8172 = 41 but 83 pairs stream
+  continuously — the count layout vs the two-batch question), the changelist entry
+  framing on the residuals (the Max-sweep doesn't close yet — the UMapProperty/
+  FCharacterCustomizationSaveData serializer from IDA closes it), SectionsValues
+  placement, the FGuid-vs-DesignDataId 32/128-bit forms, the pawn-root prelude
+  command-1 value, and the cmd-48+ visit tables (the Alignment/OwnerInfo expansions).
+
+**Files:** `src/Aoc.GameServer.Tests/TmpMorphBlockDecode.cs` (the IDA-grammar decoder;
+output `Debugging/output/morph_block_decode.txt`), `Debugging/output/schema_net_props.py`
++ `schema_net_props.txt` (the per-class Net-prop tables), `schema_infos_and_pcs.txt`.
+**E-C impact:** the synthetic emitters can emit flag=0 chains (the 32-bit skip fields
+and the high-command expansions are all avoidable); the walk values follow the pinned
+serializer widths; the changelist entry framing is the last structural gate.
+
+
+### 2026-10-16b — E-B: the changelist + the morph-map count CLOSED (varint counts; the S=168 raw model disproven)
+
+**Changelist framing closed (IDA + sweep):** sub_14F5CB0 (SetData) COPIES the entry payload
+out of the main reader via the slot-49 raw-bulk read — the main reader advances by
+NumPayloadBits — so the changelist framing = [slot-50 bounded handle][slot-51 len
+varint][len bits] until AtEnd. The 972 BaseCharacterInfo residual ([27..2868)) now CLOSES
+EXACTLY at Max=513/514 with **4 entries** (handle 0 len 48, handle 512 len 32, handle 0
+len 0, handle 448 len 2682 — the handles = channel-wide record indexes per mode B's
+Max = rangeStart+1+count). The earlier "field-grammar CLEAN at Max 481..512 (24 entries)"
+was a coincidental reparse of the CHAIN BITS from bit 0 (its handle-48 = the [flag][ord-12
+SIP] bits; its len-30 = the [bHideNameplate][status-15] bits) — the chain interpretation is
+the truth (real CharacterInfo bools). Sweep-bounds bugs fixed (the earlier IndexOutOfRange
+aborted the Max sweeps silently).
+
+**The TMap count law: the counts are slot-51 VARINTS, not raw u32.** The morph-map count =
+varint@8170 = 83 (16 bits) — the u32@8172=41 was an overlap artifact. Probes also found
+varint@7620=15, varint@7641=16 in the pre-map region — the struct's array counts
+(DecalData/DecalBlendGroups) are varints too, which is why every raw-u32-count struct-start
+scan failed. The pairs start @8204 (after an 18-bit gap of zeros).
+
+**The pair decode is CLEAN end-to-end**: 12 morphs decoded with [i32 len][ANSI][u8 0]
+[i32 FNameNumber][f32 weight][1 pad]: 'Nose_Bridge_Hooked' num=1 w=0, 'Temples_Sharp'
+num=1 w=1, 'Temples_Width' num=0 w=-0.7, 'Cheekbone_UpDown' w=0.74, 'Cheeks_Fat'
+w=0.0518, 'Jaw_Corners_UpDown' w=0.4417, 'Jaw_Corners_InOut' w=0.5717... — real slider
+values. The pre-map region [~1682..~7600] = ~34-bit repeating patterns = the chain's
+intervening visits (the AppearanceIDs element walks with COMPRESSED DesignData IDs —
+NOT raw 128-bit FAppearanceIds, NOT raw-i64 scalars).
+
+**Disproven this round:** S=168 with raw scalar widths (the floats decoded as garbage);
+the "empty SharedAppearanceInfoId" reading (the ord-4 value = the 128-bit
+FDesignDataObjectId — the chain continues into the expansion visits after it; the
+status@+128 = 26 = the next visit).
+
+**Remaining for E-C:** the struct's scalar-region grammar (the compressed i64/float
+serializers — the ~34-bit patterns; next IDA target = the fork's SaveData/struct
+serializer family, e.g. via the packed [1+4+5] GRC + varint-count pattern), the
+GRC position (candidates @8150/8186 — Gender/Race/Class both decode validly), and
+the changelist entry interiors ([1b flag][slot-51 handle if count!=1][params]).
+
+
+### 2026-10-16c — E-B: the WRITER SIDE mapped (the changelog/full-tree forms confirmed from IDA)
+
+**The server-side writers found via the slot-51 call-pattern hunt** (searching the
+replication region for `call [reg+198h]` — every wire serializer must call the
+reader/writer's varint slot):
+
+- `sub_44ECCC0` = **the CHANGELOG WRITER**: per changed command `[ordinal varint]
+  [varint NumValueBits][the value bits]`, with `[0][parent-ordinal]` headers between
+  groups and a final `[0]` terminator — the exact writer counterpart of
+  sub_3F2DC60's `[bounded handle][len][payload]` reads (the "handles" = the ordinals).
+  Leaf values are produced by the property's SerializeItem (vtable+200) into a temp,
+  then length-prefixed onto the wire.
+- `sub_44EC2A0` = **the FULL-TREE WRITER** (the shadow-capture / open-state form):
+  per command in order `[ordinal = idx+1][len varint][value bits]`; array parents
+  serialize as sub-blobs with per-element ordinals + a `[count]` + `[0]` framing;
+  bHidden cmds (cmd+29 & 4) are skipped.
+- `sub_44D5530` = the ARRAY receive dispatcher (reads per-element ordinals, dispatches
+  the full-tree handler; calls sub_44EC2A0/sub_44ED120/sub_44E6570/sub_44E55B0).
+
+**The two leaf-value forms on the wire (now fully IDA-grounded):** the CHAIN
+(driver/walker) reads values BARE via SerializeItem on the live reader (live-proven:
+the ch3 guid anchor sits at a fixed bit position — a length prefix would shift it);
+the CHANGELOG/entry payloads are LENGTH-PREFIXED standalone SerializeItem blobs.
+
+**The morph block chain confirmed deeper:** [flag 0][ord 4][128-bit FDesignDataObjectId
+(SharedAppearanceInfoId)][status = 26 @137 — VERIFIED] → the walk continues into the
+AppearanceIDs array region; its serialized value (from ~bit 145) shows ~48-bit-period
+structures with zero runs — the compressed array/ID form (the raw-u16-at-145 probe
+read garbage, so it is not the walker's bare-u16 array form; it is the property-level
+serialized array). The 4-entry changelog close (2026-10-16b) + the pair grammar stand.
+
+**Remaining for E-C:** the primitive serializers (the vtable+200 implementations for
+UInt64/UArray/UMap/UStruct properties — the compressed i64/float forms behind the
+~34/48-bit patterns). The next dig anchors: the property-class vtables (the type-code
+compare functions sub_44BEA40/BA0/A80/C70 sit in the same class vtables as their
+SerializeItem slots), or xref the walker's `+200` call sites to enumerate the concrete
+vtable fillers.
+
+
+### 2026-10-16d — E-B: the named-mode reader decoded (sub_44E55B0) + docs resync
+
+**Documentation resync (the user's ask):** the 100%-verified grammar now lives in
+`docs/wire/ReplicationGrammar.md` **S2.7 (the walk-chain grammar)** and **S2.8 (the
+property changelog)** — both explicitly marked verified-vs-open; `docs/GRAMMAR_PARITY_PLAN.md`
+carries the E-B progress block. STATUS 2026-10-16a/b/c remain the chronological log.
+
+**sub_44E55B0 (the named-mode nested reader) decoded** — the third read path, completing
+the reader triangle: per record `[slot-51 varint = index+1 (0 = terminator, bounds-checked
+against the descriptor count)]` then `[slot-51 NumPayloadBits]` then SetData (sub_14F3CC0 =
+the reader-side copy twin), then the command located by hash match: leaf values via
+sub_44E6B90 (SerializeItem from the SUB-READER = the length-prefixed standalone form);
+array parents as `[count varint <= 0xFFFF][per-element ordinal varint][recursive
+sub_44E55B0]`. The mode selector = the descriptor+240 bit (the same bit routing the driver
+to sub_44E5420); ch19's component blocks run the PLAIN path (mode B changelist = the
+bounded slot-50, consistent with the Max=513 close).
+
+**sub_14F3CC0 = the reader-side SetData** (copy N bits into a sub-reader) — plumbing, not
+a value decoder; the S2.5 note "the value is read by sub_14F3CC0" refers to the copy.
+
+**The ord-4 128-bit value decomposed empirically:** the region [9..137) is a byte stream
+`00 00 E6 1C D5 E4 29 54 | 0E BA 16 00 00 00 00 00 | 00 00 00 A4 34 41 FB ...` — the first
+8 bytes BE-decode to 0x0000E61CD5E42954 (a 48-bit-range value with the 16-zero prefix —
+the DesignData-ID alignment), at the OPPOSITE bit-endianness from the raw LSB-first i64s
+(the visit-23 i64 0x000062CEC20F5679). The ord-4 property's serializer is therefore NOT the
+plain raw-i64 form — settling it requires the vtable+200 primitive serializers (next dig).
+
+### 2026-10-12e — E-B: the PRIMITIVE SERIALIZERS cracked (FFloatProperty = 64 wire bits; the dispatch chain end-to-end; the morph block = a SEQUENCE OF CHAINS)
+
+**The property-serialization dispatch chain, decompiled end-to-end (name-verified).**
+Walker → `FProperty::SerializeItem` (vtable+200) = the shared wrapper **sub_16DE940** →
+per-class thunk (vtable+192, all `jmp [adapter_vtable + slot*8]` 4-instruction thunks) →
+the archive **adapter** (ctor sub_14EBF40, vtable off_9E22E70, wraps the live reader at
++8) → per-type reader slots → `slot 48 (sub_14F48E0) = read N bytes` → `slot 49
+(sub_14F5140) = read 8×N raw bits` — every primitive bottoms out in the raw-bit reader.
+Reader widths: 1B (0x14F46A0), 2B (sub_14F46E0), 4B (sub_14F05C0), 8B (sub_14F4730) — each
+with a fast byte-aligned path, a bitwise path, and a **byteswap/BE path** (sub_14E7250/
+sub_14E72C0/sub_14E7320) gated on the archive byte-order flag = **reader+0x2A bit0**.
+
+**The gen-code property-class enum** (from the per-class static getters, each carries the
+class-name string): 2=FInt16Property(→2B), 3=FIntProperty(→4B), 4=FInt64Property,
+5=FUInt16Property, 6=FUInt32Property, 7=FUInt64Property, **0xA=FFloatProperty → the 8-BYTE
+reader ⇒ FLOATS ARE 64 WIRE BITS** (not 32!), 0x14=FStrProperty → the string form
+(sub_1340770: `[i32 count: negative⇒UTF-16, positive⇒ANSI incl NUL][raw chars]` — matches
+the TMap-key decode), 0x16=ArrayProperty (144B alloc, inner@+120, +200 = the array
+serializer sub_16D55F0: [raw u32 count → resize → per-element ctor → per-element
+vtable+176]), 0x17=MapProperty (2 inner params). STALE-IDB CAVEAT: the IDB's FInt64Property
+thunk (0x1610130) jumps to the 4-byte reader slot — the IDB is an older build (its
+FDesignDataObjectId = 56 bytes ≠ the live 24B {i64 Guid, i64 TypeId, FName Name}); the live
+Int64 thunk needs a runtime check. The walker's step grammar also re-pinned from
+sub_44E6570: leaf = [value][status slot-51][if ctx-flag: +32 raw discarded]; array parent =
+[u16 raw count][sub_44E0900][status][if flag +32].
+
+**Fixture proof — the morph block = a SEQUENCE OF CHAINS** (TmpMorphBlockDecode
+SchemaWalks, int64=64b + float=64b): chain1 `[0..217)` = `[flag 0][ord 4][128b
+FDesignDataObjectId][s26 @137][64b float][s0]` — the float=64b model is the ONLY one that
+closes chain 1 (float=32b desyncs into a 40-bit garbage status); chain2 = EMPTY
+`[flag 0][ord 0]` `[217..226)`; chain3 `[226..379)` = `[ord 16 Eyebrows i64][s30][ord 30
+FacialHairRootColor i64][s0]`; chain4 `[379..)` = `[ord 18 HeadHairRootColor i64][…][s80]`
+— **status 80 = an element-range visit (64..187)**: mid-walk handover into the map/array
+element sub-ranges (the FaceMorphWeightMaps pairs). The 972-style changelist does NOT
+close the morph block (no Max fits [217..26950)) — both structures are real; the selector
+is open. The changed DesignData-ID i64 members arrive spread across chains.
+
+**Open for the next round:** the element-chain grammar for visits 64..187; the float byte
+interpretation inside its 64 bits (chain-1 bytes `41 FB C9 0E 67 F3 43 01` — first 4 as
+BE-f32 = 31.75 (sane) but neither store form lands it in the f32 slot; the map-pair floats
+are 32-bit — leaf vs map-value width difference unresolved); the live Int64 thunk slot;
+the ord-4 endianness (first u64 clean only as BE, second only as LE — mixed, open);
+finish the chain enumeration to bit 26,950. Docs: `wire/ReplicationGrammar.md` §2.7
+(dispatch chain + chain-sequence law + the refreshed open list).
+
+### 2026-10-17a — E-B: the chain-sequence law validated at scale + the element-region structure (2458/26950 walked)
+
+**The chain-sequence law CONFIRMED at scale.** SchemaDfs (the new schema-aware DFS in
+TmpMorphBlockDecode: type-determined widths — bool 1b, i32 32b, i64/f32 64b, enum
+ceil(log2(CCount)), ord-4 128b; array parents [u16 count][status]; chain ends validated by
+the NEXT chain header [flag][ord-SIP] reading a sane ord) walks 18 validated steps through
+SIX consecutive chain headers to bit 2458: `[ord18 HeadHairRootColor i64][s80] →
+ELEMENT visits → [v32 FacialHairContrast float][s0] → CHAIN ord0→ord120 → ELEMENT →
+CHAIN ord96 → ELEMENT → CHAIN ord96 → ELEMENT → CHAIN ord112 → ELEMENT → CHAIN ord96 →
+ELEMENT → [v31 FacialHairTipColor i64][s0] → CHAIN ord0→ord24` — then dies @2450.
+Chain 4's earlier close @612 was REFUTED by the next-header check (ord 910510) — the
+chain-sequence IS the validator; closes on zero bytes are luck.
+
+**Element-region findings:** FAppearanceId (SDK) = 24B {RecordGuid i64, TypeId i64, Pad 8B}
+— a 192-bit element leaf (the full struct) validated one chain ([460..652) → s21 → float →
+s48-element → s0 → next ord 2). The deeper walk shows the element region = MANY smaller
+[value][status] steps the DFS fuses into fat widths (256/224/96/48b) — the per-ELEMENT step
+grammar (which array the 64..187 visits ride + the per-element command count) = the
+remaining blocker (next IDA dig: the descriptor's command-list builder).
+
+**The DesignData Guid namespace:** LE u64s 0x05429Exxxxxxxxxxxx across 4+ samples (the
+ord-4 Guid 0x5429E4D51CE60000, the OwnerInfo ord-63 0x5429E6F8B7FF0E43, an element value
+0x05429E6B4963C000) — a ~20-bit namespace + id, LE-confirmed. The region [~2386..] holds
+a repeating ~10-byte pattern (0x003FDE4E64C00000 ×2 at period 10B) — likely decal/section
+float fields. Docs: ReplicationGrammar.md §2.7 (this entry's laws folded into the open list).
+
+### 2026-10-17b — E-B round 8: the ENTIRE chain grammar IDA-decoded (sub_44E4A40 = the chain driver); the flag bit = the +32b-discard gate; the ord table pinned by five name anchors; the flat-struct candidate refuted; the 83-pair map CONFIRMED
+
+**The chain driver = sub_44E4A40** (called per chain from sub_3F2F820 @0x3F2FA96, right
+under the log string "Server received RepLayout properties"). One chain:
+`[1 flag bit]` → becomes the walker-ctx `a1+0` byte — **the "+32 raw bits discarded
+after EVERY ord read" gate** (that is what the flag means; the round-7 fixture chains all
+had flag=0 so no discards fired) — then `[slot-51 varint: the first ord]` (+32 if flag),
+then the walker sub_44E6570 over a FRESH walk state `[0, count-1)` with counter=0. First
+ord 0 = an empty chain (the walk skips everything → returns 1 → sub_44E4A40 returns 1 only
+for this case). sub_44E4A40 routes to the named mode (sub_44E5420 → sub_44E55B0) when the
+descriptor's +240 bit0 is set; the ch19 morph block runs the PLAIN path.
+
+**The walker (sub_44E6570) semantics, final:**
+- the counter (`a2+44`, a WORD) counts ITERATIONS, ++ per visited command including
+  skipped ones; a skipped PARENT jumps `v4` to `cmd+8` (ONE counter slot for its whole
+  subtree) — so the counter ≠ the command index once any parent has been skipped.
+- the expected ord lives at ctx `a1+144`, SHARED across the whole walk including element
+  recursions; every record's trailing ord read updates it.
+- a leaf record = `[value via vtable+200 SerializeItem][ord varint]` (+32 when the flag
+  bit is set). A parent record = `[u16 count raw][ord_A]` (+32 if flag); ord_A ≠ 0 → the
+  per-element walks over `[parent+1, cmd+8-1)` — the element counter RESETS to 0 per
+  element while the expected stays shared — and the pending ord MUST be 0 when all
+  elements finish (else the walker returns 0 = abort); then the jump + `[ord_B]`.
+- ord 0, or any ord the counter can no longer reach, ends the walk (skip-to-end); the ord
+  is still consumed from the wire. The next `[flag][ord]` starts a fresh walk — this is
+  why ords restart and can go "backward" between chains.
+
+**The leaf handler sub_44E6B90:** `cmd+28` is NOT just a leaf flag — it is the data-kind
+code (0 = parent; 2/3 = 16/32-bit ints, 4 = float, 5/9 = 32-bit, 6/0x15 = 8-bit, 7/0x14
+= 64-bit, 8 = object ref, 0xA..0x12 = three-double vector/rotator types = 24 bytes on the
+data side, 0xC/0xE/0xF/0x13 = custom comparators, 0x17 = 64-bit, 0x19 = object-record
+special). cmd+22 (u16) indexes the 48-byte property records (+8 = FName, +28 = an
+associated command index for types 7/10, +36 = mode flag, +40 = ArraySize, -1 =
+dynamic). The leaf reads its value via vtable+200 then compares against the shadow and
+marks dirty — no extra wire bits.
+
+**The ord table for the ch19 appearance component — five name anchors all consistent:**
+bReplicates=1, bIsActive=2, AppearanceIDs(parent)=3, SharedAppearanceInfoId=4 (128b =
+{Guid,TypeId}), the CharacterCustomization struct-parent slot=5, then the 37
+FCharacterCustomizationSaveData members at ords 6..42 in exact SDK order (PresetGuid=6,
+…, Eyebrows=16 ✓, HeadHairRootColor=18 ✓, FacialHairLipLength=26 ✓,
+FacialHairRootColor=30 ✓, FacialHairContrast=32 ✓, NailOpacity=35, DecalData=36,
+DecalBlendGroups=37, Gender=38, Race=39, Class=40, FaceMorphWeightMaps=41,
+SectionsValues=42, bForceHideHeldItems=43). The component has exactly 6 net properties
+(schema dump), and PresetGuid at ord 6 (base M=6) makes every anchor land.
+
+**WalkerSim (the exact simulator, TmpMorphBlockDecode.WalkerSim) results:**
+- f64/64-bit-float variant: chains 1–3 parse EXACTLY (ord4 → ord26 → ord0; ord16 → ord30
+  → ord0), chain-4 head (ord18 → ord80) — the ord-4 values are the 0x5429E4D5/E57 guid
+  family; the scalar floats are TRUE 64-bit doubles (SkinColorPigmentation = 0.4694,
+  NormalDetailStrength01 = 0.6427 — sane values, so FFloatProperty = 64 wire bits is
+  value-confirmed, not just width-confirmed).
+- The flat-struct S=168 candidate is REFUTED: its values are garbage (PresetGuid
+  0x0000000287E6CE1D, DecalData count = -239606219) and it crashes mid-walk. The earlier
+  "arithmetic-exact" note was wrong.
+- The 83-pair FaceMorphWeightMaps map IS REAL: walking pairs from 8204 with
+  `[32b len][chars+NUL][8b][32b num][32b f32][1b pad]` yields sane names and weights
+  ('Nose_Bridge_Hooked' 0, 'Temples_Sharp' 1.0, 'Cheekbone_UpDown' 0.74,
+  'Jaw_Corners_UpDown' 0.44, 'Chin_Wide' 0.16 …) — the DFS extent form "b" is the right
+  per-pair shape at the value level.
+- The mid-block [~460..8160) = the decal-array region: the 0x003FDE4E64C0 guid family
+  appears in a tight run of six @2386..2714 with 64/72-bit gaps (back-to-back 64-bit
+  values with occasional 8-bit ord varints between), a ~72-bit periodic repeat of the
+  F7EA2BF8-family bytes over [2900..3532), small counts 13–16 scattered at [7604..7970]
+  (u16@7700 = 15 = a plausible [u16 count] for DecalData with 15 decals), and GRC + map
+  head candidates at [8150..8204). The v1 sim's "SectionsValues@1733 count=10" close is
+  refuted (the guid run sits inside its extent — a lucky close). The exact mid-block
+  record form — most likely the ord-36 parent record with [u16 count=15] + element walks,
+  or the FArrayProperty serializer path (sub_16D55F0 = [raw u32 count][per-element
+  vtable+176], a DIFFERENT serializer slot from the chain form's vtable+200 — which
+  would explain the 32-bit floats in the old flat arithmetic) — is the single remaining
+  open item, targeted for round 9 with the aligned-byte dumps of [2380..3600) and
+  [7600..8210) plus the sub_16D55F0 element-serializer dig.
+- The ords 80/84/85/96/112/117/120/124/126/127 in the mid-block all fit the flat-instance
+  numbering 44+11k+m (decal instance k, member m) — e.g. 96 = d[4].Color where round 7
+  saw the 0x05429E6B4963C000 guid — but the instance member widths cannot be 64-bit
+  floats (garbage values), so the instance serializer ≠ the chain-form serializer.
+
+Docs: ReplicationGrammar.md §2.7 (round-8 laws). Simulator: TmpMorphBlockDecode.WalkerSim
+(4 variants: float 64/32 × map form a/b).
+
+### 2026-10-17c — E-B round 9: the MID-BLOCK CRACKED — the decal elements = the NATIVE flat form (32-bit floats, 424b layout, decal[1] all-sane at S=1091); the array-leaf serializer sub_16D55F0 = [u32 count][elements via vtable+176]
+
+**sub_16D55F0 (the FArrayProperty SerializeItem — the vtable+200 slot of an array-kind
+command) decoded:** a version/name skip-gate, then `[raw u32 count]` (slot-48 4 bytes) →
+resize → per-element constructors → then per element the INNER property's **vtable+176**
+slot — a serializer slot distinct from the chain form's +200. The +176 path is the NATIVE
+serializer: for the decal struct that means the flat per-member form with 32-bit floats,
+not the chain form's 64-bit doubles.
+
+**The mid-block decal run — CONFIRMED by the grid-fit sweep (probe f in
+TmpMorphBlockDecode):** at S=1091 the element reads with every field sane —
+Guid=0x5429E5CF58CC0008, Strength=1.0, ScaleU=0.1, ScaleV=0.1, SlotIndex=0,
+MergeSectionMaterialBase=0x5429E49AF82400AD, OffsetU=0.405182, OffsetV=0.607257,
+Angle=0, Color=0x5429E6B4963C000C, Discoloration=1.0 — and its three i64 fields land
+exactly on the 9E42-family scan hits (1091, 1259, 1419: the Guid→Merge = 168 bits,
+Merge→Color = 160 bits spacing of the flat layout). The element layout = 424 bits:
+[Guid 64][Strength 32][ScaleU 32][ScaleV 32][Slot 8][Merge 64][OffU 32][OffV 32]
+[Angle 32][Color 64][Discoloration 32].
+
+**The per-member presence gating:** the 9E42-family guid starts across the block =
+{9, 366, 431, 595, 661, 826, 891, 1091, 1259, 1419, 1516, 1684, 1844, 1975, 7758} — the
+gaps vary (65, 164, 66, 165, 65, 200 … and 168, 160, 96/97 for the full elements) —
+members whose value is present consume their width, absent members only their presence
+bits. That also explains the FF7EA-periodic regions [~2940..4530) (runs of presence bits
+for unchanged members) and the 003FDE4E-family back-to-back run [2386..2714) (six
+consecutive 64-bit values with occasional 8-bit ord varints — the changed-member
+records of another array region). The ~41-bit greedy-walk periodicity over
+[510..4530) = chains of flag=1 headers with their 32-bit discards.
+
+**Net effect on the model:** the ch19 morph block = [the chain head 0..~366 with the
+scalar-member records] + [the decal/blend array region in the native gated form
+~366..~8160] + [the GRC + the 83-pair FaceMorphWeightMaps map (8204..26943) + the tail].
+The scalar-member chain records use the +200 form (64-bit doubles); the array elements
+use the +176 native form (32-bit floats) — the round-8 "mixed widths" contradiction is
+resolved. The single remaining grammar item = the exact per-element presence-bit
+grammar (sub_44EF550 — the ord-less per-element walker — is the next dig), plus fitting
+the joint frame end-to-end to 26,950.
+
+### 2026-10-17d — E-C round 10: sub_44EF550 decoded (no presence bits anywhere) + THE SYNTHETIC MORPH-BLOCK EMITTER SHIPS (MorphBlockSynthesizer: Build/Parse, byte-exact head chain + FaceMorph pair vs the fixture, the AOC_SYNTH_MORPH wiring)
+
+**sub_44EF550** (the ord-less per-element walker from sub_44EF330's array loop): iterates
+the cmd range with NO presence bits and NO ords — leaves = an unconditional vtable+200
+value read (with the quantized-table fast path), parents = sub_44EF330 ([u16 count] +
+recursion), the same parent-jump (`v4 = cmd+8 - 1`). So neither walk form has per-member
+presence bits: the mid-block's varying guid gaps = the interleaving of changed records,
+not a bit-gated grammar. With round 9 this completes the receiver grammar the emitter
+needs.
+
+**MorphBlockSynthesizer (E-C, new):** the semantic `AppearanceCustomization` model (the
+SharedAppearanceInfoId pair, the 30 scalar members as nullable fields, the decal/blend
+lists, Gender/Race/Class, the two maps, the bool) with `Build` (the chain writer) and
+`Parse` (the reader twin). The emitted form: `[flag 0][ord 4][id 128b][ord <first
+scalar>]…[ord 0]` — the ord-4 record merged into the scalar chain, matching the
+fixture's own chain-1 layout — then the tail chain (ords 36..43: the arrays as
+data-kind-0x16 leaf values `[u32 count][native elements]`, the 1/4/5-bit enums, the
+FaceMorphWeightMaps `[SIP count][pairs]` and the SectionsValues `[SIP count][pairs]`),
+then the terminating empty chain. The scalar floats = 64-bit raw doubles (the +200
+form); the array elements = the native 32-bit-float 424-bit decals / 160-bit blends
+(the +176 form).
+
+**MorphBlockSynthesizerTests (6, all green):** (1) the full round-trip over every member;
+(2) the head-chain layout = the fixture's validated chain-1 bit-for-bit ([flag@0][ord4
+@1][id @9][ord26 @137][float @145][ord0 @209], and the first 145 bits are BYTE-EXACT
+when the values match); (3) the FaceMorph pair-0 form reproduces the fixture's own 249
+bits at 8204 exactly ('Nose_Bridge_Hooked', num=1, weight=0, pad=0); (4) the partial
+build omits unset members; (5) the fixture extraction (26950b); (6) the E-C WIRING:
+`ReplaceMorphBlockPayload` splices the synthesized payload into the region-955 content —
+the spliced stream walks to the same block set with the morph block's payload = our bits
+and round-trips. Two C# traps root-caused along the way: Ue5BitReader is a ref struct
+(by-value helper params never advanced the position — all helpers take `ref` now) and a
+switch expression with bare nullable numeric arms unifies to float? (ulong→float is an
+implicit conversion — the arms are explicit `object` now). The block-splice's
+NumPayloadBits SIP length detection validates by decoding back to the known payload
+bits (a bare backward bit0-scan overshoots into the preceding guid's bytes).
+
+**The live wiring:** `AppearanceChainEmitter.BuildChain` now checks `AOC_SYNTH_MORPH=1`
+and swaps the region's morph-block payload for `DefaultCustomization()` (the capture's
+own SharedAppearanceInfoId design IDs + a sane member set + a 12-name FaceMorph sample
++ 1 decal/blend + the sections). Default OFF — the live-proven verbatim path stays the
+default until the live run validates the synthetic block. The remaining E-C scope: the
+83-name FaceMorph set harvested from the fixture into a resource, and the other eight
+region blocks' emitters (the SNA + the actor-root/RandomChar/CombatInfo blocks) to
+retire the verbatim region probe entirely. Suite: 441 passed / 0 failed / 5 skipped
+(live-only), 2026-10-17.
+
+### 2026-10-18a — E-C round 11 (the live gate): the AOC_SYNTH_MORPH run failed with the KNOWN FATAL; root cause IDA-pinned in-session — the morph block = ONE chain + the changelist; the fix shipped (the one-chain form)
+
+**The live run (AOC_SYNTH_MORPH=1, 2026-10-18T18:21):** the chain wiring WORKED — the
+log shows the fragA exports resolving, the component created FRESH
+("InternalLoadObject loaded CharacterAppearanceComponent ... Character Appearance"),
+the replicator attached — and then:
+
+```
+LogRep: ReceivedBunch: Invalid replicated field 0 in CharacterAppearanceComponent
+LogNet: UActorChannel::ProcessBunch: Replicator.ReceivedBunch failed. Closing connection.
+```
+
+—the known fatal (the CPF_Net/validity gate). The client returned to character select.
+
+**Root cause (IDA, this session):** sub_3F2F820 (the component's ReceivedBunch) = the
+chain driver sub_44E4A40 for exactly **ONE chain**, then a CHANGELIST loop over
+sub_3F2DC60 (ReadPropertyChangeHeader — the round-4-5 record form, now fully decoded):
+per record `[slot-50 bounded handle, Max = rangeStart + 1 + the range count][slot-51
+NumPayloadBits varint][SetData(payload)]`, resolved to FProperty* = base + 24*(handle -
+rangeStart); the loop's clean terminator = the function's FIRST check — `if
+(reader.position == reader.limit) return 0` — and the caller treats that as SUCCESS.
+Our previous layout = [chain A][chain C][an empty terminator chain]: the driver consumed
+only chain A, and the changelist loop then read chain C's header bits as a garbage
+record → the fall-through logged "Invalid replicated field 0" → the connection closed.
+The genuine block = [ONE chain (the fixture's chain-1..N head)][the changelist records
+whose payloads = the mid-block decal run, the GRC, the maps] — the round-4-era "chain +
+changelist" model was right all along, now with the exact record form.
+
+**The fix (shipped):** MorphBlockSynthesizer.Build emits chain A ALONE — the ord-4 id
+record + the ascending scalar records, ending exactly at its trailing ord-0 — so the
+changelist loop's first call hits the at-limit check and ReceivedBunch SUCCEEDS. The
+arrays/GRC/maps are not sent in this block (the component defaults apply) pending the
+changelist-record emitter, whose grammar is now fully known. The FaceMorph pair-0
+byte-exactness test retired with the chain (proven + recorded in round 10); the head
+chain remains byte-exact against the fixture's chain-1. Suite: 440/0/5.
+
+**Next:** the live re-run (the component should now activate on our scalars — the
+SharedAppearanceInfoId + the design IDs are the capture's own, so the meshes should
+build); then the changelist-record emitter for the decals/blends/GRC/maps (the tail
+writers are in place), and the 83-name FaceMorph harvest as the changelist payload of
+the FaceMorphWeightMaps field.
+
+### 2026-10-18b — E-C round 11b: the 2nd live run (the one-chain form) failed with the SAME fatal; the driver-vs-loop paths resolved by disasm; the unvalidated-i32 desync hypothesis; the chain-1 rung default shipped
+
+**The 2nd live run (AOC_SYNTH_MORPH=1 via the CLI arg — the merged ch19 = 3841 bits vs
+the run-1 7415 = the one-chain form DID go out):** the component created, the replicator
+attached, then the SAME "ReceivedBunch: Invalid replicated field 0" → the close.
+
+**The path resolution (raw disasm of sub_44E4A40's tail):** the chain driver's success
+condition = `r15w == the walker's pending ord` — i.e., the chain must terminate with the
+reader having read the ord-0 terminator (NOT "firstOrd == 0" as the round-8 decompile
+rendered it). The driver's failure log = a DIFFERENT string ("ReceiveProperties: Invalid
+property terminator %d" at off_AA7BFE0) which never appeared in the client log ⇒ the
+driver PASSED in both runs; the printed "Invalid replicated field 0" = the CHANGELIST
+loop's fall-through (the format at 0xa8aa7b0), whose %i = the record's +8 — a slot
+sub_3F2DC60 never writes (stale stack, always 0). The error's real meaning: a changelist
+handle that didn't resolve — the loop found the reader MID-PAYLOAD, not at the limit.
+
+**The changelist-from-bit-0 sweep:** no Max ∈ [2..1200] closes the genuine's 26950 bits
+exactly from bit 0 ⇒ the payload ≠ pure changelist records; the [chain][changelist]
+model stands, and the genuine's [217..26950) = the valid changelist records (the
+mid-block decal run / the GRC / the maps = their payloads).
+
+**The desync hypothesis (the prime suspect):** a mid-chain leaf-width error leaves the
+walk's reader mid-payload; the changelist loop then reads the leftover record bits as a
+garbage handle → the fatal. The genuine's chains only ever carried the VALIDATED leaves
+(the 128b ord-4 id, the i64s at 64b, the ord-26 float at 64b). Our run-2 chain also
+carried the i32 records (RandomSeed/SkinSet at 32b) — NEVER fixture-validated (no
+genuine chain contains an i32 record) and suspect per the stale-IDB Int64/Int32
+reader caveat. The float width IS validated (chain-1's ord-26 = byte-exact).
+
+**The rung default shipped:** DefaultCustomization = the fixture-validated chain-1
+shape ONLY — [ord4: the id 128b][ord26: the float 64b][ord0] (217 bits) — plus a
+server-side marker log ("[Sequencer] AOC_SYNTH_MORPH: the synthetic morph block (Nb)
+spliced…") so the next run proves the form on the wire. The ladder: this rung → if it
+passes, add the i64 members (chain-3-validated) → then the i32-width probe → then the
+changelist-record emitters. Tests: the synthesizer 5/5 + the emitter tests 6/6.
+
+### 2026-10-18c - E-C round 11c (the rung-1 live run): the failure MOVED INTO the walker and handed us the exact divergence datum; the ord-4 record = a 64-BIT guid leaf (LIVE-PROVEN); the 43-slot ord table REFUTED by the SDK dump; the 81-bit minimal chain shipped + the v46 walk-trace instrument staged
+
+**The run-3 result (the 217-bit rung-1, AOC_SYNTH_MORPH=1):** the failure signature CHANGED - no
+"Invalid replicated field", no "Invalid property terminator"; instead the client's own rich
+walker diagnostic, then the close:
+`LogRep Error: ReceiveProperties_r: Failed to receive property, BunchIsError - Property=CharacterCustomization, Parent=4, Cmd=8, ReadHandle=7`
+(the component created fresh + the replicator attached, then the walk failed; the ch19 wire =
+the 985-bit exports-only open + a completed 2609-bit partial = the SPLICED region size, so the
+synthetic block DID go out - the spawn dump simply lacks the ch19 fragments; RemapGuid =
+an in-place bit splice, provably unable to shift the chain).
+
+**The print decoded (IDA):** the three wide strings at 0xaa7bbe0/bce0/be20 are ALL inside
+sub_44E6570 (the walker = ReceiveProperties_r): #1 "Array Property" (an element recursion
+failed), #2 "Array Property Improperly Terminated" (the element walk ended with a pending ord
+!= 0), #3 "BunchIsError" (the LABEL_34 reader-IsError check after a MATCHED cmd's processing -
+the one the live hit). The args (disasm-pinned): Property = the cmd's record name
+(parents[cmd+22]+8), Parent = cmd+22 = the record index, Cmd = the cmd index v4, ReadHandle =
+ctx+144 = the pending ord. So the live walk MATCHED a record at cmd index 8 owned by record 4,
+with the last-read ord = 7.
+
+**The driver (sub_44E4A40) fully decoded:** [1 flag bit] -> ctx+0 (the +32-discard gate),
+[slot-51 varint first ord] -> the initial EXPECTED ORD, then the walker over cmds
+[0, layoutCmdCount-1) with counter=0; the driver succeeds iff the walker's LAST ord read = 0
+(v47 = the ctx+144 slot the walker keeps updating). The round-8 "firstOrd==0 = empty chain"
+reading and the round-11b "r15w == pending" paraphrase are both superseded by the exact form.
+
+**The SDK ground truth (the Dumper-7 dump, Extracted/*.jsonl + the SDK hpp):** the component
+has SIX CPF_Net properties = the walker's records: 0 bReplicates, 1 bIsActive, 2 AppearanceIDs
+(TArray<AppearanceId>), 3 SharedAppearanceInfoId (FDesignDataObjectId = {Guid i64, TypeId i64,
+Name FName}), 4 CharacterCustomization (FCharacterCustomizationSaveData, the 37 members),
+5 bForceHideHeldItems. The live print's Parent=4 = CharacterCustomization = EXACTLY record 4.
+The old 43-slot ord table (one ord per property, "ords 6..42 = the members") is REFUTED - the
+wire ords are the walker's per-visit counter over the flattened cmd tree, not a flat property
+table. The record/ord space re-derivation = the v46 trace's job.
+
+**THE LIVE-PROVEN WIDTH LAW:** the ord-4 record = a 64-BIT LEAF (the guid only). The next ord
+read landed at payload bit 73 = 9+64, and the varint there decodes to 7 - the ONLY bit offset
+in our 217-bit payload whose varint = 7, and the printed ReadHandle=7 names that value. So the
+receiver consumed exactly 64 bits for ord 4; the old "128-bit {Guid,TypeId}" reading is DEAD -
+the TypeId u64 was never part of the ord-4 record, and the fixture's OWN chain-1 bits @73
+decode to the same 7 (the genuine's chain-1 = [flag 0][ord 4][64b guid][ord 7][the ord-7
+record's bits...] - the old "[ord26 @137][float @145][ord0 @209]" tail was a misparse of the
+ord-7 record region). What cmd the ord-7 matched (cmd 8, record 4) and why its value read
+overran our 217-bit payload (while the genuine's 26950-bit payload absorbed it) = the one
+remaining open item -> the v46 trace.
+
+**The fix shipped (the live-grounded minimum):** MorphBlockSynthesizer.Build emits
+[flag 0][SIP 4][the u64 guid][SIP 0] = 81 BITS - the ord-4 record alone, terminated exactly at
+the ord-0, so the changelist loop finds the reader AT the payload limit = its clean exit
+(sub_3F2DC60's first check). The TypeId write removed; DefaultCustomization = the guid only;
+the Parse twin mirrors; the tests re-anchored (the fixture assert SipAt(fx,73) = 7 = the new
+key live-proven anchor; the head byte-exact range = [0..73)). Suite: 440 passed / 5 skipped /
+0 failed (the full GameServer project).
+
+**The v46 instrument staged (Debugging/x64_bp_setup_v46_ch19_walk_trace.dd64):** six log-only
+BPs (the v39-proven format: breakCondition 0, silent false, fastResume false) inside the driver
+and the walker: the chain start (the first ord, the flag, the cmd range, the reader pos/limit),
+the PER-VISIT site (the cmd index, the record idx, the kind, the end/jump target, the counter,
+the expected ord, the reader pos - the FULL visit-by-visit trace = the ground-truth cmd table),
+the matched-leaf value-read start (pos + limit = every leaf's wire width by subtraction), the
+parent-path count, and both ord stores. ONE LOGIN = the complete cmd table + the walk that
+fails/succeeds. Save the x64dbg log soon after login (the BPs fire for every replicated class).
+
+### 2026-10-19 - E-C round 12 (run-4 + the v46 trace): THE 81-BIT CHAIN ACCEPTED LIVE; THE V46 WALK TRACE = THE COMPLETE CMD-TABLE GROUND TRUTH; RUNG-2 (the ord-7 struct) SHIPPED
+
+**Run-4 (the 81-bit chain, AOC_SYNTH_MORPH=1):** the client ENTERED THE WORLD AND STAYED - no
+ReceiveProperties error, no "Invalid replicated field", no close; the component loaded, the
+replicator attached, the full ch19 tail (chSeq 1005..1021+) delivered. THE FIRST FULLY-ACCEPTED
+SYNTHETIC MORPH BLOCK. The visual unchanged (expected): the 81-bit chain carries only the
+id.Guid record - the CharacterCustomization property never got a value, so
+OnRep_CharacterCustomization never fired and the appearance pipeline never started.
+
+**THE V46 TRACE (x64dbg_TraceExecLogger_v46_ch19_walk_trace.txt, 14 chain walks, 942 visits):**
+the complete ground truth fell out in one login:
+- THE MORPH COMPONENT'S CMD LIST = 11 CMDS: [0]bReplicates(0x103) [1]bIsActive(0x103)
+  [2]AppearanceIDs(a 0x000 PARENT, end=5: the element template = cmds [3,5)) [5]id.Guid(0x102,
+  64b) [6]id.TypeId(0x102) [7]id.Name(0x107 FName) [8]CharacterCustomization(0x202 = a
+  STRUCT-BULK LEAF: the WHOLE FCharacterCustomizationSaveData as ONE value) [9]bForceHideHeldItems.
+  THE ORDS (the visit counter): 1/2 bools, 3 the AppearanceIDs parent (one slot), 4/5/6 =
+  id.Guid/TypeId/Name, **7 = THE WHOLE CC STRUCT**, 8 = bForceHide.
+- RUN-3's BunchIsError print FULLY EXPLAINED: our 217-bit rung's "TypeId" first byte (0x0E)
+  decoded as ord 7 -> the walk matched cmd 8 (the CC struct-bulk leaf) -> the native struct read
+  from bit 81 demanded far more than the 136 bits left -> the reader IsError -> the print
+  (Property=CharacterCustomization=rec 4, Cmd=8, ReadHandle=7). Every field accounted.
+- THE WHOLE-PAYLOAD LAW: EVERY traced block's initial chain ends with its ord-0 read EXACTLY
+  at the payload limit (all 14 walks) - the initial chain consumes the ENTIRE payload; the
+  changelist records = the DELTA-bunch form. The round-11 [chain][changelist-in-the-initial]
+  model is superseded.
+- LIVE-MEASURED LEAF WIDTHS (the LEAF->ORD pos deltas): 0x102 i64 = 64b; 0x103 bool = 1b;
+  0x104/0x105 = 32b; 0x106 = 8b; 0x008 object = 128b; 0x30A 3-double = 192b; 0x115 = 1b;
+  the 0x006 = 3b (an enum); the 0x107 FName and the 0x202 struct = VARIABLE (walk 12: four
+  152-bit struct elements in a PCNT-4 array; walk 7: a 960-bit struct consuming its whole
+  977-bit payload; the CC = [81..26942) = 26861b).
+- THE ELEMENT-WALK ORDS: inside a parent's element recursion the ords climb 2,3,4... per
+  element (the shared expected ord), the counter resets per element (walk 10: 56 x 64b
+  elements + a 58-element array of {i64, i64, FName} triples).
+
+**RUNG-2 SHIPPED:** Build now emits [flag0][ord4][the 64-bit guid][ord7][the struct value]
+[ord0] when GenuineStructBits is set; ExtractGenuineStructBits slices the genuine struct
+window [81..payloadBits-8) out of the fixture (the zero-tail analysis proves the ord-0 sits at
+26942 exactly - a nonzero changelist region of zeros would fatal, and the genuine did not);
+DefaultCustomization = the genuine guid + the genuine struct bits = A BIT-EXACT
+RECONSTRUCTION of the whole 26950-bit payload (asserted by the new Rung2 test). The wire
+path = the r12-era verbatim form; the difference = it now rides the PROVEN synth frame.
+NEXT: the live rung-2 run (watch the marker "(26950b)", the trace's ord-7 LEAF->ORD delta =
+the CC struct's true consumed bits, the OnRep firing, and whether the mesh builds - the
+scaffolding dig if not); then rung-3 = the struct interior synth (the native member forms:
+the round-9 decal/blend/map findings = the struct's members). The scalar-model members
+(ords 6..35 of the old table) are RETIRED from the wire - they live INSIDE the ord-7 struct.
+Suite 442/5/0. Debugging/output/morph_fixture_payload.bin = the dumped fixture for offline
+analysis.
+
+### 2026-10-19b - E-C round 13 (run-5): RUNG-2 ACCEPTED LIVE - THE WIRE SIDE OF THE MORPH BLOCK IS SOLVED; the scaffolding dig opened (the clothing-recreation path mapped from the log string); the v47 assembly-path instrument staged
+
+**Run-5 (rung-2: the bit-exact 26950-bit reconstruction, AOC_SYNTH_MORPH=1):** ACCEPTED - the ch19
+content completed at **NumBits Total: 29350** (the FULL genuine region size restored: the 985b
+exports-only open + 7616x3 + 813 = the exact genuine fragment form), ZERO ReceiveProperties /
+Invalid-replicated-field / close errors, the replicator attached, the client in-world and stable.
+**The wire side of the ch19 morph block is now SOLVED end-to-end**: rung-1 proved the chain frame
+(81b accepted), rung-2 proved the full form (the ord-7 struct slot carrying the genuine
+customization data). The visual remains unchanged = the expected scaffolding gate (the r17-r24
+finding: the CC data lands but the client-side assembly - the AssetLoader/merge pipeline - never
+starts from our session state).
+
+**THE SCAFFOLDING DIG (opened this round, from the genuine's "Recreating Clothing Actors" log
+line):**
+- The wide string "USkeletalMeshComponent: Recreating Clothing Actors..." @0xaaa2d10 (the log
+  wrapper @0xaaa2ce8) -> **sub_4578990 = THE CLOTHING-ACTOR RECREATION**: guards = [comp+0xB4 bit0]
+  and [comp+0xAF2]&2 (component flags), a global feature gate (qword_D864CC0), the mesh's
+  [+0x4F0] LOD/material count > 0, the [+0xB58] child object, a UClass chain check, and the LAZY
+  FACTORY at [child+0x150] (sub_1605900 creates it; vtable+824 creates the actor into
+  comp+0xD00). Creates/recreates the clothing actors (+0xD00/+0xD08/+0xD18).
+- Its callers: **sub_3E9DFB0 = the MESH-SET path** (SetSkeletalMesh-family: stores the new mesh at
+  +0x960, refreshes bone/render state, then EITHER notifies the owner's [+0x1D0] object via
+  vtable+2176 OR calls the clothing recreation directly + clears [+0xB02]&8 + sub_456D970), plus
+  7 more sites + a VTABLE SLOT @0xdcb7438 (the recreation is also virtual).
+- **The assembly chain's bottom rungs are mapped: the merge pipeline sets the pawn's skeletal
+  mesh -> the mesh-set path -> the owner-manager notification OR the clothing recreation.** The
+  missing top = what STARTS the merge (the HandleAppearanceDelta/AssetLoader question, r17-r24).
+
+**THE V47 INSTRUMENT (Debugging/x64_bp_setup_v47_assembly_path.dd64, 5 log-only BPs, the
+v39-proven format):** the clothing recreation @0x4578990 (comp + the existing-actor slot), the
+mesh-set @0x3E9DFB0 (comp + the old mesh), OnRep_AppearanceIDs @0x4FA5E20, OnRep_
+CharacterCustomization @0x5980430 (the delegate broadcast), and the lazy factory @0x1605900.
+ONE RUN answers: do the notifies fire on our rung-2 payload, does the mesh-set ever run for the
+pawn's mesh, and how far down the assembly chain our session gets. The next static dig (if the
+chain stops early): the HandleAppearanceDelta/merge entry via the OnRep_AppearanceIDs body and
+the delegate subscribers.
+
+NEXT: the v47 live run (default args + the dd64 loaded); then either the merge-entry dig (the
+chain stops at the notify) or the merge-guards dig (the chain stops inside). The rung-3 struct
+interior synth (replacing the genuine struct bits with our own native member forms) = the
+parallel wire track, now unblocked by the ord-7 form.
+
+### 2026-10-19c - E-C round 14 (run-6 + the v47 trace): THE NOTIFIES FIRE - the chain stops BETWEEN the notify and the merge; the CC delegate broadcast decoded; the v48 instrument staged
+
+**Run-6 (rung-2 stable, the v47 assembly-path BPs loaded):** accepted as run-5 (in-world, zero
+errors). THE V47 TRACE (x64dbg_TraceExecLogger_v47_assembly_path.txt):
+- **ONREP-CC fired ONCE and ONREP-AIDs fired ONCE - BOTH ON THE SAME COMPONENT** (0x20A16B8B980):
+  the rung-2 payload's RepNotify chain is ALIVE - the ord-7 struct data triggers the notifies.
+- **SETMESH fired 12x** on OTHER components (all oldmesh=0 - the world's NPCs/props assembling
+  normally) - the mesh-set machinery works in our session; NONE of the 12 = the pawn's
+  components.
+- **CLOTHES (sub_4578990) and FACTORY (sub_1605900) NEVER FIRED** (the user confirmed the
+  0x1605900 BP: no hits).
+=> THE ASSEMBLY CHAIN STOPS BETWEEN THE NOTIFY AND THE MERGE: the data lands, the notifies
+fire, but nothing downstream (no mesh-set for the pawn, no clothing recreation, no factory).
+
+**THE CC DELEGATE BROADCAST DECODED (sub_5FF2DD0, from the r21 map OnRep_CC -> 0x5980430 ->
+JMP here):** the invocation-list header at a1+0x538 {array ptr@+0, Num@+8, Max@+16, lock@+20},
+16 bytes per invocation {obj, fn-ish}; the broadcast loop calls each live subscriber
+([obj-vtable+96]) and compacts stale entries. **THE SUBSCRIBER COUNT = [a1+0x540].** If our
+component's CC delegate has 0 subscribers, the CC OnRep's work never happens - the binding
+(the setup path that subscribes) = the scaffolding gap for the delegate route.
+**THE OnRep_AppearanceIDs TRAMPOLINE DECODED (sub_4FA5E20):** [a2+0x20] bookkeeping, then
+TAIL-CALL [[component-vtable]+0x570] = THE BODY (the appearance-delta handler). The live
+vtable diverges from the stale IDB (the r23 lesson), so the body address must be captured
+LIVE: the v48 BP logs [[rcx]+0x570] at the trampoline.
+
+**THE V48 INSTRUMENT (Debugging/x64_bp_setup_v48_delegate_and_body.dd64, 2 log-only BPs):**
+(1) the broadcast @0x5FF2DD0 logging the delegate + THE SUBSCRIBER COUNT [rcx+0x540];
+(2) the AIDs trampoline @0x4FA5E20 logging the component + THE LIVE BODY ADDRESS [[rcx]+0x570].
+ONE RUN answers both: the delegate's consumer count (0 = the never-bound smoking gun) and the
+delta handler's live address (subtract the module base -> the RVA -> the guards/AssetLoader
+bail becomes statically readable at the live address).
+
+NEXT: the v48 run (keep AOC_SYNTH_MORPH 1, load v48, save the log after entering the world).
+If the count = 0 -> the dig = the subscriber BINDING site (the component's setup path: who
+calls AddDynamic on the CC delegate - the genuine's component had it bound by some
+client-side/registration path ours never runs). If the count > 0 -> the dig = the body's
+guards (the AssetLoader/merge bail) at the captured live address.
+
+### 2026-10-19d - E-C round 15 (run-7 + the v48 trace): THE SMOKING GUN LANDED - the CC delegate has ZERO subscribers; the AIDs body = decoded (the live RVA = the IDB's, the code identical); the v49 state-dump instrument staged
+
+**The v48 trace:** `V48 BCAST d=000001BE11FE6A30 n=0 arr=0` and `V48 AIDSBODY comp=000001BE11FE6A30
+vt=00007FF65022B0A8 body=00007FF64AFF2D80`.
+- **THE CC DELEGATE: n=0, arr=NULL - ZERO SUBSCRIBERS, the invocation list never even allocated.**
+  The OnRep_CharacterCustomization broadcasts into the void: the data lands, the notify fires,
+  no consumer exists. THE BINDING PATH (who subscribes the CC delegate in the genuine) = the
+  scaffolding gap for the delegate route.
+- **THE LIVE BODY RVA = 0x5FF2D80 (base 0x7FF645000000) - WHICH IS THE IDB's sub_5FF2D80 EXACTLY**
+  (the live vtable RVA 0xB22B0A8 also matches the r23 live read) => this region's code bytes =
+  identical between the live build and the stale IDB, so the IDB decompilation = the live logic.
+
+**THE AIDs BODY DECODED (sub_5FF2D80 = the OnRep_AppearanceIDs body):** everything is gated on
+`sub_56F0E70([comp+0xC8], 1)` = "[comp+0xC8] is a valid, non-pending-kill object" - if that gate
+fails the whole body is a NO-OP. On success: a virtual call (vtable+0x690), then the HANDLER
+**sub_5FD2F10**: the same [comp+0xC8] gate (sub_56F0EC0), then a pending-list compaction (the
+24-byte-entry array at comp+0x218/0x220 - the AppearanceId-sized records), then a dispatch loop
+over **SIX sub-object slots (comp+0x6D0/0x6D8/0x700/0x708/0x710/0x740)** - each non-null slot
+gets [vtable+0x588](comp, wrapped-obj with the FName key 0x91B45DFDD30B696). The r17 scrape
+showed exactly this object set NULL/0 in ours (MergedMesh/AssetLoader/Skeleton/LODSettings/
+MergeableMeshes) - so the dispatch iterates nothing.
+
+**⇒ THE COMPLETE PICTURE: the wire data lands + both notifies fire, but the component's
+CONSUMER state is unbound: [comp+0xC8] (the gate object), the six dispatch slots, and the CC
+delegate's subscribers are ALL empty in our session - populated in the genuine by a client-side
+setup path ours never runs. THE NEXT QUESTION = WHAT [comp+0xC8] IS AND WHO BINDS ALL OF IT.**
+
+**THE V49 INSTRUMENT (Debugging/x64_bp_setup_v49_body_state.dd64, 3 log-only BPs):** the body
+entry dumps THE FULL COMPONENT STATE at the notify moment - gate=[comp+0xC8], the CC count, and
+the six slots in one line (the code-offsets valid live per the RVA match); plus the v48 BPs kept
+(the broadcast count + the trampoline). ONE RUN: the complete unbound-state measurement, and
+the gate object's pointer becomes identifiable (the user's memory reader / the class walk).
+
+NEXT: the v49 run -> if gate=0 (likely): the static hunt = the [comp+0xC8] SETTER + the six
+slots' setters + the CC-delegate AddDynamic site (the setup path - probably the component's
+OnRegister/BeginPlay or a pawn-setup step the genuine runs from a client-side trigger).
+
+### 2026-10-19e - E-C round 16 (run-8 + the v49 trace): THE ASSEMBLY PATH RUNS COMPLETELY THROUGH THE OnRep - the refresh resolves the skin set, the design guids are queued, the dirty flag is set; the remaining missing link = the queue DRAIN (the async-loader consumer); the BeginPlay hypothesis staged
+
+**The v49 state line:** gate=000001B3EE794030 (A VALID OBJECT - the body's gate PASSES), ccn=0
+(the CC delegate = still 0 subscribers), **s0..s4 = 5429E5BA4D760xxx-family DESIGN GUIDS**
+(0x...76001B/788031/740005/76001D/76001A), s5=0.
+- **THE SIX "SLOTS" ARE NOT OBJECT POINTERS - THEY ARE THE CUSTOMIZATION'S i64 DESIGN-DTO
+  GUIDS, LIVE IN THE COMPONENT.** The handler's dispatch loop (sub_5FD2F10) queues each non-zero
+  guid: sub_5FD28E0 (the vtable+0x588 apply slot, from the IDB vtable [0xB22B0A8+0x588] =
+  0x5FD28E0) = **THE PENDING-QUEUE APPEND** ({guid, key, tag} into the comp+0x218/0x220 array)
+  + **[comp+0x200] = 1 (the dirty flag)**.
+- **THE vtable+0x690 CALL = sub_5FD3290 = THE FULL APPEARANCE REFRESH:** the reentrancy gate
+  [comp+0x534]; the skin-set resolution sub_61D99C0() -> sub_580D810(ctx, 0x55A077F5C133D504,
+  [comp+0x560]) - weak-ptr juggling; on success: the queue compaction + FIVE fixed part
+  dispatches (the fields off the resolved skin-set object at +456/+648/+584/+616/+488) + the
+  mergeable-mesh loop ([resolved+216..224], the 56-byte-stride array); on failure: the warning
+  log "AppearanceComponent: %s failed to get skin set for adding skin appearance IDs"
+  (off_B7E83A0 @0xB7E83C0).
+- **THE LIVE LOG HAS ZERO "failed to get skin set" HITS => THE RESOLUTION SUCCEEDED - the
+  refresh ran, everything was queued, the dirty flag was set.** THE ASSEMBLY PATH IS NOT
+  BLOCKED AT THE NOTIFY AT ALL - it runs COMPLETELY through the OnRep.
+- **⇒ THE REMAINING MISSING LINK = THE QUEUE DRAIN: the [comp+0x200] dirty-flag consumer
+  that reads the pending [comp+0x218] queue, submits the design-DTO loads to the async
+  loader, and applies the completed assets (the merge -> the mesh-set -> the clothing).**
+  THE HYPOTHESIS (the r17+r22 synthesis): the drain exists and ticks, but bails on the
+  component's **AssetLoader = NULL** (the r17 scrape) - because the component's
+  **BeginPlay never ran** (the subsystem cache is a BeginPlay-time init; the standing
+  "BeginPlay BP 0 hits" law + the partial-window begin-play law).
+
+**THE V50 INSTRUMENT (Debugging/x64_bp_setup_v50_beginplay_gate.dd64, 3 log-only BPs):** the
+PC's BeginPlay @0x6A8D2C0 (the v44/v45 standing signal, 0 hits ever - NOW THE DECISIVE CHECK:
+if it fires, BeginPlay is not the gap; if still 0, the begin-play gate = the root), plus the
+v49 body-state + the BCAST kept for correlation. NEXT: the v50 run decides the branch: (a)
+BeginPlay fires -> the drain's AssetLoader guard = the dig (find the setter, the
+sub_5FD2-cluster tick); (b) BeginPlay still 0 -> the dig = WHY the pawn/PC never begin play
+(the partial-window law revisited: the open + the closed partial window should have fired it -
+the begin-play trigger's own conditions). Also pending: the CC-delegate subscriber binding
+(ccn=0 - the parallel empty-consumer route) and the gate object's identity (0x1B3EE794030 -
+the user's memory reader can name it).
+
+### 2026-10-19f - E-C round 17 (run-9 + v50 + the IDA receive-chain dig): ALL 10 PARTIAL WINDOWS COMPLETE ON THE CLIENT (the wire verified healthy end to end); THE BEGIN-PLAY DISPATCH FOUND at the sub_3F2A2A0 tail; the gate = v110, the actor-CREATION call's return; the v51 instrument measures the whole chain live
+
+- RUN 9 (v50): the PC BeginPlay BP (0x6A8D2C0) = STILL 0 HITS (user-confirmed, runtime
+  0x7FF64BA8D2C0); the instrument worked (V50 BODY + V50 BCAST fired, values identical to
+  run-8: the gate object exists, ccn=0, s0..s4 = the 5429E design guids). AOC.log: ZERO
+  "failed to get skin set"; the partial form still lands on ch3/19/4/5/14/114; the one
+  InternalLoadObject "archive error parsing NetGUID" line at frame 401 is the standard
+  benign first-lookup-miss (GlobalGMCommands_2 registers right after it).
+- THE CLIENT-SIDE VERIFICATION: the AOC.log LogNetPartialBunch lines show TEN COMPLETED
+  WINDOWS - ch3 (761->762, merged 1140 bits = the exports-only A consumed at arrival + the
+  B content), ch19 (FIVE windows: 761->765 = 29350 bits = THE E-C MORPH SPLICE WINDOW,
+  exactly the fixture reconstruction size; then 766->768 = 13338, 769->773 = 29903,
+  774->777 = 18694, 779->790 = 78235), ch4 (761->762, 1533b), ch5/ch14/ch114 (388b each).
+  Every initial logs "Received New partial bunch. It only contained NetGUIDs" (the exports
+  consumed at arrival, the window starts at 0 bits) and every window CLOSES via the
+  partial-final. The "Bunch Create" client lines print only for each channel's FIRST bunch
+  (the channel-creation path) - their absence for the 762s is LOG GATING, not a parse
+  failure. Round 40's "necessary but not sufficient" state persists through all the
+  r49-r53 + E-C work; the r40 "remaining gate = the root blob" hypothesis is SUPERSEDED by
+  the concrete dispatch-site finding below.
+- THE IDA DIG: sub_3F2A2A0 = UChannel::ReceivedBunch. THE BEGIN-PLAY DISPATCH is at the
+  post-bunch tail, gated on exactly TWO conditions (byte-decoded):
+      test rcx, rcx              @0x3F2B16A   ; rcx = the channel's actor (NULL -> skip)
+      jz   skip
+      cmp  byte [rbp+0x168], 0  @0x3F2B16F   ; v110 - THE GATE
+      jz   skip
+      mov  rax, [rcx]            @0x3F2B178   ; the actor's vtable
+      call [rax+0x5B8]           @0x3F2B17B   ; THE BEGIN-PLAY DISPATCH (vtable slot 183)
+  v110 = the BYTE RETURN of the ACTOR-CREATION VIRTUAL: call [rax+0x358] @0x3F2A475 on
+  X = *(connection+0x88), with r9 = &[rbp+0x150] (the out-actor slot), rdx = the bunch,
+  r8 = the channel; the return stores at `mov [rbp+0x168], al` @0x3F2A47B. v110 is zeroed
+  at entry and set ONLY in the OPEN path (the channel had no actor + the bunch has
+  bOpen=1) - the dispatch fires ONLY on the actor-CREATING bunch. This is the mechanism of
+  the partial-window begin-play law: the MERGED partial open is the creating bunch, so
+  begin-play rides its tail.
+- THE OPEN-PATH FLOW (sub_3F2A2A0, before the content blocks): no-actor + bOpen -> the
+  creation call -> the failure paths close the channel (channel flag 0x40) -> on success:
+  sub_3F3E000 (the actor/channel registration), channel vtable+1000
+  (NotifyActorChannelOpen), and [actor+0x178] = [channel+0xA0]. The content blocks then
+  process via sub_3F2F820 and the flow ends at the tail above. A per-block global check
+  (sub_42361B0() == 1) can jump straight to the tail, SKIPPING the content - not the case
+  in ours (the OnReps fire, so the content walks).
+- THE CANDIDATES for the persistent 0-hit BeginPlay, in measurement order: (a) the
+  creation call returns 0 (v110=0) while the actor still gets created; (b) the flow never
+  reaches the tail; (c) the +0x5B8 target is a wrapper (a PostNetInit-style function with
+  an inner gate) rather than the BeginPlay dispatch itself; (d) the dispatch fires for
+  other actors but not the PC.
+- THE v51 INSTRUMENT SHIPPED (Debugging/x64_bp_setup_v51_beginplay_dispatch.dd64, the
+  v39-proven log-only format, 6 BPs): the creation call @0x3F2A475 (X/bunch/chan); the
+  v110 store @0x3F2A47B (the return + the created actor = [rbp+0x150]); the gate test
+  @0x3F2B16A (EVERY post-bunch arrival: the actor + the v110 byte); THE DISPATCH
+  @0x3F2B17B (the actor + THE LIVE TARGET read from memory as {p:[rax+5B8]} - resolves
+  the +0x5B8 identity per actor class at runtime); the PC BeginPlay @0x6A8D2C0 (the
+  standing probe); the morph body @0x5FF2D80 (the correlation anchor).
+- STATIC VTABLE NOTE: the class-generated data cluster at 0xB715400-0xB716A80 holds the
+  AAoCPlayerController UFunction name/meta tables (ServerUnMakeMeAFluffyBunny,
+  ServerSetNPCPathDebug, ...) and a long code-pointer run with 0x6A8D2C0 at 0xB716A38;
+  whether that run is the class VTABLE or the exec-thunk table is ambiguous (under the
+  0xB715C28-base hypothesis slot 183 reads as the 0x131C2F0 no-op stub, impossible for an
+  inherited base implementation) - SUPERSEDED by the live target read; a second static
+  reference to 0x6A8D2C0 exists at 0xDE53914 (likely the real vtable).
+- NEXT: the v51 live run (same launch, AOC_SYNTH_MORPH 1; load v51; enter the world; save
+  the log). Read the V51 CREATE-RET/GATE/DISPATCH lines: DISPATCH=0 hits -> the flow dies
+  between the creation and the tail; CREATE-RET v110=0 on the PC -> the creation-return
+  gate (dig the +0x358 callee on X); DISPATCH fires for the PC but BEGINPLAY-PC still 0
+  -> decode the logged target (the +0x5B8 function carries an inner gate); DISPATCH fires
+  for others but not the PC -> the PC-specific creation path.
+
+### 2026-10-20 - E-C round 18 (run-10 + v51 + the PostNetInit decode): THE DISPATCH FIRES (5x, the PC included); the +0x5B8 slot = AActor::PostNetInit (self-named by its log format); the wall = one of its three inner gates; v52 logs every gate value live
+
+- RUN 10 (v51): the PC BeginPlay still 0 hits, but THE DISPATCH AT THE ReceivedBunch TAIL
+  FIRED FIVE TIMES - one per v110=1 actor creation (the PC's own creation = the first,
+  v110=1) - and every one targets the SAME function 0x7FF648B89080 = RVA 0x3B89080. The
+  sixth creation returned v110=0 with the out-actor = an ALREADY-EXISTING actor (a second
+  channel resolving it - correctly no dispatch). THE PC's dispatch RAN => the wall is
+  INSIDE the target. Correlation: the morph component's [comp+0xC8] gate object
+  (0x1B418EB8020) = the SECOND created actor (the appearance channel's actor).
+- sub_3B89080 = AActor::PostNetInit, NAMED BY ITS OWN LOG FORMAT ("AActor::PostNetInit %s
+  Remoterole: %d" at off_A782C80); the 0 PostNetInit lines in AOC.log = the log's own
+  suppression gate ([actor+0x180] == 4 for all five - all our dispatched actors share that
+  role byte). THE INNER GATE CHAIN (byte-decoded):
+      mov rcx, rbx; call sub_3B82890   @0x3B89105  ; GetWorld(actor)
+      test rax, rax; jz skip           @0x3B8910A  ; world == NULL -> silent skip
+      mov rcx, rax; call sub_47344D0   @0x3B89112  ; Gate C = the world-readiness check
+      test al, al; jz skip             @0x3B89117
+      -> sub_3B76DD0 = AActor::DispatchBeginPlay (entry @0x3B76DD0):
+         [actor+0xDC] bit4 = a2; [actor+0xDD] = ([+0xDD] & 0x9F) | 0x20 (beginning-play);
+         call [actor vtable + 0x478]  @0x3B76E5B  = THE BeginPlay VIRTUAL (slot 143);
+         then sub_41802A0(world, actor, 1, 1) if [+0xDD] & 0x10.
+  Gate A ([actor+0xDD] & 0x60 == 0x40 = already-begun) is idempotence only - it passes for
+  first-time begins. Gate C = sub_47344D0(world): world[+0x1AD] bit0 AND the object at
+  [world+0x50] (the PersistentLevel) has [level+0xC8] != 0.
+- THE WORLD-STATE CONTEXT: sub_4736800 = UWorld::BeginPlay (the "Bringing %s up for play"
+  log fired at frame 398 in AOC.log - THE BRING-UP RAN, 150ms before the first merged open).
+  Its body sets world[+0x1AC] |= 0x80 (the "begun" bit) and a TRANSIENT [+0x1AD] |= 0x10
+  (cleared on exit) - but NEVER [+0x1AD] bit0, the exact bit Gate C demands. Gate C is a
+  STRICTER completion state set elsewhere (17 callers of sub_47344D0, incl. sub_4191960 =
+  the per-level function the bring-up itself calls). THE SETTER HUNT: the byte-form OR
+  patterns are empty; the 8-byte helper sub_3B1BD20 (`or dword [rcx+0x1AC], 1`) sets bit0
+  of the byte at +0x1AC - the WRONG BYTE (a shared offset-coincidence helper, referenced
+  from the ULightComponent table at 0xa6c8478 - a red herring); the correct imm-0x100
+  81-family patterns are ALSO empty => the [+0x1AD] bit0 flag is set via a composed
+  read-modify-write, not pattern-searchable statically.
+- THE v52 INSTRUMENT SHIPPED (Debugging/x64_bp_setup_v52_postnetinit_gates.dd64, 9
+  log-only BPs, JSON-validated): the tail dispatch; PostNetInit entry (the actor + the
+  +0xDD bits + the role byte); the GetWorld return (the line's ABSENCE = GetWorld NULL);
+  THE GATE C CALL logging BOTH HALVES LIVE (world[+0x1AD] bit0 + the [+0x50] object's
+  [+0xC8]); the verdict; DispatchBeginPlay entry; THE BeginPlay virtual call (the live
+  target read {p:[rax+0x478]}); the PC BeginPlay body; the morph body anchor.
+- NEXT: the v52 run - the per-actor chain lines name the killer directly: (a) PNI-WORLD
+  absent -> GetWorld NULL (the actor's Outer/Level linkage - dig the creation fork's Outer
+  assignment); (b) GATEC begun=0 -> find what sets [+0x1AD] bit0 (a hardware watchpoint on
+  the world byte, or the sub_47344D0 caller cluster); (c) begun=1 but lvlC8=0 -> the
+  [+0xC8] field's setter; (d) verdict=1 but the BEGINPLAY-CALL target != 0x6A8D2C0 for the
+  PC -> the AoCPlayerControllerBP_C vtable slot-143 override question.
+
+### 2026-10-20b - E-C round 19 (run-11 + v52 + the actors-initialized decode): THE ROOT CAUSE LIVE-PROVEN = world[+0x1AD] bit0 (bAreActorsInitialized) NEVER SET; the world-side mechanism fully decoded (SetActorsInitialized + the four catch-up drivers that also dispatch BeginPlay); v53 measures the drivers
+
+- RUN 11 (v52): the chain resolved exactly - all five dispatched actors (the PC
+  included) pass Gate A (flagsDD=3) and Gate B (GetWorld = one valid world), the
+  level object valid and its [+0xC8] nonzero - and ALL FIVE die at begun=0:
+  world[+0x1AD] bit0 = 0 for the ENTIRE session. The single root cause of the
+  universal BeginPlay 0-hit law, live-proven per-actor. (PNI fired 10x vs the 5
+  tail dispatches: the other 5 PostNetInit calls come from the second +0x5B8 site
+  inside sub_3F33E80.)
+- THE WORLD BYTE CLUSTER (named via UWorld::CleanupWorld's own log strings
+  "UWorld::CleanupWorld called twice or called without InitWorld" / "...called on
+  a world that has begun play"): +0x1AB bit6 = bIsWorldInitialized, +0x1AC bit7 =
+  bBegunPlay (set by the bring-up sub_4736800), +0x1AD bit4 = the BeginPlay
+  transient, bit5 = tearing-down (UWorld::BeginTearingDown sets it; its logs
+  "BeginTearingDown called twice for %s!" / "BeginTearingDown for %s" name
+  sub_47273A0), bit0 = THE Gate C flag = bAreActorsInitialized.
+- THE SETTER FOUND: sub_4747430(world, bool) = SetActorsInitialized - the composed
+  RMW at 0x474745E ([+0x1AD] = arg | (byte & 0xFE)) plus a SUBSCRIBER BROADCAST
+  (the world+0x528 delegate list, 16B entries, [vtable+96] per subscriber).
+  Invisible to the byte-pattern searches because the store is a composed
+  REX/BP-family write. THE OFFSET-COINCIDENCE TRAP that cost two probes: the
+  8-byte helpers sub_3B1BD20 / sub_38FB040 (`or dword [rcx+0x1AC],1` / `mov byte
+  [rcx+0x1AD],1`) are PROPERTY-ACCESSOR THUNKS for UNRELATED classes (the
+  ULightComponent-family name tables at 0xa6c8478 / 0xa560170:
+  bApplyNoiseScale, bLimitScale, AnalogMouseWheelKey) - red herrings.
+- THE FOUR CATCH-UP DRIVERS (the only SetActorsInitialized(true) code paths, each
+  ALSO dispatching BeginPlay on the world's channel actors via sub_3B76DD0 with
+  the channel-state checks at +608/+609/+610/+776):
+  1. sub_47BB130 - a UWorld VIRTUAL (vtable slots 0xa746cf0 / 0xb97fe88): if
+     !AreActorsInitialized: walk the channels, DispatchBeginPlay(actor, 1),
+     then SetActorsInitialized(world, TRUE)
+  2. sub_397E5B0 - same shape with a2=0, then sub_41C23C0(world, 2) (the phase-2
+     transition; its own composed RMW on the byte at 0x41C3095/0x41C30AF)
+  3. sub_4749EF0 - 0x15A6 bytes, the big world-cluster function (the likely
+     streaming/tick-shaped driver)
+  4. sub_472C130 - the teardown-gated variant (requires the tearing-down bit5 AND
+     the flag AND the level state; ends SetActorsInitialized(world, 0))
+  ALL FOUR are vtable/reflection-registered with no direct callers:
+  sub_47BB130 in the UWorld-family vtables; sub_397E5B0 in a DIFFERENT class's
+  vtable at 0xa589558 (its entry reads the world via *(*(this+24)+48) - a
+  world-context-holder object). NONE of the four ever runs in our session (the
+  flag stayed 0 all session, live-proven).
+- THE v53 INSTRUMENT SHIPPED (Debugging/x64_bp_setup_v53_actorsinitialized_drivers.dd64,
+  7 log-only BPs, JSON-validated): SetActorsInitialized entry (fires iff any
+  driver completes) + the four driver entries + the Gate C anchor + the PC
+  BeginPlay prize line.
+- NEXT: the v53 run. If any CATCHUP fires -> the driver RUNS and an inner gate
+  blocks it (decompile the driver's condition - sub_4749EF0 is the prime
+  suspect: likely a level-visibility/streaming "all visible" state our SULV flow
+  never completes). If NONE fire -> the trigger is entirely upstream (the
+  virtual call sites - the vtable-base walk for the exact slots) and the dig
+  becomes the callers of the drivers.
+
+### 2026-10-20c - E-C round 20 (run-12 + v53 + the TickWorldTravel decode): THE LOBBY WORLD WAS actors-initialized (its teardown proves it); the Verra net world's completion driver is called from UEngine::TickWorldTravel under a worldContext flag our session never sets; v54 measures the trigger
+
+- RUN 12 (v53): no visual change. THE TRACE: CATCHUP-4 (sub_472C130, a2=1) +
+  SETAI(val=0) fired ONCE on world 0x1B9109652D0 at the travel teardown (frame 858,
+  the HandleLobbyController flow) - THE LOBBY WORLD: its actors-initialized flag WAS
+  set at some point (sub_472C130 REQUIRES bit0 to run at all!) and got CLEARED at
+  teardown. All 5 GATEC reads on the VERRA world (0x1BB1CAA52D0) = begun=0. The two
+  worlds are DIFFERENT objects: the lobby (NetMode=Standalone per its WP init log)
+  completes actors-init in its own local load flow; the Verra net world (NetMode=Client)
+  never does. CATCHUP-1/2/3 = 0 hits in the traced window (the BPs went live
+  mid-lobby at frame 739, so the lobby's own SET predates the trace or used the
+  phase writer).
+- THE TRIGGER CHAIN FOUND (static): sub_47E4960 = UEngine::TickWorldTravel
+  (self-named by "UEngine::TickWorldTravel has no world after ticking seamless travel
+  handler" + "Travel failed for unknown reason" + the Character_Lobby special case +
+  the pending-net-game countdown at +0x830). At its head, byte-decoded:
+      loc_47E4A73: lea rcx, [rdi+8]
+      0x47E4A77:  cmp byte ptr [rcx+80h], 0   ; = worldContext[+0x88] - THE GATE
+      0x47E4A7E:  jz  skip
+      0x47E4A80:  call sub_4749EF0             ; THE COMPLETION DRIVER
+  (preceded by a "?closed"-URL early return at 0x47E4A6E that exempts the
+  Character_Lobby world). The driver sub_4749EF0 = the catch-up that dispatches
+  BeginPlay across the world's channel actors + SetActorsInitialized(world, TRUE).
+  Its 0 hits in v53 means [worldContext+0x88] is never nonzero for the Verra context
+  (or the context never reaches the gate).
+- THE SECOND PATH (the AoC side): sub_64674F0 = a manager poller (timer-throttled:
+  the +0x12C0/+0x12D0 interval + the +0x12B8 last-run) calling sub_3FE4760 ->
+  sub_41C23C0(world, 2) - THE PHASE WRITER (its own composed byte-RMW at
+  0x41C3095/0x41C30AF). The poller is gated on sub_47D3090(...) != 3 - A STATE
+  MACHINE AT STATE 3 BLOCKS IT - plus a world-context lookup
+  (sub_47D3730(this, [this+0xC30]) -> +0x2C0).
+- THE v54 INSTRUMENT SHIPPED (Debugging/x64_bp_setup_v54_tickworldtravel_gates.dd64,
+  6 log-only BPs, JSON-validated): THE DRIVER-CALL SITE @0x47E4A80 (fires iff the ctx
+  gate passes); THE GATE TEST @0x47E4A73 (per-tick: each context + the [+0x88] byte +
+  its world - the negative diagnosis); the AoC poller's state compare @0x6467536 with
+  logCondition eax!=3 (logs only transitions; silence = stuck at state 3); plus the
+  SETAI / GATEC / BEGINPLAY anchors.
+- NEXT: the v54 run (enter the world, stay ~15 seconds, save). Read: the GATE lines
+  for the Verra context showing flag=0 forever -> the dig = the SETTER of
+  [worldContext+0x88] (the FWorldContext field - the travel/NMT/join flow); a
+  DRIVER-CALL line -> the driver runs and its INNER gate blocks (decompile
+  sub_4749EF0); AOC-POLL lines -> the AoC state machine advanced; GATEC begun=1 +
+  BEGINPLAY-PC -> THE WALL IS DOWN.
+
+### 2026-10-20d - E-C round 21 (run-13 + v54): [worldContext+0x88] = 0 for BOTH worlds ALL SESSION (3027 ticks); the AoC poller's state machine decoded (state 3 = the world has a net driver - the standalone path is BY DESIGN off for net worlds, and it is how the LOBBY completed); the ctx-flag setter is a composed/batch write (the byte-pattern space exhausted, three accessor coincidences banked); NEXT = the fixture replay as the genuine-side oracle
+
+- RUN 13 (v54): DRIVER-CALL (0x47E4A80) = 0 hits; the PC BeginPlay = 0 (user-confirmed).
+  THE GATE LINES (3027): ONE world context (0x2414BE70880), TWO world phases -
+  207 ticks with the lobby world (0x241271F15B0), 2820 with the Verra world
+  (0x244BA0C9A20, the GATEC world) - **flag=0 in EVERY line**: [ctx+0x88] never
+  pulses in our session, for either world. (The v54 logCondition for the AOC-POLL
+  BP did not gate - the loader ignores logCondition - so the poll logged per call:
+  that turned out to be a gift.)
+- THE AOC POLLER DECODED (sub_47D3090 -> sub_4737700): the "state" = a WORLD-level
+  mode getter: **state 3 iff [world+0x58] != 0 (the world has a NET DRIVER)**; state
+  0 = standalone; state 2 = listen. The poller's world-ready path (sub_64674F0 ->
+  the phase writer + sub_3FD8860) requires state != 3 - i.e. it is the STANDALONE
+  completion path, OFF BY DESIGN for net worlds. THE LOBBY'S actors-init CAME FROM
+  THIS PATH (the 141 state=0 lines = the lobby window, the path active). The net
+  world's completion must come from the OTHER path: the [ctx+0x88] pulse ->
+  TickWorldTravel -> sub_4749EF0.
+- THE SETTER HUNT, STATUS: the direct byte-pattern space for
+  [worldContext+0x88] is EXHAUSTED - the C6/88/80/81 write families and the
+  cmp-reader families return only unrelated-class hits; the single OR-form hit
+  (sub_34A3D80 `or byte [rcx+0x88],1`) is an 8-byte property-accessor THUNK with
+  data-only refs - the THIRD offset-coincidence this week (with sub_3B1BD20 and
+  sub_38FB040) - all banked as known traps. The flag is therefore set by a
+  composed read-modify-write, a batched multi-field init, or a struct copy in the
+  travel/join completion code.
+- NEXT: THE FIXTURE REPLAY as the genuine-side oracle - run the live client against
+  the genuine-capture replay (the BitDiff-era mode) with the v54 instrument loaded:
+  if the genuine traffic pulses [ctx+0x88] (a GATE line with flag!=0 + a DRIVER-CALL
+  line), the replay position/timestamp identifies WHICH server message caused it ->
+  the fix is wire-side and emulatable; if the replay ALSO never pulses it, the
+  trigger is client-local state (the composed-write hunt moves into the
+  LoadMap/travel-completion functions).
+
+### 2026-10-20e - E-C round 22 (the fixture-replay run + the trace decode): THE WALL FALLS IN THE REPLAY - the PC's BeginPlay FIRES, SETAI(val=1), 320/323 Gate C passes; THE ROOT CAUSE OF THE WHOLE ARC FOUND: the genuine's open-moment world-service data (the capture's ch6 stream: the guid/ClientNodeData/narrative FastArray maps) NEVER ARRIVES IN OUR SESSION - our emitter's channel set has no ch6-equivalent; THE FIX = reproduce the genuine's ch6 open + stream (the bytes are in the fixture)
+
+- THE FIXTURE-REPLAY RUN (the live client receiving the genuine capture replay, the
+  v54 instrument loaded): **THE PC's BeginPlay FIRED** (V54 BEGINPLAY-PC, line 3180
+  - the first hit in 12 runs), **SETAI val=1 for the Verra world** (line 3284), and
+  320 of 323 Gate C reads show begun=1. [ctx+0x88] stayed 0 through the whole replay
+  AND the driver call never fired -> THE TICKWORLDTRAVEL/ctx-pulse PATH IS RETIRED -
+  the completion came through one of the two vtable catch-up drivers (CATCHUP-1/2;
+  the v54 set lacks their entry BPs - the v53 set has them).
+- THE CAUSALITY (decoded from the trace ordering): the genuine's join sequence =
+  ch0/1/2 control (frame 910), then ch3 (the PC open, frame 991 - its PostNetInit
+  FAILS Gate C, begun=0, exactly like ours), ch4 (886.8b), ch5 (695.1+618.8b), and
+  **ch6 (434.1b initial + a 17+-bunch 952-bit stream, partial window completing at
+  21:07:20.844)**. The ch6 content = a burst of FastArray property maps
+  (int64FGuidMapElement, int64FClientNodeDataMapElement, uint8uint8MapElement,
+  uint8uint32MapElement, GlobalNarrativeInstance). WITHIN ~60ms: the catch-up driver
+  fires -> **the PC's BeginPlay (line 3180) -> [Verra_World_Master_C_0] "Client
+  Event IntrepidInitialize" + "Calling RequestInitializeCharacter" + the HUD chain +
+  the init RPCs sent** -> SETAI val=1 (the world completes) -> ch7 opens (8 NetGUIDs,
+  the post-init actor) and completes. THE DRIVER DISPATCHES BEGINPLAY ON THE CHANNEL
+  ACTORS BEFORE SETTING THE FLAG - Gate C was never the wall; the driver not running
+  was.
+- THE DELTA vs OUR LIVE SESSION (the smoking gun): our live AOC.log processes a
+  COMPLETELY DISJOINT FastArray set (int64uint64MapElement, int64FNTPREntryMapElement,
+  StatInt32InstRep, FGuidFCalloutQueueInfoMapElement, EEquipSlotFRepHeldItem-
+  AppearanceMapElement - the stats/held-item streams) and **ZERO hits for
+  ClientNodeData / GlobalNarrative / int64FGuidMap - the genuine's open-moment
+  world-service data NEVER ARRIVES in ours.** Our emitter's channel set
+  (3/4/5/14/19/114) has no ch6-equivalent: the genuine's join-moment world-service
+  actor (the channel whose initial maps trigger the world completion) is simply
+  never spawned in our sessions. (The genuine capture also has later channels
+  14/19/114 - the WP/NPC streaming phase - our emitters reused those indices for
+  the join-moment appearance data, which is why our ch19 content differs from the
+  genuine's ch6.)
+- THE FIX (wire-side, the bytes already on disk): locate the genuine's ch6 stream
+  in the fixture (the 434.1-bit initial + the 17x952-bit bunches with the FastArray
+  maps), add the emitter path (the ch6 actor open as the partial-pair form + the
+  952-bit stream with the GUID remaps - the exact machinery the E-C morph splice
+  already uses), so the ch6 completion drives the client's world-service flow ->
+  the catch-up driver -> BeginPlay across the channel actors -> the world
+  completion. Everything downstream (the LSA IntrepidInitialize, the character
+  request, the component setup, the appearance queue drain, the pawn mesh)
+  unblocks with it.
+- NEXT: (a) optionally one more replay run with the v53 set to name WHICH vtable
+  driver fired (CATCHUP-1 sub_47BB130 vs CATCHUP-2 sub_397E5B0) - useful but not
+  blocking; (b) THE EMITTER WORK: the fixture's ch6 region extraction + the
+  ch6-equivalent emitter + tests (the partial-pair + the 952-bit stream + the
+  remaps) - then the live re-test: BEGINPLAY-PC + SETAI(1) + the visible pawn.
+
+### 2026-10-20f - E-C round 23 (the emitter work): THE ch6 GAMESTATE WINDOW EXTRACTED + THE EMITTER SHIPPED (GameStateChainRegionProbe + GameStateChainEmitter, gated AOC_SEND_GAMESTATE_CHAIN default ON) - the root-cause fix rides in the live spawn route
+
+- THE EXTRACTION (GameStateCh6WindowTests, GREEN): the ch6 join window carved from the
+  fixture - 18 bunches, chSeq 954..971, 127,314 bits (15,915B, CRC 0xA941AE81), dumped
+  to Debugging/output/gamestate_ch6_window.bin. THE ANCHORS: the initial (chSeq 954,
+  bdb=3473, the client's "6.4+434.1" - THE CLIENT'S SIZE LOG IS IN BYTES, reconciled:
+  952.0 bytes = 7616 bits exactly) lives in FIXTURE PACKET #28 at bunch-header bit 151
+  (direct ParseBunchHeader after the walker's misframe at 187 -> ch=85 garbage; the
+  same 151 anchor parses ch5's initial in #26); the 16 conts (955..970, 7616 bits each)
+  and the final (971, 1985 bits, pFinal) frame correctly via BunchFramingWalker.
+- THE WINDOW'S CONTENT DECODED: the export section fills the ENTIRE initial (the
+  "It only contained NetGUIDs" pattern) = 3 entries: [Default__AoCGameStateBP_C + the
+  /Game/GameBlueprints/AoCGameStateBP outer][the Verra_World_Master PersistentLevel
+  chain][AoCGameModeBaseBP_C] - the archetype/level/gamemode export trio. The
+  session-family guid scan: exactly ONE (4608|60|1860730596, the GameState's own) =>
+  NO REMAPS NEEDED - the window rides verbatim (our session's guids are >=
+  0x01000000, no collision; the referenced world-actor guids resolve to NULL on the
+  client - the tolerated miss). NOTE: the SNA-guid read at the export walk's end is
+  bit-offset sensitive (3473 vs the true position) - moot for the emitter (the bytes
+  ride verbatim; only the split matters).
+- THE EMITTER (GameStateChainRegionProbe.cs: the 15,915B window, base64, + the split
+  table; GameStateChainEmitter.cs: Build -> 18 bunches on ch6, the initial in the
+  live-proven open form - IsControl+BOpen+PartialInitial+ExplicitHasPme, the
+  AppendFragment shape; the conts/final as plain reliable partials). THE TESTS
+  (GameStateChainEmitterTests, GREEN): the probe matches the extraction dump
+  byte-for-byte; the 18 headers parse back with the genuine flags (ch=6, the
+  chSeq run, open/pInit on the initial, pFinal on the final, bdb 3473/7616x16/1985);
+  the fragments re-concatenate to the probe content BIT-EXACT (the client's partial
+  merge = plain bit concatenation - the round trip proves the split preserves every
+  bit).
+- THE WIRING (NativeConnectSequencer): the window rides AFTER the spawn route (the
+  PC + pawn + PS opens - the genuine's ch3/ch4/ch5 open before ch6's stream, and the
+  driver needs those channels populated to dispatch their BeginPlay), BEFORE the
+  ch19 appearance tail + the ch14 streaming open. Gate AOC_SEND_GAMESTATE_CHAIN,
+  DEFAULT ON (0 = the pre-round-23 behavior, instant rollback without a rebuild).
+  One chSeq per bunch from session.NextReliableChSeq(6).
+- THE SUITE: Aoc.GameServer.Tests 445 passed / 5 skipped / 0 failed (the 2 new
+  GameState classes included); Protocol 154, Tether 19, Services 35, Store 7, DocTests
+  9/9 (two PRE-EXISTING hygiene failures fixed en route: the dangling
+  Extracted/... backticked token at STATUS.md:2396 + GRAMMAR_PARITY_PLAN.md missing
+  from docs/INDEX.md); Server 3/4 (the known live-only ClearTextGrpc). The host
+  builds.
+- NEXT: THE LIVE RE-TEST - the normal live launch (AOC_SYNTH_MORPH 1 as before; the
+  GameState window is default-ON), load the v53 instrument (the four catch-up driver
+  entries + SETAI + GATEC + BEGINPLAY-PC) to SEE the chain fire: expect
+  V53 CATCHUP-1 (sub_47BB130 on the ch6 actor), V53 BEGINPLAY-PC, V53 SETAI
+  world=<the Verra world> val=1 - the exact lines the replay produced. The visual
+  prize: the pawn's mesh + the HUD + the IntrepidInitialize chain. If the driver
+  still does not fire: check the AOC.log for the ch6 bunch errors (the per-bunch
+  export reads / the byte-alignment gate) - the v52 partial-window proof machinery
+  applies (LogNetPartialBunch lines for ch6).

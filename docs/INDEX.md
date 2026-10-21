@@ -19,6 +19,7 @@
 | Topic | Owner | Status |
 |-------|-------|--------|
 | SerializeNewActor → V3 content blocks → post-V3 property substream (the replication grammar) | `wire/ReplicationGrammar.md` | CONFIRMED (IDA-grounded) |
+| Grammar parity plan L0-L7 (the L5 serializer gap, the phases, the gates) | `GRAMMAR_PARITY_PLAN.md` | LIVE (2026-10-13) — the stop-cycling scoping |
 | Grammar coverage scoreboard — per-construct trace-verification status, the "100% no guessing" metric | `wire/GrammarCoverageMatrix.md` | LIVE (2026-09-12) — owned by `plans/PLAN - Grammar Completion.md` |
 | V3 spawn deep reference (PC capture bit-map, block formats, emitter history) | `wire/V3_Spawn_Wire_Format.md` | CONFIRMED — the deep V3 reference |
 | Outer packet framing, bunch headers, termination, NMT, struct layouts | `wire/Game_Packet_Wire_Format.md` | CONFIRMED |
