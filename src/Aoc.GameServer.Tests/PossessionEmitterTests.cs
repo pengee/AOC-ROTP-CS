@@ -95,7 +95,7 @@ namespace Aoc.GameServer.Tests
         public void FullBunchParsesAsDeltaOnPcChannelWithPawnGuid()
         {
             (PlayerNetGuidBlock block, SpawnProfile profile, FIntrepidNetworkGUID expected) = MakeFixture();
-            byte[] bunch = PossessionEmitter.Build(block, profile);
+            byte[] bunch = PossessionEmitter.Build(block, profile, (ushort)((profile.PcChSequence + 3) & 0x3FF));
             Assert.True(bunch.Length > 0);
 
             // Parse the emitted bunch's OWN header (not just the content) to confirm it is a
@@ -109,7 +109,7 @@ namespace Aoc.GameServer.Tests
             Assert.True(parsed.IsReliable);
             Assert.Equal(3u, parsed.Channel);     // PC channel
             // Round 38: the PC open now occupies [+0, +1] as a partial window; possession = +2.
-            Assert.Equal(profile.PcChSequence + 2, parsed.CheckSequence);
+            Assert.Equal((ushort)((profile.PcChSequence + 3) & 0x3FF), parsed.CheckSequence); // r47: the baked-seq law (pc+3 with the warm-up at pc+2)
             Assert.Equal("EName[102]", parsed.ChannelName); // Actor
 
             // Extract the bunch content and decode the property stream from the 17-bit V3 header.

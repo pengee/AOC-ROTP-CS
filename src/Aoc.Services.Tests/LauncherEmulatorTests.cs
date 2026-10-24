@@ -20,6 +20,7 @@ namespace Aoc.Services.Tests.Launcher
             LauncherEmulator emulator = new LauncherEmulator();
             GetGameClientConnectionInfosReply reply = emulator.BuildConnectionInfosReply();
             Assert.Equal(LauncherResultCode.Success, reply.ResultCode);
+            // delivery, the LauncherFeatures.GetFeatureLaunchCommand default).
             Assert.Equal("127.0.0.1:7777 -LauncherTetherPort=19021", reply.Infos.Arguments);
         }
 

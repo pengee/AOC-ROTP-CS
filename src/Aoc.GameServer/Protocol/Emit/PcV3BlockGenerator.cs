@@ -230,9 +230,24 @@ namespace Aoc.GameServer.Protocol.Emit
         /// routes it last with the next free ch3 sequence.
         /// </summary>
         public static byte[] BuildHudClassExportBunch(uint channel, ushort chSeq)
+            => BuildExportsOnlyBunch(channel, chSeq, SpawnEmitters.BuildHudClassExportEntries().ToArray());
+
+        /// <summary>
+        /// r46 (2026-10-24d): a DEDICATED exports-only reliable non-partial bunch with the
+        /// given entries (the genuine chSeq-956 form generalized from the HUD bunch). The
+        /// PAWN-ARCHETYPE WARM-UP: the client EAGER-LOADS sid=0 static asset paths at export
+        /// processing REGARDLESS of NoLoad (the r45 law), and a failed asset load there =
+        /// the archive error = the corrupt verdict. On a PLAIN reliable bunch that verdict
+        /// only drops the one packet - the reliable RETRANSMISSION then reprocesses the
+        /// exports a few frames later, by which time the client's async package load (which
+        /// the first failed attempt itself triggers) has completed (the r42 f841 recovery
+        /// pattern). Sending this BEFORE the first ch4 bunch means the pawn open's own eager
+        /// pair resolves from the already-bound cache instead of racing the residency.
+        /// </summary>
+        public static byte[] BuildExportsOnlyBunch(uint channel, ushort chSeq, ExportEntry[] entries)
         {
             Ue5BitWriter payload = new(256);
-            PackageMapExporter.WriteExportSection(payload, SpawnEmitters.BuildHudClassExportEntries().ToArray());
+            PackageMapExporter.WriteExportSection(payload, entries);
             int payloadBits = payload.BitPosition;
             byte[] payloadBytes = payload.ToArray();
 
@@ -547,7 +562,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// client reads bDeleted=1 -> CloseReason byte -> block short-circuit -> every later block
         /// desynced -> garbage 128-bit GUID -> SubObj:Null -> ContentBlockFail (the 2026-08-19 live
         /// failure). Pure first-principles: every GUID is minted, never captured.</summary>
-        private static void WriteSubObjectDynamic(Ue5BitWriter w, FIntrepidNetworkGUID instanceGuid, FIntrepidNetworkGUID classGuid)
+        internal static void WriteSubObjectDynamic(Ue5BitWriter w, FIntrepidNetworkGUID instanceGuid, FIntrepidNetworkGUID classGuid)
         {
             // bHasRepLayout = 0
             w.WriteBit(0);

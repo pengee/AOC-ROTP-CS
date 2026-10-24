@@ -1,4 +1,7 @@
+using System;
+using System.IO;
 using Aoc.Services.XClient;
+using Aoc.Store;
 using Google.Protobuf;
 using System.Text;
 using IcsXClient;
@@ -369,5 +372,75 @@ namespace Aoc.Services.Tests
             Assert.Equal(2, XClientEmulator.RandomHex(2).Length);
             Assert.Equal(0, XClientEmulator.RandomHex(0).Length);
         }
+    /// <summary>
+    /// The last-played-character feature (round 36): Characters.LastPlayedMs (written at
+    /// world entry via MarkPlayed) orders the GetCharacters roster with the most recently
+    /// played FIRST, surviving an emulator restart through the store; the Play flow
+    /// registers the token -> character pair for the game-server handshake.
+    /// </summary>
+    [Fact]
+    public void PlayFlow_RegistersToken_And_LastPlayed_Orders_Roster()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "xclient-lastsel-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        string dbFile = Path.Combine(dir, "emulator.db");
+        try
+        {
+            const string world = "aoc-emu-uswest0-local";
+            CharacterStore store = new CharacterStore($"Data Source={dbFile}");
+            XClientEmulator emulator = new(charactersPath: null, store: store);
+            string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
+            string tankId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Tanky", WorldId = world })).MessageData).CharacterId;
+
+            // The Play flow registers the token -> character pair for the handshake.
+            PlayReply? play = PlayReply.Parser.ParseFrom(emulator.BuildPlayReplyFinal(Request(
+                ProtocolStrings.GrpcXClient.PlayRequest,
+                new PlayRequest { CharacterId = tankId, WorldId = world })).MessageData);
+            Assert.True(emulator.TryGetCharacterIdByToken(play.GameConnectionToken, out string? mapped));
+            Assert.Equal(tankId, mapped);
+
+            // The Play stamps LastPlayedMs (round 38: at the PlayRequest receipt) - the
+            // roster is ASCENDING by it, so the most recently played lands LAST and the
+            // client's last-entry preselect picks it.
+            GetCharactersReply roster = GetCharactersReply.Parser.ParseFrom(
+                emulator.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest,
+                    new GetCharactersRequest { WorldId = world })).MessageData);
+            Assert.True(BlobCarriesName(roster.CharactersRaw[^1], "Tanky"), "after Tanky's Play the roster should END with Tanky (the client preselects the last entry)");
+
+            // Hero's Play -> the roster flips (Hero to the tail).
+            emulator.BuildPlayReplyFinal(Request(ProtocolStrings.GrpcXClient.PlayRequest,
+                new PlayRequest { CharacterId = heroId, WorldId = world }));
+            roster = GetCharactersReply.Parser.ParseFrom(
+                emulator.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest,
+                    new GetCharactersRequest { WorldId = world })).MessageData);
+            Assert.True(BlobCarriesName(roster.CharactersRaw[^1], "Hero"), "after Hero's Play the roster should END with Hero");
+
+            // The character blob's updated-timestamp field (field 11) = the last-played time.
+            Assert.True(store.GetCharacter(heroId)!.LastPlayedMs > 0);
+
+            // The restart: a fresh store + emulator on the SAME database keeps the order.
+            CharacterStore reopenedStore = new CharacterStore($"Data Source={dbFile}");
+            XClientEmulator restarted = new(charactersPath: null, store: reopenedStore);
+            roster = GetCharactersReply.Parser.ParseFrom(
+                restarted.BuildGetCharacters(Request(ProtocolStrings.GrpcXClient.GetCharactersRequest,
+                    new GetCharactersRequest { WorldId = world })).MessageData);
+            Assert.True(BlobCarriesName(roster.CharactersRaw[^1], "Hero"), "the restarted emulator keeps the Hero preselect (the last entry)");
+        }
+        finally
+        {
+            try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
+        }
     }
+
+    /// <summary>True when the raw character proto blob carries the given name (the blobs embed the character name, so the entry identity check = a byte search).</summary>
+    private static bool BlobCarriesName(ByteString raw, string name)
+    {
+        return raw.ToByteArray().AsSpan().IndexOf(Encoding.UTF8.GetBytes(name)) >= 0;
+    }
+}
+
 }

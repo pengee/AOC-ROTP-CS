@@ -21,25 +21,23 @@
         // Creation timestamp in Unix milliseconds.
         public ulong CreatedAtMs;
 
+        // Last time the player entered the world with this character (Unix ms; 0 = never).
+        // Drives the character-select preselect ordering (round 36).
+        public ulong LastPlayedMs;
+
         // Computed archetype ID (ArchetypeBase + class enum value).
         public ulong ArchetypeId;
 
         // Race ID extracted from CreateInfoRaw field 4.
         public ulong RaceId;
 
-        // Gender ID (1=Male, 2=Female).
-        public ulong GenderId;
+        // The game has exactly two genders; the wire encoding is 1 = male, 2 = female.
+        public bool IsFemale;
 
         // Character level (default: 1).
         public uint Level = 1;
 
-        // Class name extracted from CreateInfoRaw JSON (e.g., "Tank", "Mage").
-        public string ClassName = "";
-
-        // Race name extracted from CreateInfoRaw JSON (e.g., "Kaelar", "Vellum").
-        public string RaceName = "";
-
-        // Gender name extracted from CreateInfoRaw JSON ("Male" or "Female").
-        public string GenderName = "";
+        // (round 37: the class/race/gender display names moved to the Archetypes/Races
+        // lookup tables; the wire ids + the gender bit live here.)
     }
 }

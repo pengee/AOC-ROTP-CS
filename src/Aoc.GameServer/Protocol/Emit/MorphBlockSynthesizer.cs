@@ -293,6 +293,13 @@ public static class MorphBlockSynthesizer
     public const ulong MorphBlockSubObj = 10341554;
 
     /// <summary>
+    /// The ch19 BaseCharacterInfo block's capture-form sub-object guid (0x9DCCA4 - the
+    /// r17 "RandomChar" 337b block; the emitter remaps it onto the per-spawn pawn's
+    /// block.BaseCharacterInfo AFTER this patch runs).
+    /// </summary>
+    public const ulong BaseCharacterInfoSubObj = 10341540;
+
+    /// <summary>
     /// RUNG-2: the genuine morph block's ord-7 struct value, sliced out of the captured
     /// region-955 content. The v46 live trace proved the block payload =
     /// [flag 0][ord 4][the guid 64b][ord 7][THE WHOLE FCharacterCustomizationSaveData as
@@ -415,6 +422,124 @@ public static class MorphBlockSynthesizer
         w.WriteSip((ulong)newBits);
         for (int i = 0; i < newBits; i++) w.WriteBit((newPayload[i >> 3] >> (i & 7)) & 1);
         for (int i = start + consumed; i < contentBits; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
+        newContentBits = w.BitPosition;
+        return w.ToArray();
+    }
+
+    /// <summary>
+    /// 2026-10-20 (round 24): the region-955 BaseCharacterInfo block (SubGuid
+    /// 0x9DCCA4, the r17 "RandomChar" 337b block) carries the CAPTURED player's name as
+    /// a raw-archive FString field [i32 len incl NUL][len bytes], MEASURED at the
+    /// block's payload offset +169 (region bit 1153; the first 169 payload bits are other
+    /// fields). The 2026-10-20 live run proved the client's nameplate displays THIS
+    /// field - the session showed "RandomChar" while the PC's Name property delta
+    /// (NameUpdateBunch) carried the configured name - so the emulated session must
+    /// patch it to the spawn profile's CharacterName. Same block-walk + SIP-back-decode
+    /// surgery as <see cref="ReplaceMorphBlockPayload"/>, one level deeper: the field is
+    /// located by scanning the block's payload for the exact captured pattern
+    /// [i32 11]["RandomChar\0], then replaced by the new [len][bytes] form; the payload
+    /// tail shifts and the block's NumPayloadBits SIP re-encodes. On ANY mismatch (the
+    /// block missing, the pattern absent, the SIP not decoding) the content returns
+    /// UNCHANGED with patched=false instead of throwing, so a moved anchor degrades to
+    /// the verbatim captured name rather than killing the spawn.
+    /// </summary>
+    public static byte[] ReplaceCharacterName(byte[] content, int contentBits, string name,
+        out int newContentBits, out bool patched)
+    {
+        patched = false;
+        newContentBits = contentBits;
+        Ue5BitReader r = new(content, contentBits);
+        r.SetBunchEnd(contentBits);
+        r.Position = 487;                       // the SNA precedes the block stream
+        int start = -1, consumed = 0, payloadBits = 0;
+        while (r.Position < contentBits)
+        {
+            int s = r.Position;
+            ContentBlockReader.ContentBlock? nb;
+            try { nb = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true); }
+            catch { break; }
+            if (nb is null || nb.Value.HardOverflow) break;
+            if (nb.Value.SubGuid.ObjectId == BaseCharacterInfoSubObj)
+            {
+                start = s;
+                consumed = nb.Value.ConsumedBits;
+                payloadBits = nb.Value.PayloadBits;
+                break;
+            }
+        }
+        if (start < 0) { return content; }
+
+        int payloadStart = start + consumed - payloadBits;
+
+        // The name field: the raw-archive FString [i32 11]["RandomChar\0] (120 bits),
+        // MEASURED at payload+169 in the captured region (region bit 1153 - the r17
+        // pin; the first 169 payload bits are other fields). Locate it by scanning the
+        // block's payload for the exact captured pattern rather than assuming a field
+        // position - the anchor is the pattern itself, so a moved field means "no
+        // patch", never a corrupting write.
+        byte[] want = new byte[4 + 11];
+        want[0] = 11;
+        System.Text.Encoding.ASCII.GetBytes("RandomChar\0").AsSpan().CopyTo(want.AsSpan(4));
+        int fieldBit = -1;
+        for (int shift = payloadStart; shift + 120 <= payloadStart + payloadBits; shift++)
+        {
+            bool match = true;
+            for (int i = 0; i < 120; i++)
+            {
+                if (((want[i >> 3] >> (i & 7)) & 1) != ((content[(shift + i) >> 3] >> ((shift + i) & 7)) & 1))
+                {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) { fieldBit = shift; break; }
+        }
+        if (fieldBit < 0) { return content; }
+        const int oldNameBits = 32 + 11 * 8;     // the matched [i32 11]["RandomChar\0] width
+
+        // The old SIP length: the same verified candidate-width back-decode as
+        // ReplaceMorphBlockPayload (the terminator chunk has bit0 = 0).
+        int BitAt(byte[] d, int pos) => (d[pos >> 3] >> (pos & 7)) & 1;
+        int ByteAt(byte[] d, int pos)
+        {
+            int v = 0;
+            for (int i = 0; i < 8; i++) v |= BitAt(d, pos + i) << i;
+            return v;
+        }
+        int sipLen = 0;
+        for (int len = 8; len <= 64; len += 8)
+        {
+            if (payloadStart - len < start) break;
+            ulong v = 0;
+            int shift = 0;
+            for (int q = 0; q < len / 8; q++)
+            {
+                v |= (ulong)(ByteAt(content, payloadStart - len + 8 * q) >> 1) << shift;
+                shift += 7;
+            }
+            if (v == (ulong)payloadBits) { sipLen = len; break; }
+        }
+        if (sipLen == 0) { return content; }
+
+        // The rebuild: [stream prefix][the re-encoded block SIP][the payload head up to
+        // the name field][the new FString][the payload tail after the old field][the
+        // stream tail after the block].
+        byte[] nameAscii = System.Text.Encoding.ASCII.GetBytes(name);
+        int newLen = nameAscii.Length + 1;      // incl the NUL
+        int newNameBits = 32 + newLen * 8;
+        int newPayloadBits = payloadBits - oldNameBits + newNameBits;
+        int headBits = fieldBit - payloadStart;
+        int tailBits = payloadBits - headBits - oldNameBits;
+        Ue5BitWriter w = new(content.Length + 1024);
+        for (int i = 0; i < payloadStart - sipLen; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
+        w.WriteSip((ulong)newPayloadBits);
+        w.WriteBitWindow(content, payloadStart, headBits);
+        w.WriteUInt32((uint)newLen);
+        foreach (byte b in nameAscii) { w.WriteUInt8(b); }
+        w.WriteUInt8(0);                       // the NUL terminator
+        w.WriteBitWindow(content, fieldBit + oldNameBits, tailBits);
+        for (int i = start + consumed; i < contentBits; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
+        patched = true;
         newContentBits = w.BitPosition;
         return w.ToArray();
     }

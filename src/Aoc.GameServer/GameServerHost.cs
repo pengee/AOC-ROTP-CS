@@ -6,6 +6,7 @@ using Aoc.GameServer.World;
 using Aoc.GameServer.Wire;
 using Aoc.GameServer.Net;
 using Aoc.Store;
+using Aoc.Services.XClient;
 // ReSharper disable InconsistentNaming
 // ReSharper disable IdentifierTypo
 
@@ -47,7 +48,17 @@ namespace Aoc.GameServer
         AOC_SEND_PC_ROOT_STATE,
         AOC_SEND_PC_LOGIN_RESPONSES,
         AOC_SYNTH_MORPH,
-        AOC_SEND_GAMESTATE_CHAIN
+        AOC_SEND_GAMESTATE_CHAIN,
+        AOC_PATCH_CHAR_NAME,
+        AOC_APPEARANCE_FROM_STORE,
+        AOC_SEND_PC_POSTINIT,
+        AOC_SEND_PAWN_POSTINIT,
+        AOC_SEND_PLAYER_CONFIG,
+        AOC_SEND_STAT_ARRAY,
+        AOC_STAT_HANDLE,
+        AOC_BIND_RESOURCE_STORAGE,
+        AOC_RESOURCE_CLASS_GUID,
+        AOC_SEND_ARCHETYPE_WARMUP
     }
     
     /// <summary>
@@ -89,8 +100,13 @@ namespace Aoc.GameServer
         /// </summary>
         /// <param name="config">Game server configuration (default ports, time scale, etc.).</param>
         /// <param name="store">Persistent character store for spawn data.</param>
-        public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null)
+        public GameServerHost(GameServerConfig? config = null, IEmulatorStore? store = null, XClientEmulator? xclient = null)
         {
+            // THE BUILD STAMP (r46): the stale-host law has bitten three times (r43/r46) -
+            // a live run against a pre-change binary wastes a whole user round. This line is
+            // THE version check: it must name the round the code was built from. If the
+            // stamp does not match the current round, STOP and rebuild before testing.
+            Console.WriteLine($"[HOST] BUILD STAMP: r50 (the name-bunch revert + the design-data name rewrite)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
@@ -102,7 +118,7 @@ namespace Aoc.GameServer
             
             var server = new Net.GameServer(config ?? new GameServerConfig());
             _transport = new UdpGameTransport(server);
-            _sequencer = new NativeConnectSequencer(server, _alloc, _transport, store);
+            _sequencer = new NativeConnectSequencer(server, _alloc, _transport, store, xclient);
             _registry = new ActorRegistry(_bus, _clock);
             _broadcast = new BroadcastManager(_bus, _registry, _visibility,
                 new RealPacketEmitter(_transport, key => server.Sessions.FirstOrDefault(s => s.ClientKey == key), _alloc, SchemaRegistry.Instance, _channelAllocator),
@@ -325,5 +341,7 @@ namespace Aoc.GameServer
         }
 
         public static int GetCommandLineArg(CommandLineArgs key, int defaultValue) => int.TryParse(GetCommandLineArg(key, defaultValue.ToString()), out int result) ? result : defaultValue;
+
+        public static long GetCommandLineArg(CommandLineArgs key, long defaultValue) => long.TryParse(GetCommandLineArg(key, defaultValue.ToString()), out long result) ? result : defaultValue;
     }
 }

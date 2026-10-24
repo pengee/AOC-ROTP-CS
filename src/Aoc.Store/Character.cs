@@ -18,29 +18,27 @@ namespace Aoc.Store
         // World ID this character belongs to.
         public string WorldId { get; set; } = "";
 
-        // Archetype ID from the game's data tables.
+        // The archetype reference: the wire archetype id into the Archetypes lookup table
+        // (many-to-one; the display name lives on the lookup row - round 37).
         public ulong ArchetypeId { get; set; }
 
-        // Race ID from the game's data tables.
+        // The race reference: the wire race id into the Races lookup table
+        // (many-to-one; the display name lives on the lookup row - round 37).
         public ulong RaceId { get; set; }
 
-        // Gender ID from the game's data tables.
-        public ulong GenderId { get; set; }
+        // The game has exactly two genders; the wire encoding is 1 = male, 2 = female.
+        public bool IsFemale { get; set; }
 
         // Character level (defaults to 1).
         public uint Level { get; set; } = 1;
 
-        // Human-readable class name (e.g., "Fighter").
-        public string ClassName { get; set; } = "";
-
-        // Human-readable race name (e.g., "Kaelar").
-        public string RaceName { get; set; } = "";
-
-        // Human-readable gender name (e.g., "Male").
-        public string GenderName { get; set; } = "";
-
         // Creation timestamp in Unix milliseconds.
         public ulong CreatedAtMs { get; set; }
+
+        // Last time the player entered the world with this character (Unix ms; 0 = never).
+        // The character-select screen preselects the most-recently-played character and the
+        // roster orders by this (round 36: the Selections table replaced by this column).
+        public ulong LastPlayedMs { get; set; }
 
         // JSON-encoded character customization data.
         public string CustomizationJson { get; set; } = "";

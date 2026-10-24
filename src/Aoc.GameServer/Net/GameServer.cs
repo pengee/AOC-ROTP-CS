@@ -3,6 +3,7 @@ using Aoc.Protocol.Handshake;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Net;
+using Aoc.GameServer.World;
 
 namespace Aoc.GameServer.Net
 {
@@ -325,10 +326,16 @@ namespace Aoc.GameServer.Net
                         }
                     }
                     
-                    if (bs is { Channel: 3, IsReliable: true })
+                    // ROUND 29c (2026-10-21f): EVERY reliable C→S bunch logs to console, not just
+                    // ch3 - the 2026-10-21 23:28 run proved the decisive inbound RPCs ride the
+                    // PAWN's channel (ServerTriggerAbility / ServerSetHoverTargetGuid /
+                    // ServerSetActiveTarget on AoCAbilityComponent + PlayerPawn), invisible to
+                    // the ch3-only console line. The ch3 RPC-name decode stays; the unreliable
+                    // movement flood remains filtered above.
+                    if (bs.IsReliable)
                     {
                         string rpcName = "";
-                        if (FNameResolver.IsLoaded)
+                        if (bs.Channel == 3 && FNameResolver.IsLoaded)
                         {
                             try
                             {
@@ -341,6 +348,38 @@ namespace Aoc.GameServer.Net
 
                         Console.Error.WriteLine(
                             $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} " + $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}{rpcName}");
+
+                        // ROUND 29f (2026-10-21i): the ServerTriggerAbility detector. The
+                        // ability RPCs ride the PAWN channel as reliable bunches; the
+                        // captured live form (2026-10-21 23:5x run): the params carry the
+                        // 8-byte ability design guid whose LOW 4 BYTES = the equipped
+                        // weapon's ability family constant (BC 73 0F F1 in the captures;
+                        // per-weapon - re-arm from the first trigger if the family differs).
+                        // Banked decodes (user-corrected 2026-10-22b): 0x0EF0111DF10F73BC = THE
+                        // SPRINT ability (mislabeled "the heal" in r29e, then "Quick Wit" in
+                        // round 31 - BOTH WRONG), 0x2EF0121DF10F73BC = the dodge, and the
+                        // 250-bit BC73FF1x family (e.g. 0x10E36381F10F73BC) = the ability END
+                        // calls. THE ACTUAL BAR SPELL "Quick Wit" NEVER SENDS - its press is
+                        // blocked client-side (CanUseAbility: not granted), so its guid is
+                        // NOT in this table; it must come from the grant write.
+                        // (i64 AbilityGuid, i32 ClientInstanceId, i32 AnimationIndex,
+                        // FVector2D InputVector, bool bPvPForceFlag, Targets, TargetLocations,
+                        // FItemAbilityData ItemData).
+                        if (bs.IsReliable && bs.Channel != 0 && payload.Length >= 16)
+                        {
+                            for (int off = 0; off + 8 <= payload.Length; off++)
+                            {
+                                if (payload[off] == 0xBC && payload[off + 1] == 0x73 && payload[off + 2] == 0x0F && payload[off + 3] == 0xF1)
+                                {
+                                    ulong guid = BitConverter.ToUInt64(payload, off);
+                                    int inst = off + 17 + 4 <= payload.Length ? BitConverter.ToInt32(payload, off + 17) : -1;
+                                    string abilityName = Abilities.GetAbilityName(guid);
+                                    Console.Error.WriteLine(
+                                        $"[GameServer] << ** ServerTriggerAbility ch={bs.Channel} seq={bs.CheckSequence} abilityGuid=0x{guid:X16} clientInstanceId={inst}{abilityName}");
+                                    break;
+                                }
+                            }
+                        }
                     }
                     
                     if (PcRpcProbe.HuntEnabled)

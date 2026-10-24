@@ -22,19 +22,19 @@ namespace Aoc.Store
         // DbSet for World entities — available game worlds (seeded on Initialize).
         public DbSet<World> Worlds => Set<World>();
 
-        // DbSet for Selection entities — character selection records with tokens.
-        public DbSet<Selection> Selections => Set<Selection>();
+        // Lookup tables for the character references (round 37): the display names live
+        // here, keyed by the wire ids the character proto encodes.
+        public DbSet<Archetype> Archetypes => Set<Archetype>();
+        public DbSet<Race> Races => Set<Race>();
+
 
         /// <summary>
         /// Configures the database schema: unique index on Character.CharacterId,
-        /// indexes on Selection.Token and Selection.CreatedAtMs.
         /// </summary>
         /// <param name="builder">The ModelBuilder to configure</param>
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<Character>().HasIndex(c => c.CharacterId).IsUnique();
-            builder.Entity<Selection>().HasIndex(s => s.Token);
-            builder.Entity<Selection>().HasIndex(s => s.CreatedAtMs);
         }
     }
 }

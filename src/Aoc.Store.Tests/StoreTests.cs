@@ -52,11 +52,8 @@ namespace Aoc.Store.Tests
             WorldId = world,
             ArchetypeId = 17749,
             RaceId = 2,
-            GenderId = 1,
+            IsFemale = false,
             Level = 5,
-            ClassName = "Fighter",
-            RaceName = "Kaelar",
-            GenderName = "Male",
             CreatedAtMs = 12345,
             CustomizationJson = "{\"class\":\"Fighter\"}",
             RawProfileBytes = [0x0A, 0x01, 0x2A],
@@ -89,8 +86,8 @@ namespace Aoc.Store.Tests
             var got = _store.GetCharacter("char-1");
             Assert.NotNull(got);
             Assert.Equal("Hero_char-1", got!.Name);
-            Assert.Equal("Fighter", got.ClassName);
             Assert.Equal(5u, got.Level);
+            Assert.False(got.IsFemale);
             Assert.Equal(new byte[] { 0x0A, 0x01, 0x2A }, got.RawProfileBytes);
 
             _store.DeleteCharacter("char-1");
@@ -132,45 +129,37 @@ namespace Aoc.Store.Tests
         }
 
         /// <summary>
-        /// Verifies that AddSelection persists a selection and it can be retrieved by token.
+        /// Verifies that MarkPlayed stamps LastPlayedMs and GetLatestPlayedCharacter
+        /// returns the most recently played character (round 36: the Selections table
+        /// replaced by Characters.LastPlayedMs).
         /// </summary>
         [Fact]
-        public void Selection_Write_Read_ByToken()
-        {
-            _store.UpsertCharacter(Sample("sel-1"));
-            _store.AddSelection("sel-1", "token-abc");
-
-            var sel = _store.GetSelectionByToken("token-abc");
-            Assert.NotNull(sel);
-            Assert.Equal("sel-1", sel!.CharacterId);
-            Assert.Equal("token-abc", sel.Token);
-        }
-
-        /// <summary>
-        /// Verifies that GetSelectionByToken returns null for both a missing token and an empty string.
-        /// </summary>
-        [Fact]
-        public void Selection_ByToken_Returns_Null_When_Absent()
-        {
-            Assert.Null(_store.GetSelectionByToken("missing"));
-            Assert.Null(_store.GetSelectionByToken(""));
-        }
-
-        /// <summary>
-        /// Verifies that GetLatestSelection returns the most recently added selection
-        /// when two characters have selections.
-        /// </summary>
-        [Fact]
-        public void LatestSelection_Returns_Most_Recent()
+        public void MarkPlayed_Updates_Timestamp_And_LatestPlayed_Returns_Most_Recent()
         {
             _store.UpsertCharacter(Sample("old"));
             _store.UpsertCharacter(Sample("new"));
-            _store.AddSelection("old", "tok-old");
-            _store.AddSelection("new", "tok-new");
 
-            var latest = _store.GetLatestSelection();
-            Assert.NotNull(latest);
-            Assert.Equal("new", latest!.CharacterId);
+            Assert.Null(_store.GetLatestPlayedCharacter());
+
+            _store.MarkPlayed("old");
+            Assert.Equal("old", _store.GetLatestPlayedCharacter()!.CharacterId);
+
+            _store.MarkPlayed("new");
+            Assert.Equal("new", _store.GetLatestPlayedCharacter()!.CharacterId);
+
+            Character? played = _store.GetCharacter("new");
+            Assert.NotNull(played);
+            Assert.True(played!.LastPlayedMs > 0);
+        }
+
+        /// <summary>
+        /// Verifies that MarkPlayed is a no-op for an unknown character id.
+        /// </summary>
+        [Fact]
+        public void MarkPlayed_UnknownCharacter_Is_NoOp()
+        {
+            _store.MarkPlayed("does-not-exist");
+            Assert.Null(_store.GetLatestPlayedCharacter());
         }
     }
 }

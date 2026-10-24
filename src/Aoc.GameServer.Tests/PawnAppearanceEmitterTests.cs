@@ -237,10 +237,9 @@ namespace Aoc.GameServer.Tests
             Assert.True(open.PartialInitial);
             Assert.Equal(853u, open.CheckSequence);
 
-            // The export section: [bit0][u32 count][entries]. 15 = the archetype leaf
-            // (recursive outer = the package leaf) + the 6 ch19-local storage sub-objects
-            // (r51: + ResourceStorageComponent 10341556 — the tail's 971 payload targets
-            // it and NOTHING else registers it before the 972 bundle's own block) + "Character
+            // The export section: [bit0][u32 count][entries]. 14 = the 5 ch19-local storage sub-objects
+            // (r40: the 10341556 NoLoad entry REMOVED - ResourceStorageBind's creation
+            // block is the sole binder; see Ch19StorageExports) + "Character
             // Appearance" (2026-10-11a: the component's creation OWNERSHIP moved to this
             // chain - the ch4 no longer pre-creates it, because a pre-existing object never
             // fires the initial-section notify and therefore never activates; the fresh ch19
@@ -248,10 +247,14 @@ namespace Aoc.GameServer.Tests
             // runs BEFORE the first ch4 bunch now, so the remapped content references -
             // BaseCharacterInfo 16777230, Combat 16777228, Alignment 16777226 in the live
             // run - must be registered HERE; unregistered they hit "Stably named sub-object
-            // not found ... NOT_IN_CACHE" and their payloads were discarded).
+            // not found ... NOT_IN_CACHE" and their payloads were discarded) + the r40
+            // ResourceStorage CLASS CHAIN (the module outer + the class leaf, the last two);
+            // r47/v7: the archetype pair REMOVED from fragA (the r47 law: a NoLoad pair on
+            // cached guids still fails the fragA walk; the r46 warm-up registers the CDO for
+            // the SNA - the only fragA shape that has ever processed cleanly = 14 entries).
             Assert.Equal(0, r.ReadBit());
             uint count = r.ReadUInt32();
-            Assert.Equal(15u, count);
+            Assert.Equal(14u, count);
             (ulong obj, string path)[] blockComponentExports =
             [
                 (block.AlignmentComponent, "AlignmentComponent"),
@@ -261,24 +264,11 @@ namespace Aoc.GameServer.Tests
                 (block.AbilityComponent, "AbilityComponent"),
                 (block.StatsComponent, "StatsComponent"),
             ];
-            for (int e = 0; e < 15; e++)
+            for (int e = 0; e < 14; e++)
             {
                 Exported eOut = ReadExported(ref r);
                 Assert.NotEqual(0ul, eOut.ObjectId);
-                if (e == 1)
-                {
-                    // The package leaf (the archetype's outer).
-                    Assert.Equal(9839620482321143831UL, eOut.ObjectId);
-                    Assert.Equal("/Game/ThirdPersonCPP/Blueprints/PlayerPawn", eOut.Path);
-                }
-                else if (e == 0)
-                {
-                    Assert.Equal(SpawnEmitters.PawnArchetypeObj, eOut.ObjectId);
-                    Assert.Equal("Default__PlayerPawn_C", eOut.Path);
-                    Assert.Equal(9839620482321143831UL, eOut.Outer.ObjectId);
-                    Assert.Equal("/Game/ThirdPersonCPP/Blueprints/PlayerPawn", eOut.Outer.Path);
-                }
-                else if (e == 8)
+                if (e == 5)
                 {
                     // The appearance registration (the per-spawn block.Appearance guid,
                     // NoLoad - the region's morph block CREATES the component).
@@ -292,9 +282,9 @@ namespace Aoc.GameServer.Tests
                     Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
                     Assert.False(eOut.Outer.HasPath);
                 }
-                else if (e <= 7)
+                else if (e <= 4)
                 {
-                    (ulong obj, string path, uint checksum) = AppearanceChainEmitter.Ch19StorageExports[e - 2];
+                    (ulong obj, string path, uint checksum) = AppearanceChainEmitter.Ch19StorageExports[e];
                     Assert.Equal(obj, eOut.ObjectId);
                     Assert.Equal(path, eOut.Path);
                     Assert.Equal(60u, eOut.ServerId);
@@ -310,14 +300,13 @@ namespace Aoc.GameServer.Tests
                     Assert.False(eOut.Outer.HasPath);
                 }
             }
-            // The 6 block-component registrations ride entries 9..14 (2026-10-11d): the
-            // same NoLoad path form, checksum 0, outer = the pawn actor. Re-walk the
-            // section from the top and skip to entry 8.
+            // The 6 block-component registrations ride entries 6..11 (2026-10-11d), then
+            // the r40 class chain at 12/13. Re-walk the section from the top and skip ahead.
             Ue5BitReader rb = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
             PacketParser.ParseBunchHeader(ref rb, bunches[0].Length * 8, enforceChannelCap: false);
             Assert.Equal(0, rb.ReadBit());
-            Assert.Equal(15u, rb.ReadUInt32());
-            for (int e = 0; e < 9; e++) { ReadExported(ref rb); }
+            Assert.Equal(14u, rb.ReadUInt32());
+            for (int e = 0; e < 6; e++) { ReadExported(ref rb); }
             for (int e = 0; e < blockComponentExports.Length; e++)
             {
                 Exported bc = ReadExported(ref rb);
@@ -331,23 +320,38 @@ namespace Aoc.GameServer.Tests
                 Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), bc.Outer.Randomizer);
                 Assert.False(bc.Outer.HasPath);
             }
+            // The r40 class chain (the GmCommands form): the module outer, then the leaf.
+            Exported moduleOuter = ReadExported(ref rb);
+            Assert.Equal(SpawnEmitters.GameSystemsPluginModuleObj, moduleOuter.ObjectId);
+            Assert.Equal("/Script/GameSystemsPlugin", moduleOuter.Path);
+            Assert.True(moduleOuter.NoLoad);
+            Exported classLeaf = ReadExported(ref rb);
+            Assert.Equal(ResourceStorageBind.ClientClassObjId, classLeaf.ObjectId);
+            Assert.Equal("ResourceStorageComponent", classLeaf.Path);
+            Assert.False(classLeaf.NoLoad);
+            Assert.Equal(moduleOuter.ObjectId, classLeaf.Outer.ObjectId);
 
             // The remaps (2026-10-09d/09f): the first content fragment carries the region's
             // captured guids replaced by ours - the Owner = block.PlayerController, and the
-            // three data blocks (BaseCharacterInfo @839, CombatInfo @1323, Character
-            // Appearance @2247) = block.BaseCharacterInfo / block.CombatComponent /
+            // three data blocks = block.BaseCharacterInfo / block.CombatComponent /
             // block.Appearance, so the morphs land on the POSSESSED pawn's components.
+            // (Round 40, 2026-10-24: AOC_BIND_RESOURCE_STORAGE splices a 269-bit creation
+            // block after the fifth marker (bit 2245), so Character Appearance shifts to
+            // 2247 + 269. The captured-form anchors: Owner @690 (inside the SNA - never
+            // moves), BaseCharacterInfo @839, CombatInfo @1323, Character Appearance
+            // @2516 pre-name-delta.)
             Ue5BitReader r1 = new Ue5BitReader(bunches[1], bunches[1].Length * 8);
             ParsedBunch? frag1 = PacketParser.ParseBunchHeader(ref r1, bunches[1].Length * 8, enforceChannelCap: false);
             Assert.NotNull(frag1);
             Assert.False(frag1!.PartialInitial);
             int contentStart = r1.Position; // the remap bit offsets are content-relative
+            int delta = (profile.CharacterName.Length + 1 - 11) * 8;
             foreach ((int bit, ulong objId) in new[]
                      {
                          (690, block.PlayerController),
                          (839, block.BaseCharacterInfo),
-                         (1323, block.CombatComponent),
-                         (2247, block.Appearance),
+                         (1323 + delta, block.CombatComponent),
+                         (2247 + 269 + delta, block.Appearance),
                      })
             {
                 r1.Position = contentStart + bit;

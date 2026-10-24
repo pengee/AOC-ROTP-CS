@@ -3,6 +3,68 @@ using Aoc.Protocol.Wire;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
+//TODO: Consolidate object definitions
+public sealed class AppearanceSubObjects(ulong id, string path, uint checksum = 0, bool noLoad = true)
+{
+    public readonly ulong  Id       = id;
+    public readonly string Path     = path;
+    public readonly uint   Checksum = checksum;
+    public readonly bool   NoLoad   = noLoad;
+
+    public bool HasPath() => !string.IsNullOrEmpty(Path);
+    public bool HasChecksum() => checksum >= 0;
+
+    // The 5 ch19-local sub-objects the ch19 open registers UPFRONT (the static captured
+    // guids; the SIXTH registration - Character Appearance under the per-spawn
+    // block.Appearance guid - is added dynamically in BuildChain). 2026-10-11a: the
+    // component's creation OWNERSHIP moved to this chain: the live replay-vs-generative
+    // comparison proved the ch4-pre-created component NEVER ACTIVATES (the
+    // initial-section notify for SharedAppearanceInfoId is silent when the object
+    // pre-exists), while the ch19 stably-named block creating the component FRESH makes
+    // the notify fire, drive the setup copy, and activate it (the MergedMesh then
+    // builds - proven in the replay session). The appearance registration = the NoLoad
+    // path form (NOT a creation); the creation happens when the region's morph block
+    // references the guid. The checksums = 0 per the 2026-10-10i CHECKSUM LAW (the
+    // client verifies a declared checksum at FIRST guid resolution and disconnects on
+    // mismatch; only the verbatim tail bytes carry real ones). BaseCharacterInfo
+    // 10341540 / CombatInfo 10341542: the content blocks referencing them are remapped
+    // onto the ch4 pawn's block guids, which THIS chain's export bunch registers (see
+    // the blockComponents note in BuildChain) - their capture-form guids never appear
+    // as exports here.
+    public static AppearanceSubObjects[] GetAppearanceSubObjects = new[]
+    {
+        // The archetype = the PAWN'S CDO (guid 0x817231B97E0AE84B = 9327572450991073355 =
+        // SpawnEmitters.PawnArchetypeObj - the same guid the ch4 exports carry; the
+        // replay-fed session's log proved the genuine leaf form: "RegisterNetGUIDFromPath_
+        // Client: ObjectId: 9327572450991073355, PathName: Default__PlayerPawn_C, OuterGUID:
+        // ObjectId: 9839620482321143831" -> "InternalLoadObject loaded PlayerPawn_C /Game/
+        // ThirdPersonCPP/Blueprints/PlayerPawn.Default__PlayerPawn_C"). The genuine leaf =
+        // the SHORT package name + a REAL outer guid (the package object, whose registered
+        // path composes the full resolution) - NOT the full path with a null outer (both of
+        // which resolved NULL on the client). noLoad: false.
+        new AppearanceSubObjects(SpawnEmitters.PawnArchetypeObj, "Default__PlayerPawn_C", 0, false),
+        new AppearanceSubObjects(9839620482321143831UL, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, false),
+        //
+        new AppearanceSubObjects(10341544, "OwnerInfo"),
+        new AppearanceSubObjects(10341546, "BackpackComponent"),
+        new AppearanceSubObjects(10341548, "EquipmentComponent"),
+        new AppearanceSubObjects(10341550, "QuestStorageComponent"),
+        new AppearanceSubObjects(10341552, "RewardStorageComponent"),
+        // 2026-10-24 (r40): the r51 NoLoad entry for 10341556 REMOVED - see
+        // Ch19StorageExports; ResourceStorageBind's creation block is the sole binder.
+        // The SIXTH registration = "Character Appearance" under the per-spawn
+        // block.Appearance guid (2026-10-11a: the creation-ownership move - see the
+        // Ch19StorageExports note). NoLoad path registration only; the region's
+        // stably-named morph block creates the component FRESH, which is what makes
+        // the initial-section notify fire and the component activate. Checksum 0
+        // (the 2026-10-10i law). The tail's verbatim 972-bundle re-registers the
+        // same guid/path/outer - a consistent no-op.
+        new AppearanceSubObjects(10341554, "Character Appearance"),
+        //new AppearanceSubObjects(10341540, "BaseCharacterInfo", 0),
+        //new AppearanceSubObjects(10341542, "CombatInfo", 0),
+    };
+}
+
 /// <summary>
 /// P2 v3 (2026-10-08): the ch19 appearance chain. The v30-v33 x64dbg rounds + the SNA
 /// decode proved the pawn-channel stably "Character Appearance" block is 0-payload
@@ -62,15 +124,13 @@ public static class AppearanceChainEmitter
         (10341548, "EquipmentComponent", 0),
         (10341550, "QuestStorageComponent", 0),
         (10341552, "RewardStorageComponent", 0),
-        // 2026-10-12 (r51): the SIXTH storage component. The tail's chSeq-971
-        // ClientReceiveStoragePayload targets guid 10341556 (0x9DCCB4) — the r51 run:
-        // the payload at frame 709 hit "TargetStorage does not exist" because NOTHING
-        // registers B4 before the 972 bundle's own creation block resolves it at frame
-        // 721 (12 frames late). Registering it upfront in fragA (the same NoLoad-path
-        // form as its five siblings) lets the client resolve it on the payload's first
-        // reference — the tail now rides after the spawn route (Phase D-2), so the pawn
-        // (the outer) exists by then and the component creates on it.
-        (10341556, "ResourceStorageComponent", 0),
+        // 2026-10-24 (r40): the ResourceStorage guid 10341556 NO LONGER registers here -
+        // the r51 NoLoad-path entry ("ResourceStorageComponent", an invented path) never
+        // resolved (no native member of that name - "InternalLoadObject failed" -> the
+        // 971/985 ClientReceiveStoragePayload drops, the r32 smoking gun), and a path
+        // registration on the guid would shadow the real fix: ResourceStorageBind splices
+        // a class-carrying CREATION block into the region content, and the fragA class
+        // chain registers the UClass. The block is the sole binder of 10341556.
     ];
 
     // The region's actor-root block carries the capture's PC (10341530) as the pawn's
@@ -145,13 +205,97 @@ public static class AppearanceChainEmitter
         // the default-off flag keeps the live-proven verbatim path the default.
         if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, false))
         {
-            AppearanceCustomization synth = DefaultCustomization();
+            // RUNG-3 (2026-10-20i): when the sequencer loaded the selected character's
+            // CustomizationJson (AOC_APPEARANCE_FROM_STORE armed), the morph payload is
+            // synthesized from THAT - the per-character generated form - instead of the
+            // rung-2 captured struct slice (DefaultCustomization). Any json parse
+            // failure falls back to the rung-2 default (a warning, never a throw - the
+            // live-proven appearance must not die on a bad store row).
+            AppearanceCustomization synth;
+            if (!string.IsNullOrEmpty(profile.AppearanceJson))
+            {
+                try
+                {
+                    synth = AppearanceStoreMapper.FromJson(profile.AppearanceJson);
+                    Console.WriteLine($"[Sequencer] AOC_APPEARANCE_FROM_STORE: the morph block synthesized from the store's CustomizationJson " +
+                                      $"(race={synth.Race} gender={synth.Gender} class={synth.Class} morphs={synth.FaceMorphWeightMaps.Count} decals={synth.Decals.Count})");
+                }
+                catch (Exception ex)
+                {
+                    Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE json parse failed ({ex.Message}); falling back to the rung-2 captured struct");
+                    synth = DefaultCustomization();
+                }
+            }
+            else
+            {
+                synth = DefaultCustomization();
+            }
             byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out int synthBits);
             content = MorphBlockSynthesizer.ReplaceMorphBlockPayload(content, contentBits, synthPayload, synthBits, out contentBits);
             // The rung marker: proves which form went out (the fixture-validated
             // chain-1 leaves only — see DefaultCustomization).
             Console.WriteLine($"[Sequencer] AOC_SYNTH_MORPH: the synthetic morph block ({synthBits}b) spliced into the ch19 region ({contentBits}b)");
         }
+
+        // 2026-10-20 (round 24): patch the BaseCharacterInfo block's name field (the
+        // captured "RandomChar") to the spawn profile's CharacterName - the live run
+        // proved the client's nameplate displays THIS field, not the PC's Name property
+        // delta (NameUpdateBunch). Runs before ApplyGuidRemaps so the block walk anchors
+        // on the capture-form guid 0x9DCCA4. Gated AOC_PATCH_CHAR_NAME (default on);
+        // an anchor mismatch inside returns the content verbatim (a warning, never a
+        // throw - the spawn must not die on a moved anchor).
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
+        {
+            content = MorphBlockSynthesizer.ReplaceCharacterName(content, contentBits, profile.CharacterName, out contentBits, out bool namePatched);
+            Console.WriteLine(namePatched
+                ? $"[Sequencer] AOC_PATCH_CHAR_NAME: the BaseCharacterInfo name patched to '{profile.CharacterName}' (the region is now {contentBits}b)"
+                : "[Sequencer] >> AOC_PATCH_CHAR_NAME: the name anchor did not match; the captured name rides verbatim");
+        }
+
+        // THE RESOURCESTORAGE BIND (r40, 2026-10-24, gated AOC_BIND_RESOURCE_STORAGE
+        // default ON): splice a class-carrying DynamicSubObject creation block for the
+        // captured guid 10341556 right after the five storage marker blocks, so the
+        // client CONSTRUCTS a UResourceStorageComponent on the pawn instead of dropping
+        // the 971/985 ClientReceiveStoragePayload on a NULL TargetStorage (the r32
+        // smoking gun - see ResourceStorageBind). Runs before ApplyGuidRemaps: the bind's
+        // guid is not in the remap table (it must stay 10341556 to match the verbatim
+        // TargetStorage references), and the walk anchor is content-based, so the
+        // upstream name/morph splices cannot desync it.
+        int resourceStorageBindBits = 0;
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
+        {
+            content = ResourceStorageBind.Splice(content, contentBits, out resourceStorageBindBits);
+            // r48 FIX (2026-10-24g): contentBits MUST follow - the r40 edit updated `content`
+            // but left `contentBits` at the pre-splice size, so the fragment split truncated
+            // the SPLICED content by exactly the creation block's 269 bits (the console line
+            // printed the correct sum while the split used the stale value). The morph block's
+            // payload lost its final 269 bits -> "ReadContentBlockPayload FAILED" ->
+            // ConnectionLost (the r48 run's fatal; latent since r40 - the r44-era runs never
+            // reached the block walk because the SNA failed first).
+            contentBits += resourceStorageBindBits;
+            Console.WriteLine($"[Sequencer] AOC_BIND_RESOURCE_STORAGE: the ResourceStorage creation block ({resourceStorageBindBits}b) spliced into the ch19 region ({contentBits - resourceStorageBindBits} -> {contentBits}b)");
+        }
+
+        // The provenance metric (2026-10-20i): the region rides captured from the probe,
+        // with two generated carve-outs - the name field the patch rewrote, and (when the
+        // morph splice ran) the morph-block chain head. The rung-2 GenuineStructBits are
+        // themselves a fixture slice, so they count as captured until the store-model
+        // interior lands.
+        int regionGeneratedBits = 0;
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
+        {
+            regionGeneratedBits += System.Text.Encoding.ASCII.GetByteCount(profile.CharacterName) * 8 + 32 + 8;
+        }
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, false))
+        {
+            regionGeneratedBits += 89;   // the splice's chain head ([flag][SIP4][guid][SIP7]...[SIP0] frame)
+        }
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
+        {
+            regionGeneratedBits += resourceStorageBindBits;   // the creation block (ours, not captured)
+        }
+        EmissionProvenance.AddCaptured(contentBits - regionGeneratedBits);
+        EmissionProvenance.AddGenerated(regionGeneratedBits);
 
         // The guid remaps. The 2026-10-09f discovery: the genuine ch19 chain = THE POSSESSED
         // PAWN's chain, not a separate appearance actor - the genuine session's log shows
@@ -176,12 +320,17 @@ public static class AppearanceChainEmitter
         // the SHORT package name + a REAL outer guid (the package object, whose registered
         // path composes the full resolution) - NOT the full path with a null outer (both of
         // which resolved NULL on the client). noLoad: false.
-        List<ExportEntry> chainExports = new(10)
-        {
-            ExportEntry.Asset(SpawnEmitters.PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false),
-            ExportEntry.Asset(9839620482321143831UL, "/Game/ThirdPersonCPP/Blueprints/PlayerPawn", 0, noLoad: false),
-        };
-        chainExports[0].Outer = chainExports[1];
+        // r47 (v7): the archetype pair is GONE from fragA FOR GOOD - this time with the
+        // warm-up covering its roles. The r47 live run pinned the final law: with the pair's
+        // guids ALREADY CACHED (the warm-up's registration), the fragA walk of a
+        // NoLoad=true pair STILL fired "Failed to load path name" x2 -> IsError (the
+        // cached-guid + NoLoad walk fails on the null outer terminator), while the SAME
+        // pair processes cleanly in the eager form on a FRESH context (the warm-up bunch,
+        // ch4's open). The r44 evidence (14 entries = clean) + the r47 evidence (the
+        // warm-up registers the CDO guid BEFORE the SNA walks) = the 14-entry form is the
+        // only fragA shape that has ever processed cleanly, and the SNA's archetype
+        // reference now resolves through the warm-up's registration.
+        List<ExportEntry> chainExports = new(10);
 
         // The 5 ch19-local sub-object registrations (2026-10-09d): the genuine GUIDExport
         // fragments proved the paths and the outer = the ch19 actor, and the genuine
@@ -260,6 +409,13 @@ public static class AppearanceChainEmitter
                 Path = path,
                 Outer = actorRef,
             });
+        }
+        // THE BIND'S CLASS CHAIN (r40): register the minted UResourceStorageComponent class
+        // guid BEFORE the content fragment carrying the creation block references it (the
+        // GmCommands form - NoLoad=false so the UClass binds eagerly).
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
+        {
+            chainExports.AddRange(ResourceStorageBind.ClassExportEntries());
         }
         Ue5BitWriter chainExportsW = new(1024);
         PackageMapExporter.WriteExportSection(chainExportsW, chainExports.ToArray());
@@ -441,11 +597,16 @@ public static class AppearanceChainEmitter
 
         Ue5BitWriter writer = new(content.Length + 64);
         ActorBuilder.WriteBunchHeader(writer, context, (uint)(frag.ContentBits));
+        int tailHeaderBits = writer.BitPosition;
         for (int i = 0; i < frag.ContentBits; i++)
         {
             writer.WriteBit((content[i >> 3] >> (i & 7)) & 1);
         }
         bunches.Add(writer.ToArray());
+
+        // The provenance metric: the tail fragments ride captured; the headers are ours.
+        EmissionProvenance.AddCaptured(frag.ContentBits);
+        EmissionProvenance.AddGenerated(tailHeaderBits);
     }
 
     /// <summary>
@@ -521,10 +682,17 @@ public static class AppearanceChainEmitter
 
         Ue5BitWriter writer = new(data.Length + 64);
         ActorBuilder.WriteBunchHeader(writer, context, (uint)bits);
+        int headerBits = writer.BitPosition;
         for (int i = 0; i < bits; i++)
         {
             writer.WriteBit((data[i >> 3] >> (i & 7)) & 1);
         }
         bunches.Add(writer.ToArray());
+
+        // The provenance metric: the region content + the tail payload are tagged at
+        // their copy sites; the fragment HEADERS are writer-built. The open bunch's
+        // exports payload is generated too (the export section is written from the
+        // entry list, not copied) - tag it here since AppendFragment is its only writer.
+        EmissionProvenance.AddGenerated(headerBits + (exports == null ? 0 : bits));
     }
 }

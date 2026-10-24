@@ -8,6 +8,7 @@ using Aoc.Protocol.Wire;
 using Aoc.Store;
 using System.Diagnostics;
 using System.Text;
+using Aoc.Services.XClient;
 
 /// <summary>
 /// On handshake-complete we do NOT emit the player spawn immediately — wait a fixed
@@ -31,6 +32,7 @@ public sealed class NativeConnectSequencer : IDisposable
     
     // Optional persistent store for character/selection lookup.
     private readonly IEmulatorStore? _store;
+    private readonly XClientEmulator? _xClient;
 
     // Replay-armed path: when SPAWN_REPLAY and this is non-null, the
     // sequencer plays the full captured S→C stream (ReplayLoop) instead of the
@@ -59,12 +61,14 @@ public sealed class NativeConnectSequencer : IDisposable
     /// <param name="alloc">The NetGuidAllocator for player block allocation.</param>
     /// <param name="transport">The UdpGameTransport for sending packets.</param>
     /// <param name="store">Optional IEmulatorStore for character/selection lookup.</param>
-    public NativeConnectSequencer(GameServer server, NetGuidAllocator alloc, UdpGameTransport transport, IEmulatorStore? store = null)
+    /// <param name="xClient"></param>
+    public NativeConnectSequencer(GameServer server, NetGuidAllocator alloc, UdpGameTransport transport, IEmulatorStore? store = null, XClientEmulator? xClient = null)
     {
         _server = server;
         _alloc = alloc;
         _transport = transport;
         _store = store;
+        _xClient = xClient;
     }
 
     /// <summary>
@@ -225,15 +229,28 @@ public sealed class NativeConnectSequencer : IDisposable
         }
 
         Console.Error.WriteLine($"[Sequencer] >> OnHandshakeComplete start {session.ClientKey} Phase={session.Phase} RemoteEndpoint={session.RemoteEndpoint}");
+        EmissionProvenance.Reset();
 
         PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
         
+        Character? selected = ResolveSelectedCharacter(session);
         SpawnProfile profile = new SpawnProfile
         {
-            CharacterName = ResolveCharacterName(session),
+            CharacterName = selected?.Name ?? "StevenSharif",
             PcChSequence = (ushort) ((session.InReliableBase + 1) & 0x3FF),
             IsGm = session.IsGm,
+            // RUNG-3 (2026-10-20i): the store's creator payload drives the ch19 morph
+            // block when AOC_APPEARANCE_FROM_STORE is armed (default OFF - the rung-2
+            // captured struct slice stays the default until the live test proves the
+            // synthesized per-character form).
+            AppearanceJson = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_APPEARANCE_FROM_STORE, false)
+                ? selected?.CustomizationJson
+                : null,
         };
+        if (profile.AppearanceJson is not null)
+        {
+            Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE armed: '{profile.CharacterName}'s appearance rides the store's CustomizationJson ({profile.AppearanceJson.Length} chars)");
+        }
 
         PlayerPawnSequence sequence;
         List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> spawnRouted = [];
@@ -300,8 +317,12 @@ public sealed class NativeConnectSequencer : IDisposable
         // exports and the HUD-setup RPC.
         if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_INIT_CHAIN, true))
         {
+            // r46: +1 when the archetype warm-up rides (it takes ch3 pc+2, pushing the
+            // possession one slot - keep the ch3 reliable sequence gapless). r50: back to
+            // the r48 form - the name bunch is gated again (the r49 always-route fatal).
             bool nameRides = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false);
-            ushort baseSeq = (ushort)((profile.PcChSequence + (nameRides ? 4 : 3)) & 0x3FF);
+            bool warmupRides = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ARCHETYPE_WARMUP, true);
+            ushort baseSeq = (ushort)((profile.PcChSequence + (nameRides ? 4 : 3) + (warmupRides ? 1 : 0)) & 0x3FF);
             ushort hudSeq = baseSeq;
             byte[] hudBunch = PcV3BlockGenerator.BuildHudClassExportBunch(profile.PcChannel, hudSeq);
             spawnRouted.Add((hudBunch, profile.PcChannel, hudSeq, "BP_AOCHUD class exports"));
@@ -407,17 +428,17 @@ public sealed class NativeConnectSequencer : IDisposable
             {
                 foreach ((byte[] bunch, uint channel, ushort chSeq, string label) in spawnRouted)
                 {
-                    // The ch19 chain = BEFORE the first ch4 (pawn) bunch - the spawn-order
-                    // fix (the ownership note above).
-                    if (channel == 4 && ch19Chain != null && !ch19Sent)
-                    {
-                        ch19Sent = true;
-                        foreach ((byte[] acBunch, ushort acSeq) in ch19Chain)
-                        {
-                            SendAckPaced(session, AppearanceChainEmitter.AppearanceChannel, acSeq, acBunch);
-                        }
-                        Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain ({ch19Chain.Count} bunches) sent BEFORE the ch4 pawn bunches -> {session.ClientKey}");
-                    }
+                    // r45 (2026-10-24c): the ch19 chain NO LONGER rides before the ch4 bunches.
+                    // Three of four runs lost the package-residency race there: fragA's
+                    // archetype pair (sid=0 statics - the client eager-loads them REGARDLESS of
+                    // NoLoad) fired "Failed to load path name" -> InBunch.IsError -> the bunch
+                    // discarded as a CORRUPTED PACKET -> the partial state destroyed -> the
+                    // eternal queue. The ch4 open's own eager pair has won its race in EVERY
+                    // observed run (it processes a few frames later, after the client's map-load
+                    // async completes), so riding the ch19 chain AFTER the full spawn route means
+                    // fragA's registrations resolve from the already-bound cache with NO loads at
+                    // all - the same Phase D-2 logic the tail already uses. The chain + tail now
+                    // send together at the tail site below.
 
                     // S1: fresh packet per bunch (BuildGamePacket advances OutSeq) + resend-until-acked
                     // registration — the 2026-09-30 ledger showed one lost bunch parks the channel forever.
@@ -482,6 +503,15 @@ public sealed class NativeConnectSequencer : IDisposable
                 // "TargetStorage does not exist on client yet! Replication race condition!!!" and
                 // the payloads discarded. The genuine itself sends these deltas at pkt#84-#118,
                 // long after the opens. By now the pawn exists and the components resolved.
+                if (ch19Chain != null && !ch19Sent)
+                {
+                    ch19Sent = true;
+                    foreach ((byte[] acBunch, ushort acSeq) in ch19Chain)
+                    {
+                        SendAckPaced(session, AppearanceChainEmitter.AppearanceChannel, acSeq, acBunch);
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain ({ch19Chain.Count} bunches) sent AFTER the spawn route (the r45 race fix: fragA resolves from the bound cache, no asset loads) -> {session.ClientKey}");
+                }
                 if (ch19Tail != null)
                 {
                     foreach ((byte[] tailBunch, ushort tailSeq) in ch19Tail)
@@ -489,6 +519,109 @@ public sealed class NativeConnectSequencer : IDisposable
                         SendAckPaced(session, AppearanceChainEmitter.AppearanceChannel, tailSeq, tailBunch);
                     }
                     Console.Error.WriteLine($"[Sequencer] >> ch19 appearance TAIL ({ch19Tail.Count} bunches, chSeq {ch19Tail[0].chSeq}..{ch19Tail[^1].chSeq}) sent AFTER the spawn route -> {session.ClientKey}");
+                }
+
+                // ROUND 33->34 (2026-10-22c/2026-10-23b): the player's ch3 CONFIG WINDOWS -
+                // the genuine's fully-configured-player data derived from the replay (the
+                // user's r33 direction): window A (the quest/objectives: [960 pInit w/
+                // exports][961-963 conts][964 final]) + window B (THE CHARACTER PROGRESSION:
+                // the design-data map + the purchased skill ranks: [993 pInit w/exports]
+                // [994-995 conts][996 final]). ROUND 33 shipped only the FINALS and the
+                // client disconnected (the window-final-without-its-window law, the
+                // 2026-10-23 run: "ReadContentBlockPayload FAILED" -> back to select);
+                // ROUND 34 ships each window COMPLETE with the fixture's true partial
+                // flags, and remaps window B's genuine-pawn-guid references to the
+                // session's pawn. RIDES BEFORE the storage windows.
+                // AOC_SEND_PLAYER_CONFIG 0 = rollback.
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PLAYER_CONFIG, true))
+                {
+                    ushort pcSeq = session.NextReliableChSeq(PlayerConfigWindowProbe.Channel);
+                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName);
+                    for (int pc = 0; pc < pcBunches.Count; pc++)
+                    {
+                        ushort seq = (ushort)((pcSeq + pc) & 0x3FF);
+                        ReliableDelivery.SendReliable(session,
+                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                            PlayerConfigWindowProbe.Channel, seq, pcBunches[pc], Environment.TickCount64);
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B) sent BEFORE the storage windows -> {session.ClientKey}");
+                }
+
+                // ROUND 28 (2026-10-21): the ch3 post-init storage windows - THE ACTION-BAR
+                // PUSH. The genuine answers the client's post-init requests (the
+                // ServerRequestStorageData / the game flow's RequestInitializeCharacter) with
+                // three partial windows on the already-open ch3 (chSeq 999-1010, pkts 597-606):
+                // the Backpack, Equipment (the equipped items = the action-bar data), and
+                // QuestStorage payloads. Rides LATEST - after the ch19 tail - so the components
+                // exist first (the Phase D-2 race lesson; the genuine's own timing is post-init).
+                // AOC_SEND_PC_POSTINIT 0 = the pre-round-28 behavior (instant rollback).
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_POSTINIT, true))
+                {
+                    ushort piSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
+                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq);
+                    for (int pi = 0; pi < piBunches.Count; pi++)
+                    {
+                        ushort seq = (ushort)((piSeq + pi) & 0x3FF);
+                        ReliableDelivery.SendReliable(session,
+                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                            PcPostInitWindowEmitter.Channel, seq, piBunches[pi], Environment.TickCount64);
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total) sent after the appearance tail -> {session.ClientKey}");
+                }
+
+                // ROUND 29 (2026-10-21d) + ROUND 33: the pawn channel's post-init stream - the
+                // FOUR plain ch19 bunches the genuine sends around its tail (983 the stat/held-
+                // item set, then 67b/5150b/1508b). The live run proved the action bar populates
+                // but the spell press blocks client-locally (no activation RPC) - the 5150b
+                // delta = the ClientReceiveStoragePayload whose TargetStorage resolves NULL
+                // (the r32 smoking gun). AOC_SEND_PAWN_POSTINIT 0 = rollback.
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PAWN_POSTINIT, true))
+                {
+                    // THE chSeq COLLISION FIX (round 29b): the appearance tail's chSeqs are a
+                    // PRE-ALLOCATED contiguous range (acSeq + open.Count + idx at BuildChain
+                    // time) that never advances the session's ch19 counter - NextReliableChSeq
+                    // would return a value INSIDE the tail's range and the two streams
+                    // interleave on the wire (the 2026-10-21 23:11 run: the client merged a
+                    // mangled 78,235-bit window from the collision). Continue from the tail's
+                    // LAST chSeq instead; fall back to the counter only when no tail exists.
+                    ushort pdSeq = ch19Tail is { Count: > 0 }
+                        ? (ushort)((ch19Tail[^1].chSeq + 1) & 0x3FF)
+                        : session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
+                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq);
+                    for (int pd = 0; pd < pdBunches.Count; pd++)
+                    {
+                        ushort seq = (ushort)((pdSeq + pd) & 0x3FF);
+                        ReliableDelivery.SendReliable(session,
+                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                            PawnPostInitDeltaEmitter.Channel, seq, pdBunches[pd], Environment.TickCount64);
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> ch19 pawn post-init deltas ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B) sent after the ch3 windows -> {session.ClientKey}");
+                }
+
+                // ROUND 36 (2026-10-23d): THE STAT WRITE - the first synthesized property
+                // write on the pawn channel: [the genuine 986's 18-bit property-record
+                // block header][packed handle][packed len][the genuine's ch4-955 stat-array
+                // delta (the FastArraySerializer leaf = the item-5 form; the real values:
+                // 56.37/140.75/1.05/1/-1)]. The handle = the pawn's export-table index for
+                // AoCStatsComponent.StatRepInt32Owner - DEFAULT 59 (the frame arithmetic
+                // with the middle components unpinned), CLI-tunable. ROUND 36b (2026-10-23 16:57 run):
+                // DEFAULT OFF - the 986's 18-bit header is the RPC-CALL block type: the
+                // record CALLED export #59 = "ClientRecieveLocationAndRotationCorrection"
+                // with the stat bytes as params -> "ReceivePropertiesForRPC - Mismatch
+                // read" -> "Invalid replicated field 0" -> disconnect. THE CALIBRATION
+                // MINED: handle 59 = that RPC; the 0-1xx range = the FUNCTION table (the
+                // property handles live elsewhere / another block type). The rebuild
+                // needs a genuine PROPERTY-record block header (the ch114 delta blocks)
+                // before re-arming.
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_STAT_ARRAY, false))
+                {
+                    int statHandle = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STAT_HANDLE, StatArrayWriteEmitter.DefaultHandle);
+                    ushort swSeq = session.NextReliableChSeq(StatArrayWriteEmitter.Channel);
+                    byte[] swBunch = StatArrayWriteEmitter.Build(swSeq, statHandle);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        StatArrayWriteEmitter.Channel, swSeq, swBunch, Environment.TickCount64);
+                    Console.Error.WriteLine($"[Sequencer] >> ch4 stat-array write (handle={statHandle}, {swBunch.Length}B, chSeq {swSeq}) sent after the pawn deltas -> {session.ClientKey}");
                 }
 
                 // S2 (2026-10-01): open the world-streaming channel (ch14) — THE streaming gate.
@@ -591,6 +724,10 @@ public sealed class NativeConnectSequencer : IDisposable
         }
 
         session.Phase = ClientPhase.Connected;
+        // THE PROVENANCE METRIC (2026-10-20i): the generated-vs-captured bit ratio over
+        // everything this session's spawn route emitted (the probe-copy sites tag
+        // captured; the writer-built emitters tag generated; untagged = a metric bug).
+        Console.Error.WriteLine(EmissionProvenance.Summary());
         OnClientWorldReady?.Invoke(session);
         MarkWorldBootstrapComplete(session);
         return sequence;
@@ -634,8 +771,7 @@ public sealed class NativeConnectSequencer : IDisposable
     /// begin-play path only fires on the window close; possession = +2; name = +3, all ch3; pawn
     /// fragments = PcChSequence/+1 on ch4; the PlayerState open = PcChSequence/+1 on ch5).
     /// </summary>
-    private static List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> SpawnRoutedBunches(
-        PlayerPawnSequence sequence, SpawnProfile profile)
+    private static List<(byte[] Bunch, uint Channel, ushort ChSeq, string Label)> SpawnRoutedBunches(PlayerPawnSequence sequence, SpawnProfile profile)
     {
         bool includeName = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SPAWN_MINIMAL, false);
         ushort pc = (ushort)(profile.PcChSequence & 0x3FF);
@@ -644,16 +780,38 @@ public sealed class NativeConnectSequencer : IDisposable
             (sequence.PcSpawn, profile.PcChannel, pc, "PC open (partial-initial)"),
             (sequence.PcSpawnFinal, profile.PcChannel, (ushort)((pc + 1) & 0x3FF), "PC open final"),
         ];
+        // r46: the PAWN-ARCHETYPE WARM-UP rides BETWEEN the PC open and the first ch4
+        // bunch - it pre-loads the pawn package (retry-on-retransmission) so the ch4 open's
+        // own eager pair resolves from the bound cache instead of racing the residency (the
+        // r46 run: ch4-first lost the race 3x once ch19 stopped pre-triggering the load).
+        int possOffset = 2;
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ARCHETYPE_WARMUP, true))
+        {
+            ushort warmSeq = (ushort)((pc + 2) & 0x3FF);
+            byte[] warmBunch = PcV3BlockGenerator.BuildExportsOnlyBunch(
+                profile.PcChannel, warmSeq, SpawnEmitters.BuildPawnArchetypeWarmupEntries());
+            routed.Insert(2, (warmBunch, profile.PcChannel, warmSeq, "Pawn-archetype warm-up exports"));
+            possOffset = 3;
+            Console.Error.WriteLine($"[Sequencer] >> pawn-archetype warm-up bunch (ch3 chSeq={warmSeq}, {warmBunch.Length}B) inserted before the ch4 pawn bunches -> the r46 residency-race fix");
+        }
         for (int i = 0; i < sequence.PawnSpawnBunches.Count; i++)
         {
             routed.Add((sequence.PawnSpawnBunches[i], 4, (ushort)((pc + i) & 0x3FF), $"Pawn frag{(char)('A' + i)}"));
         }
         routed.Add((sequence.PlayerStateSpawn, 5, pc, "PlayerState open (partial-initial)"));
         routed.Add((sequence.PlayerStateFinal, 5, (ushort)((pc + 1) & 0x3FF), "PlayerState open final"));
-        routed.Add((sequence.Possession, profile.PcChannel, (ushort)((pc + 2) & 0x3FF), "Possession"));
+        routed.Add((sequence.Possession, profile.PcChannel, (ushort)((pc + possOffset) & 0x3FF), "Possession"));
+        // r50: the NameUpdate is GATED AGAIN (AOC_SPAWN_MINIMAL) - the r49 always-route
+        // FATAL'd the connection: the bunch's payload = the pre-content-block "property
+        // command" form, and the client parses EVERY bunch on an open actor channel as a
+        // content-block stream -> the payload desynced into a garbage guid read ->
+        // "ReadContentBlockHeader FAILED" -> ConnectionLost (the r50 log, ch3 seq 885).
+        // The r24-era "live-safe" note was wrong for the current channel state. The pawn
+        // tag needs the name delivered as a proper content-block record (the Phase-A root
+        // blob's Name property or the ch114 property-record form) - NOT this bunch.
         if (includeName)
         {
-            routed.Add((sequence.NameUpdate, profile.PcChannel, (ushort)((pc + 3) & 0x3FF), "NameUpdate"));
+            routed.Add((sequence.NameUpdate, profile.PcChannel, (ushort)((pc + possOffset + 1) & 0x3FF), "NameUpdate"));
         }
         // Filter out empty bunches (e.g., possession embedded in PC ActorOpen)
         return routed.Where(r => r.Bunch.Length > 0).ToList();
@@ -779,64 +937,64 @@ public sealed class NativeConnectSequencer : IDisposable
     /// <param name="session">The target client session.</param>
     /// <param name="block">The minted per-player NetGUID block.</param>
     /// <param name="profile">The spawn profile (carries ServerId).</param>
-        private void AssignPlayerGuids(ClientSession session, PlayerNetGuidBlock block, SpawnProfile profile)
+    private void AssignPlayerGuids(ClientSession session, PlayerNetGuidBlock block, SpawnProfile profile)
+    {
+        // DISABLED by default (2026-08-24 live run): these NMT-18 control bunches are an
+        // UNVALIDATED construct — the real client registered NONE of the 11 assignments
+        // (zero RegisterNetGUID_Client lines for them in AOC.log) and flagged their packet
+        // "Received corrupted packet data with SequenceId 6762". Component resolution now
+        // rides entirely on the PC open's inline export section: class GUIDs bind eagerly
+        // (NoLoad=false /Script/... chains, IDA sub_427EF30 passes bNoLoad into the resolver),
+        // and instance GUIDs are bound by the client itself when it constructs each component
+        // from its class during ReadContentBlockHeader (same flow as the channel actor).
+        // Set AOC_SEND_NETGUID_ASSIGN=1 to re-enable for experiments.
+        if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_NETGUID_ASSIGN, false))
         {
-            // DISABLED by default (2026-08-24 live run): these NMT-18 control bunches are an
-            // UNVALIDATED construct — the real client registered NONE of the 11 assignments
-            // (zero RegisterNetGUID_Client lines for them in AOC.log) and flagged their packet
-            // "Received corrupted packet data with SequenceId 6762". Component resolution now
-            // rides entirely on the PC open's inline export section: class GUIDs bind eagerly
-            // (NoLoad=false /Script/... chains, IDA sub_427EF30 passes bNoLoad into the resolver),
-            // and instance GUIDs are bound by the client itself when it constructs each component
-            // from its class during ReadContentBlockHeader (same flow as the channel actor).
-            // Set AOC_SEND_NETGUID_ASSIGN=1 to re-enable for experiments.
-            if (!GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_NETGUID_ASSIGN, false))
-            {
-                Console.Error.WriteLine("[Sequencer] >> NetGuidAssign skipped (AOC_SEND_NETGUID_ASSIGN unset; inline exports carry component classes)");
-                return;
-            }
-
-            AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
-            AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
-            AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
-            // The pawn CLASS CDO registration is now carried by the pawn export pair (run-3
-            // fix: the export pair registers the static-form 128 bits the SNA writes; the NMT
-            // flat path never resolved, and the NMT-assigned srv=60 form mismatched it).
-
-            // Assign the four native PC component INSTANCE GUIDs to the client's GLOBAL NetGUID
-            // cache. The genuine server assigns these at level load; the PC spawn's V3 content-block
-            // sub-object refs then resolve each component by GUID VALUE (full 128-bit GUID, the
-            // exported=0 SerializeObject path) rather than by a local export index. Without this the
-            // client's SerializeObject returns SubObj:Null -> ReadContentBlockHeader fails ->
-            // ContentBlockFail -> disconnect (see 2026-08-19 root cause). Pure first-principles:
-            // the instance GUIDs are deterministically minted from the PC ObjectId via
-            // SpawnEmitters.DeriveComponentObjId, never captured.
-            ulong pcObjId = block.PlayerController;
-            uint pcServerId = profile.ServerId;
-            uint pcRandomizer = SpawnEmitters.RandomHash(pcObjId);
-            for (int i = 0; i < SpawnEmitters.PcComponentScriptPaths.Length; i++)
-            {
-                // Instance GUID — the new sub-object's identity (content-block SubObj reference).
-                ulong compObj = SpawnEmitters.DeriveComponentObjId(pcObjId, (uint)(i + 1));
-                FIntrepidNetworkGUID compGuid = new FIntrepidNetworkGUID
-                {
-                    ObjectId = compObj,
-                    ServerId = pcServerId,
-                    Randomizer = pcRandomizer,
-                };
-                SendNetGuidAssign(session, compGuid, SpawnEmitters.PcComponentScriptPaths[i]);
-
-                // CLASS GUID — the content-block ClassObj reference; resolves to the component UClass.
-                ulong classObj = SpawnEmitters.DeriveComponentClassObjId(pcObjId, (uint)(i + 1));
-                FIntrepidNetworkGUID classGuid = new FIntrepidNetworkGUID
-                {
-                    ObjectId = classObj,
-                    ServerId = pcServerId,
-                    Randomizer = pcRandomizer,
-                };
-                SendNetGuidAssign(session, classGuid, SpawnEmitters.PcComponentScriptPaths[i]);
-            }
+            Console.Error.WriteLine("[Sequencer] >> NetGuidAssign skipped (AOC_SEND_NETGUID_ASSIGN unset; inline exports carry component classes)");
+            return;
         }
+
+        AssignOne(session, block.PlayerController, AssetStrings.AssetPaths.PlayerController, profile.ServerId);
+        AssignOne(session, block.Pawn, AssetStrings.AssetPaths.PlayerPawn, profile.ServerId);
+        AssignOne(session, block.PlayerState, AssetStrings.AssetPaths.PlayerState, profile.ServerId);
+        // The pawn CLASS CDO registration is now carried by the pawn export pair (run-3
+        // fix: the export pair registers the static-form 128 bits the SNA writes; the NMT
+        // flat path never resolved, and the NMT-assigned srv=60 form mismatched it).
+
+        // Assign the four native PC component INSTANCE GUIDs to the client's GLOBAL NetGUID
+        // cache. The genuine server assigns these at level load; the PC spawn's V3 content-block
+        // sub-object refs then resolve each component by GUID VALUE (full 128-bit GUID, the
+        // exported=0 SerializeObject path) rather than by a local export index. Without this the
+        // client's SerializeObject returns SubObj:Null -> ReadContentBlockHeader fails ->
+        // ContentBlockFail -> disconnect (see 2026-08-19 root cause). Pure first-principles:
+        // the instance GUIDs are deterministically minted from the PC ObjectId via
+        // SpawnEmitters.DeriveComponentObjId, never captured.
+        ulong pcObjId = block.PlayerController;
+        uint pcServerId = profile.ServerId;
+        uint pcRandomizer = SpawnEmitters.RandomHash(pcObjId);
+        for (int i = 0; i < SpawnEmitters.PcComponentScriptPaths.Length; i++)
+        {
+            // Instance GUID — the new sub-object's identity (content-block SubObj reference).
+            ulong compObj = SpawnEmitters.DeriveComponentObjId(pcObjId, (uint)(i + 1));
+            FIntrepidNetworkGUID compGuid = new FIntrepidNetworkGUID
+            {
+                ObjectId = compObj,
+                ServerId = pcServerId,
+                Randomizer = pcRandomizer,
+            };
+            SendNetGuidAssign(session, compGuid, SpawnEmitters.PcComponentScriptPaths[i]);
+
+            // CLASS GUID — the content-block ClassObj reference; resolves to the component UClass.
+            ulong classObj = SpawnEmitters.DeriveComponentClassObjId(pcObjId, (uint)(i + 1));
+            FIntrepidNetworkGUID classGuid = new FIntrepidNetworkGUID
+            {
+                ObjectId = classObj,
+                ServerId = pcServerId,
+                Randomizer = pcRandomizer,
+            };
+            SendNetGuidAssign(session, classGuid, SpawnEmitters.PcComponentScriptPaths[i]);
+        }
+    }
 
     private void AssignOne(ClientSession session, ulong objId, string path, uint serverId)
     {
@@ -884,50 +1042,51 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
-    /// Resolve the spawn character name from the persistent store. The game
-    /// client carries the PlayReply token into the StatelessConnect handshake;
-    /// we look that up first, then fall back to the most-recent selection so a
-    /// client that omits the token still spawns a real (last-selected) character.
-    /// Returns the canned "StevenSharif" only when no store/selection is available.
+    /// Resolve the session's selected character from the store (token-matched selection,
+    /// else the latest selection). Returns null when no store/selection/character is
+    /// available - callers apply their own defaults. Shared by the name and the RUNG-3
+    /// appearance json.
     /// </summary>
-    private string ResolveCharacterName(ClientSession session)
+    private Character? ResolveSelectedCharacter(ClientSession session)
     {
         if (_store == null)
         {
-            Console.Error.WriteLine("[Sequencer] >> ResolveCharacterName: no store; defaulting to StevenSharif");
-            return "StevenSharif";
+            Console.Error.WriteLine("[Sequencer] >> ResolveSelectedCharacter: no store; defaulting to StevenSharif");
+            return null;
         }
 
-        Selection? selection = null;
+        Character? character = null;
         bool byToken = false;
 
-        if (!string.IsNullOrEmpty(session.Token))
+        // Round 36: the token -> character linkage = the XClientEmulator's in-memory Play
+        // map (the Selections table retired). The fallback = the latest-played character
+        // (Characters.LastPlayedMs).
+        if (_xClient != null && !string.IsNullOrEmpty(session.Token) && _xClient.TryGetCharacterIdByToken(session.Token, out string? tokenCharId))
         {
-            selection = _store.GetSelectionByToken(session.Token);
-            byToken = selection != null;
+            character = _store.GetCharacter(tokenCharId);
+            byToken = character != null;
         }
 
-        if (selection == null)
+        if (character == null)
         {
-            Selection? latest = _store.GetLatestSelection();
+            Character? latest = _store.GetLatestPlayedCharacter();
             if (latest != null)
             {
-                Console.Error.WriteLine($"[Sequencer] >> ResolveCharacterName: token='{session.Token}' did NOT match any selection; falling back to latest selection (charId={latest.CharacterId})");
+                Console.Error.WriteLine($"[Sequencer] >> ResolveSelectedCharacter: token='{session.Token}' did not resolve via the Play-token map; falling back to the latest-played character (name={latest.Name})");
             }
-
-            selection = latest;
+            character = latest;
         }
 
-        if (selection == null)
+        if (character == null)
         {
-            Console.Error.WriteLine("[Sequencer] >> ResolveCharacterName: no selection at all; defaulting to StevenSharif");
-            return "StevenSharif";
+            Console.Error.WriteLine("[Sequencer] >> ResolveSelectedCharacter: no played character at all; defaulting to StevenSharif");
+            return null;
         }
 
-        Character? character = _store.GetCharacter(selection.CharacterId);
-        string name = character?.Name ?? "StevenSharif";
-        Console.Error.WriteLine($"[Sequencer] >> ResolveCharacterName: token='{session.Token}' byToken={byToken} charId={selection.CharacterId} -> name={name}");
-        return name;
+        // Round 38: the LastPlayedMs stamp happens at the PlayRequest receipt (the
+        // XClient's Play flow), NOT here - the resolver only reads.
+        Console.Error.WriteLine($"[Sequencer] >> ResolveSelectedCharacter: token='{session.Token}' byToken={byToken} charId={character.CharacterId} -> name={character.Name}");
+        return character;
     }
 
     /// <summary>

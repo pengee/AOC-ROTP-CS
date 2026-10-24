@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Google.Protobuf.Collections;
 using System.Text.Json.Nodes;
+using System.Collections.Concurrent;
 using System.Text.Json;
 using Google.Protobuf;
 using System.Text;
@@ -91,6 +92,12 @@ namespace Aoc.Services.XClient
 
         // Optional persistent store (EF Core + SQLite); null = in-memory only.
         private readonly IEmulatorStore? _store;
+
+        // The Play-token -> characterId map for the game-server handshake (round 36). The
+        // Aoc.Server process hosts both the XClient gRPC (which issues the tokens) and the
+        // UDP game server (which consumes them), so an in-memory map replaces the retired
+        // Selections table. Keys = the raw token AND its handshake-swapped form.
+        private readonly ConcurrentDictionary<string, string> _tokenCharacters = new();
 
         /// <summary>
         /// Creates a new XClientEmulator. If a store is present, it becomes the source of truth;
@@ -419,6 +426,68 @@ namespace Aoc.Services.XClient
         }
 
         /// <summary>
+        /// Registers a Play token -> characterId pair (the raw token AND its
+        /// GuidToHex-swapped handshake form). Called by the Play flow and by the tests
+        /// that seed the token map directly.
+        /// </summary>
+        public void RegisterPlayToken(string token, string characterId)
+        {
+            string swapped = SwapTokenForHandshake(token);
+            _tokenCharacters[token] = characterId;
+            _tokenCharacters[swapped] = characterId;
+        }
+
+        /// <summary>
+        /// Resolves the character a Play token belongs to (the game-server handshake path).
+        /// Tries the token as-given and its GuidToHex-swapped form. Returns false when the
+        /// token is unknown (the caller falls back to the latest-played character).
+        /// </summary>
+        public bool TryGetCharacterIdByToken(string token, out string characterId)
+        {
+            characterId = string.Empty;
+            if (string.IsNullOrEmpty(token)) { return false; }
+            if (_tokenCharacters.TryGetValue(token, out string? id))
+            {
+                characterId = id;
+                return true;
+            }
+            string swapped = SwapTokenForHandshake(token);
+            if (_tokenCharacters.TryGetValue(swapped, out id))
+            {
+                characterId = id;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The StatelessConnect handshake byte-swaps the PlayReply token's four 4-byte groups
+        /// before the server sees it (Ue5Primitives.GuidToHex semantics) - reproduce that
+        /// transform here so both token forms resolve (the CharacterStore.NormalizeToken
+        /// read-side behavior, preserved after the Selections retirement).
+        /// </summary>
+        private static string SwapTokenForHandshake(string token)
+        {
+            if (string.IsNullOrEmpty(token) || token.Length != 32)
+            {
+                return token;
+            }
+            Span<byte> raw = stackalloc byte[16];
+            for (int i = 0; i < 16; i++)
+            {
+                if (!byte.TryParse(token.AsSpan(i * 2, 2), System.Globalization.NumberStyles.HexNumber, null, out raw[i]))
+                {
+                    return token;
+                }
+            }
+            uint a = BitConverter.ToUInt32(raw[..4]);
+            uint b = BitConverter.ToUInt32(raw[4..8]);
+            uint c = BitConverter.ToUInt32(raw[8..12]);
+            uint d = BitConverter.ToUInt32(raw[12..16]);
+            return string.Create(null, stackalloc char[64], $"{a:x8}{b:x8}{c:x8}{d:x8}");
+        }
+
+        /// <summary>
         /// Handles GetCharactersRequest: returns all characters in the requested world as raw protobuf blobs.
         /// </summary>
         /// <param name="request">The MessageWrapper containing the GetCharactersRequest payload.</param>
@@ -427,11 +496,28 @@ namespace Aoc.Services.XClient
         {
             GetCharactersRequest? charactersRequest = GetCharactersRequest.Parser.ParseFrom(request.MessageData);
             GetCharactersReply reply = new GetCharactersReply();
+            // The character-select screen preselects the FIRST roster entry; the roster is
+            // ordered by LastPlayedMs (the most recently played leads; 0 = never, and the
+            // stable LINQ order keeps the rest). The timestamp is written at WORLD ENTRY
+            // (the game server's session establishment calls IEmulatorStore.MarkPlayed) -
+            // round 36 replaced the Selections table with Characters.LastPlayedMs.
+            // The played-order source = the FRESH store data: the game server stamps
+            // LastPlayedMs out-of-band (at world entry), so the in-memory list would be
+            // stale within this process run. The storeless mode falls back to the memory.
+            Dictionary<string, ulong> playedMs = _store != null
+                ? _store.GetAllCharacters().ToDictionary(c => c.CharacterId, c => c.LastPlayedMs)
+                : new Dictionary<string, ulong>();
             lock (_charactersLock)
             {
-                foreach (StoredCharacter character in _characters.Where(c => c.WorldId == charactersRequest.WorldId))
+                // ROUND 38 (the user's flip test verified): the character-select screen
+                // preselects the LAST roster entry, so the roster is ASCENDING by
+                // LastPlayedMs - the most recently played character lands LAST.
+                foreach (StoredCharacter character in _characters
+                             .Where(c => c.WorldId == charactersRequest.WorldId)
+                             .OrderBy(c => playedMs.TryGetValue(c.CharacterId, out ulong ms) ? ms : c.LastPlayedMs))
                 {
-                    reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character)));
+                    playedMs.TryGetValue(character.CharacterId, out ulong ms);
+                    reply.CharactersRaw.Add(ByteString.CopyFrom(BuildCharacterProto(character, ms)));
                 }
             }
             return MakeResponse(ProtocolStrings.GrpcXClient.GetCharactersReply, reply.ToByteArray(), request);
@@ -463,19 +549,31 @@ namespace Aoc.Services.XClient
         {
             CreateCharacterRequest? characterRequest = CreateCharacterRequest.Parser.ParseFrom(request.MessageData);
             string charId = RandomHex(32);
-
+            ulong timeStamp = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            
             StoredCharacter character = new StoredCharacter
             {
                 CharacterId = charId,
                 CharacterName = characterRequest.CharacterName,
                 WorldId = characterRequest.WorldId,
                 CreateInfoRaw = characterRequest.CreateCharacterInfoRaw.ToByteArray(),
-                CreatedAtMs = (ulong) DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                CreatedAtMs = timeStamp,
+                LastPlayedMs = timeStamp,
                 Level = 1,
             };
 
-            // Extract class/race/gender from the CreateCharacterInfoRaw JSON to set archetype.
-            ExtractCreateInfo(character);
+            // Extract class/race/gender from the CreateCharacterInfoRaw JSON to set the
+            // archetype/race wire ids + the gender bit; the display names land on the
+            // Archetypes/Races lookup rows (round 37).
+            (string createClassName, string createRaceName) = ExtractCreateInfo(character);
+            if (createClassName.Length != 0)
+            {
+                _store?.UpsertArchetype(character.ArchetypeId, createClassName);
+            }
+            if (createRaceName.Length != 0)
+            {
+                _store?.UpsertRace(character.RaceId, createRaceName);
+            }
 
             lock (_charactersLock)
             {
@@ -602,7 +700,16 @@ namespace Aoc.Services.XClient
             };
         
             // Record the active selection in the persistent store for game server lookup.
-            _store?.AddSelection(playRequest.CharacterId, token);
+            // The token -> character linkage for the game-server handshake (round 36: the
+            // in-memory map replaced the Selections table; the Aoc.Server hosts both sides
+            // in one process). Stored under the raw token AND its GuidToHex-swapped form -
+            // the client carries the raw PlayReply token into StatelessConnect, whose
+            // HandshakePacket byte-swaps it before the server sees it.
+            RegisterPlayToken(token, playRequest.CharacterId);
+            // THE LAST-PLAYED STAMP (round 38, the user's directive): the player has chosen
+            // to enter the game world with this character - Characters.LastPlayedMs drives
+            // the select-screen preselect ordering.
+            _store?.MarkPlayed(playRequest.CharacterId);
             return MakeResponse(ProtocolStrings.GrpcXClient.PlayReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagPlayCharacter);
         }
 
@@ -658,7 +765,7 @@ namespace Aoc.Services.XClient
             }
         
             // Encode gender (1=Male, 2=Female), race ID, level 1, and unknown field 14.
-            RawProtoCodec.EncodeUint64(result, 2, character.GenderName == "Female" ? 2u : 1u);
+            RawProtoCodec.EncodeUint64(result, 2, character.IsFemale ? 2u : 1u);
             RawProtoCodec.EncodeUint64(result, 6, ExtractRaceId(character));
             RawProtoCodec.EncodeUint64(result, 9, 1);
             RawProtoCodec.EncodeUint64(result, 14, 2);
@@ -672,7 +779,7 @@ namespace Aoc.Services.XClient
         /// </summary>
         /// <param name="character">The stored character to build the proto for.</param>
         /// <returns>A byte array containing the raw protobuf-encoded character data.</returns>
-        private static byte[] BuildCharacterProto(StoredCharacter character)
+        private static byte[] BuildCharacterProto(StoredCharacter character, ulong playedMs)
         {
             List<byte> result = [];
         
@@ -682,7 +789,12 @@ namespace Aoc.Services.XClient
             RawProtoCodec.EncodeString(result, 6, character.CharacterName);
             RawProtoCodec.EncodeString(result, 7, character.WorldId);
             RawProtoCodec.EncodeUint64(result, 10, character.CreatedAtMs);
-            RawProtoCodec.EncodeUint64(result, 11, character.CreatedAtMs);
+            // Field 11 = the UPDATED timestamp: the last time the player entered the world
+            // with this character (the client's select screen keys on it for the preselect).
+            // Never-played characters carry their creation time. The playedMs param = the
+            // FRESH store value (the in-memory copy is stale after an out-of-band MarkPlayed).
+            ulong updatedMs = playedMs != 0 ? playedMs : character.LastPlayedMs;
+            RawProtoCodec.EncodeUint64(result, 11, updatedMs != 0 ? updatedMs : character.CreatedAtMs);
 
             List<byte> bytes = [];
         
@@ -746,24 +858,28 @@ namespace Aoc.Services.XClient
 
         /// <summary>
         /// Extracts class, race, and gender from the CreateInfoRaw JSON blob, then computes
-        /// the archetype ID from the class name using ArchetypeNameToId.
+        /// the archetype ID from the class name using ArchetypeNameToId and the race id from
+        /// the create-info's field 4. Returns the display names for the Archetypes/Races
+        /// lookup upserts (round 37: the names live on the lookup rows, not the character).
         /// </summary>
         /// <param name="character">The stored character to populate with extracted info.</param>
-        private static void ExtractCreateInfo(StoredCharacter character)
+        private static (string ClassName, string RaceName) ExtractCreateInfo(StoredCharacter character)
         {
             string json = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw);
-        
-            if (json.Length == 0) { return; }
-        
+
+            if (json.Length == 0) { return (string.Empty, string.Empty); }
+
             // Parse the JSON presetGuid to extract class, race, and gender.
-            character.ClassName = RawProtoCodec.ExtractJsonString(json, "class");
-            character.RaceName = RawProtoCodec.ExtractJsonString(json, "race");
-            character.GenderName = RawProtoCodec.ExtractJsonString(json, "gender");
-        
-            if (character.ClassName.Length != 0)
+            string className = RawProtoCodec.ExtractJsonString(json, "class");
+            string raceName = RawProtoCodec.ExtractJsonString(json, "race");
+            character.IsFemale = RawProtoCodec.ExtractJsonString(json, "gender") == "Female";
+
+            if (className.Length != 0)
             {
-                character.ArchetypeId = ArchetypeNameToId(character.ClassName);
+                character.ArchetypeId = ArchetypeNameToId(className);
             }
+            character.RaceId = ExtractRaceId(character);
+            return (className, raceName);
         }
 
         /// <summary>
@@ -822,12 +938,10 @@ namespace Aoc.Services.XClient
             WorldId = character.WorldId,
             ArchetypeId = character.ArchetypeId,
             RaceId = character.RaceId,
-            GenderId = character.GenderId,
+            IsFemale = character.IsFemale,
             Level = character.Level,
-            ClassName = character.ClassName,
-            RaceName = character.RaceName,
-            GenderName = character.GenderName,
             CreatedAtMs = character.CreatedAtMs,
+            LastPlayedMs = character.LastPlayedMs,
             CustomizationJson = RawProtoCodec.ExtractCustomizationJson(character.CreateInfoRaw),
             RawProfileBytes = character.CreateInfoRaw,
         };
@@ -845,13 +959,11 @@ namespace Aoc.Services.XClient
             WorldId = character.WorldId,
             CreateInfoRaw = character.RawProfileBytes ?? Array.Empty<byte>(),
             CreatedAtMs = character.CreatedAtMs,
+            LastPlayedMs = character.LastPlayedMs,
             ArchetypeId = character.ArchetypeId,
             RaceId = character.RaceId,
-            GenderId = character.GenderId,
+            IsFemale = character.IsFemale,
             Level = character.Level,
-            ClassName = character.ClassName,
-            RaceName = character.RaceName,
-            GenderName = character.GenderName,
         };
         #endregion
 
@@ -881,13 +993,11 @@ namespace Aoc.Services.XClient
                         ["world_id"] = character.WorldId,
                         ["create_info_hex"] = Convert.ToHexString(character.CreateInfoRaw),
                         ["created_at_ms"] = character.CreatedAtMs,
+                        ["last_played_ms"] = character.LastPlayedMs,
                         ["archetype_id"] = character.ArchetypeId,
                         ["race_id"] = character.RaceId,
-                        ["gender_id"] = character.GenderId,
+                        ["is_female"] = character.IsFemale,
                         ["level"] = character.Level,
-                        ["class_name"] = character.ClassName,
-                        ["race_name"] = character.RaceName,
-                        ["gender_name"] = character.GenderName,
                     };
                     array.Add(jsonObject);
                 }
@@ -922,13 +1032,11 @@ namespace Aoc.Services.XClient
                             WorldId = element.GetProperty("world_id").GetString() ?? string.Empty,
                             CreateInfoRaw = element.TryGetProperty("create_info_hex", out JsonElement h) ? Convert.FromHexString(h.GetString() ?? string.Empty) : Array.Empty<byte>(),
                             CreatedAtMs = element.TryGetProperty("created_at_ms", out JsonElement m) ? m.GetUInt64() : 0,
+                            LastPlayedMs = element.TryGetProperty("last_played_ms", out JsonElement lp) ? lp.GetUInt64() : 0,
                             ArchetypeId = element.TryGetProperty("archetype_id", out JsonElement a) ? a.GetUInt64() : 0,
                             RaceId = element.TryGetProperty("race_id", out JsonElement r) ? r.GetUInt64() : 0,
-                            GenderId = element.TryGetProperty("gender_id", out JsonElement g) ? g.GetUInt64() : 0,
+                            IsFemale = element.TryGetProperty("is_female", out JsonElement gf) && gf.GetBoolean(),
                             Level = element.TryGetProperty("level", out JsonElement l) ? l.GetUInt32() : 1,
-                            ClassName = element.TryGetProperty("class_name", out JsonElement cn) ? cn.GetString() ?? string.Empty : string.Empty,
-                            RaceName = element.TryGetProperty("race_name", out JsonElement rn) ? rn.GetString() ?? string.Empty : string.Empty,
-                            GenderName = element.TryGetProperty("gender_name", out JsonElement gn) ? gn.GetString() ?? string.Empty : string.Empty,
                         };
                         _characters.Add(character);
                     }

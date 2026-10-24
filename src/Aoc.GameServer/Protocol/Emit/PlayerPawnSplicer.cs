@@ -83,6 +83,15 @@ namespace Aoc.GameServer.Protocol.Emit
             byte[] pcPayload = PcV3BlockGenerator.Build(block.PlayerController, profile.ServerId, SpawnEmitters.RandomHash(block.PlayerController), profile, block, out int payloadBits, profile.IsGm || includePcInitChain, blockDump, sendPcRootState);
             byte[] pcBunch = PcV3BlockGenerator.BuildBunch(pcPayload, payloadBits, profile);
 
+            // r47 (2026-10-24f): the BAKED-SEQ LAW — the bunch header's ChSequence is written
+            // into the bytes at build time and the CLIENT reads THAT, not the route's seq. With
+            // the r46 archetype warm-up occupying pc+2, the possession must bake pc+3 (a stale
+            // pc+2 = the client drops the bunch as "outdated" — the r47 live proof: the
+            // possession arrived carrying the warm-up's seq and the whole ch3 stream gapped).
+            // The NameUpdate follows the same shift when it rides (AOC_SPAWN_MINIMAL).
+            bool warmupRides = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ARCHETYPE_WARMUP, true);
+            int possSlot = warmupRides ? 3 : 2;
+
             return new PlayerPawnSequence
             {
                 PcSpawn = pcBunch,
@@ -90,13 +99,12 @@ namespace Aoc.GameServer.Protocol.Emit
                 PawnSpawnBunches = SpawnEmitters.BuildPawnSpawnFragments(block, profile, includeAppearance),
                 PlayerStateSpawn = SpawnEmitters.BuildPlayerStateSpawn(block, profile),
                 PlayerStateFinal = SpawnEmitters.BuildPlayerStateFinal(block, profile),
-                NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, profile.PcChSequence + 3, profile.CharacterName, 0x6A),
+                NameUpdate = NameUpdateBunch.BuildBunchV2(profile.PcChannel, (ushort)((profile.PcChSequence + possSlot + 1) & 0x3FF), profile.CharacterName, 0x6A),
 
-                // Possession (2026-08-28, round 38: sequenced at PcChSequence + 2 — after the
-                // open's partial window closes at +1): replicate PC.Pawn (wire handle 90) with
-                // the pawn's 129-bit NetGUID on ch3. This is what makes the live client possess
-                // the pawn (the retired ClientRestart-RPC model in PossessionBunch is wrong).
-                Possession = PossessionEmitter.Build(block, profile),
+                // Possession (2026-08-28, round 38: after the open's partial window closes at
+                // +1; r47: +3 when the warm-up rides — see the BAKED-SEQ LAW above): replicate
+                // PC.Pawn (wire handle 90) with the pawn's 129-bit NetGUID on ch3.
+                Possession = PossessionEmitter.Build(block, profile, (ushort)((profile.PcChSequence + possSlot) & 0x3FF)),
             };
         }
     }

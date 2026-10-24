@@ -8,6 +8,7 @@ using Aoc.Store;
 using Aoc.Protocol.Wire;
 using System;
 using Xunit;
+using Aoc.Services.XClient;
 
 namespace Aoc.GameServer.Tests
 {
@@ -36,7 +37,9 @@ namespace Aoc.GameServer.Tests
                 WorldId = "aoc-emu-uswest0-local",
             });
             token = "tok-xyz";
-            store.AddSelection("cid-1", token);
+            // Round 36: the resolution = the latest-played character (the timestamp the
+            // game server stamps at world entry); the token map lives on the XClientEmulator.
+            store.MarkPlayed("cid-1");
             return store;
         }
 
@@ -60,7 +63,7 @@ namespace Aoc.GameServer.Tests
             // via BuildGamePacket), so the NameUpdate seq must be derived from the pre-call value.
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 4, "StevenSharif", 0x6A);
         
             Assert.Equal(expected, nameUpdate);
         }
@@ -80,7 +83,7 @@ namespace Aoc.GameServer.Tests
 
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 4, "StevenSharif", 0x6A);
             Assert.Equal(expected, nameUpdate);
         }
 
@@ -96,7 +99,7 @@ namespace Aoc.GameServer.Tests
 
             byte[] nameUpdate = result.NameUpdate;
             uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "StevenSharif", 0x6A);
+            byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 4, "StevenSharif", 0x6A);
             Assert.Equal(expected, nameUpdate);
         }
 
@@ -119,16 +122,16 @@ namespace Aoc.GameServer.Tests
                 store.UpsertCharacter(new Character { CharacterId = "cid-2", Name = "Bob", WorldId = "aoc-emu-uswest0-local" });
 
                 string tokenAlice = "00112233445566778899aabbccddeeff";
-                string tokenBob = "ffeeddccbbaa99887766554433221100";
                 // Wire form = the byte-swapped token the client carries into the handshake.
                 string wireAlice = Ue5Primitives.GuidToHex(Convert.FromHexString(tokenAlice));
 
-                // cid-2 added last -> it is the "latest" selection.
-                store.AddSelection("cid-1", tokenAlice);
-                store.AddSelection("cid-2", tokenBob);
+                // Round 36: the token -> character linkage = the XClientEmulator's in-memory
+                // map (the Selections table retired); the map keys include the swapped form.
+                XClientEmulator emu = new XClientEmulator(charactersPath: null, store: store);
+                emu.RegisterPlayToken(tokenAlice, "cid-1");
 
                 Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
-                NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
+                NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store, emu);
 
                 ClientSession cs = new ClientSession { ClientKey = "127.0.0.1:8888", Token = wireAlice };
                 ushort outSeqBefore = cs.OutSeq;
@@ -136,7 +139,7 @@ namespace Aoc.GameServer.Tests
 
                 byte[] nameUpdate = result.NameUpdate;
                 uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-                byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "Alice", 0x6A);
+                byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 4, "Alice", 0x6A);
                 Assert.Equal(expected, nameUpdate);
             }
             finally
@@ -160,8 +163,8 @@ namespace Aoc.GameServer.Tests
                 store.Initialize();
                 store.UpsertCharacter(new Character { CharacterId = "cid-1", Name = "Alice", WorldId = "aoc-emu-uswest0-local" });
                 store.UpsertCharacter(new Character { CharacterId = "cid-2", Name = "Bob", WorldId = "aoc-emu-uswest0-local" });
-                store.AddSelection("cid-1", "00112233445566778899aabbccddeeff");
-                store.AddSelection("cid-2", "ffeeddccbbaa99887766554433221100");
+                // Round 36: the fallback = the latest-played character.
+                store.MarkPlayed("cid-2");
 
                 Net.GameServer server = new Net.GameServer(new GameServerConfig { BindIp = "127.0.0.1", Port = 0 });
                 NativeConnectSequencer sequencer = new NativeConnectSequencer(server, new NetGuidAllocator(), new UdpGameTransport(server), store);
@@ -177,7 +180,7 @@ namespace Aoc.GameServer.Tests
 
                     // Fallback observable: name resolves to the latest selection (Bob).
                     uint pcCh = (uint)((outSeqBefore + 1) & 0x3FF);
-                    byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 3, "Bob", 0x6A);
+                    byte[] expected = NameUpdateBunch.BuildBunchV2(3, pcCh + 4, "Bob", 0x6A);
                     Assert.Equal(expected, result.NameUpdate);
                 }
                 finally
@@ -185,7 +188,7 @@ namespace Aoc.GameServer.Tests
                     Console.SetError(original);
                 }
 
-                Assert.Contains("falling back to latest selection", captured.ToString());
+                Assert.Contains("falling back to the latest-played character", captured.ToString());
             }
             finally
             {

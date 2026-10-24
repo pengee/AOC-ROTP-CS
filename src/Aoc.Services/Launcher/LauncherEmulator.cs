@@ -1,9 +1,10 @@
 using Google.Protobuf;
-using IcsLauncher;
 using IcsCommon;
+using IcsLauncher;
 
 namespace Aoc.Services.Launcher
 {
+    
     /// <summary>
     /// Pure Launcher emulator: handles NDA signed/signed, connection infos, patching,
     /// session, keep-alive, and echo messages with deterministic stub data.
@@ -29,12 +30,12 @@ namespace Aoc.Services.Launcher
             public string Executable { get; set; } = @"AOC\Binaries\Win64\AOCClient-Win64-Shipping.exe";
 
             // Extra command-line arguments appended to the launch string.
-            public string Arguments { get; set; } = "";
+            public string Arguments { get; set; }
 
             // File storage location (unused in emulator mode).
             public string FileStorage { get; set; } = "";
         }
-
+        
         // Launcher configuration — used by BuildConnectionInfosReply and other methods.
         private readonly Config _config;
 
@@ -129,7 +130,7 @@ namespace Aoc.Services.Launcher
                     Tags = { ["emu"] = "true" }
                 }
             };
-        
+            
             return reply;
         }
 

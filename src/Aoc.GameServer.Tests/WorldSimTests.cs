@@ -181,9 +181,14 @@ namespace Aoc.GameServer.Tests
             // chSeq 958/959/992, gated AOC_SEND_PC_LOGIN_RESPONSES default ON). The
             // round-42 PlayerState-link is gated behind AOC_SEND_PS_LINK (DEFAULT OFF since
             // r43: the r46 law — the [0][1] delta path is RPC-only).
-            Assert.Equal(expected.Count + 5, cs.PendingSpawnBunches.Count);
-            for (int i = 0; i < expected.Count; i++)
-                Assert.Equal(expected[i], cs.PendingSpawnBunches[i]);
+            // r46: the PAWN-ARCHETYPE WARM-UP rides at index 2 (between the PC open pair
+            // and the pawn fragments — the residency-race fix), +1 bunch.
+            Assert.Equal(expected.Count + 6, cs.PendingSpawnBunches.Count);
+            Assert.Equal(expected[0], cs.PendingSpawnBunches[0]);  // PC open
+            Assert.Equal(expected[1], cs.PendingSpawnBunches[1]);  // PC open final
+            Assert.NotEmpty(cs.PendingSpawnBunches[2]);            // the r46 warm-up exports bunch
+            for (int i = 2; i < expected.Count; i++)
+                Assert.Equal(expected[i], cs.PendingSpawnBunches[i + 1]);
             Assert.NotEmpty(cs.PendingSpawnBunches[^5]);   // the BP_AOCHUD class-export bunch
             Assert.NotEmpty(cs.PendingSpawnBunches[^4]);   // the HUD-setup RPC bunch (h53/BP_AOCHUD_C)
             Assert.NotEmpty(cs.PendingSpawnBunches[^3]);   // voice+streaming-status (h70/h27/h69)

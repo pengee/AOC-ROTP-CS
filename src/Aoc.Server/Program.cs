@@ -40,7 +40,8 @@ builder.Services.AddSingleton<IEmulatorStore>(store);
 builder.Services.AddSingleton<AuthEmulator>();
 builder.Services.AddSingleton<LauncherEmulator>();
 builder.Services.AddSingleton<Aoc.Services.Tether.TetherSession>();
-builder.Services.AddSingleton(sp => new XClientEmulator("data/characters.json", sp.GetRequiredService<IEmulatorStore>()));
+XClientEmulator xclientEmulator = new XClientEmulator("data/characters.json", store);
+builder.Services.AddSingleton(xclientEmulator);
 
 // UDP tether transport — the real transport the game client (AOCClient.exe) speaks.
 int httpPort = builder.Configuration.GetValue<int>("HttpPort", 5000);
@@ -57,7 +58,7 @@ app.Services.GetRequiredService<LauncherEmulator>().TetherPort = tetherServer.Po
 app.Lifetime.ApplicationStopping.Register(() => tetherServer.Stop());
 
 // Live-world game-server transport (UDP 7229): StatelessConnect handshake + Session-G player spawn.
-GameServerHost gameServerHost = new GameServerHost(null, store);
+GameServerHost gameServerHost = new GameServerHost(null, store, xclientEmulator);
 gameServerHost.Start();
 
 // Reconcile the game-server port end-to-end: tell XClient PlayReply and Launcher launch args the real UDP endpoint.

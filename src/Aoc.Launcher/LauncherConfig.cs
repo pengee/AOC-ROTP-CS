@@ -49,6 +49,7 @@ namespace Aoc.Launcher
         LogLoadingScreen,
         LogStreaming,
         LogRenderer,
+        LogRep,
         LogRHI,
         LogSlate,
         LogStaticMesh,
@@ -114,6 +115,7 @@ namespace Aoc.Launcher
             { LogEvents.LogIntrepidNetReplicationGraph, LogLevels.VeryVerbose },
             { LogEvents.LogIntrepidNetServiceHandler, LogLevels.VeryVerbose },
             { LogEvents.LogIntrepidNetServiceManager, LogLevels.VeryVerbose },
+            { LogEvents.LogRep, LogLevels.VeryVerbose },
         };
 
         /// <summary>

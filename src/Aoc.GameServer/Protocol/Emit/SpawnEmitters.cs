@@ -41,6 +41,16 @@ namespace Aoc.GameServer.Protocol.Emit
         /// NativeConnectSequencer copies here during spawn assembly.
         /// </summary>
         public bool IsGm { get; set; }
+
+        /// <summary>
+        /// RUNG-3 (2026-10-20i): the selected character's CustomizationJson (the client
+        /// creator's own payload, captured by the XClient CreateCharacter flow). When
+        /// non-null, AppearanceChainEmitter synthesizes the ch19 morph block from it
+        /// (AppearanceStoreMapper -> MorphBlockSynthesizer.Build) instead of the rung-2
+        /// captured struct slice. The sequencer populates this only while
+        /// AOC_APPEARANCE_FROM_STORE is armed (default OFF).
+        /// </summary>
+        public string? AppearanceJson { get; set; }
     }
 
     public static class SpawnEmitters
@@ -342,6 +352,24 @@ namespace Aoc.GameServer.Protocol.Emit
                 });
             }
             return entries;
+        }
+
+        /// <summary>
+        /// r46 (2026-10-24d): the PAWN-ARCHETYPE WARM-UP entries - the same eager pair the
+        /// pawn open and the ch19 fragA export (the CDO leaf + its package outer), sent on a
+        /// dedicated exports-only ch3 bunch BEFORE the first ch4 bunch. The first attempt's
+        /// eager load may fail-and-drop one packet (the package not yet resident), but the
+        /// failed attempt TRIGGERS the client's async package load and the reliable
+        /// retransmission lands after it completes - so every later reference (the ch4 open,
+        /// the ch19 SNA) resolves from the bound cache. See
+        /// <see cref="PcV3BlockGenerator.BuildExportsOnlyBunch"/> for the recovery rationale.
+        /// </summary>
+        public static ExportEntry[] BuildPawnArchetypeWarmupEntries()
+        {
+            ExportEntry package = ExportEntry.Asset(9839620482321143831UL, AssetStrings.AssetPaths.PlayerPawn, 0, noLoad: false);
+            ExportEntry cdo = ExportEntry.Asset(PawnArchetypeObj, "Default__PlayerPawn_C", 0, noLoad: false);
+            cdo.Outer = package;
+            return [package, cdo];
         }
 
         /// <summary>

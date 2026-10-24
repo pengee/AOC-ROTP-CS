@@ -107,10 +107,16 @@ namespace Aoc.GameServer.Protocol.Emit
 
             Ue5BitWriter writer = new((bitCount + 7) / 8 + 64);
             ActorBuilder.WriteBunchHeader(writer, context, (uint)bitCount);
+            int headerBits = writer.BitPosition;
             for (int i = 0; i < bitCount; i++)
             {
                 writer.WriteBit((content[(startBit + i) >> 3] >> ((startBit + i) & 7)) & 1);
             }
+
+            // The provenance metric (2026-10-20i): the content = the captured window
+            // verbatim; the header = our writer-built grammar.
+            EmissionProvenance.AddCaptured(bitCount);
+            EmissionProvenance.AddGenerated(headerBits);
             return writer.ToArray();
         }
     }

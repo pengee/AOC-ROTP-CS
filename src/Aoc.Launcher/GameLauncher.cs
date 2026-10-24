@@ -44,34 +44,14 @@ namespace Aoc.Launcher
                 return false;
             }
         
-            // 
-            if (_config.EnableVerboseLogging)
-            {
-                string filePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), @"AOC\Saved\Config\WindowsClient\Engine.ini");
-            
-                using StreamWriter outputFile = File.AppendText(filePath);
-            
-                outputFile.WriteLine("[Core.Log]");
+            string engineIniFilePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), @"AOC\Saved\Config\WindowsClient\Engine.ini");
 
-                LogEvents[] logEvents = LauncherConfig.GetAllEvents();
-
-                // set logging state
-                foreach (LogEvents logEvent in logEvents)
-                {
-                    if (_config.EnableTargetedLogging)
-                    {
-                        outputFile.WriteLine(
-                            LauncherConfig.TargetedLogSettings.TryGetValue(logEvent, out LogLevels logSetting)
-                                ? $"{logEvent}={logSetting}"
-                                : $"{logEvent}={LogLevels.None}");
-                    }
-                    else if (_config.EnableVerboseLogging)
-                    {
-                        outputFile.WriteLine($"{logEvent}={LogLevels.VeryVerbose}");
-                    }
-                }
-            }
-        
+            //
+            SetLogEvents(engineIniFilePath);
+            
+            //
+            //AddConsoleVariables(engineIniFilePath, "Feature.Watermark.Show=0");
+            
             string args = $"-LauncherTetherPort={_config.TetherPort}";
         
             if (!string.IsNullOrWhiteSpace(_config.ClientExtraArgs))
@@ -104,6 +84,57 @@ namespace Aoc.Launcher
             Console.WriteLine("Game client started (PID {0}).", proc.Id);
         
             return true;
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="filePath"></param>
+        /// <param name="consoleVars"></param>
+        private static void AddConsoleVariables(string filePath, params string[] consoleVars)
+        {
+            if(consoleVars is not { Length: > 0 }) { return; }
+            
+            using StreamWriter outputFile = File.AppendText(filePath);
+            outputFile.WriteLine("[ConsoleVariables]");
+            foreach (string consoleVar in consoleVars)
+            {
+                outputFile.WriteLine(consoleVar);
+            }
+            outputFile.Close();
+        }
+
+        /// <summary>
+        /// 
+        /// </summary>
+        /// <param name="filePath"></param>
+        private void SetLogEvents(string filePath)
+        {
+            if (!_config.EnableVerboseLogging) return;
+            
+            using StreamWriter outputFile = File.AppendText(filePath);
+            
+            outputFile.WriteLine("[Core.Log]");
+
+            LogEvents[] logEvents = LauncherConfig.GetAllEvents();
+
+            // set logging state
+            foreach (LogEvents logEvent in logEvents)
+            {
+                if (_config.EnableTargetedLogging)
+                {
+                    outputFile.WriteLine(
+                        LauncherConfig.TargetedLogSettings.TryGetValue(logEvent, out LogLevels logSetting)
+                            ? $"{logEvent}={logSetting}"
+                            : $"{logEvent}={LogLevels.None}");
+                }
+                else if (_config.EnableVerboseLogging)
+                {
+                    outputFile.WriteLine($"{logEvent}={LogLevels.VeryVerbose}");
+                }
+            }
+            
+            outputFile.Close();
         }
     }
 }

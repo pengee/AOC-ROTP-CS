@@ -77,8 +77,15 @@ namespace Aoc.GameServer.Protocol.Emit
         /// <summary>
         /// Build the full ch3 possession bunch: delta (non-open, reliable) header wrapping the
         /// property-change content, sequenced immediately after the PC actor-open (PcChSequence + 1).
+        /// <summary>
+        /// Build the full ch3 possession bunch: delta (non-open, reliable) header wrapping the
+        /// property-change content. <paramref name="chSeq"/> = the channel sequence baked into
+        /// the bunch header — the r47 law: the CLIENT reads the header's seq, not the route's,
+        /// so the caller must pass the slot the bunch actually occupies (pc+3 when the r46
+        /// archetype warm-up rides at pc+2, else pc+2; a stale seq = the client drops the
+        /// bunch as "outdated" and the reliable stream gaps forever).
         /// </summary>
-        public static byte[] Build(PlayerNetGuidBlock block, SpawnProfile profile)
+        public static byte[] Build(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeq)
         {
             (byte[] content, int bitCount) = BuildContent(block, profile);
             uint contentBits = (uint)bitCount;
@@ -86,9 +93,7 @@ namespace Aoc.GameServer.Protocol.Emit
             EmitContext context = new()
             {
                 Channel = profile.PcChannel,
-                // Round 38: PcChSequence + 2 — the PC open now occupies [+0, +1] as a partial
-                // window (the 954/955 form); the possession follows the window's close.
-                ChSequence = profile.PcChSequence + 2,
+                ChSequence = chSeq,
                 IsReliable = true,
                 IsPartial = false,
                 IsControl = false,

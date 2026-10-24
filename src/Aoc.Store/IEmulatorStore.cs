@@ -74,30 +74,45 @@ namespace Aoc.Store
         /// <param name="worldId">The world ID to count characters for</param>
         /// <returns>The character count for the specified world</returns>
         int CountInWorld(string worldId);
+
+        /// <summary>
+        /// Inserts the archetype lookup row (or updates its name) - called at character
+        /// creation with the wire id + the class display name.
+        /// </summary>
+        void UpsertArchetype(ulong archetypeId, string name);
+
+        /// <summary>
+        /// Inserts the race lookup row (or updates its name) - called at character
+        /// creation with the wire id + the race display name.
+        /// </summary>
+        void UpsertRace(ulong raceId, string name);
+
+        /// <summary>
+        /// Retrieves all archetype lookup rows.
+        /// </summary>
+        IReadOnlyList<Archetype> GetArchetypes();
+
+        /// <summary>
+        /// Retrieves all race lookup rows.
+        /// </summary>
+        IReadOnlyList<Race> GetRaces();
         #endregion
 
-        #region Selection
+        #region Played
         /// <summary>
-        /// Adds a character selection record with the current UTC timestamp.
+        /// Marks the character as played NOW (Unix ms). Written when the player enters the
+        /// world with the character (the game-server session establishment) - the timestamp
+        /// drives the character-select preselect ordering (round 36).
         /// </summary>
-        /// <param name="characterId">The selected character's ID</param>
-        /// <param name="token">A unique token for this selection</param>
-        /// <param name="clientKey">Optional client key</param>
-        /// <param name="charId">Optional char ID</param>
-        void AddSelection(string characterId, string token, string clientKey = "", string charId = "");
+        /// <param name="characterId">The character that entered the world.</param>
+        void MarkPlayed(string characterId);
 
         /// <summary>
-        /// Retrieves the selection with the given token, returning the most recent entry.
+        /// Retrieves the character with the latest LastPlayedMs (the most recently played),
+        /// or null when no character has been played yet.
         /// </summary>
-        /// <param name="token">The selection token to look up</param>
-        /// <returns>The Selection, or null if not found</returns>
-        Selection? GetSelectionByToken(string token);
-
-        /// <summary>
-        /// Retrieves the most recent selection record.
-        /// </summary>
-        /// <returns>The latest Selection, or null if none exist</returns>
-        Selection? GetLatestSelection();
+        /// <returns>The most recently played Character, or null.</returns>
+        Character? GetLatestPlayedCharacter();
         #endregion
     }
 }

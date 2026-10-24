@@ -152,6 +152,16 @@
 * EngineNetVer >= 18: `bOuterIsActor` 1 bit; only if 0 an Outer GUID follows (vtable+352)
 * On success the client `StaticConstructObject_Internal`s the component and registers it
 
+  **Registration semantics (r40, 2026-10-24 - VERIFIED offline, live test pending):** a fragA
+  NoLoad PATH export resolves ONLY against an object the client can find by name under the outer
+  (a NATIVE pawn member - how the five storage markers 0x9DCCA8..B0 resolve); a DYNAMICALLY
+  created component (e.g. UResourceStorageComponent, guid 10341556 - the genuine's next
+  allocation after the pawn's 8 subs, with NO registration anywhere in the fixture) needs the
+  CLASS-CARRYING block form above + a fragA class-chain export (leaf NoLoad=false under the
+  /Script module package - the GmCommands form). The 139-bit stably-named markers in region 955
+  ([00][guid][stably=1][SIP 0]) bind guids only; they never construct. See
+  ResourceStorageBind.cs + STATUS 2026-10-24h.
+
 ### 2.2 Payload
 `ReadContentBlockPayload sub_3F2DA40` (re-synced 2026-08-25 against the decompile; 2026-09-14 reader identity):
 * If the header's out-flag byte is set (the **bDeleted** path only) → 0-bit sub-reader, NO length read.

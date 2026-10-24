@@ -1864,6 +1864,1299 @@
 >
 > **Milestone/phase tracking** lives in `plans/PLAN - Roadmap.md`.
 
+### 2026-10-20g - E-C round 24: THE BEGIN-PLAY WALL FELL IN THE LIVE SESSION (CATCHUP-1 -> BEGINPLAY-PC -> SETAI(1), the client IN-WORLD: the environment + the pawn render) + THE NAME FIX SHIPPED (ReplaceCharacterName, gated AOC_PATCH_CHAR_NAME default ON) + THE ACTION-BAR LEAD (the pawn channel's unreplayed chSeq 984-986 window)
+
+- THE LIVE PROOF (2026-10-20 23:39 UTC run, AOC_SYNTH_MORPH 1, the v53 instrument
+  loaded): the full predicted chain fired in one of OUR sessions for the first
+  time - x64dbg trace: V53 CATCHUP-1 (line 1337, world=...A3069520) -> V53
+  BEGINPLAY-PC (line 2795, pc=...18FB0040) -> V53 SETAI world=...3E7A0150 val=1
+  (line 2822) -> the later GATEC lines read begun=1. AOC.log: "Completed Partial
+  Bunch. Channel: 6 ChSequence: 48. NumBits Total: 123841" (= our 127,314-bit
+  window: the 3,473-bit exports-only initial + 123,841 content bits), "Channel now
+  fully open. ChIndex: 6", SetChannelActor AoCGameStateBP_C (NetGUID
+  4608|60|1860730596), then "[Verra_World_Master_C_0] Client Event IntrepidInitialize"
+  + "Calling RequestInitializeCharacter" + "Calling InitializeHUDModeForInGame".
+  USER-VISIBLE RESULT: the environment around the player was visible and looked
+  correct; the player pawn was visible and looked correct. The r23 ch6 GameState
+  window fix is CONFIRMED as the begin-play root cause and fix.
+- THE TWO REMAINING ISSUES (user report): (1) the player name displayed
+  "RandomChar" (the captured data) instead of the configured "MyHero"; (2) the
+  action bar was not visible - the class/abilities did not load (zero
+  LogAoC_Ability lines in our session vs 100 in the full-replay log; the ability
+  system never initialized).
+- THE NAME ROOT CAUSE + THE FIX (shipped): the nameplate reads the BaseCharacterInfo
+  block's name field in the ch19 region-955 content - the raw-archive FString
+  [i32 len incl NUL][len bytes], MEASURED at the block's payload offset +169
+  (region bit 1153; the first 169 payload bits are other fields - the dump test
+  TmpCharNameAnchorDump pins it). The PC's Name property delta (NameUpdateBunch)
+  is NOT what the nameplate shows. MorphBlockSynthesizer.ReplaceCharacterName:
+  the same block-walk + SIP-back-decode surgery as ReplaceMorphBlockPayload, one
+  level deeper - scans the 0x9DCCA4 block's payload for the exact captured
+  [i32 11]["RandomChar ] pattern, replaces it with the new FString, re-encodes
+  the block's NumPayloadBits SIP, splices the stream. Fail-safe: ANY anchor
+  mismatch returns the content UNCHANGED (patched=false) - never a throw. Wired
+  in AppearanceChainEmitter.BuildChain AFTER the morph splice, BEFORE
+  ApplyGuidRemaps (the walk anchors on the capture-form guid 0x9DCCA4); gate
+  AOC_PATCH_CHAR_NAME DEFAULT ON; the name = SpawnProfile.CharacterName (the
+  store-resolved selection - the same source as NameUpdateBunch).
+- THE NAME-FIX TESTS (CharacterNamePatchTests, 3, GREEN): the exact patch (the
+  anchor decodes as pinned, the name lands at the same head offset, the payload
+  tail shifts by the width delta, the downstream walk lands exactly on the new
+  region end, the morph block's payload unchanged); the patch-after-morph-splice
+  order (the exact BuildChain sequencing); the anchor-mismatch skip. The chain
+  test's remap offsets now computed from the field-width delta:
+  delta = (len+1-11)*8 bits (a 6-char name moves the later blocks 32 bits
+  EARLIER; the 14-char test name 32 bits LATER - the captured-form anchors:
+  Owner @690, BaseCharacterInfo @839, CombatInfo @1323, Appearance @2247).
+- THE ACTION-BAR ANALYSIS SO FAR: the client's own game flow is ALIVE and asking -
+  it sent ServerUpdateAccountCombatSettings, NotifyAntiCheatState,
+  ServerRequestStorageData, ServerClientIsReadyToPhaseIn, and a 49x retry loop of
+  ServerRequestCurrentSiegeSummary + ServerRequestNodeSummary (unanswered; the
+  map/siege UI), plus ServerSetActionbarSlotUseData x4 (the bar machinery exists
+  client-side). In-world the CloudServices gRPC channel goes SILENT (no unanswered
+  XClient call) - the abilities do NOT come via ICS gRPC. The full-replay log
+  shows the ability system logging (LogAoC_Ability: UAoCAbilityComponent
+  anim-notify warnings) - the fully-fed client HAS a live AbilityComponent; ours
+  has zero. THE LEAD (TmpPostInitInventory): the fixture's ch19 = THE PAWN'S OWN
+  channel (PlayerPawn_C, guid 10341538; the fixture's ch4/ch5 are world NPCs, NOT
+  pawn/PS), and our ch19 replay covers only the open window (region 955) + the
+  chSeq 959-983 tail - the genuine sent 8 MORE bunches past our replay: chSeq
+  984..986, 22,309 bits total, arriving at packets 620..7866, including FOUR
+  4-16Kb deltas (max 5,150b) + one 1,508b - exactly the size class of a post-init
+  pawn state push. NEXT ROUND: extract the ch19 984-986 window (the same
+  partial-window extraction pattern as ch6), decode its blocks (the
+  ContentBlockReader walk + the FastArray decode), and identify the
+  ability/class/ActionBar payload; also re-run the ch3 post-init scan with the
+  CORRECT packet bounds (the join window = packets 26..118, not >14312 - the
+  first scan's bound was wrong and found 0).
+- NOTE (the emitter refactor): the mid-round refactor attempt of
+  AppearanceChainEmitter (the AppearanceSubObjects unified table) changed three
+  behaviors silently (the archetype/package exports lost the static
+  ExportEntry.Asset guid form; "Character Appearance" was registered under the
+  captured static guid instead of the per-spawn block.Appearance + RandomHash;
+  Ch19StorageExports was removed while the tests still read it) - REVERTED to the
+  live-proven form. The consolidation the user wants stays on the TODO: any
+  unified sub-object table must model the THREE guid forms explicitly (static
+  FromU64, session sid=60+Ch19Randomizer, per-spawn RandomHash) and stay
+  gated by the bit-exact tests.
+
+### 2026-10-20h - E-C round 25 (the user's cross-race test): the in-world appearance = the captured bytes BY DESIGN (rung-2); the per-character appearance data ALREADY SITS IN THE STORE - rung-3 = wire CustomizationJson -> AppearanceCustomization -> MorphBlockSynthesizer.Build
+
+- THE USER'S TEST (a different character, a different race): the NAME now displays
+  correctly (the round-24 fix CONFIRMED LIVE), but the character rendered like the
+  captured one - correct diagnosis: the appearance is hardcoded (the region-955
+  content + the rung-2 morph payload = the capture's own data, replayed verbatim;
+  the name was the first and only per-session field until now).
+- THE DISCOVERY (the store dump, src/Aoc.Server/data/emulator.db): every
+  creator-made character carries its FULL semantic appearance - Character.
+  CustomizationJson = 41 keys that map FIELD-FOR-FIELD onto the synthesizer's
+  AppearanceCustomization model: the ord-6..35 scalars (presetGuid, randomSeed,
+  skinColorHue, skinSet, eyeColor/eyeShape/sclera/eyebrows/headHair/facialHair/
+  nail color GUIDs as decimal strings, the hair/facial lengths), decalData +
+  decalBlendGroups (the ord-36/37 arrays), faceMorphWeightMaps (84 named morphs),
+  sectionsValues (the per-body-section FVector scales: none/lowerArms/upperArms/
+  clavicle/thigh/calf = THE body proportions), plus race/gender/class and
+  bIsHelmet/bIsCapeVisible. The three test characters: myhero (Kaelar M, Fighter,
+  skinSet 1, seed 1454), boonthug (Renkai M, Bard, skinSet 1), nerdkiller (Nikua F,
+  Rogue, skinSet 2 - THE SKIN SET VARIES BY RACE/GENDER). The creation flow
+  (XClient CreateCharacterRequest -> StoredCharacter.CreateInfoRaw -> the store)
+  captured it all; the client renders the correct races at character-select from
+  the same data, so the race body knowledge is client-side reachable.
+- THE RUNG-3 PLAN (the appearance becomes per-character): (1) the json ->
+  AppearanceCustomization mapper (the decimal-string GUIDs -> ulong; the morph
+  names -> the FaceMorphWeight(name, number, weight) form - the 84-vs-83 name set
+  needs the diff check); (2) BuildChain uses the SELECTED character's model for
+  MorphBlockSynthesizer.Build instead of DefaultCustomization() (the capture's
+  struct bits) - gate AOC_APPEARANCE_FROM_STORE, default OFF until the live test
+  (the live-proven rung-2 stays the rollback); (3) THE OPEN QUESTIONS: the
+  SharedAppearanceInfoGuid (the ord-4 record; the genuine's 0x5429E4D51CE60000 is
+  the capture's - NOT in the json; candidates: race-independent + skinSet as the
+  selector, or the race's design-table value - dig the client's resolution
+  sub_61D99C0 inputs), and the BaseCharacterInfo head (the undecoded 169 payload
+  bits + the 2 body floats after the name - may carry race/class/proportions).
+  The SpawnProfile already flows store data into BuildChain (the name), so the
+  plumbing exists.
+- THE OTHER OPEN THREAD (round 24): the action bar = the fixture ch19 chSeq
+  984-986 window (8 bunches, 22,309 bits, four 4-16Kb deltas) we never replay.
+
+### 2026-10-20i - round 26: THE 984-986 EXTERIOR MAPPED (3 distinct post-init pawn deltas + retransmissions; NOT the abilities - no design GUIDs), RUNG-3 STAGED (the store mapper + the gated plumbing, 3 tests) + THE FLAT-NATIVE-ORDER HYPOTHESIS REFUTED (the 0x202 interior = the nested member chain = the next dig), THE PROVENANCE METRIC v1 SHIPPED
+
+- THE 984-986 EXTRACTION (TmpPostInitInventory + TmpCh19PostInitExtract): the fixture's
+  ch19 past our chSeq-983 replay = THREE distinct reliable bunches, not eight - the
+  inventory's 8 rows are RETRANSMISSIONS of the same seqs (the genuine session's packet
+  loss; the server re-sent unacked bunches): seq984 (67b @pkt#620, sent x3), seq985
+  (5150b @pkt#773, sent x4), seq986 (1508b @pkt#7866, x1). All are actor-root
+  content blocks (ActorRootNoRepLayout); seq984's payload DECODES as h12 NetDormancy
+  (a movement/dormancy update, ActorPropertyReader + PlayerPawnSchema). seq985/986's
+  interiors match NEITHER the [SerializeInt handle][SIP len] property grammar (Max
+  31..34 all garbage) NOR the SIP/SIP changelist form NOR the FA delta form, and a
+  full design-GUID scan (the 0x5429E family, all 8 bit alignments) = ZERO HITS ->
+  they are NOT ability-design-ID pushes and NOT a customization re-push. The three
+  payloads are dumped (src/Debugging/output/ch19_postinit_98{4,5,6}.bin) for the
+  interior-grammar dig. THE ACTION-BAR DATA REMAINS UNLOCATED - the remaining
+  candidates: the ch3 post-init RPC traffic (the re-scan needs the CORRECT packet
+  bounds - the join = packets 26..118; the first scan's >14312 filter was wrong) and
+  the client's unanswered ServerRequest* retries pointing at RPC responses.
+- RUNG-3 STAGED (the per-character appearance): AppearanceStoreMapper.FromJson maps
+  the store's CustomizationJson (the creator's own payload, 41 camelCase keys) onto
+  AppearanceCustomization field-for-field - the decimal-string design GUIDs -> ulong,
+  gender/race/class -> the SDK enum indices (ECharacterGender Male=0/Female=1;
+  ECharacterRace Kaelar=0..Tulnar=8; ECharacterClass None=0..Mage=8 + stages), the
+  decal arrays -> DecalData/DecalBlendGroup, the morph map -> FaceMorphWeight(name,
+  0, weight) (the json's "_0" suffixes are part of the slider names, not FName
+  numbers), the sections -> SectionValue (the EFCharacterCustomizationBodySections
+  indices none=0..cCount=29; the ord-42 doubles kept at full precision).
+  SharedAppearanceInfoGuid seeds from the captured 0x5429E4D51CE60000 (the per-race
+  dig still open). THE PLUMBING: SpawnProfile.AppearanceJson; the sequencer's
+  ResolveSelectedCharacter (the ResolveCharacterName refactor) loads it when
+  AOC_APPEARANCE_FROM_STORE is armed (DEFAULT OFF); AppearanceChainEmitter.BuildChain
+  routes the store model into MorphBlockSynthesizer.Build (parse failures fall back
+  to the rung-2 default, never a throw). 3 tests green (AppearanceStoreMapperTests:
+  the field mapping, Build-accepts-the-model + the ord-4 guid bit-exact, the
+  unknown-enum skip).
+- THE FLAT-NATIVE-ORDER HYPOTHESIS REFUTED (TmpNativeStructWalk): the genuine ord-7
+  struct slice (26,861b) does NOT begin with the SDK's flat declaration-order member
+  serialization - every scalar reads as garbage (PresetGuid=0x34A40000000016BA,
+  SkinSet=-1288488276), and the real decal array starts ~773 bits earlier than the
+  flat layout predicts (the r24 decal[1]-at-bit-1091 anchor). THE 0x202 INTERIOR =
+  THE NESTED MEMBER-CHAIN FORM (the receiver's per-member records) - decoding it
+  (the sub_44E6B90 0x202-case walk) = THE RUNG-3 BLOCKER and the next dig. Until it
+  lands, arming AOC_APPEARANCE_FROM_STORE would emit the guid-record-only form (the
+  rung-2 default remains the safe path).
+- THE PROVENANCE METRIC v1 (EmissionProvenance): the generated-vs-captured bit
+  counter, the user's explicit directive made measurable. The probe-copy sites tag
+  CAPTURED (GameStateChainEmitter per-fragment content; the ch19 region + tail in
+  AppearanceChainEmitter; the rung-2 struct bits count as captured); the writer-
+  built headers/export sections tag GENERATED; the sequencer prints
+  "[Provenance] tagged N bits: GENERATED x% / CAPTURED y%" after the spawn route
+  (Reset per session). UNTAGGED EMITTERS = A METRIC BUG, not a free win - new
+  emitters must tag their sources. The conversion target = captured trending to 0.
+
+### 2026-10-20j - round 27: THE ACTION-BAR CANDIDATES FOUND (ch3's post-join = 804 bunches / 2.07 Mbit, THREE partial windows immediately post-init at packets 597-606) + THE 0x202-INTERIOR: FIVE FRAMING HYPOTHESES REFUTED (the next step = decompile the struct's OWN Serialize)
+
+- THE ch3 POST-JOIN MAP (TmpPostInitInventory, the corrected bounds - the join ends
+  ~packet 118): 804 bunches / 2,068,056 bits on the PC channel after the join, starting
+  at pkt#127 (chSeq 997/998) and continuous thereafter (the chSeq wraps 1023->0 at
+  pkt#619). IMMEDIATELY POST-INIT (packets 597-606) the genuine sent THREE partial
+  windows: chSeq 999-1001 (~13.9Kb), 1002-1006 (~30.4Kb), 1007-1010 (~19.2Kb) - the
+  RPC-response/state pushes the client's unanswered ServerUpdateAccountCombatSettings /
+  ServerRequestStorageData / the ServerRequest* retries await. THE ACTION-BAR CANDIDATES
+  = these windows (extract + decode = the next round, the ch6-window pattern).
+- THE 0x202-INTERIOR (the rung-3 blocker): five framing hypotheses REFUTED against the
+  genuine 26,861-bit slice - (1) the flat native order with 32-bit floats (every scalar
+  garbage; the real decal array ~773b early), (2) the [SIP handle][SIP len] changelist
+  form, (3) the [SerializeInt handle][SIP len] property-loop form (Max 32..64 all
+  degenerate), (4) the wide presence masks (32..64 bits, only 8 members present, the
+  bulk unexplained), (5) the 16-bit presence mask (0x16BA = members {1,3,4,5,7,9,10,12})
+  with both float widths - the design GUIDs are VISIBLE as clean 64-bit runs at odd
+  offsets (0x9F6C997A550A795F at ~bit 264) but no framing reconstructs the stream. The
+  head bytes: BA 16 00 00 00 00 25 2C 41 FB 93 38... - 0x16BA as a mask fits the
+  present-member pattern but the values do not follow. THE NEXT STEP (the honest one,
+  per the derive-from-IDA rule): decompile FCharacterCustomizationSaveData's OWN
+  Serialize function (the struct's registered serializer, reached via the FStructProperty
+  vtable - NOT sub_44E6B90, which decompiled to the generic per-property
+  receive/compare machinery: the kind switch, the POD memcpy path, the three-double
+  FVector compare, the 0x19 map walker).
+- The provenance metric + the store mapper/plumbing (round 26) stand; the suite green
+  (the round's tmp diagnostics all pass as tests).
+
+### 2026-10-21a - round 28 (THE NEXT-RUN PREP): THE ch3 POST-INIT STORAGE WINDOWS IDENTIFIED + EMITTED - W1=BackpackComponent, W2=EquipmentComponent (THE ACTION-BAR DATA), W3=QuestStorageComponent - the emitter shipped (gated AOC_SEND_PC_POSTINIT default ON, riding after the ch19 tail) + the LauncherFeatures refactor collision fixed
+
+- THE EXTRACTION (PcPostInitWindowTests, GREEN): the three windows = 63,523 bits
+  (W1: chSeq 999-1001 = 13,854b; W2: 1002-1006 = 30,427b [the round-27 "~23.4Kb" was
+  my arithmetic slip - now corrected everywhere]; W3: 1007-1010 = 19,242b), extracted
+  after packet 118 (the join's ch3 bunches SHARE these chSeq numbers - the bound is
+  load-bearing), reassembled by plain bit concat, dumped to
+  Debugging/output/pc_postinit_window{1,2,3}.bin.
+- THE GUID SCAN NAMES THE TARGETS: W1 references the pawn (10341538|60|1860730596) +
+  BackpackComponent (10341546); W2 + EquipmentComponent (10341548 - THE EQUIPPED ITEMS =
+  the action-bar data); W3 + QuestStorageComponent (10341550). THE PAWN = the ONLY
+  session guid needing a remap; the storage component guids resolve through OUR OWN
+  ch19 export registrations (AppearanceChainEmitter registers the captured storage
+  guids with our pawn as the outer) - they ride VERBATIM.
+- THE EMITTER (PcPostInitWindowProbe + PcPostInitWindowEmitter, tests GREEN): the
+  three windows verbatim, re-split at the genuine boundaries (12 partial bunches on
+  ch3: [513,7616,5725], [521,7616,7616,7616,7058], [545,7616,7616,3465]), the
+  captured pawn guid remapped in place (the 128-bit search-and-replace, the ch19
+  RemapGuid form). Wired in NativeConnectSequencer AFTER the ch19 appearance tail
+  (the Phase D-2 race lesson: the components must exist first; the genuine's own
+  timing is post-init, pkts 597-606). Gate AOC_SEND_PC_POSTINIT DEFAULT ON (0 = the
+  instant rollback). The provenance metric tags the 63,523 content bits CAPTURED.
+- THE LAUNCHERFEATURES COLLISION (the build was broken on arrival): the user's
+  in-flight refactor moved the launcher feature enum into the new
+  LauncherFeatures.cs (a static class wrapping enum Features) while
+  LauncherEmulator.cs still declared the old top-level enum -> CS0101. COMPLETED the
+  refactor in the new file's direction: the old enum removed, the emulator's
+  dictionary retargeted to LauncherFeatures.Features.
+- THE 0x202-INTERIOR (rung-3's blocker): NOT cracked this round (five framings
+  already refuted; the honest path = decompiling FCharacterCustomizationSaveData's
+  own Serialize via the FStructProperty vtable - its own round). The store gate
+  AOC_APPEARANCE_FROM_STORE stays OFF; the live run rides the rung-2 default.
+- NEXT RUN: the normal launch (AOC_SYNTH_MORPH 1; AOC_SEND_PC_POSTINIT default ON)
+  - watch AOC.log for the ch3 partial-window completions ("Completed Partial Bunch.
+  Channel: 3") and the ability system coming alive (LogAoC_Ability lines - zero in
+  every prior live run); the [Provenance] line = the baseline captured/generated
+  ratio. THE ACTION-BAR PRIZE: the Equipment window (W2) delivering the equipped
+  items.
+
+### 2026-10-21b - round 28b (THE LIVE RESULT): THE THREE STORAGE WINDOWS DELIVERED CLEANLY (both sessions; each window's export section resolved its storage component live) + THE pInit BYTE-ALIGNMENT LAW EXTENDED (the genuine's own pInits are non-aligned and client-dropped BY DESIGN - the "Corrupt" lines are benign, genuine-identical noise)
+
+- THE LIVE EVIDENCE (2 sessions in AOC.log, identical): all three windows merged and
+  completed on ch3 with our exact conts+final totals (13,341 / 29,906 / 18,697 bits),
+  and right after each completion the client processed the content's export section -
+  "InternalLoadObject loaded ItemStorageComponent ... .BackpackComponent / .
+  EquipmentComponent / .QuestStorageComponent as <ObjectId: 10341546/48/50>" - THE
+  WINDOWS' CONTENT LANDED. The client stayed in-world (no disconnect; the
+  corrupted-packet flags did not kill the session).
+- THE pInit BYTE-ALIGNMENT LAW (the r23 ch19-open law, now measured on the genuine):
+  "Corrupt partial bunch. Initial partial bunches are expected to be byte-aligned.
+  BitsLeft = 513/521/545" x3 per session - the client DROPS every non-aligned pInit
+  fragment. THE GENUINE'S OWN pInits ARE NON-ALIGNED (513 % 8 = 1, 521 % 8 = 1,
+  545 % 8 = 1) - the genuine's client drops them the same way: the pInit = the
+  window-establishing marker whose content is sacrificial; THE WINDOW CONTENT = THE
+  CONTS + FINAL EXACTLY. Our replay reproduces the genuine's behavior bit-for-bit
+  (our pInit content = the genuine's [0..513) dropped; the merged stream = the
+  genuine's [513..) = what the genuine's client processed). DO NOT "fix" the pInits
+  by padding: accepted pInits would merge their 520 bits into the stream, shifting
+  the content by +7 mid-records -> desync. The "Corrupt"/"Bunch.IsError()"/"Received
+  corrupted packet data" lines = benign, genuine-identical noise.
+- THE OPEN QUESTION (no visible downstream effect yet): zero LogAoC_Ability lines,
+  zero LogAoC_Inventory processing lines, the siege/node retries continue (that data
+  is NOT in these windows - separate unanswered RPCs), ServerSetActionbarSlotUseData
+  x4 per session (same as before). THE REMAINING CANDIDATES for the action bar:
+  (a) chSeq 1011-1023 = 13 PLAIN reliable bunches at packets 606-618 (3,064-6,380b
+  each, ~54Kb more immediate post-init content - NOT yet replayed); (b) the next
+  partial windows (chSeq 0-8 at packets 619-627); (c) the action bar may need the
+  class/ability DEFINITIONS (a different push) rather than the storage payloads.
+- THE TARGETSTORAGE WARNING (x1 per session, 18:47:20.479) = the PRE-EXISTING ch19-
+  tail chSeq-971 payload issue (the 10341556 ResourceStorageComponent guid loading
+  NULL - the r51-era gap, NOT our windows).
+
+### 2026-10-21c - round 28c (THE CONTINUATION SHIPPED): the FULL post-init conversation now rides the replay - 35 bunches (the 3 storage windows + 17 plains + 2 wrapped-seq windows, 168,668 captured bits), all tests green
+
+- THE EXTRACTION (PcPostInitWindowTests.Carve_The_Plain_PostInit_Bunches): the genuine's
+  post-init ch3 conversation continues past the three storage windows with 17 PLAIN
+  reliable bunches (chSeq 1011-1023 at pkts 606-618, then the WRAPPED seq 0/1/2 at
+  pkts 619-620 and seq 6 at pkt#625) + TWO more partial windows (wrapped chSeq 3-5 =
+  19,013b at pkts 623-625; chSeq 7-9 = 17,597b at pkts 626-628). THE GUID SCAN: the
+  plains carry NO capture-family guids except seq 1012 = ResourceStorageComponent
+  (10341556 - the very guid that loads NULL live, the r51-era gap; it rides VERBATIM
+  like the windows' storage guids); the wrapped windows are GUID-FREE. NO remaps
+  needed for the continuation.
+- THE pInit CONTRAST: the wrapped windows' pInit fragments are BYTE-ALIGNED (7616
+  % 8 = 0) - unlike the three storage windows' sacrificial 513/521/545-bit pInits,
+  these MERGE FULLY into the window content (the client keeps every bit).
+- THE EMITTER EXTENSION (PcPostInitWindowProbe regenerated + PcPostInitWindowEmitter):
+  the full conversation in the genuine's send order - [W1 3 frags][W2 5][W3 4][17
+  plains][wrapped1 3][wrapped2 3] = 35 bunches, one chSeq each from the session's
+  ch3 counter. A new BuildPlainFragment (a plain reliable bunch, non-partial). The
+  provenance accounting: 168,668 captured bits + the headers generated. Tests green:
+  the 35 headers parse back (the windows' pInit/pFinal patterns, the plains' sizes in
+  order, sequential chSeqs) and every fragment stream re-concatenates BIT-EXACT (the
+  plains byte-for-byte = the probe; the wrapped windows byte-for-byte).
+- NEXT RUN: the same launch (AOC_SEND_PC_POSTINIT default on) - the host line should
+  read "35 bunches"; watch AOC.log for the plains' processing (plain reliable bunches =
+  no partial-merge lines; the content processes inline) and whether the action bar /
+  the class data appears. THE B4 GAP (10341556 loading NULL) now matters directly:
+  the seq-1012 ResourceStorage payload references it - the registration fix (why the
+  ch19 fragA's ResourceStorageComponent export doesn't resolve live) = a candidate
+  quick dig.
+
+### 2026-10-21d - round 29 (THE ACTION BAR POPULATED + THE PAWN DELTAS SHIPPED): one spell appeared on the bar for the first time (all 5 windows + 17 plains delivered); the spell press blocks CLIENT-LOCALLY (no activation RPC) - the ch19-984/985/986 pawn deltas shipped as the granted-ability-state candidate (gated AOC_SEND_PAWN_POSTINIT default ON)
+
+- THE LIVE RESULT (2026-10-21 21:47 run): ALL FIVE windows + the 17 plains delivered -
+  the completions at our exact totals (13,341/29,906/18,697 + the wrapped 19,013 and
+  17,597 - the wrapped pInits byte-aligned, merged fully as predicted; only the 3
+  sacrificial pInits flagged Corrupt). **THE ACTION BAR POPULATED - one spell visible
+  for the first time** (the equipment/class data path works). The client phased in
+  (ServerClientIsReadyToPhaseIn sent at +28s).
+- THE ACTIVATION GAP: the user hovered and clicked the spell - ServerSetHoverTargetGuid
+  x4 + ServerSetActiveTarget x2 (on the PAWN channel, new RPCs) - but **NO ability-
+  activation RPC was ever sent**: the client's local ability gate blocked the press.
+  On a full-replay run the activation DOES trigger client-side - so the missing piece =
+  the ability's activation-ready RUNTIME state (the granted-ability data), not the
+  bar population.
+- THE PRIME SUSPECT + THE SHIP: the genuine's pawn channel (ch19 in the fixture) sends
+  exactly three PLAIN deltas after our 959-983 tail - chSeq 984 (67b = the h12
+  NetDormancy movement update), 985 (5,150b, @pkt#773 - the granted-ability state
+  candidate; its interior matches no known grammar and carries no capture-family
+  guids), 986 (1,508b, @pkt#7866). SHIPPED VERBATIM: PawnPostInitDeltaProbe +
+  PawnPostInitDeltaEmitter (3 plain reliable bunches on ch19, no remaps), wired after
+  the ch3 post-init windows, gate AOC_SEND_PAWN_POSTINIT DEFAULT ON (0 = rollback).
+  Tests green (the probe = the fixture extraction byte-for-byte; the 3 headers parse
+  back; the bit-exact round trip).
+- THE REMAINING KNOWNS: the TargetStorage warning x1 = the pre-existing ch19-tail B4
+  (10341556 NULL) gap - the dig stays named; the siege/node retries continue (that
+  data = separate unanswered RPCs); LogAoC_Ability still 0 lines (the bar populated
+  without the ability-component logging).
+
+### 2026-10-21e - round 29b (THE COLLISION FOUND + FIXED): the pawn deltas' chSeq collided with the appearance tail's PRE-ALLOCATED range (NextReliableChSeq never advanced past it) - the client merged a mangled 78,235-bit window; the fix = continue from the tail's LAST chSeq
+
+- THE 23:11 RUN ANALYSIS: the 5 ch3 windows + 17 plains delivered again (the same
+  exact totals), but the ch19 traffic went WRONG: the client received an 11-fragment
+  "window" at chSeq 878-889 totaling 78,235 bits (an exports-only pInit + 10 x 7616
+  conts + a 2,075 final) - NOT our 3 deltas (6,725 bits). The spell press still
+  blocked client-locally (the same SetHover/SetActiveTarget, no activation RPC).
+- THE ROOT CAUSE: the appearance tail's chSeqs are a PRE-ALLOCATED contiguous range
+  (acSeq + open.Count + idx, assigned at BuildChain time) that NEVER ADVANCES the
+  session's ch19 counter - NextReliableChSeq(19) for the deltas returned a value
+  INSIDE the tail's range, so the delta bunches interleaved with the tail's in-flight
+  paced sends and the client's partial machinery merged the mixture into the mangled
+  78,235-bit window. THE FIX (NativeConnectSequencer): the deltas' base chSeq =
+  the tail's LAST chSeq + 1 (mod 0x3FF); the counter fallback only when no tail
+  exists. THE LATENT NOTE: ANY future ch19 send after the tail has the same hazard -
+  the tail's pre-allocation must be the pattern to follow (or the counter must be
+  advanced by the tail's length at allocation).
+- The library builds; the affected tests green (8/8). THE HOST MUST BE RESTARTED for
+  the next run (the standing host holds the old DLL - the r44 law).
+
+### 2026-10-21f - round 29c: THE ABILITY GATE PASSED LIVE - ServerTriggerAbility SENT (the ch19-985 granted-ability delta + the collision fix both proven); the activation now blocked SERVER-SIDE (no execution emulation); the inbound console logger extended to ALL reliable bunches
+
+- THE 23:28 RUN (the host restarted, the deltas at chSeq 266-268 = clean past the
+  tail's 265): the ch19 traffic clean (the tail's 972 bundle completed at 78,235b
+  as it should - the previous run's "mangled" read was actually the tail's own
+  window completing; the collision damage was the deltas being dropped), and at
+  23:28:59 **AoCAbilityComponent ...PlayerPawn_C_2147478620.AbilityComponent::
+  ServerTriggerAbility [54.6 bytes] WAS SENT** - the client's ability component
+  exists, is activatable, and its gate passes. THE ENTIRE CLIENT-SIDE ARC IS CLOSED:
+  the bar populates (the ch3 storage/equipment push) AND the activation attempt
+  reaches the wire (the ch19-985 granted-ability delta). THE USER'S REPLAY
+  OBSERVATION EXPLAINED: the replay carries the genuine's own cast data in its
+  stream - the "trigger" there = the genuine's execution bytes, not the press.
+- THE REMAINING BLOCK = SERVER-SIDE: our host received ServerTriggerAbility and did
+  nothing (no execution emulation). THE NEXT ROUND = the genuine's execution
+  response hunt: the ch3 stream past pkt#628 (the RPC pipe), the ch19 state deltas,
+  and the client-side IDA of the ServerTriggerAbility handler (what response form
+  the client expects). The late-channel scan found NO ability/effect/projectile
+  actors (the post-init opens = braziers/gatherables only) -> the execution rides
+  EXISTING channels, not new actors.
+- THE INBOUND LOGGER (the user's "would received stuff be displayed" - it wasn't for
+  ch!=3): the console line now covers EVERY reliable C→S bunch (was ch3-only; the
+  decisive inbound RPCs - ServerTriggerAbility/ServerSetHoverTargetGuid/
+  ServerSetActiveTarget - ride the PAWN's channel). The ch3 RPC-name decode stays;
+  the unreliable movement flood stays filtered. AOC_RPC_HUNT unchanged (the raw
+  file dump).
+
+### 2026-10-21g - round 29d: THE 23:43 RUN ANALYSIS (no trigger sent - the interaction sequence, not the session state) + THE AoCAbilityComponent VOCABULARY DECODED (the IDA function-link table): OnRep_RecordsToLoad CONFIRMS the granted-ability property, TriggerAbility = the 149K-char execution engine, the server-response RPCs named
+
+- THE 23:43 RUN: the deltas delivered (the tail's windows completed; the plains/plain
+  deltas need no completion lines), the client hovered/targeted (SetHoverTargetGuid x6,
+  SetActiveTarget [21.9B]=set + [3.9B]=CLEAR) but NEVER SENT ServerTriggerAbility.
+  The contrast with the 23:28 success: there the press came 6s after a target was SET;
+  this run the target was CLEARED before the later interactions. THE LIKELY CAUSE =
+  the interaction sequence (the press without a valid target held, or no press on the
+  icon). The inbound logger works - but non-ch3 bunches print WITHOUT the RPC NAME
+  (ch/seq/bits/hex only), so "ServerTriggerAbility" never literally appears even when
+  it arrives.
+- THE VOCABULARY (the FClassFunctionLinkInfo table at 0xb682c60, the names resolved):
+  UseAbilityFromActionbar (the bar-press entry), TriggerAbility (0x5cec60 = A 149K-CHAR
+  DECOMPILE - the whole execution engine; its own dedicated dig), ServerTriggerAbility,
+  ServerEndAbility, ServerNotifyHeldAbilityCancelled, ServerNotifyLocationTargeted,
+  ServerNotifyLocationUpdated, ServerRequestBranchVerification,
+  RequestHitVerification_Server, ProxyMulticastHitConfirmation (a NetMulticast!),
+  ShowServerHitVerification_Client (a Client RPC!), OnRep_RecordsToLoad (**the
+  component has a REPLICATED RecordsToLoad array = the granted-ability records -
+  property-level confirmation that the ch19-985 delta carried them**),
+  ReleaseAllActiveAbilities, TriggerHit/TriggerHitOnActors/TriggerHitWithTargetingRecord,
+  SetRootMotionEnabled, SetupMontageBindings, TryGetAnyAbilityTargetLocation.
+- THE EXECUTION-RESPONSE MODEL (now named): the client presses ->
+  UseAbilityFromActionbar -> TriggerAbility (the local engine) + ServerTriggerAbility
+  (the server leg) -> THE SERVER must respond with: the ability-state property deltas
+  (the cooldowns/GCD on the pawn channel), ProxyMulticastHitConfirmation /
+  ShowServerHitVerification_Client (the hit-confirmation RPCs), and the ability's
+  effects. THE NEXT ROUND = the TriggerAbility decode (the live x64dbg trace of the
+  press flow beats the 149K static read) + the genuine's response hunt.
+
+### 2026-10-21h - round 29e (THE BREAKTHROUGH CAPTURE): THE HEAL PRESS ARRIVED AT OUR SERVER - ch4 seq=513, 437 bits = EXACTLY the 54.6-byte ServerTriggerAbility; the sprint/dodge triggers = the 469-bit family; THE ACTIVATION IS NOT BLOCKED - THE SERVER JUST DOES NOT RESPOND. The component's 4 replicated properties named (the response model)
+
+- THE CONSOLE CAPTURE (the user's paste): ch=4 seq=513 bits=437 (= 54.6 bytes = THE
+  HEAL'S ServerTriggerAbility - the same size as the 23:28 client log line) with
+  hex=1800000400000000F0000000BC730FF11D11F00E8278568C1B8D610000160000000400000000
+  0080FF0100000000000000C0FFFFFF7F18; the 469-bit family (seq 514-520, 521-527) with
+  the incrementing odd counters (1,3,5,7,9,B,D,F...) = THE SPRINT/DODGE ABILITY
+  TRIGGERS (the same RPC, different params); the 250-bit companions = the movement
+  data. ALL ARRIVING. (This run's AOC.log lost its verbose client logging - 0 Sent RPC
+  lines, a launch difference - the server console is now the ground truth for the
+  inbound side.)
+- THE SCHEMA (the SDK, UAoCAbilityComponent): FOUR replicated (CPF_Net) properties -
+  KnownAbilities (TArray<int64> @0x620, RepNotify), Cooldowns (FCooldownInstArray
+  @0x630), ReplicatedActiveAbilities (FReplicatedAbilityArray @0x790, Transient),
+  ReplicatedRecordsToLoad (TArray<FDesignDataObjectId> @0x8F0, RepNotify = what
+  ch19-985 delivered).
+- THE RESPONSE MODEL (named): on ServerTriggerAbility the genuine server writes the
+  property deltas on the pawn channel - the ability enters ReplicatedActiveAbilities
+  + Cooldowns (the GCD) -> the client's OnReps fire -> the cast animation / the GCD
+  sweep; then the effect (the heal = the stats write) + the hit-confirmation RPCs
+  (ProxyMulticastHitConfirmation / ShowServerHitVerification_Client) for combat
+  abilities.
+- NEXT ROUND (the execution-response builder): (1) decode the trigger's params (the
+  hex above = the ability handle; the heal vs sprint distinction), (2) the sub-object
+  property handle space for the AbilityComponent on the pawn channel (the r46
+  field-space form), (3) the Cooldowns/ReplicatedActiveAbilities array serializers,
+  (4) the reply emitter (gated) - THE FIRST VISIBLE WIN = the GCD sweep + the cast
+  animation on the heal press.
+
+### 2026-10-21i - round 29f (THE TRIGGER DECODED + THE DETECTOR SHIPPED + THE RESPONSE FORMS PINNED): ServerTriggerAbility's full signature from the SDK; the heal guid = 0x0EF0111DF10F73BC, sprint/dodge = 0x2EF0121DF10F73BC; the console detector names the triggers live; the response = FastArray deltas (our item-5 writer covers the form!)
+
+- THE SIGNATURE (SDK GameSystemsPlugin_functions.cpp:19902): ServerTriggerAbility(
+  int64 AbilityGuid, int32 ClientInstanceId, int32 AnimationIndex, FVector2D InputVector,
+  bool bPvPForceFlag, TArray<UPrimitiveComponent*> Targets, TArray<FVector>
+  TargetLocations, FItemAbilityData ItemData). THE CAPTURE DECODE: the heal =
+  0x0EF0111DF10F73BC (bytes BC 73 0F F1 1D 11 F0 0E @content+12), sprint/dodge =
+  0x2EF0121DF10F73BC; the family low word BC730FF1 = the equipped weapon's ability
+  family; the odd counters 3,5,7..F = the ClientInstanceId field.
+- THE DETECTOR (GameServer.cs, shipped): every reliable bunch is scanned for the
+  family signature; a hit prints "[GameServer] << ** ServerTriggerAbility ch=N seq=M
+  abilityGuid=0x... clientInstanceId=K (the HEAL / sprint/dodge)" - the triggers are
+  now NAMED in the console live.
+- THE RESPONSE FORMS (the SDK structs): Cooldowns = FCooldownInstArray (a
+  FastArraySerializer! Items = FCooldownInst {AbilityGuid i64, bCooldownTriggered,
+  InitialCooldown f32, CooldownSynchronizedStartTime/EndTime (doubles), Charges, ...});
+  ReplicatedActiveAbilities = FReplicatedAbilityArray (a FastArraySerializer,
+  FReplicatedAbilityInfo items). BOTH = THE FASTARRAY-DELTA WIRE FORM our item-5
+  work already decoded + shipped a bit-exact writer for.
+- THE RESPONSE MODEL: on trigger, reply with a sub-object property-delta bunch on the
+  pawn channel writing the Cooldowns FastArray delta (a new FCooldownInst: the
+  triggered ability's guid + the cooldown window) + the ReplicatedActiveAbilities
+  entry -> the client's OnReps -> the cast animation + the GCD sweep. THE REMAINING
+  DIG = the ability component's property-handle space (the ords for
+  Cooldowns/ActiveAbilities in the component's flattened cmd tree - the ch19-985
+  interior IS the component's property-write stream: 5,132 bits of its writes =
+  the handle template) + the sub-object block wiring on our pawn channel.
+- NOTE: a whole-fixture scan (byte-aligned) found ZERO BC730FF1 hits - the genuine's
+  captured player never triggered an ability in the window (or the responses reference
+  instances, not guids) - the response must be DERIVED (the 985-interior handle dig +
+  the FastArray writer), not replayed.
+
+### 2026-10-21j - round 29g (THE 985 FORM PINNED): the ch19-985 payload = ONE record - [SerializeInt(Max=128) handle=108][SIP 5109][a 5,109-bit array value] consuming the payload EXACTLY; the handle-space Max=128 (the r26 walk failed on 31-64); the handle hypothesis: 108 = ReplicatedRecordsToLoad (the last of the component's 4 arrays by offset), the siblings at 105-107
+
+- THE WIDE-MAX WALK (Tmp985InteriorWalk): the 985's ActorRootNoRepLayout payload (5,132b)
+  = ONE property record: handle 108, value 5,109 bits, the walk consuming 5,150 of
+  5,150 EXACTLY (the [handle][SIP len][len bits] form, the handle read with
+  ReadSerializeInt(Max=128), 7 bits; the SIP = 16 bits; the value at payload bit 41).
+  The Max=128 = the pawn's field-space width for the handle field (the r26 walk's
+  Max 31-64 was the failure - the same wide-space lesson as the PC's 1032).
+- THE HANDLE HYPOTHESIS: the SDK's component property order (KnownAbilities 0x620,
+  Cooldowns 0x630, ReplicatedActiveAbilities 0x790, ReplicatedRecordsToLoad 0x8F0) -
+  IF the four = consecutive handles, RecordsToLoad (the last) = 108 =>
+  KnownAbilities=105, Cooldowns=106, ReplicatedActiveAbilities=107. THE REPLY would
+  write handles 106/107.
+- THE VALUE (5,109 bits @payload+41) = the array's serialized value - the head bits
+  parse as NEITHER the plain [u32 count][items] form NOR the stat-FastArrayDelta
+  header NOR a SIP chain; the heal/sprint trigger guids are NOT in it. THE DEDICATED
+  DIG = the IDA reader for the struct-array value (the FDesignDataObjectId /
+  FCooldownInst element forms - the FCooldownInst layout is known from the SDK:
+  {i64 AbilityGuid, bool bCooldownTriggered, f32 InitialCooldown, double SyncStart/
+  EndTime, i32 Charges, ...}).
+- THE REPLY EMITTER'S REMAINING PIECES: (1) the value form for a FastArray delta of
+  FCooldownInst (the element serialization), (2) the handle confirmation (105-107),
+  (3) the emitter: on the detector's trigger, reply with a delta bunch on the pawn
+  channel [block hdr][SerializeInt(128) 106][SIP len][the cooldown delta] + the
+  ActiveAbilities entry - the live test = the GCD sweep + the cast animation.
+
+### 2026-10-21k - round 30 (THE READER SELF-IDENTIFIED + THE LOG LEVER): sub_44E55B0 = ReceiveProperties_BackwardsCompatible_r (the client's own log strings) - the handles are NetFieldExportHandle indices into the class's NetFieldExports table; the r29g SerInt(128) reading was the degenerate single-chunk case (handles = the packed/SIP form); and the client CARRIES compiled-in per-record logging (LogRep + the Net.LogSkippedRepNotifies CVar) that NAMES every property - the 85/107/108 identity + the 984/985/986 replay fate are one instrumented run away
+
+- THE FUNCTION (IDA, string-confirmed): sub_44E55B0 = UActorChannel::ReceiveProperties_
+  BackwardsCompatible_r. Its log strings name the whole architecture: the bounds check
+  = "NetFieldExportHandle > NetFieldExportGroup->NetFieldExports.Num()"; the entries
+  (40B stride) = Checksum (u32 @+20) + Name (@+24), with a per-record processed flag
+  @+35; the failure modes = "Checksum == 0", "Property not found", "ArrayNum out of
+  valid range", "Array index out of bounds", "Array/Property didn't read proper number
+  of bits" - each logging Owner, Name, NetFieldExportHandle, Checksum, BitsLeft.
+- THE RECORD GRAMMAR (corrects r29g): [packed handle (1-based; 0 = END)][packed sublen]
+  [sublen-bit window]. The handle/len reads = the reader vtable slot-51 packed read
+  (our ReadSip family), so the r29g "SerializeInt(Max=128) 7-bit" reading = the
+  degenerate single-chunk case (a handle < 128 looks identical in both). The block
+  headers are VARIABLE-length (the 984's is one bit longer than the 985's; the sweep
+  found hdr 17-20 x {SIP, SerInt} combos that all consume exactly).
+- THE WINDOW FORMS (per cmd type): CONTAINER (array) = [packed ArrayNum <= 0xFFFF]
+  [loop: packed index (1-based, 0 = END, index < ArrayNum) -> recursive element read]
+  with an 8-bit trailing-zero close when exactly 8 bits remain; LEAF = the FField's own
+  Serialize (FField vtable slot 25) consuming the window EXACTLY, then the
+  PropertiesAreIdentical-style compare (sub_44E6B90, type-keyed: case 4 = float,
+  7 = qword, 0xA/B/D/10/11/12 = 3x double vectors, 0x19 = struct-with-children)
+  decides the RepNotify.
+- THE THREE DELTAS RE-WALKED: 984 = [85][33]; 985 = [108][5109]; 986 = [107][633] +
+  834 more bits past rec0. BOTH the 985/986 windows are LEAF writes (a container read
+  of either head decodes an insane ArrayNum -> the error path, so the genuine cannot
+  have sent container form here).
+- THE 985 WINDOW HEAD DECODED: [FIntrepidNetworkGUID = (10341556, 0, 60, 1860730596)
+  in the 1-BIT-SHIFTED per-u32 form ((v<<1)|f, the flag set only on the ObjectId low
+  word)] = THE RESOURCESTORAGE COMPONENT's guid - then mostly zeros (runs of 480 and
+  4,335 bits) with small shifted values at +128 (=1), +192 (=48), +672 (=192),
+  +4992/+5024/+5056. This RETIRES the r29g handle hypothesis: the window is NOT a
+  TArray<FDesignDataObjectId> (no design guids anywhere; the head is a session guid
+  family) and NOT the container form. The 986 window also fits neither the container
+  form nor the shipped item-5 FastArray header (no 64-bit zero run exists in it).
+- THE PAWN CHAIN (the live jsonl dump): PlayerPawn_C -> PlayerCharacter
+  (GameSystemsPlugin) -> BaseCharacter -> Character -> Pawn -> Actor - our placeholder
+  pawn INHERITS THE FULL AoC CHARACTER HIERARCHY, so the class-chain part of the export
+  table is the same for our pawn and the genuine's. The per-class jsonl lists are
+  ACCUMULATED (PlayerCharacter's 508 = the full set); the class chain's own CPF_Net
+  count = 36, so handles 85/107/108 live in the sub-object/component frames region
+  (the same structure as the PC's 927-entry gap). SDK structs pulled for the reply:
+  FDesignDataObjectId = {i64 Guid, i64 TypeId, FName Name}; FCooldownInst =
+  FFastArraySerializerItem + {i64 AbilityGuid, bool bCooldownTriggered, f32
+  InitialCooldown, double CooldownSynchronizedStartTime/EndTime, i32 Charges, 2
+  RepSkip fields}; FReplicatedAbilityInfo = FFastArraySerializerItem + {i64
+  AbilityGuid, i64 ServerInstanceId, TArray<UPrimitiveComponent*> Targets,
+  TArray<FVector> TargetLocations, bool bPvPForceFlag, FProgressedAbilityRuntimeInfo_
+  Replicated, bool bBranchPredictedOnAutonomous, FName MontageGroup, UAnimMontage*
+  Montage, f32 PlayRate, f32 MontagePosition, bool bMayJumpToPosition, i32
+  AnimationCounter, u16 MeshYaw, TWeakObjectPtr<AActor> Instigator}.
+- THE LOG LEVER (the round's deliverable): the ENTIRE receive path (193 log sites -
+  sub_3F2DC60's entry logs, sub_3F2F820's dispatcher, sub_3F33E80 ReceivedRPC, every
+  BackwardsCompatible_r branch) carries compiled-in logging gated by the LogRep
+  category: byte RVA 0xD838438 (init default = 5 = Verbose, compiled cap = 7 = All -
+  the messages ALL survive in the shipping build; the runtime byte sits below 3 in our
+  runs, so every failure so far was SILENT). The second gate for the applied-property
+  log = the console variable Net.LogSkippedRepNotifies (dword RVA 0xD85F3F4; "Log when
+  the networking code skips calling a repnotify clientside due to the property value
+  not changing."). ENABLING FOR ONE RUN: (a) UE4SS console: "Log LogRep Log" +
+  "Net.LogSkippedRepNotifies 1"; (b) the ini route (the install's Saved/Config/
+  WindowsEngine.ini): [Core.Log] LogRep=Log + [SystemSettings]
+  net.LogSkippedRepNotifies=1; (c) the x64dbg route: byte base+0xD838438 = 4 and dword
+  base+0xD85F3F4 = 1 (read the byte first - the packed-binary law; expect 0..7).
+  THE PAYOFF: the client NAMES every failed record (Owner, Name, Handle, Checksum,
+  BitsLeft) and every skipped RepNotify (the property name) - the 85/107/108 identity,
+  whether the 984/985/986 replays land or fail (and why), and the pawn export table
+  itself, all in one AOC.log.
+- NEXT: the instrumented run (LogRep on) -> read the named handles from AOC.log ->
+  the reply emitter's records against the now-named properties (the Cooldowns/
+  ActiveAbilities writes for the GCD sweep + the cast animation).
+
+### 2026-10-22a - round 31 (THE LOGREP RUN ANALYSIS): the 984/985/986 replays parse CLEAN (zero ReceiveProperties errors at full verbosity); the pawn's COMPONENT FRAME ORDER live-logged (Alignment 2 / [RepHeldItem-owner] / AoCAbility 4 / AoCStats 11 / OwnerInfo 31); THE 985 REINTERPRETED = ClientReceiveStoragePayload(TargetStorage, NewStorageData) PARAMS -> the three deltas are RPC-CALL RECORDS and handles 85/107/108 = FUNCTION EXPORTS; the heal block = CLIENT-LOCAL (the grant state - we never write it); the 0x0EF0 family relabeled Quick Wit
+
+- THE INSTRUMENTED RUN (the user's ini route - LogRep added to the LauncherConfig
+  LogEvents; the CVar Net.LogSkippedRepNotifies NOT yet set): 251 LogRep lines, ALL
+  "AddPropertyCmd: Falling back to default type for property [...]" at VeryVerbose =
+  the LAYOUT BUILDER self-logging its construction order. ZERO
+  ReceiveProperties_BackwardsCompatible lines = THE 984/985/986 REPLAYS PRODUCE NO
+  ERRORS AT ALL (no "Property not found", no "didn't read proper number of bits") -
+  the replays are wire-clean.
+- THE PAWN'S COMPONENT FRAMES (the frame-975 build, in order): AlignmentComponent
+  (InheritedAlignments, Alignments = 2 own-net) -> [the component owning a
+  RepHeldItemAppearance net struct - the PlayerInfo struct's HeldItems family] ->
+  **AoCAbilityComponent (KnownAbilities, Cooldowns, ReplicatedActiveAbilities,
+  ReplicatedRecordsToLoad = 4, the live order = the SDK declaration order)** ->
+  AoCStatsComponent (11 own-net: the 4 StatRepInt32 + 4 StatRepFloatArray arrays +
+  bRemovePVPOptInProtection + CurrentEffects + CrowdControlState) -> OwnerInfoComponent
+  (31 own-net, ResourceContainers at #13) -> then the function-struct region
+  (Character:ServerMovePacked, BaseCharacter:ReliableClientMoveResponsePacked ...).
+  The base IntrepidRepKeyComponent = 0 own-net. The class-chain own-net = 36.
+  (CAVEAT: AddPropertyCmd logs only the fallback-typed props; components whose net
+  props are all bools/enums - the storage components' ItemLocationType - are INVISIBLE
+  in the log but present in the table.)
+- THE 985 REINTERPRETED (the semantic close): UItemStorageComponent.StorageData
+  (FItemStorageData @0x128) is NOT net-flagged in the live dump - so the 985's window
+  [FIntrepidNetworkGUID = the ResourceStorage (10341556, 0, 60, 1860730596), 1-bit
+  shifted per-u32][an all-zero-ish FItemStorageData: MaximumWeight/MaximumItems ~0,
+  zero-vectors, empty Storage array, zero dimensions] can only be
+  **ClientReceiveStoragePayload(TargetStorage, NewStorageData) PARAMETERS** - the
+  genuine's storage-payload push to the pawn's ResourceStorage. => the 984/985/986
+  are RPC-CALL RECORDS in the delta stream (the demo-style function exports), and
+  handles 85/107/108 = FUNCTION-EXPORT indices, NOT property handles. THE 984 =
+  [85][33 bits] (a small-params client RPC), THE 986 = [107][633] + 834 more bits
+  (more records in the same bunch). This also explains the clean parse: RPC records
+  do not route through the property-not-found path.
+- THE HEAL BLOCK NAMED: the heal press (self-targeted AND targetless) sends NOTHING -
+  the block is CLIENT-LOCAL: CanUseAbility fails because the ability's GRANT state is
+  absent (we never write KnownAbilities/ReplicatedRecordsToLoad; the captured 984/986
+  payloads do not carry the grants either). Quick Wit + sprint/dodge = granted
+  families (the locomotion set) and DO send - which is why the r29e capture saw only
+  those.
+- THE TRIGGER LABEL FIXED (build + GameServer tests green): 0x0EF0111DF10F73BC =
+  "Quick Wit" (the r29e "the heal" label corrected in GameServer.cs's detector);
+  the heal = a different guid whose grant we must write.
+- NEXT: (a) the run with net.LogSkippedRepNotifies=1 ADDED (the ini's [SystemSettings]
+  or the UE4SS console) - the skip log NAMES every property our replays touch, pinning
+  the ability-component frame start for the grant write; (b) the function-export-order
+  dig: enumerate the pawn chain's client RPCs (the SDK function lists) to map handles
+  85/107/108 to function names - the 984/986 become the exact reply-RPC templates;
+  (c) the GRANT WRITE (KnownAbilities + ReplicatedRecordsToLoad with the heal's guid,
+  the property handle = 36 + 2 + [RepHeldItem-owner count] + 1..4 - the CVar run pins
+  the frame start); (d) the reply emitter for Quick Wit/sprint (the GCD/cooldown reply
+  in the now-templated RPC record form).
+
+### 2026-10-22b - round 32 (THE SMOKING GUN CAUGHT LIVE + THE SPELL MYSTERY SOLVED): the client's own log proves the 985's storage payload DROPS on a NULL TargetStorage (guid 10341556 "Serialized Object NULL" -> "TargetStorage does not exist" in APlayerCharacter::ClientReceiveStoragePayload_Implementation); THE REAL BAR SPELL = Quick Wit (a BARD ability - the r29e "heal" and the round-31 "Quick Wit" guid labels were BOTH WRONG: 0x0EF0 = SPRINT, 0x2EF0 = dodge, 0x10E36381 = the ability END calls); Quick Wit is blocked CLIENT-LOCAL by the missing resource system (Stat_Stamina also absent on our pawn) - free abilities send, resource-cost abilities do not
+
+- THE USER'S CLARIFICATIONS (both labels now correct in GameServer.cs): 0x0EF0111DF10F73BC
+  = THE SPRINT, 0x2EF0121DF10F73BC = the dodge, the 250-bit 0x10E36381F10F73BC family =
+  the ability END calls; the real bar spell = "Quick Wit" and ITS GUID IS UNKNOWN (its
+  press never reaches the wire). The 807-bit ch4 seq=271 bunch = a SKILL-POINT
+  application (the skill-tree RPC - the flow that grants abilities).
+- THE LIVE SMOKING GUN (the 2026-10-22 19:16 run, LogRep ini on; the CVar
+  net.LogSkippedRepNotifies was NOT loaded - the client's Saved dir =
+  %LocalAppData%/AOC/Saved; the [ConsoleVariables] section was not applied per the
+  LogConfig lines; the proven alternative = the -ExecCmds CLI route from r8):
+  frame 703, three consecutive lines -
+  LogNetPackageMap "InternalLoadObject failed and we should ignore (2). Object: None |
+  NetworkGUID: ...", LogNetPackageMap "UPackageMapClient::SerializeObject Serialized
+  Object NULL as <ObjectId: 10341556 |...>", LogAoC_Inventory Warning "TargetStorage
+  does not exist on client yet! Replication race condition!!!" in
+  APlayerCharacter::ClientReceiveStoragePayload_Implementation. THE 985's PAYLOAD
+  ARRIVES, ITS TargetStorage GUID RESOLVES TO NULL, THE PAYLOAD DROPS. (This also
+  PROVES the r31 identification: the failing function IS
+  ClientReceiveStoragePayload on the pawn.)
+- THE BLOCK CHAIN (Quick Wit): the pawn's resource storage never populated (the 985
+  dropped) + the stat table empty (frame 691 LogAoC_Stats: "GetStatValueByName
+  (Stat_Stamina): Stat Name does not exist for actor: PlayerPawn_C_...") -> the
+  resource-cost ability fails CanUseAbility client-side -> NO RPC. The free abilities
+  (sprint/dodge) pass -> they send. THE FIX = make the resource storage resolve and
+  land.
+- THE PAWN'S NATIVE STORAGE SET (SDK APlayerCharacter): BackpackContainer/
+  EquipmentContainer/QuestContainer (UItemStorageComponent*) + RewardContainer
+  (URewardStorageComponent*) at 0x1518-0x1530 - NATIVE InstancedReference members, so
+  the instances exist on our PlayerPawn_C; they RESOLVED live because the W1/W2/W3
+  windows each carry their OWN export sections (the r28b proof: "each window's export
+  section resolved its storage component live"). THE RESOURCESTORAGECOMPONENT =
+  NOT a native member anywhere on APlayerCharacter/ABaseCharacter - the genuine
+  creates it DYNAMICALLY, and our replay's fragA registration for 10341556 has no
+  constructible path (the lazy creation = "InternalLoadObject failed").
+- THE QUICK WIT GUID HUNT (still open, now secondary): NOT in any captured bin (the
+  F10F73BC family = zero hits across all ch3/ch19 extracts AND the full 7.77MB
+  genuine fixture - consistent with r29f: the genuine never triggered in-window).
+  The design data = GameFiles/Game/AOC/Plugins/DesignDataPlugin/Generated/Client/
+  CacheDB.dbc (144MB): the format = magic "IDB" + 01, a section-descriptor header,
+  a middle of record blobs ([u32 len][name][u32 size][the record's script/data] -
+  the Bard_QuickWit record found at 0x7B3A407: len=14 "Bard_QuickWit" + its
+  expression data "const upgraded = GetSkillPurchase..."), and a length-prefixed
+  NAME TABLE at the file tail. The ability = A BARD ABILITY (the anims/FX/icons:
+  ABLT_Bard_QuickWit_Harm/Help, CM_M_ABLT_QuickWit_Montage,
+  NS_Bard_QW_Ally_Buff...). The record GUIDS are NOT stored in the dbc in any
+  plain encoding (LE/BE/decimal/hex all zero hits for the known guids) - the
+  FDesignDataRecord {int64 Guid, FString Name, int64 Parent, FString RecordFilename}
+  ids are tool-assigned and presumably stored/indexed elsewhere or derived; the
+  reader = the DesignDataPlugin C++ (the "CacheDesignDataProvider" from
+  DesignDataSystem.ini). THE LIVE ROUTE (once needed): dump the client's loaded
+  design-data cache (the name->guid table) via an x64dbg instrument.
+- THE FIX PLAN (V1, next round's build): (1) extract the W1/W2/W3 windows' captured
+  export entries (the storage-binding form that resolved live); (2) emit an
+  equivalent export for the 985's captured ResourceStorage guid - or extend the
+  ch4 open's BuildPawnExportEntries with a constructible entry (the class + the
+  pawn outer) so the lazy creation builds a real ResourceStorageComponent on our
+  pawn; (3) alternatively/additionally remap the 985's TargetStorage to one of OUR
+  resolved native containers (the shifted-per-u32 guid form needs its own remapper).
+  Gate AOC_SEND_RESOURCE_STORAGE_BIND, default ON, tests for the export form and
+  the shifted-guid remap.
+
+### 2026-10-22c - round 33 (THE PLAYER CONFIGURATION DERIVED FROM THE REPLAY - SHIPPED): the user's two-question round - (1) the dbc dump tool = YES but secondary (the record guids are not stored plain; the reader lives in the client); (2) THE FULLY-CONFIGURED PLAYER = IN THE REPLAY DATA, CONFIRMED - the ch3 config pair (964 the quest state, 996 THE DESIGN-DATA MAP + THE PURCHASED SKILL RANKS) + the ch4/ch5 STAT SETS (955: 9 StatInt32 + 1 StatFloatArray + 22 EffectInst each) now ride the post-init route, gated AOC_SEND_PLAYER_CONFIG default ON; suite 466/5/0
+
+- THE DISCOVERY SEQUENCE: the fa_expected_model.json corpus (the item-5 client-log
+  semantic ground truth, 980 entries) names the genuine's stat/prog writes per channel:
+  ch4 seq=955 (9 StatInt32 ids 17,19,18,20..25 + StatFloatArray id 3 + EffectInst
+  cnt=22), ch5 seq=955 (the second set), ch3 seq=996 (the 22-entry FDesignDataObjectId
+  map + THE PURCHASED SKILL RANKS, 6 entries - the character progression), ch3 seq=964
+  (NarrativeQuestInstance + the 32-entry ObjectiveMarkerItem). ALL AT PACKETS 25-118:
+  THE GENUINE CONFIGURES THE PLAYER DURING THE JOIN, not post-init.
+- THE 983 DUPLICATE (caught before it shipped): the genuine's ch19 seq=983 (the pawn's
+  stat/held-item set) IS THE APPEARANCE TAIL'S LAST FRAGMENT (2075b partial-final in
+  AppearanceChainTailProbe) - the stats ALREADY RIDE in our tail replay. The round-33
+  attempt to prepend a 983 bunch to the pawn deltas was a DUPLICATE and was reverted;
+  the probe stays the three-bunch 984/985/986 form (the r29 comment's "after its
+  959-983 tail" meant 983 IS the tail's end).
+- THE BYTE-PAD LESSON (the tests caught it twice): the probe bit-sizes must be the
+  FRAMING WALKER's true ContentBitCounts (2985/6590/7094/4950), not the padded
+  byte-counts x8 (2992/6592/7096/4952), and multi-bunch probe streams must be
+  BIT-CONTIGUOUS (no inter-bunch pad bits - the 984's 5 pad bits shifted the whole
+  delta stream). Both probes regenerated bit-contiguous and verified against the
+  fixture byte-exact.
+- THE EMITTER (PlayerConfigEmitter + PlayerConfigProbe, the PawnPostInitDeltaEmitter
+  plain-reliable form, verbatim, NO remaps - zero capture-family guid hits in all
+  four): the ch3 pair rides FIRST in the ch3 post-init route (before the storage
+  windows, session chSeqs); the ch4/ch5 stat sets ride right before the pawn deltas.
+  Gate AOC_SEND_PLAYER_CONFIG, DEFAULT ON (0 = rollback to the r32 behavior).
+- THE SUITE: 466 passed / 5 skipped / 0 failed (the new PlayerConfigEmitterTests x2 +
+  the reverted-and-fixed PawnPostInitDeltaTests + TmpPlayerConfigExtract all green;
+  the probe-vs-fixture asserts are byte-exact against the fixture's first
+  occurrences).
+- THE EXPECTED LIVE EFFECT: the pawn receives its stat values (the StatInt32 arrays =
+  health/resource stats) + the character progression (the skill ranks + the
+  design-data map). QUICK WIT may now pass CanUseAbility IF its gate reads the stat
+  values; the resource STORAGE payload (the 985) still drops on the NULL 10341556
+  (the r32 smoking gun) - the ResourceStorage bind fix remains the next build. The
+  Stat_Stamina NAME warning may persist (the stat name registry = the design-data
+  definitions, a separate registration).
+- NEXT: (1) the live run (restart the host first - the stale-host law); (2) the
+  ResourceStorage bind fix (mirror the W-windows' export entries; the r32 plan);
+  (3) if Quick Wit now triggers, the reply emitter (the cooldown/GCD write) becomes
+  the visible win.
+
+### 2026-10-23a - round 34 (THE REGRESSION TRIAGED + ROLLED BACK): the 2026-10-23 run failed back to character select - the client's own log named the killer: "UActorChannel::ReceivedBunch: ReadContentBlockPayload FAILED... Closing connection" on CHANNEL 3 (the PC, seq 439, 373.1 bytes = THE ch3-964 CONFIG BUNCH); THE ROOT CAUSE = the four config bunches are PARTIAL-WINDOW FINALS, not plain reliable bunches - the emitter sent window closers standalone and the reader desynced; gate AOC_SEND_PLAYER_CONFIG DEFAULT OFF (the r32 behavior restored); the full window map banked for the rebuild
+
+- THE FAILURE (AOC.log frame 710, 6s into the Verra world): "Received: Channel[3].
+  Seq 439... Reliable Bunch, Channel 3 Sequence 439: Size 5.8+373.1" -> "Actor
+  AoCPlayerControllerBP_C..." -> "UActorChannel::ReceivedBunch: ReadContentBlockPayload
+  FAILED. Bunch.IsError() == TRUE. Closing connection. RepObj: AoCPlayerControllerBP_C"
+  -> SendCloseReason Result=ContentBlockFail -> BroadcastNetworkFailure ConnectionLost ->
+  the teardown -> the travel back to Character_Lobby. THE 373.1-BYTE BUNCH = the ch3-964
+  config bunch (2,985 bits) - the first of the round-33 pair.
+- THE ROOT CAUSE (the framing dump): ALL FOUR config bunches are partial=True,
+  PartialInitial=False, PartialFinal=True - THEY ARE PARTIAL-WINDOW FINALS:
+    - ch3-964 = the final of [seq 960 pInit 1,009b WITH EXPORTS][961-963 conts
+      7,616b x3][964 final 2,985b] = a 27.8K-bit window (the quest/objectives).
+    - ch3-996 = the final of [seq 993 pInit 1,449b WITH EXPORTS][994-995 conts
+      7,616b x2][996 final 6,590b] = a 23.5K-bit window (the design-data map + the
+      purchased skill ranks).
+    - ch4-955 and ch5-955 = THE GENUINE'S ACTOR-OPEN WINDOW FINALS - the spawn
+      streams' closers (the stats ride INSIDE the genuine's pawn/second-actor open
+      windows) - NOT post-init addable; they belong to the spawn-content program
+      (extending OUR open emitters' content), a separate arc.
+  Sending a window final standalone = the reader's content-block walk desyncs ->
+  ReadContentBlockPayload FAIL -> the connection closes (the same law as the r43
+  SULV failure). Also note: between 966-991 the genuine's ch3 = a stream of
+  [521b pInit-with-exports][1965b final] small GUIDExport windows (the objective
+  markers etc.) - the whole 960-996 range was never in our replay.
+- THE ROLLBACK: AOC_SEND_PLAYER_CONFIG DEFAULT OFF (both sequencer call sites; the
+  build green) - the next run = the r32 behavior. RE-ARM ONLY after the rebuild.
+- THE R34 BUILD PLAN: replay the TWO ch3 windows in the full PcPostInitWindowEmitter
+  form (the pInits with their export sections verbatim + the conts + the finals, the
+  true partial flags, consecutive session chSeqs) - the extraction facts are banked
+  (the fragments' seqs/bits/flags above); drop the ch4/ch5 sets from the post-init
+  route (their data = the spawn-window program).
+- ALSO IN THIS ROUND: the tmp extraction prints now include the original header
+  flags (the BunchChunk dump) - the standing lesson: NEVER replay captured bunch
+  content with invented headers; extract the framing too (the tail-probe model).
+
+### 2026-10-23a - side-chat (THE r33 REGRESSION ROLLED BACK + THE LAST-SELECTED-CHARACTER FEATURE): the client bounced to character select before the gameworld - ROOT CAUSE: the five round-33 config bunches are PARTIAL-FINAL window fragments (PartialCont, all five framing-verified) sent as PLAIN bunches -> the client's "InternalLoadObject failed with archive error parsing NetGUID" (00:45:09 frame 676) -> the disconnect; AOC_SEND_PLAYER_CONFIG now DEFAULT OFF (the emitters stay dormant - re-enable only behind the proper pInit..pFinal window framing, the PcPostInitWindowEmitter model); AND the character-select preselect feature: the GameClientInterestEvent carries ONLY StartInterestBitmask (no character id - 43B = the bitmask field), the real selection = the PlayRequest.CharacterId in the 3-phase Play flow -> the selection persists in the SELECTIONS TABLE (the store already wrote it: BuildPlayReplyFinal -> AddSelection(characterId, token) at Play phase 3; the GameServer already reads GetLatestSelection for the spawn) and BuildGetCharacters orders the last-selected character FIRST via GetLatestSelection (the select screen preselects the first roster entry; the in-memory _currentPlayCharacterId covers the storeless mode); NO JSON sidecar (the first cut used a last_selected.json sidecar - removed as the testing-leftover pattern per the user); survives restarts via the store; XClientEmulatorTests 22/22 (the new PlayFlow_PersistsLastSelected_And_RosterPreselectsIt green, store-based with the restart check); NOTE: the pre-existing LauncherEmulatorTests.BuildConnectionInfosReply failure = the round-24 watermark -ExecCmds injection baked into the launcher args, unrelated
+
+### 2026-10-23b - round 34b (THE CONFIG WINDOWS REBUILT + RE-ARMED): the two ch3 windows now replay COMPLETE - nine partial fragments with the fixture's true header flags (the pInits' export sections verbatim, the 7616-bit conts, the finals), window B's four genuine-pawn-guid references remapped to the session pawn (the PcPostInitWindowEmitter.RemapPawnGuid form); the ch4/ch5 stat sets RETIRED from the post-init route (spawn-window data - the open-content program); gate AOC_SEND_PLAYER_CONFIG back DEFAULT ON; suite 468/5/0
+
+- THE PROBE (PlayerConfigWindowProbe): 9 fragments, each carrying the genuine's chSeq +
+  the fixture-true flags + the verbatim content: window A = [960 pInit 1009b W/EXPORTS]
+  [961-963 conts 7616b][964 final 2985b] (the quest/objectives), window B = [993 pInit
+  1449b W/EXPORTS][994-995 conts][996 final 6590b] (the design-data map + THE PURCHASED
+  SKILL RANKS). The guid scan: window B references the GENUINE pawn guid
+  (10341538/60/1860730596) at 993's export section + 3x in 994 - remapped at build time;
+  window A = clean (verbatim).
+- THE EMITTER (PlayerConfigEmitter, rewritten): BuildCh3(baseSeq, sessionPawn) -> 9
+  partial fragments in the AppendTailFragment form (ExplicitHasPme=true +
+  HasPmeValue=frag.HasExports - the pInits' export sections ride inline in the content),
+  consecutive session ch3 chSeqs, the pawn remap = the RemapPawnGuid form
+  ([objLo][0][60][RandomHash] -> [sessionLo][sessionHi][60][RandomHash(sessionPawn)]).
+- THE RETIREMENT: the round-33 ch4/ch5 stat sets are OUT of the post-init route (they
+  are the genuine's ACTOR-OPEN window finals - spawn-stream data; extending OUR open
+  emitters' content = the separate open-content program). The old PlayerConfigProbe is
+  deleted; the extraction facts stay banked (STATUS 2026-10-23a + the bins).
+- THE TESTS (PlayerConfigEmitterTests): (1) the nine fragments match the fixture's ch3
+  960-964/993-996 extraction BYTE-EXACT including the header flags; (2) Build round-trips
+  - the nine headers parse back with the true partial/pInit/pFinal flags and the
+  consecutive seqs, window A verbatim, window B byte-exact against the reference remap.
+  Suite: 468 passed / 5 skipped / 0 failed.
+- NEXT: the live run (RESTART THE HOST - the stale-host law): expect the console line
+  "ch3 player-config windows (9 fragments...)" before the storage windows; then the
+  usual - Quick Wit + sprint/dodge presses, the AOC.log watch (the Stat_Stamina warning?
+  the TargetStorage warning? any ReceiveProperties errors - LogRep stays on via the
+  ini). The spawn-content program (the ch4/ch5 stats inside OUR open windows) + the
+  ResourceStorage bind fix = the following builds.
+
+### 2026-10-23c - round 35 (THE WINDOW FORM PROVEN LIVE + THE END-FAMILY LABELED): the 2026-10-23 04:00 run delivered the nine config windows cleanly (chSeq 876-884, ZERO ReceiveProperties errors - the r33 fatal is fully fixed); Quick Wit still does not trigger (the two known blockers stand: Stat_Stamina still unregistered frame 346, TargetStorage still NULL frame 356); the sprint END triggers now labeled (the 0x??E36381F10F73BC family = ServerEndAbility - the user's catch)
+
+- THE LIVE RESULT: "[Sequencer] >> ch3 player-config windows (9 fragments, chSeq
+  876..884, 6326B) sent BEFORE the storage windows" and the client STAYED IN THE WORLD
+  (no ContentBlockFail, no bounce to select). AOC.log: ZERO
+  ReceiveProperties_BackwardsCompatible errors, 257 LogRep builder lines - the window
+  replay form (the true partial flags + the pInits' export sections + the pawn remap)
+  is proven on the wire. The quest/objectives + THE PURCHASED SKILL RANKS now land.
+- THE END-FAMILY LABEL (the user's note, shipped): the 250-bit end triggers =
+  0x??E36381F10F73BC (observed 0x10E36381.. and 0x06E36381.. - the high word varies
+  per instance; the pattern = & 0x000000FFFFFFFFFF == 0x00E36381F10F73BC) - the
+  detector now labels them "(the ability END call - ServerEndAbility)". Build green.
+- THE REMAINING QUICK WIT BLOCKERS (both known, both still open):
+  (1) the stat state - "GetStatValueByName(Stat_Stamina): Stat Name does not exist"
+  still fires (frame 346): the stat NAME registry (the design-data definitions) is
+  empty AND the stat VALUES (the genuine's ch4/ch5 open-window content) are not sent
+  (the r34 retirement - they are spawn-window data);
+  (2) the resource storage - "TargetStorage does not exist" still fires (frame 356):
+  the 985's payload still drops on the NULL 10341556.
+- THE NEXT BUILDS (in order): (1) THE STAT WRITES - the genuine's stat-array deltas
+  are ALREADY ON DISK as the item-5 corpus (Debugging/output/fastarray_delta/
+  StatInt32InstRep_ch4_seq955.bin etc. - the [u32 cnt][u64 zero][u32 nc][N x 128b]
+  form our writer covers); the write = the [packed handle][packed len][the delta]
+  record on the pawn channel - THE HANDLE (the AoCStatsComponent's StatRepInt32Owner
+  frame index) is the one missing number: pin it via the CVar
+  net.LogSkippedRepNotifies=1 (the -ExecCmds launch-arg route - the r8-proven path;
+  the ini [ConsoleVariables] route did NOT load) so the client names every property
+  write, or via the frame arithmetic once the RepHeldItem-owner count is pinned.
+  (2) THE RESOURCESTORAGE BIND (the r32 plan - mirror the W-windows' export entries).
+  (3) if Quick Wit then triggers: the reply emitter (the cooldown/GCD write) = the
+  visible win.
+
+### 2026-10-23d - round 36 (THE STAT WRITE SHIPPED - the first synthesized property write): the genuine's pawn stat-array delta carved from the ch4-955 open-window final via our own FastArrayDeltaReader (THE REAL VALUES: 56.37/140.75/1.05/1.0/-1.0 across 9 stats) and re-emitted as the full BackwardsCompatible_r record - [the 986's 18-bit block header][packed handle][packed len][the 1280b delta] as a plain reliable ch4 bunch; the handle CLI-tunable (AOC_STAT_HANDLE, default 59) because the frame arithmetic has one unpinned component; ALSO the round-35 follow-ups: the sprint-END label = python-verified CORRECT but the user's run showed the OLD label -> THE STALE-HOST LAW STRUCK (restart the host!); the ExecCmds DID ride the client command line but produced 0 skip lines (the in-game console = the fallback)
+
+- THE EXTRACTION (TmpStatDeltaExtract): our FastArrayDeltaReader.LocateAndDecode on the
+  ch4/ch5-955 corpus bunch dumps with the client-log ground-truth keys ([17,19,18,20,
+  21,22,23,24,25]) - both int32 deltas located (ch4 @bit 3,424 = the PAWN's: 56.36576
+  x2, 140.75 x2, 1.05, 1.0 x3, -1.0; ch5 @bit 3,409 = the second actor's: 72.99 x2,
+  88.45 x2, ...) - 1,280-bit regions, cnt=31/10, zero=0. The float-array corpus files
+  for ch4/ch5 do not exist (only the int32 dumps) - the ch4 int32 set = the V1 write.
+- THE EMITTER (StatArrayWriteProbe + StatArrayWriteEmitter): the record = [the genuine
+  ch19-986's first 18 bits as the property-record block header][packed handle, 1-based]
+  [packed sublen][the delta as the leaf window] - one plain reliable bunch on ch4 after
+  the ch19 deltas. THE HANDLE = AOC_STAT_HANDLE (default 59 = 36 class chain + Alignment
+  2 + the middle components (CharacterCombatInfo 15 best candidate) + AoCAbility 4 +
+  the stats frame's 2nd prop, 1-based) - a wrong handle is non-fatal and the client's
+  LogRep ERROR log names it ("Property not found... NetFieldExportHandle: N" - the
+  error logs already work via the ini), so ONE RUN CALIBRATES.
+- THE TESTS (StatArrayWriteTests): (1) the probe = the located genuine region bit-exact
+  AND the FastArrayDeltaWriter re-encodes the model bit-exact (the Option-2 rule);
+  (2) the bunch parses back as a plain reliable ch4 fragment whose content = the record
+  form with the SIP handle/len readable. Suite: 471 passed / 5 skipped / 0 failed.
+- THE ROUND-35 FOLLOW-UPS (the user's 16:00 run): (a) the sprint-END label mask =
+  python-verified CORRECT (0x05E3/0x06E3 both match) but the run showed the OLD label
+  -> THE HOST RAN THE STALE BINARY (the r44 law - RESTART THE HOST after the build!);
+  (b) the -ExecCmds="net.LogSkippedRepNotifies 1" DID ride the client command line
+  (visible in the log's Command Line) but 0 skip lines appeared -> the CVar either did
+  not take through ExecCmds or no skip events fired; the IN-GAME CONSOLE route = the
+  user's offered fallback (run "net.LogSkippedRepNotifies 1" + "Log LogRep Log" live).
+- NEXT: THE RUN (restart the host!) - watch for: the "ch4 stat-array write (handle=59,
+  ...)" console line; AOC.log's ReceiveProperties errors (a "Property not found...
+  Handle: N" = the calibration line - adjust AOC_STAT_HANDLE to the named value and
+  rerun); the Stat_Stamina warning's fate; then Quick Wit. THEN: the ResourceStorage
+  bind + the reply emitter.
+
+### 2026-10-23d - round 36 (THE STAT WRITE SHIPPED - the first synthesized property write): the genuine's pawn stat-array delta carved from the ch4-955 open-window final via our own FastArrayDeltaReader (THE REAL VALUES: 56.37/140.75/1.05/1.0/-1.0 across 9 stats) and re-emitted as the full BackwardsCompatible_r record - [the 986's 18-bit block header][packed handle][packed len][the 1280b delta] as a plain reliable ch4 bunch; the handle CLI-tunable (AOC_STAT_HANDLE, default 59) because the frame arithmetic has one unpinned component; ALSO the round-35 follow-ups: the sprint-END label = python-verified CORRECT but the user's run showed the OLD label -> THE STALE-HOST LAW STRUCK (restart the host!); the ExecCmds DID ride the client command line but produced 0 skip lines (the in-game console = the fallback)
+
+- THE EXTRACTION (TmpStatDeltaExtract): our FastArrayDeltaReader.LocateAndDecode on the
+  ch4/ch5-955 corpus bunch dumps with the client-log ground-truth keys ([17,19,18,20,
+  21,22,23,24,25]) - both int32 deltas located (ch4 @bit 3,424 = the PAWN's: 56.36576
+  x2, 140.75 x2, 1.05, 1.0 x3, -1.0; ch5 @bit 3,409 = the second actor's: 72.99 x2,
+  88.45 x2, ...) - 1,280-bit regions, cnt=31/10, zero=0. The float-array corpus files
+  for ch4/ch5 do not exist (only the int32 dumps) - the ch4 int32 set = the V1 write.
+- THE EMITTER (StatArrayWriteProbe + StatArrayWriteEmitter): the record = [the genuine
+  ch19-986's first 18 bits as the property-record block header][packed handle, 1-based]
+  [packed sublen][the delta as the leaf window] - one plain reliable bunch on ch4 after
+  the ch19 deltas. THE HANDLE = AOC_STAT_HANDLE (default 59 = 36 class chain + Alignment
+  2 + the middle components (CharacterCombatInfo 15 best candidate) + AoCAbility 4 +
+  the stats frame's 2nd prop, 1-based) - a wrong handle is non-fatal and the client's
+  LogRep ERROR log names it ("Property not found... NetFieldExportHandle: N" - the
+  error logs already work via the ini), so ONE RUN CALIBRATES.
+- THE TESTS (StatArrayWriteTests): (1) the probe = the located genuine region bit-exact
+  AND the FastArrayDeltaWriter re-encodes the model bit-exact (the Option-2 rule);
+  (2) the bunch parses back as a plain reliable ch4 fragment whose content = the record
+  form with the SIP handle/len readable. Suite: 471 passed / 5 skipped / 0 failed.
+- THE ROUND-35 FOLLOW-UPS (the user's 16:00 run): (a) the sprint-END label mask =
+  python-verified CORRECT (0x05E3/0x06E3 both match) but the run showed the OLD label
+  -> THE HOST RAN THE STALE BINARY (the r44 law - RESTART THE HOST after the build!);
+  (b) the -ExecCmds="net.LogSkippedRepNotifies 1" DID ride the client command line
+  (visible in the log's Command Line) but 0 skip lines appeared -> the CVar either did
+  not take through ExecCmds or no skip events fired; the IN-GAME CONSOLE route = the
+  user's offered fallback (run "net.LogSkippedRepNotifies 1" + "Log LogRep Log" live).
+- NEXT: THE RUN (restart the host!) - watch for: the "ch4 stat-array write (handle=59,
+  ...)" console line; AOC.log's ReceiveProperties errors (a "Property not found...
+  Handle: N" = the calibration line - adjust AOC_STAT_HANDLE to the named value and
+  rerun); the Stat_Stamina warning's fate; then Quick Wit. THEN: the ResourceStorage
+  bind + the reply emitter.
+
+### 2026-10-23e - round 36b (THE STAT-WRITE FATAL TRIAGED + THE CALIBRATION MINED + ROLLED BACK): the 2026-10-23 16:57 run - the stat-write bunch (ch4 seq 306, 165.2B) died with "ReceivedRPC: ReceivePropertiesForRPC - Mismatch read. Function: ClientRecieveLocationAndRotationCorrection" -> "ReceivedBunch: Invalid replicated field 0" -> disconnect; TWO LAWS MINED: (1) the 986's 18-bit header = THE RPC-CALL BLOCK TYPE (the record CALLED a function, it did not write a property); (2) handle 59 = ClientRecieveLocationAndRotationCorrection - the 0-1xx export range = THE FUNCTION TABLE; AOC_SEND_STAT_ARRAY DEFAULT OFF
+
+- THE FAILURE (AOC.log frame 308): the stat bunch arrived (Channel[4] Seq 306, Size
+  5.8+165.2 = the round-36 record) -> "ReceivedRPC: ReceivePropertiesForRPC - Mismatch
+  read. Function: ClientRecieveLocationAndRotationCorrection, Object: PlayerPawn_C"
+  -> "ReceivedBunch: Invalid replicated field 0 in PlayerPawn_C" (the r43-class kill)
+  -> ProcessBunch failed -> Closing connection -> back to select.
+- THE TWO LAWS:
+  (1) THE 986 HEADER = THE RPC-CALL TYPE. The genuine 985/986's [handle][len][window]
+  records = RPC CALL records - the block type routes to ReceivedRPC, which looks the
+  handle up in the FUNCTION table and deserializes the window as the function's PARAMS.
+  The stat bytes as params = the mismatch read = fatal. A PROPERTY write needs a
+  DIFFERENT block type (the property-record blocks - e.g. the ch114 NPC delta blocks,
+  the r29g "ActorRootNoRepLayout" family) and likely a different handle range.
+  (2) THE EXPORT TABLE'S 0-1xx RANGE = THE FUNCTION TABLE: the 985's 108 =
+  ClientReceiveStoragePayload + now 59 = ClientRecieveLocationAndRotationCorrection -
+  both RPC FUNCTIONS. The property handles (if the same table) = elsewhere in the
+  order, or the property path uses the OTHER block type's own numbering.
+- THE CALIBRATION LOOP = MINED (one name per fatal run - expensive but certain):
+  each [986-hdr][handle=N][params] attempt names function #N in the client log. The
+  offline derivation = the SDK's pawn-chain RPC enumeration ordered to fit the anchors
+  (59 = ClientRecieveLocationAndRotationCorrection, 108 = ClientReceiveStoragePayload).
+- THE ROLLBACK: AOC_SEND_STAT_ARRAY DEFAULT OFF (both the gate flip + the lesson in
+  the sequencer comment); build green (a leftover testhost had locked the DLL - killed).
+- NEXT: (1) THE PROPERTY-BLOCK HEADER HUNT - extract a genuine property-record block
+  header from the ch114 NPC delta bunches (the ch114 updates = ordinary property
+  deltas - the correct block type + the property handle range in one dig); (2) the
+  function-table enumeration (the SDK + the two anchors); (3) rebuild the stat write
+  on the property path; (4) the ResourceStorage bind + the reply emitter unchanged.
+
+### 2026-10-23e - round 37 (THE LOOKUP TABLES - THE USER'S DIRECTIVE IMPLEMENTED): the new Archetypes and Races tables keyed by the WIRE ids; the Characters table slimmed (ClassName/RaceName/GenderName/GenderId dropped, the gender = the IsFemale bit); the archetype/race references = many-to-one into the lookups; the client-facing proto values UNCHANGED; suites Store 6/0 + Services 36/0 + GameServer 471/5/0
+
+- THE SCHEMA: Archetypes {ArchetypeId INTEGER PK = the WIRE id (ArchetypeBase 17747 +
+  the class enum), Name} and Races {RaceId INTEGER PK = the WIRE id (the create-info's
+  field 4 varint, 2 = the default), Name}. The Characters: ArchetypeId/RaceId = the
+  many-to-one references into the lookups; ClassName/RaceName/GenderName/GenderId
+  REMOVED; the gender = IsFemale (the bool; the game = male/female only; the wire
+  encoding 1 = male, 2 = female).
+- THE MIGRATION (CharacterStore.Initialize, the idempotent raw SQL): the legacy
+  databases seed the lookups from their own rows (INSERT SELECT DISTINCT
+  ArchetypeId/ClassName + RaceId/RaceName) BEFORE dropping the name columns; IsFemale
+  = filled from GenderName (the GenderId column was never written - the name was the
+  truth); the retired columns dropped (the SQLite 3.35+ DROP COLUMN; the bundled
+  provider qualifies); fresh databases = empty lookups (the creation flow upserts).
+- THE FLOW: the create = ExtractCreateInfo returns (className, raceName) for the
+  UpsertArchetype/UpsertRace calls (the names live on the lookup rows), stamps the
+  wire ids + IsFemale on the character; BuildCharacterProto = UNCHANGED wire values
+  (the archetype 17747+N, the race field-4 id, the gender 1/2 from the IsFemale bit).
+  The JSON sidecar = the is_female bool (the names gone).
+- THE GOTCHAS: (1) the SQLite EF provider cannot translate the ulong comparisons -
+  the lookups' queries are simple key reads (translatable); (2) the legacy Characters
+  rows' GenderId was ALWAYS 0 (never written) - the migration reads GenderName;
+  (3) the Character.cs had a pre-existing duplicated ids block (the earlier edit-era
+  artifact) - deduped.
+- THE SUITES: Store 6/0, Services 36/0, GameServer 471/5/0 (the StoreTests' Sample =
+  the new shape; the class-name assert -> the IsFemale assert).
+- NEXT: the same program as r36 (the live validation of the select-screen preselect +
+  the Quick Wit arc: the stat writes, the ResourceStorage bind, the reply emitter).
+
+### 2026-10-23f - round 36c (THE LABEL BUG FIXED FOR REAL + THE ANCHOR CLASSES PINNED): the sprint-END label bug was MINE - the C# compared the MASKED guid against a FULL 16-digit literal (always false; the earlier "stale host" theory was WRONG - apologies to the user's rebuild); the logic extracted to GameServer.DescribeAbility + pinned by AbilityLabelTests (6/6); THE ANCHORS: handle 59 = ABaseCharacter.ClientRecieveLocationAndRotationCorrection, 108 = UItemStorageComponent.ClientReceiveStoragePayload (the SDK) -> the pawn's export table interleaves the class chain's + the components' RPCs in declaration order -> the IDA func-link tables (the real order, unlike the alphabetized SDK) can enumerate it; the ch114 property-delta templates banked (the seq-0 bunches)
+
+- THE LABEL FIX (r36c): the mask literal 0x00E36381F10F73BC (16 digits) vs the masked
+  guid (10 digits max) = never equal. THE FIX: compare against the masked pattern
+  0x81F10F73BC; the logic = GameServer.DescribeAbility + the 6-case theory test
+  (3 observed ENDs + SPRINT + dodge + an outsider). Build green. THE HONEST CORRECTION:
+  the r36 "stale host" diagnosis was wrong - the user DID rebuild; the mask was the bug.
+- THE CH114 TEMPLATES (TmpCh114HeaderHunt): the genuine's ordinary NPC property deltas =
+  the ch114 SEQ-0 NON-RELIABLE bunches (@pkt#776-778: 2793/7616/3838 bits, heads
+  00110000.../11111011.../10010010... = the property-record block family - vs the
+  986's RPC header 011000010001010000) + the 955/956 partial window pair - banked to
+  Debugging/output/ch114_delta_*.bin for the property-path rebuild.
+- THE FUNCTION-TABLE STRUCTURE (the SDK): 59 = ABaseCharacter.ClientRecieveLocationAnd-
+  RotationCorrection (a CLASS-chain RPC), 108 = UItemStorageComponent.ClientReceive-
+  StoragePayload (a COMPONENT RPC) - the pawn's export table = [the class chain's RPCs
+  + the sub-object components' RPCs] in DECLARATION order (the SDK lists are
+  alphabetized - the IDA func-link tables' code-pointer order = the real order). THE
+  NEXT DIG: enumerate the tables for [Actor..PlayerCharacter + the components] +
+  calibrate against 59/108 -> the full function map -> THE REPLY EMITTER's handles.
+- THE CVAR (the user's in-game console attempt): also did not produce skip lines -
+  the skip-log route = DEAD for now (the error logs remain the working channel).
+- NEXT SESSION: (1) the func-link-table enumeration (IDA, the r30 pattern: the
+  {NativeFunc, NamePtr} 16B entries, the code-pointer order); (2) the reply emitter
+  for sprint/dodge (the RPC-record form = PROVEN - the genuine's own 986 shape); (3)
+  the stat write on the property path (the ch114 templates); (4) the ResourceStorage bind.
+
+### 2026-10-24a - round 37b (THE FUNC-TABLE LANDMARKS MAPPED): the run = stable (in-world, zero errors, the two known warnings); the IDA dig found the function-table LANDMARKS: the anchor name "ClientRecieveLocationAndRotationCorrection" @0xb734700 with TWO referencing tables - the per-class {NativeFunc,NamePtr} table @0xb73d6f0-ish (the anchor entry {0x05d75ec0, name}) and the ACCUMULATED {NamePtr,NativeFunc} table @0xb742960-ish (the child class's, the anchor @0xb7429a0) - both spanning KBs back through the class chain; THE ABILITY COMPONENT'S TABLE @0xb682c60 decoded (12+ entries incl. ProxyMulticastHitConfirmation @#2, ServerTriggerAbility @#11, OnRep_RecordsToLoad @#0) BUT its code order = alphabetical (the exec thunks laid out sorted) -> code order IS NOT the declaration order - the REAL order = the Z_Construct_UClass_* call sequences (the next session's dig)
+
+- THE RUN (2026-10-23 late): the client in-world, ZERO ReceiveProperties errors, the
+  Stat_Stamina + TargetStorage warnings as expected. The label fix awaits the host
+  restart (the mask literal was the r36c bug - fixed + tested).
+- THE TABLE LANDMARKS (banked for the enumeration):
+  * the anchor name string @0xb734700; its xrefs = 0xb73d6f8 (a per-class {func,name}
+    table), 0xb7429a0 (an accumulated {name,func} table - the child's), 0xd362e78 (a
+    UFunction param block region).
+  * the per-class table region ~0xb73d5f0+ : 16B entries {NativeFunc 0x05d7xxxx,
+    NamePtr 0x0b73xxxx}, funcs ascending.
+  * the accumulated table ~0xb742960+: 16B entries {NamePtr, NativeFunc} - spans back
+    through the whole class chain (KBs).
+  * THE ABILITY COMPONENT'S TABLE @0xb682c60 (12+ entries visible): OnRep_RecordsToLoad,
+    OnTargetLocationUpdated, ProxyMulticastHitConfirmation, [0xb67e2b8 unresolved],
+    RequestHitVerification_Server, [0xb67e5b8 unresolved],
+    ServerNotifyHeldAbilityCancelled, ServerNotifyLocationTargeted,
+    ServerNotifyLocationUpdated, ServerRequestBranchVerification, ServerTriggerAbility,
+    SetRootMotionEnabled.
+  * THE CAVEAT: in the ability component's table the code pointers ascend IN STEP with
+    the alphabetical names - the exec thunks were laid out sorted -> THE CODE ORDER IS
+    NOT THE DECLARATION ORDER. The true declaration order = the Z_Construct_UClass_*
+    constructor call sequences (the generated class builders call the UFunction
+    constructors in declaration order).
+- THE NEXT SESSION'S ENUMERATION: (1) find the Z_Construct_UClass_UAoCAbilityComponent /
+  ABaseCharacter / PlayerCharacter builders (via the class-name strings + the construct
+  call chain); (2) extract the ordered function lists; (3) the RPC subset + the
+  calibration against handle 59 (ClientRecieveLocationAndRotationCorrection) and 108
+  (ClientReceiveStoragePayload); (4) THE REPLY EMITTER (the proven RPC-record form,
+  ProxyMulticastHitConfirmation + the response functions' handles).
+- ALSO QUEUED: the stat write on the property path (the ch114 templates), the
+  ResourceStorage bind, the open-content program (the ch4/ch5 stats).
+
+### 2026-10-24b - round 38 (THE PARAM-ARRAY FORMAT DECODED + THE DIG BANKED): the UFunctionParams region = contiguous per-class 48-byte arrays in DECLARATION ORDER (two layouts, both with namePtr + flags, 0x40 = Net); the anchor's block @0xd362e48 located; the region + string pages mapped; the FULL RECIPE banked to Debugging/functable-dig-notes.md - the next session's mechanical extraction (params region + string pages -> offline parse -> the calibration -> the reply handles)
+
+- THE FORMAT (the r38 decode): the generated UFunctionParams arrays at ~0xd362500+ =
+  48-byte units, back-to-back class runs (the string-page of each name ptr identifies
+  the class: 0xb734xxx = ABaseCharacter, 0xb72exxx/0xb72cxxx/0xb73bxxx = neighbors).
+  L1: {8z, name@+8, 8z, 4z, flags@+0x1C}; L2: {typeDesc, exec, 0, name@+0x18,
+  outer@+0x20, numParms@+0x28, flags@+0x2C}. THE ANCHOR BLOCK = 0xd362e48 (L2,
+  name=0xb734700, numParms=2, flags=0x45). Flags 0x40 = Net -> the RPC filter is
+  mechanical; the client-bound subset = the Client*/Multicast* names.
+- THE RECIPE (Debugging/functable-dig-notes.md): (1) dump 0xd362000-0xd365000;
+  (2) parse the 48B units offline; (3) dump the referenced string pages; (4) group by
+  class; (5) count the client RPCs before the anchor -> base = 59 - k; verify against
+  ClientReceiveStoragePayload = 108; (6) the reply handles; (7) build the reply emitter
+  on the proven RPC-record form. The stat write = the property path (the ch114
+  templates - NOT the 986 header).
+- THE SESSION STATE: the run = stable; the working config = the r34b/r35 state
+  (the config windows ON, the stat write OFF); the label fix awaiting the host restart.
+
+### 2026-10-24c - round 38b (THE SECOND ENUMERATION PASS - the inline-strings discovery): the 0xb733e00 zone = the Z_ConstructUFunction data with BOTH ASCII and UTF-16 names INLINE (incl. the anchor itself in UTF-16) - the names readable directly, no pointer chasing; the params run immediately before the anchor's = very likely ABaseCharacter's array with the anchor ~13 entries in; all raw + implications appended to Debugging/functable-dig-notes.md; the session consolidated (the full parse = the fresh-context job)
+
+- THE RUN (the user's): stable, in-world, the two known warnings; Quick Wit unchanged
+  (the three blockers pending the reply-emitter/stat/bind builds).
+- THE INLINE-STRINGS DISCOVERY: the construct-data zone at 0xb733e00+ interleaves the
+  metadata with plain names AND UTF-16 duplicates (GroupMembers, ServerGetGroupMembers,
+  bIsChanneling, HateEntries, ClientDumpHateMap, ClientReceiveHateTowardsTarget,
+  ServerInteractWith*, ServerInterruptChannel, and ClientRecieveLocationAndRotation-
+  Correction itself) - the whole ABaseCharacter function story is dumpable from
+  ~0xd362000-0xd363400 + ~0xb733e00-0xb735000 (~12KB total).
+- THE NEXT-SESSION EXECUTION (all mechanical, the recipe + raw in the notes file):
+  parse the runs -> count the client RPCs before the anchor -> base = 59 - k -> verify
+  vs 108 -> the reply emitter. Then the stat write (the property path) + the bind.
+
+### 2026-10-24d - round 38c (THE RUN INTO THE ANCHOR FULLY CAPTURED): the L2 params run's complete name-pointer sequence from ~0xd362a50 to the anchor @0xd362e48 banked (15 units, in declaration order - and the caution: the pool pointers do NOT ascend; only the array order counts); the string zone confirmed as the mixed name-pool + construct-string zone; the calibration = ~12 targeted name resolutions away (all addresses now known) - banked to the dig notes for the fresh-session finish
+
+- THE RUN (the user's): stable; the labels reading correctly on the rebuilt host.
+- THE CAPTURE: the params run into the anchor - names (in order): 0xb72fe78(6p),
+  0xb734240(0p), 0xb7344d0(2p), 0xb734650(1p), 0xb7346d0(0p), 0xb734a88(4p),
+  0xb734d98(3p), 0xb734f90(1p), 0xb735280(2p), 0xb7352d0(1p), 0xb735348(0p),
+  0xb73535b8(0p), 0xb734048(3p), 0xb7343c0(4p), 0xb734700=ANCHOR(2p, 0x45),
+  0xb7349b0(1p). The numParms give the parameter counts (useful cross-checks vs the
+  SDK signatures).
+- THE CAUTION (banked): the run order != the name-pool order (the pointers wrap);
+  the class-run ORDER in the params region = the generated-file order (possibly NOT
+  the inheritance order) - resolve the names before assuming which class's run this
+  is. The HateMap-family strings nearby suggest some runs belong to a CombatInfo-ish
+  class, not the pawn chain.
+- THE NEXT SESSION (the finish): ~12 get_string calls (addresses known) -> the run's
+  names -> the client-RPC count before the anchor -> base = 59 - k -> verify 108 ->
+  the reply emitter. THEN the stat write (property path) + the bind.
+
+### 2026-10-24e - round 39 (THE CALIBRATION DERIVED - BASE = 55): ABaseCharacter's complete client-RPC declaration list extracted (the SDK body, order verified against the params run's numParms - all four cross-checks match) and with AActor/APawn/ACharacter contributing zero client RPCs, the anchor's position (5th) gives base = 59 - 4 = 55: THE FIRST SIX HANDLES OF THE PAWN'S EXPORT TABLE ARE NAMED (55=Client_CheckForTeleportComplete .. 60=ClientRecieveLocationCorrection); anchor-1 check PASSED; anchor-2 (108 = ClientReceiveStoragePayload, declared on BOTH APlayerCharacter and UItemStorageComponent) = the remaining verification - APlayerCharacter's declaration-ordered run (61+) then the components' runs complete the map
+
+- THE NAMED HANDLES: 55 Client_CheckForTeleportComplete(), 56 Client_OnTeleportComplete(),
+  57 ClientDumpHateMap(3p), 58 ClientReceiveHateTowardTarget(4p),
+  59 ClientRecieveLocationAndRotationCorrection(2p - THE CLIENT-VERIFIED ANCHOR),
+  60 ClientRecieveLocationCorrection(1p).
+- THE NUMPARMS CROSS-CHECK (the params run vs the SDK signatures): DumpHateMap 3=3,
+  ReceiveHateToward 4=4, LocationAndRotationCorrection 2=2, LocationCorrection 1=1 -
+  ALL FOUR MATCH -> the SDK body's function ORDER (within the client-RPC cluster)
+  = the declaration order for this class (the run order confirmed it).
+- THE REMAINING STEPS (small): (1) APlayerCharacter's run (find
+  ClientCancelPropPlacement's params block; walk the run; the client-RPC declaration
+  order 61..~79) + PlayerPawn_C's (61+..); (2) the components' runs in layout order
+  (AoCAbilityComponent's ProxyMulticastHitConfirmation family FIRST among the
+  components) -> complete to 108 and VERIFY anchor-2; (3) the 984's handle 85 (a
+  ~33-bit function) names itself as the third calibration point; (4) THE REPLY
+  EMITTER with the named handles. THEN the stat write (property path) + the bind.
+
+### 2026-10-24f - round 39b (THE TWO-ARRAY TRAP DISCOVERED + THE r31 PROP MAP INDEPENDENTLY CONFIRMED): the 0xd375000 run turned out to be UOwnerInfoComponent's ALPHABETIZED lookup array - its OnRep_* names mirror the r31 own-net enum EXACTLY (16/16, an independent confirmation of the property map) but in sorted order; THE LAW: each class has TWO param arrays (declaration-ordered at 0xd362xxx-style + alphabetized lookup) - the export order needs the declaration one (disambiguate by whether neighbors sort); the lookup array doubles as the complete membership+signature list (APlayerCharacter's client-RPC membership grows to ~21: + ClientNotifyHomeAttune, ClientNotifySportFishingEnd)
+
+- THE FINDING SEQUENCE: ClientNotifyPoiDiscovery's name -> 0xb7b2110 -> its params
+  block @0xd375798 -> the walk resolved 38 names: the first sub-run = OwnerInfo's
+  OnRep_* (16, alphabetical), the second = its functions (alphabetical, AddCurrency
+  with NINE params .. ClientNotifyWarEnd). NOT the declaration order.
+- THE SILVER LININGS: (1) the r31 OwnerInfoComponent property enumeration =
+  INDEPENDENTLY CONFIRMED (the OnRep set matches exactly); (2) the lookup arrays =
+  one-dump membership+signature catalogs per class (names + numParms + flags);
+  (3) the trap = now a law - check neighbor sort order before trusting a run.
+- THE NEXT STEP (unchanged, now safer): APlayerCharacter's DECLARATION array via the
+  other xref of ClientNotifyHomeAttune; walk; the client-RPC order 61+; anchor-2
+  (108) resolves; the reply emitter builds.
+
+### 2026-10-24g - round 39c (THE BASE UNCERTAINTY CAUGHT - 55 vs 57, DO NOT BUILD YET): the post-anchor continuation walk resolved 13+ names (CopyCombatContribution..GetBaseSpeedClamp) - ASCENDING ALPHABETICAL, and the anchor cluster is alphabetical-compatible too; the r39 numParms cross-checks verified IDENTITY not ORDER (the SDK list was itself alphabetized) - so the intra-class export order is UNPINNED: declaration order gives base 55 (teleports first), alphabetical gives base 57 (anchor 3rd, '_' after letters); BOTH satisfy anchor-1=59; the resolution = one live calibration probe (the [986-hdr][handle 61-63] mismatch error names the function) or the anchor-2 arithmetic under both bases
+
+- THE WALK (0xd362e80+, 2.5KB): ClientRecieveLocationCorrection, CopyCombat
+  Contribution, CreateMountPreview, DestroyClientOnlyComponents, DisableSprint,
+  DisableWaterPostProcessEffects, DoesCurveExist, EnableWaterPostProcessEffects,
+  FaceRotationWithoutMovingCamera, FastSharedMulticastRPC, GetActiveTarget,
+  GetBaseMovementModifierClamp, GetBaseSpeedClamp - alphabetical; the pool segment
+  0xb7344+ interned alphabetically (compiler emission order) which is why the
+  anchor cluster looked ordered.
+- THE HONEST RETRACTION: r39's "the SDK body order = declaration order" was never
+  established - Dumper-7 alphabetizes; the numParms matched functions to signatures,
+  not positions. The two candidate bases both fit anchor-1. Alphabetical (57) is
+  the likelier truth (UE keeps native function tables sorted; the replay export
+  group iterates them), but pinning = required before the reply emitter's handles
+  are trusted.
+- THE PIN (next session, ~1 run): the LIVE PROBE - [986-hdr][handle=N][33-bit
+  params] for N=61/62/63; the client's ReceivePropertiesForRPC mismatch error names
+  the function at each N; 1-3 runs pin the intra-class order (and 85/108 follow).
+  The r36b fatal made this look expensive but the probe is a restart-and-retry.
+- THE STANDING RULE (new law): identity cross-checks do not verify order; order
+  claims need order-specific evidence.
+
+### 2026-10-24h - round 40 (THE RESOURCESTORAGE GUID HUNT + THE BIND SHIPPED): the whole-fixture bit search (62.2M bits, 4 encodings) proves guid 10341556 has NO registration anywhere in the capture - every occurrence is a params-form REFERENCE (the 971/985/ch3-1012 TargetStorage, shifted f=1, + the 983 pair) - because it is the genuine's NEXT guid allocation after the pawn's 8 sub-object guids (10341540..54, stride 2, pkt#78's open stream; 56 = the dynamically-created 6th storage); the five sibling storages resolve via region 955's 139-bit marker blocks ([00][guid plain 128][stably=1][SIP 0] @1550-2245, pure guid markers) + fragA NoLoad paths that hit NATIVE pawn members - and UResourceStorageComponent : UItemStorageComponent (SDK :17033) is NOT a native member, so the r51 invented path "ResourceStorageComponent" lazy-loads to nothing ("InternalLoadObject failed"); THE BIND (gated AOC_BIND_RESOURCE_STORAGE, default ON) = ResourceStorageBind.Splice (a GmCommands-form CLASS-CARRYING DynamicSubObject creation block - [stably=0][deleted=0][ClassGuid=minted static 0x5253435000000056][outer=the channel actor][SIP 0], 269 bits - inserted after the 5th marker by a content walk) + the fragA class chain (the module outer + the leaf "ResourceStorageComponent" under /Script/GameSystemsPlugin, NoLoad=false so the UClass binds) + the r51 dead NoLoad registration for 56 REMOVED (a path registration on the guid would shadow the class-based construct); the ch3 window family also mapped this round: 966-991 = 13x[521b GUIDExport + 1965b cont] (10341548's equipment window, NOT replayed), 999-1010 = W1/W2/W3 (already riding AOC_SEND_PC_POSTINIT), the 1011-1023 plains incl. ch3-1012 (5153b, references 56 f=1 - the PC-channel sibling of the 985, also unbound until now); ResourceStorageBindTests 4/4 + the Chain test updated (16 export entries, the Character Appearance anchor +269); the live test = the "TargetStorage does not exist" line DISAPPEARING + whether Quick Wit activates
+
+- THE GUID FAMILY MAP (the bit search's deliverable): the pawn's open stream (pkt#78) = 8
+  sub-object registrations [@2698=10341540 .. @6018=10341554] each preceded by the pawn guid
+  (the outer); the tail's h108 payloads target 46/48/50/56 (Backpack/Equipment/Quest/Resource);
+  the ch19-959/967 + ch3-999/1002/1007 GUIDExport fragments (513/521/545b) export ONLY 46/48/50;
+  56 NEVER gets an export - the genuine client must have received it via a creation we have not
+  found (or its own late binding), which is why the replay could never reproduce it verbatim.
+- THE LAW REINFORCED (the NoLoad-path form): a path registration resolves ONLY against an
+  object the client can already find by name under the outer (a native member); a dynamically
+  created component needs the CLASS-CARRYING block (the ch6/GmCommands form) - the five native
+  storages + our new 6th now both have theirs.
+- THE LIVE CHECKLIST for the next run: (1) LogNetPackageMap "Serialized Object NULL as
+  <ObjectId: 10341556>" GONE; (2) LogAoC_Inventory "TargetStorage does not exist" GONE;
+  (3) LogNetPackageMap/LogLoadSource lines naming ResourceStorageComponent class resolution
+  (the fragA chain binding); (4) whether Stat_Stamina registers (the payload may feed the stat
+  table - the second known blocker); (5) the Quick Wit press reaching ServerTriggerAbility.
+
+### 2026-10-23f - round 38 (THE PRESELECT RULE VERIFIED + THE STAMP MOVED TO PLAY): the user's flip test VERIFIED the client's preselect rule = the LAST roster entry (the flip changed the shown character) - the roster order corrected to ASCENDING by LastPlayedMs (the most recently played lands LAST = the preselect); the LastPlayedMs stamp MOVED to the PlayRequest receipt (the XClient's Play flow - the user's directive: the stamp = when the player chooses to enter the game world, NOT at the game-server world entry); suites Services 37/0 + Store 6/0 + GameServer 482/5/0
+
+- THE FLIP TEST (the user ran it): flipping the roster order changed the shown
+  character -> the client takes the LAST entry (the r33-era "preselects the FIRST"
+  assumption = WRONG; the r36 descending order = the backfires direction).
+- THE WIRE VERIFICATION (TmpWireDecode, kept): the decoded GetCharacters reply against
+  the LIVE emulator.db = the roster correct per the design (the order + the fresh
+  field-11 stamps) - the server side was never the bug; the client's rule was.
+- THE CLIENT'S OWN STATE: UISave_Dev.sav contains NO character-selection memory (the
+  window/HUD states only) - the preselect = computed per session from OUR reply.
+- THE STAMP RELOCATION (the user's directive): MarkPlayed moved from the game server's
+  ResolveSelectedCharacter (removed there - the resolver only reads now) to the XClient
+  emulator's Play flow (at the PlayRequest receipt, alongside RegisterPlayToken).
+- THE SUITES: Services 37/0 (the PlayFlow test rewritten: the Play stamps -> the roster
+  ASCENDING -> the played character = the LAST entry; the restart persistence via the
+  tail assert), Store 6/0, GameServer 482/5/0.
+- NOTE: the user's parallel edits (the Archetypes/Races data population + the real FK
+  constraints on the rebuilt Characters table) = verified compatible: the FKs are
+  declared-not-enforced (the SQLite pragma defaults off), the create flow orders the
+  lookup upserts before the character write, and the Archetypes names the user set were
+  MISASSIGNED from 17748 on (the genuine capture's own decode - AOC-ROTP/docs/
+  CRITICAL-DATA-SOURCE-INSIGHT.md - proves 17747 = Bard, 17750 = Mage, i.e. the
+  XClientEmulator's Archetypes enum order; the data fix = on the user's side) and the
+  Races row 0 (Kaelar) is missing its name.
+
+### 2026-10-23i - round 41 (THE r40 LIVE TRIAGE + THE V2 BIND): the run entered the world but the WHOLE ch19 stream (seqs 256-285) queued on an unreceived dependency - the r40 class chain's sid=0 static guids NEVER BOUND (the client path-registered /Script/GameSystemsPlugin + ResourceStorageComponent under its own counter guids 158953490572197689/11144499416456600109, leaving our 0x5253435000000056 dangling) -> the creation block's ClassGuid = the dependency -> the region + tail never processed (default model, no armor, floating, 0 stats, no movement, "RandomChar" nameplate); THE LAW: fragA's export processing binds sid=60 SESSION guids verbatim (12/12 this run: the components, the storages, the appearance) but REPLACES sid=0 static entries with client counter guids (4/4: the archetype pair, our module + class) - a sid=0 guid only resolves client-side when it is a REAL asset guid (the SNA's archetype/level statics resolve locally); THE V2 BIND = both class-chain entries in the sid=60 + RandomHash session form (the block's ClassGuid byte-identical), tests updated; PLUS the r41 second find: window A's sub-object blocks reference the CAPTURED PC guid 10341530 unremapped (4x "Stably named sub-object not found" on ch3, the payloads silently dropped since round 34b) -> BuildCh3 now takes sessionPcGuid + the generalized RemapCapturedGuid (the pawn AND the PC remaps, every fragment); suites pending
+
+- THE SYMPTOM MAP (all one root cause): "customization absent" + "no armor" + "floating"
+  + "cannot move" + stats 0/0/0 + "Quick Wit disabled" = the queued ch19 stream; the
+  nameplate "RandomChar" = the queued BaseCharacterInfo block (the patched name never
+  delivered); the ch3 10341530 not-founds = the separate window-A remap gap (fixed).
+- THE MINT LEDGER (the r41 log's registration table, f184-f214): f184 the PC open chain
+  (sid=0) BOUND ours - the ch3-open context binds statics; f190-202 the fragA context:
+  every sid=60 -> ours, every sid=0 -> minted (the client's counter family
+  58844837324931031xx + the hash-like 158953.../111444...); the minted archetype pair =
+  PRE-EXISTING and harmless (the SNA's static refs resolve from the client's own asset
+  data - the AppearanceChainEmitter comment's form).
+- THE LIVE CHECKLIST v2: the ch19 queue GONE (no "unreceived dependency" lines after the
+  exports register); OUR sid=60 class guid visible in RegisterNetGUIDFromPath; "Instantiating
+  sub-object. Class: ResourceStorageComponent" in ReadContentBlockHeader; the morph/armor
+  delivery restored; the two NULL lines gone; window A's 10341530 not-founds gone; then
+  the Quick Wit press.
+
+### 2026-10-23j - round 42 (THE REAL ROOT CAUGHT: THE EAGER ASSET-LOAD RACE + THE DETERMINISTIC MINT): the r42 run's ch19 fragA was discarded as a CORRUPTED PACKET - "InternalLoadObject: Failed to load path name" x2 (the archetype pair's EAGER NoLoad=false asset loads; the PlayerPawn package was not yet resident at fragA's arrival, ~6 frames before ch4's identical copy loaded it fine) -> "InBunch.IsError() after InternalLoadObject" -> "Received corrupted packet data" -> THE PARTIAL STATE DESTROYED -> every ch19 continuation queued forever (the visual state identical to r41 = the same corpse); the f841 retransmission reprocessed ALL 16 exports cleanly ("ReceiveNetGUIDBunch end") yet the queue NEVER drained - once the corrupt verdict fires, the partial is unrecoverable; THE MINT LEDGER CORRECTED: the class-chain guid minting is UNCONDITIONAL and DETERMINISTIC (11144499416456600109 for ResourceStorageComponent + 158953490572197689 for the module - byte-identical across BOTH independent runs; also the archetype pair's 5884483732493103104/05) so the r41 sid-form theory was moot - the client's RegisterNetGUIDFromPath assigns path-keyed guids for /Script class paths regardless of the entry's guid form; THE V3 FIX: (1) fragA's archetype pair -> NoLoad=TRUE (the eager bind stays in the ch4 open where it is load-bearing; the SNA's archetype ref = a static guid resolved from the client's own data; the five NoLoad storage siblings = the in-log proof NoLoad entries never error), (2) the creation block's ClassGuid + the export leaf BOTH = the client's deterministic guid (11144499416456600109|0|0, CLI-tunable AOC_RESOURCE_CLASS_GUID) - one identity across the entry, the client's registration, and the block; tests updated (18/18 targeted); the NEW client datum: the Quick Wit press now surfaces "Ability Not Loaded" on the UI (the ability system answers - a new state signal, not in AOC.log)
+
+- THE RACE WINDOW: the fragA bunch is sent immediately at the spawn moment; the client's
+  async package load of PlayerPawn may or may not have completed - r35/r37/r38 won the
+  race (the package resident), r41/r42 lost it. NoLoad=TRUE removes the race entirely.
+- THE CORRUPTION LAW: an archive error inside the export-bunch processing (an eager load
+  failure) = "Received corrupted packet data" = the bunch AND the channel's partial state
+  destroyed; retransmissions reprocess the exports but the partial never re-establishes.
+  NEVER eager-load an ASSET path from the fragA export list (a /Script class path is
+  always resident - safe).
+- THE MINT LAW (corrects r41's sid theory): the client mints path-keyed deterministic
+  guids for /Script class-path registrations regardless of the entry's guid (sid=0 and
+  sid=60 entries both minted identically); reference the client's minted value directly
+  (stable across runs) instead of trying to bind ours.
+
+### 2026-10-24a - round 43 (THE v3 NO-SHOW + V4: NO ASSET PATHS IN FRAGA): the r43 run reproduced the r42 failure VERBATIM (the archetype pair's "Failed to load path name" x2 -> the corrupt-packet verdict -> 36 queued bunches) WITH THE noLoad=true FLIP PROVABLY ABSENT FROM THE WIRE - the running host was a pre-v3 build (the stale-host law again); the wire "Size 6.4+78.0" ch19 initial MYSTERY CLOSED: that size prints the bunch REMAINDER after the pme export section was carved out (our fragA = 1109B total = ~1025B exports + 84B remainder; measured via a throwaway BuildChain dump) - the wire WAS our fragA; V4 = the archetype pair REMOVED from fragA entirely (14 entries): the pair is redundant (the ch4 open's own eager copy binds the CDO - live-proven; the SNA's archetype/level refs = static guids resolved from the client's own data), and removal kills the asset-residency race under EVERY hypothesis (stale host, NoLoad-ignored-for-statics, or a real load-bearing pair - none can eager-load what is not there); fragA now carries ONLY /Script-relative + pawn-relative paths; the measured fragA = 906B; Chain test re-indexed (14 entries: storage 0-4, appearance 5, components 6-11, class chain 12/13); the NEXT RUN MUST BE A VERIFIED REBUILD (dotnet build the solution, restart the host - confirm the server console prints the AOC_BIND_RESOURCE_STORAGE splice line)
+
+- THE STALE-HOST TELL (this round's): the wire eager-loaded the archetype pair (noLoad=false
+  behavior) while the source had noLoad=true; combined with the r40-era 16-entry count on the
+  wire, the running binary = r40/r41 vintage. THE USER-FACING RULE: after ANY emitter change,
+  rebuild + restart and check the server console for the new [Sequencer] marker lines.
+- THE SIZE-PRINT LAW: the client's "Reliable Bunch ... Size H+D" for a pme=1 bunch prints D
+  AFTER the export section is consumed - D is the remainder, not the bunch. (Explains the
+  78-byte "initial" that matched nothing we emit.)
+
+### 2026-10-24b - round 44 (THE WIRE TRANSFORMED + THE V4 REGRESSION CAUGHT + V5): the verified-fresh run (the splice line on the server console) FIXED the entire r41-r43 failure family - ZERO dependency queues, ZERO failed path loads, fragA processed cleanly ("Received New partial bunch. It only contained NetGUIDs. Channel: 19"), the components + THE CLASS loaded ("InternalLoadObject loaded Class /Script/GameSystemsPlugin.ResourceStorageComponent from NetGUID <11144499416456600109>", checksum 4086463693, the SanityCheckExport outer warning benign), and the full 78,235-bit ch19 window COMPLETED at f708 - but the visuals stayed default because MY V4 REMOVAL BROKE THE SNA: the region's SerializeNewActor hit "failed to find/spawn actor ... NOT_IN_CACHE" for the archetype guid (the SNA's archetype reference NEEDS fragA's guid->path registration; the ch4 open's own eager copy arrives ONE FRAME LATE) - the pair was LOAD-BEARING, not redundant; V5 = the pair RESTORED in NoLoad=true form (exactly v3 - which the r43 stale-host run never exercised); the other r44 find = the PRE-EXISTING W3 pInit alignment bug (ch3 seq 884 "Corrupt partial bunch. Initial partial bunches are expected to be byte-aligned. BitsLeft = 545" - the PcPostInitWindowEmitter's 513/521/545-bit pInits are %8=1; ONE window's pInit lost per run since the r28 era; deferred - the tail carries W3's payloads anyway); tests reverted to the 16-entry layout
+
+- THE V4 LESSON (the honest ledger): 'the statics resolve from the client's own asset
+  data' was WRONG for the SNA's archetype ref - the SNA resolves it through the
+  REGISTRATION (NoLoad path) + the pending machinery; removing the registration = the
+  SNA has nothing to resolve. The pair's two roles: (a) the guid->path mapping for the
+  SNA (load-bearing in fragA), (b) the eager CDO bind (ch4's copy's job).
+- THE STATE OF THE WIRE after v5 (expected): the SNA resolves (pending until ch4's copy
+  binds, then drains), the region blocks process, the creation block instantiates
+  ResourceStorageComponent, the morph/armor data lands, and the 985's TargetStorage
+  resolves against the created component.
+
+### 2026-10-24c - round 45 (THE NoLoad LAW + THE ORDER FLIP): the v5 run (16 entries CONFIRMED on the wire - the count discriminates v4's 14) proved NoLoad=true DOES NOT prevent the client's eager path load for sid=0 STATIC entries - the archetype pair fired "Failed to load path name" x2 -> corrupt verdict -> the eternal queue AGAIN (the SNA itself fixed: zero NOT_IN_CACHE; v5's other win = the PC's ClientReceiveStoragePayload handler RAN for the first time - the ch3-1012 bunch processed, TargetStorage still NULL at f533); THE RACE LEDGER across four runs: the ch19-first position lost the pawn-package residency race 3 of 4 (f502/f627/f822), while the ch4 open's eager pair (a few frames later, after the client's map-load async completes) won it in EVERY run -> THE FIX = the ch19 CHAIN now sends AFTER the full spawn route (merged into the tail site): by then ch4's open has registered + loaded the pair, so fragA's registrations resolve from the BOUND CACHE with no loads at all (the same Phase D-2 logic the tail already used); fragA keeps its NoLoad pair (harmless once the guid resolves from cache) + the SNA reference stays registered
+
+- THE NoLoad LAW: NoLoad only defers the load for entries the client resolves lazily;
+  a sid=0 STATIC guid whose asset-registry entry is not loaded gets its PATH LOADED at
+  registration processing REGARDLESS of NoLoad - and a failed asset load there = the
+  archive error = the corrupt verdict = the destroyed partial state. The only safe
+  static-asset export = one whose object is already loaded (or guaranteed resident).
+- THE ORDER LAW (empirical, 4 runs): anything referencing pawn-asset paths must ride
+  AFTER the ch4 open's eager registration; before it = racing the client's async map
+  load with a 75% observed loss rate.
+- THE EXPECTED NEXT-RUN SHAPE: ch19's Bunch Create happens post-spawn; fragA's
+  archetype pair load-misses hit the cache (no path loads); the SNA resolves; the
+  region blocks process; Instantiating ResourceStorageComponent; the morphs land.
+
+### 2026-10-24d - round 46 (THE ORDER FLIP'S LESSON + THE PAWN-ARCHETYPE WARM-UP): the r45 flip rode cleanly (ch19's create now after ch4's) - and the race moved with it: CH4'S OWN eager archetype pair lost the residency race this time (6 "Failed to load path name" + 3 corrupt verdicts right after ch4's Bunch Create; 32 queued bunches; no ch19 window) - THE REINTERPRETED LEDGER: ch4 never won the race on its own; ch19's earlier FAILED attempt was the warm-up (the failed eager load TRIGGERS the client's async package load; ch4 processed after it completed); remove the warm-up and the first eager reference dies wherever it sits; THE FIX (AOC_SEND_ARCHETYPE_WARMUP, default ON): a DEDICATED exports-only reliable NON-PARTIAL ch3 bunch (the genuine chSeq-956/HUD form, generalized to BuildExportsOnlyBunch) carrying the eager archetype pair, inserted BETWEEN the PC open and the first ch4 bunch - a failed load there corrupts only ONE packet (a plain bunch has NO partial state to destroy) and the reliable RETRANSMISSION reprocesses the exports a few frames later into the now-resident package (the r42 f841 recovery pattern), after which BOTH the ch4 open's pair and fragA's pair resolve from the bound cache; the possession/name ch3 seqs shift +1 (gapless); the WorldSim count test updated (13 bunches); suite pending
+
+- THE WARM-UP LAW (the general form): the FIRST eager static-asset reference in a
+  session must sit on a RECOVERABLE bunch (plain reliable, non-partial) so the
+  corrupt-then-retransmit cycle can bootstrap the async load; every LATER reference
+  then resolves from the cache. Partial-initial bunches are NEVER the right first home
+  for an asset-path export (the corrupt verdict destroys their channel state).
+- THE EXPECTED NEXT-RUN SHAPE: possibly ONE "corrupted packet" line (the warm-up's
+  first attempt - HARMLESS and expected), then the retransmission registering the pair,
+  ch4's open resolving from cache (no load-fail lines), the ch19 chain clean, the SNA
+  resolving, Instantiating ResourceStorageComponent, the morphs landing.
+
+### 2026-10-24e - round 46b (THE STALE-HOST STRIKE #3 + THE BUILD STAMP): the loading-loop run's log = a PRE-r45 BINARY - ch19's fragA arrived WITH the spawn burst at f174 (the pre-flip order) and the corrupt verdict = the old fragA pattern (not the warm-up's single-packet corruption); the r46 source is correct (the tail-site send + the warm-up both verified in place); the loading loop = the old corpse shape on a session that also lost ch3 continuity (a possession-slot hole at ch3 765 + 82 queue lines across ch3/ch19); THE FIX FOR THE FAILURE MODE ITSELF: the [HOST] BUILD STAMP - a one-line version print at GameServerHost construction naming the round ('r46 (the pawn-archetype warm-up + the ch19 post-route order)') so a stale host is visible in ONE glance at the server console before any client launch; the run cost = one user round (the third to staleness - r43, r46, r46b)
+
+- THE STALE-HOST CHECKLIST (for every live round): (1) rebuild the SOLUTION (not one
+  project), (2) restart the host, (3) read the [HOST] BUILD STAMP line - it must name the
+  CURRENT round, (4) then launch the client. A run against a wrong stamp = wasted.
+
+### 2026-10-24f - round 47 (THE WARM-UP PROVEN + THE BAKED-SEQ LAW + V7): the r46 run RODE (the BUILD STAMP verified) and the warm-up WORKED - its bunch processed cleanly (ch3-214, 2 NetGUIDs registered incl. the CDO guid for the SNA), ch4's open registered its own pair with ZERO path failures (the residency race is GONE), and ch19's fragA resolved the pair FROM CACHE (the first cache-hit walk) - but TWO parks remained: (a) THE BAKED-SEQ LAW: the possession bunch's header bakes PcChSequence+2 AT BUILD TIME and the client reads THAT (not the route's seq) - with the warm-up at pc+2 the possession arrived carrying the warm-up's seq and the client dropped it ("Received outdated bunch (Channel 3 Current Sequence 214)") -> the ch3 reliable stream gapped at 215 -> 49 queued bunches -> THE LOADING LOOP; fix = PossessionEmitter.Build takes chSeq (+ the NameUpdate shifted the same way); (b) the fragA pair STILL failed its walk even on cached guids (invalid-0 + 2 "Failed to load path name" after the two cache-hit loads) - the NoLoad=true + cached-guid form is ITSELF broken; the r44 14-entry form = the only fragA shape that ever processed cleanly, and the warm-up now registers the CDO guid BEFORE the SNA walks (the r44 NOT_IN_CACHE cannot recur) -> V7 = the pair REMOVED from fragA (14 entries, final); tests updated; suite pending
+
+- THE BAKED-SEQ LAW (the round's general lesson): every bunch's header ChSequence is
+  written into the bytes by its BUILDER; a route-level resequencing is cosmetic. ANY
+  builder that hard-allocates a slot must be updated when the slot map changes - and
+  the possession (pc+2) + the name (pc+3) both were.
+- THE FRAGA PAIR LAW (final, 7 runs of evidence): the archetype pair processes cleanly
+  ONLY as (eager NoLoad=false) on a fresh context (the warm-up bunch, the ch4 open);
+  in fragA it fails in EVERY form (unresolved+eager = the r41-43 race; unresolved+NoLoad
+  = the r45-46 walk failure; cached+NoLoad = the r47 walk failure). fragA carries 14
+  entries; the pair lives in the warm-up + ch4's open.
+
+### 2026-10-24g - round 48 (THE BIND LANDED LIVE + THE r40 SPLICE BUG): the v7 run TRANSFORMED the wire - ZERO corrupted packets, ZERO path-load failures, ZERO queues (the whole r41-r47 failure family closed) - AND THE BIND WORKED END-TO-END: the warm-up bunch registered the archetype, ch4's open processed with zero fails, the possession arrived (the baked-seq fix), the ch19 window completed, and the block walk hit THE FULL DREAM SEQUENCE - "loaded Class /Script/GameSystemsPlugin.ResourceStorageComponent from <11144499416456600109>" -> "Instantiating sub-object. Class: ResourceStorageComponent, Actor: PlayerPawn_C_xxx" -> "RegisterNetGUID_Client: ObjectId: 10341556, Object: ResourceStorageComponent_xxx" (the r40 goal ACHieved: the component created + bound on the pawn); THEN the fatal: "ReadContentBlockPayload FAILED ... RepObj: CharacterAppearanceComponent ... Closing connection" - THE r40 SPLICE BUG FOUND: the Splice call updated `content` but NEVER `contentBits`, so the fragment split ran at the PRE-SPLICE size and truncated the spliced content by EXACTLY the creation block's 269 bits - the morph block's payload lost its tail (the client walked the creation block fine, then the morph's 26950-bit read ran out of bits); LATENT SINCE r40 (the r44-era runs never reached the walk - the SNA failed first; r41-47 died earlier still); the r48 fix = contentBits += resourceStorageBindBits (one line) + ChainWindowWalkTests (the emitted window reassembled + walked: 29603 bits consumed exactly, the morph 26950b intact, the bind block before it) + the BUILD STAMP bumped to r48 (it still said r46 - misleading this round)
+
+- THE LATENT-BUG LAW: a splice that grows the content MUST grow the size variable in
+  the SAME statement block; the printout that "looks right" (29334 -> 29603) while the
+  split uses the stale value = the classic silent-truncation shape. The r40 console
+  line was CORRECT and the wire WRONG - the log's size print (the client's window
+  total) is the ground truth, not the server's own narration.
+- THE ARITHMETIC THAT PINNED IT: the client's completed window = 29334 bits; the
+  spliced content = 29603; the difference = 269 = the creation block = the truncation.
+  (The r44 window 78235 = the truncated region + the tail's fragments merging into
+  the same partial window - the tail = partial continuations of the open window.)
+- THE NEXT RUN = the full chain: the morph payload intact -> the appearance pipeline
+  -> the 985's TargetStorage resolving against the BOUND ResourceStorageComponent ->
+  the resource payload landing -> the Quick Wit press.
+
+### 2026-10-24h - round 49 (THE MILESTONE: IN-WORLD, CORRECT MODEL, LIVE STATS, QUICK WIT ACTIVATED): the r48 run entered the gameworld - the pawn renders CORRECTLY (the morphs + the armor landed), the player HAS health/mana/energy (the stats landed - the storage payloads resolved against the BOUND ResourceStorageComponent), and QUICK WIT ACTIVATED - four ServerTriggerAbility captures with the guid 0x3EF01A9DF10F73BC (QUICK WIT's own design guid - the first resource-cost ability to reach the wire; labeled in DescribeAbility + the test; clientInstanceIds 9/11/13/15 = the client's counter stepping by 2 per press); the remaining two nametag issues triaged + fixed: (1) the UI tag 'RandomChar' = the DESIGN-DATA name inside the ch3-996 window's final fragment (byte 182, the UE FString [i32 11]["RandomChar\0"]) - the BaseCharacterInfo patch DID apply (the console: "patched to 'boonthug'") but the UI reads the design data - fixed with a SAME-LENGTH NUL-padded rewrite in PlayerConfigEmitter (the r48 lesson: no size changes; >10-char names degrade to verbatim + a warning); (2) the pawn tag 'Player' = the unset PC name (the UE default) - the NameUpdateBunch now routes ALWAYS (it was gated behind AOC_SPAWN_MINIMAL - backwards; the r24-era runs proved it live-safe), the init chain shifted +1 (baseSeq = pc+4+(warmup?1:0)); WorldSim = 14 bunches; suite pending
+
+- THE NEXT ARC (the reply emitter): the ability press now ARRIVES (ServerTriggerAbility,
+  the 613-bit bunches) and the server must REPLY - the cooldown/GCD records (the ability
+  component's Cooldowns FastArray + ReplicatedActiveAbilities) or the
+  ProxyMulticastHitConfirmation RPC - blocked on the export-handle enumeration (the
+  55-vs-57 base pin, the deferred r39c instrument).
+- THE NAME LAW (the r49 form): the character name rides in AT LEAST THREE wire sources -
+  the BaseCharacterInfo block (patched), the design-data map (the ch3-996 window,
+  now rewritten), and the PC/PS name property (the NameUpdateBunch). A name change must
+  consider ALL of them; the UI surfaces differ in which they read.
+
+### 2026-10-24i - round 50 (THE NAME-BUNCH REVERT + THE ABILITIES REFACTOR RECONCILED): the r49 run FATAL'd back to select - "ReadContentBlockHeader FAILED ... ConnectionLost ... Channel: 3" at the NAME BUNCH (ch3 seq 885, 21.1B): the bunch's payload = the pre-content-block "property command" form ([hasRepLayoutExport=0][NumGUIDs=0][cmdIndex][FString]) and the client parses EVERY bunch on an open actor channel as a CONTENT-BLOCK STREAM -> the payload desynced into a garbage guid read (ObjectId 0x7FFFFFFFFFFFFFFF|4|...) -> the archive error -> the fatal; the r24-era "live-safe" note was WRONG for the current channel state (the r24 runs predated the strict content-block processing); REVERTED to the r48 route (the name bunch gated behind AOC_SPAWN_MINIMAL again, baseSeq = pc+3+(warmup?1:0)); the DESIGN-DATA NAME REWRITE STAYS (byte-identical same-length, innocent - the windows never processed this run); the pawn tag = deferred to a PROPER content-block form (the Phase-A root blob's Name property or the ch114 property-record template); ALSO reconciled the EXTERNAL refactor (the user's parallel edit): the new World/Abilities.cs (the AbilityIds enum + GetAbilityName) - completed it (the END family needs the MASK compare - a plain enum cast only matches a guid whose high 24 bits are zero, none of the observed ENDs; the labels carry the " (Name)" form) - the detector now calls GetAbilityName directly (DescribeAbility retired); WorldSim back to 13 bunches; the BUILD STAMP = r50
+
+- THE BUNCH-CONTENT LAW (the round's general lesson): on an open actor channel, EVERY
+  reliable bunch's payload = a content-block stream ([hdr][SubGuid][stably][class]...)
+  - a payload in ANY other form (the old property-command form, a bare RPC envelope
+  without the block header) = the walker desyncs into a garbage read = the archive
+  error = the corrupt verdict = the connection lost. The ONLY valid payloads = the
+  content-block forms (the property records / the RPC-call records / the root chains).
+- THE EXTERNAL-EDIT LAW: the test file + the World/Abilities.cs landed from a parallel
+  edit BETWEEN suite runs (the r49 suite passed 484/0/5 with the old labels); before
+  editing a file, re-read it - the on-disk state may have moved.
+
+### 2026-10-24j - round 51 (THE r50 RUN VERIFIED + THE SPACE-PAD): the r50 run = CLEAN - in-world, the bind instantiating, ZERO ConnectionLost/queues; the UI nametag now reads the character name (the design-data rewrite LANDED live) but displayed 'BoonThug[][]' - the two NUL pads RENDERED AS GLYPH BOXES: the design-data UI reads the string by the LENGTH PREFIX (11 bytes), not NUL-termination, so the pads must be visible-safe -> the r51 fix = SPACE-pad (0x20) instead of NUL-pad (the emitter + the test helper); the one corrupt packet = the KNOWN pre-existing W3 pInit alignment bug (BitsLeft=545, deferred since r44, the client survives it); the pawn tag 'Player' = the known deferred item (the name as a proper content-block record)
+
+- THE FString LAW (the design-data form): a length-prefixed string renders ALL its
+  bytes on UI surfaces that trust the prefix - NUL padding displays as boxes; pad with
+  spaces when the length must stay fixed.
+
 ## End-to-end state
 
 Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pending):

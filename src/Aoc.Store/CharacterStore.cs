@@ -48,6 +48,7 @@ namespace Aoc.Store
             {
                 using EmulatorDbContext dbContext = Open();
                 dbContext.Database.EnsureCreated();
+                MigrateSchema(dbContext);
                 if (dbContext.Worlds.Any()) { return; }
 
                 dbContext.Worlds.Add(new World
@@ -185,118 +186,211 @@ namespace Aoc.Store
         // ── Selections ──
 
         /// <summary>
-        /// Adds a character selection record. Each call creates a new entry with the current
-        /// UTC timestamp — selections are not updated, only appended.
+        /// Marks the character as played NOW (LastPlayedMs = the current Unix ms). Written
+        /// when the player enters the world with the character - the timestamp drives the
+        /// character-select preselect ordering (round 36: the Selections table replaced).
         /// </summary>
-        /// <param name="characterId">The selected character's ID</param>
-        /// <param name="token">A unique token for this selection</param>
-        /// <param name="clientKey">Optional client key</param>
-        /// <param name="charId">Optional char ID</param>
-        public void AddSelection(string characterId, string token, string clientKey = "", string charId = "")
+        /// <param name="characterId">The character that entered the world.</param>
+        public void MarkPlayed(string characterId)
         {
             using EmulatorDbContext context = Open();
-
-            context.Selections.Add(new Selection
-            {
-                CharacterId = characterId,
-                Token = NormalizeToken(token),
-                ClientKey = clientKey,
-                CharId = charId,
-                CreatedAtMs = (ulong)DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            });
-
+            Character? character = context.Characters.FirstOrDefault(c => c.CharacterId == characterId);
+            if (character == null) { return; }
+            character.LastPlayedMs = (ulong) DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             context.SaveChanges();
         }
 
         /// <summary>
-        /// Canonicalize a selection token to the form the game client carries into the
-        /// StatelessConnect handshake. The store is written <c>RandomHex(32)</c> — a 32-char
-        /// hex string encoding 16 little-endian bytes — but <c>HandshakePacket</c> applies
-        /// <c>Ue5Primitives.GuidToHex</c> to those 16 raw bytes, byte-swapping each 4-byte
-        /// group. Storing the swapped form makes <c>GetSelectionByToken(session.Token)</c> hit
-        /// instead of silently falling back to the latest selection (the character-selection
-        /// linkage bug). Tokens that are not valid 32-char hex (legacy/test tokens) are stored
-        /// verbatim so existing callers/tests are unaffected.
+        /// Retrieves the character with the latest LastPlayedMs (the most recently played),
+        /// or null when no character has been played yet.
         /// </summary>
-        private static string NormalizeToken(string token)
-        {
-            if (string.IsNullOrEmpty(token) || token.Length != 32)
-            {
-                return token;
-            }
-            
-            Span<byte> raw = stackalloc byte[16];
-
-            if (!TryHexToBytes(token, raw))
-            {
-                return token;
-            }
-            
-            uint a = BinaryPrimitives.ReadUInt32LittleEndian(raw[..4]);
-            uint b = BinaryPrimitives.ReadUInt32LittleEndian(raw[4..8]);
-            uint c = BinaryPrimitives.ReadUInt32LittleEndian(raw[8..12]);
-            uint d = BinaryPrimitives.ReadUInt32LittleEndian(raw[12..16]);
-            
-            return $"{a:x8}{b:x8}{c:x8}{d:x8}";
-        }
-
-        /// <summary>
-        /// Parse a 32-char lowercase/uppercase hex string into 16 bytes without throwing.
-        /// Returns false on any non-hex character or wrong length.
-        /// </summary>
-        private static bool TryHexToBytes(string hex, Span<byte> outBytes)
-        {
-            if (hex.Length != outBytes.Length * 2) { return false; }
-
-            for (int i = 0; i < outBytes.Length; i++)
-            {
-                int hi = HexVal(hex[2 * i]);
-                int lo = HexVal(hex[2 * i + 1]);
-                if (hi < 0 || lo < 0) { return false; }
-                outBytes[i] = (byte)((hi << 4) | lo);
-            }
-
-            return true;
-        }
-
-        private static int HexVal(char c) => c is >= '0' and <= '9' ? c - '0' : c is >= 'a' and <= 'f' ? c - 'a' + 10 : c is >= 'A' and <= 'F' ? c - 'A' + 10 : -1;
-
-        /// <summary>
-        /// Retrieves the selection with the given token, returning the most recent entry
-        /// ordered by descending Id. Returns null for empty/missing tokens.
-        /// </summary>
-        /// <remarks>
-        /// The store persists the <c>GuidToHex</c>-swapped form of the token (see
-        /// <see cref="AddSelection"/> / <see cref="NormalizeToken"/>): the game client carries the
-        /// raw <c>PlayReply.game_connection_token</c> into the StatelessConnect handshake, where
-        /// <c>HandshakePacket</c> applies <c>GuidToHex</c> (a per-4-byte-group little-endian swap) and
-        /// the game server looks it up via <c>session.Token</c> — the swapped form. To stay robust to
-        /// both paths the match is tried against the supplied token AND its swapped form, so a direct
-        /// PlayReply-token lookup (raw) and the live handshake lookup (swapped) both hit. This is the
-        /// read-side half of the character-selection linkage fix (Prereq B); the write side
-        /// (<see cref="NormalizeToken"/> in <see cref="AddSelection"/>) makes the runtime path hit.
-        /// </remarks>
-        /// <param name="token">The selection token to look up</param>
-        /// <returns>The Selection, or null</returns>
-        public Selection? GetSelectionByToken(string token)
-        {
-            if (string.IsNullOrEmpty(token)) { return null; }
-
-            // Match the raw token OR its byte-swapped form (see remarks).
-            string swapped = NormalizeToken(token);
-            using EmulatorDbContext context = Open();
-
-            return context.Selections.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefault(s => s.Token == token || s.Token == swapped);
-        }
-
-        /// <summary>
-        /// Retrieves the most recent selection record ordered by descending Id.
-        /// </summary>
-        /// <returns>The latest Selection, or null if none exist</returns>
-        public Selection? GetLatestSelection()
+        /// <returns>The most recently played Character, or null.</returns>
+        public Character? GetLatestPlayedCharacter()
         {
             using EmulatorDbContext context = Open();
-            return context.Selections.AsNoTracking().OrderByDescending(s => s.Id).FirstOrDefault();
+            // The ulong comparison is not translatable by the SQLite EF provider - the
+            // roster is a handful of rows, so filter/order in memory.
+            return context.Characters.AsNoTracking().AsEnumerable().Where(c => c.LastPlayedMs > 0).MaxBy(c => c.LastPlayedMs); // 
         }
+
+        /// <summary>
+        /// Inserts the archetype lookup row (or updates its name). Keyed by the wire
+        /// archetype id.
+        /// </summary>
+        public void UpsertArchetype(ulong archetypeId, string name)
+        {
+            using EmulatorDbContext context = Open();
+            Archetype? row = context.Archetypes.FirstOrDefault(a => a.ArchetypeId == archetypeId);
+            if (row == null)
+            {
+                context.Archetypes.Add(new Archetype { ArchetypeId = archetypeId, Name = name });
+            }
+            else
+            {
+                row.Name = name;
+            }
+            context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Inserts the race lookup row (or updates its name). Keyed by the wire race id.
+        /// </summary>
+        public void UpsertRace(ulong raceId, string name)
+        {
+            using EmulatorDbContext context = Open();
+            Race? row = context.Races.FirstOrDefault(r => r.RaceId == raceId);
+            if (row == null)
+            {
+                context.Races.Add(new Race { RaceId = raceId, Name = name });
+            }
+            else
+            {
+                row.Name = name;
+            }
+            context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Retrieves all archetype lookup rows (ordered by the wire id).
+        /// </summary>
+        public IReadOnlyList<Archetype> GetArchetypes()
+        {
+            using EmulatorDbContext context = Open();
+            return context.Archetypes.AsNoTracking().OrderBy(a => a.ArchetypeId).ToList();
+        }
+
+        /// <summary>
+        /// Retrieves all race lookup rows (ordered by the wire id).
+        /// </summary>
+        public IReadOnlyList<Race> GetRaces()
+        {
+            using EmulatorDbContext context = Open();
+            return context.Races.AsNoTracking().OrderBy(r => r.RaceId).ToList();
+        }
+
+    /// <summary>
+    /// Brings an existing database file up to the current schema without EF migrations:
+    /// adds Characters.LastPlayedMs when missing (round 36) and drops the retired
+    /// Selections table. Idempotent; no-op on a fresh EnsureCreated database.
+    /// </summary>
+    private static void MigrateSchema(EmulatorDbContext context)
+    {
+        var connection = context.Database.GetDbConnection();
+        bool opened = false;
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            connection.Open();
+            opened = true;
+        }
+        try
+        {
+            bool hasLastPlayed = false;
+            bool hasSelections = false;
+            var characterColumns = new HashSet<string>();
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    string name = reader.GetString(0);
+                    if (name == "Selections") { hasSelections = true; }
+                }
+            }
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "PRAGMA table_info(Characters)";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    string col = reader.GetString(1);
+                    characterColumns.Add(col);
+                    if (col == "LastPlayedMs") { hasLastPlayed = true; }
+                }
+            }
+            if (!hasLastPlayed)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Characters ADD COLUMN LastPlayedMs INTEGER NOT NULL DEFAULT 0";
+                cmd.ExecuteNonQuery();
+            }
+
+            // Round 37: the Archetypes/Races lookup tables. The legacy databases carry the
+            // display names on the Characters rows (ClassName/RaceName) - seed the lookups
+            // from them before dropping the columns; fresh databases get empty lookups
+            // (the creation flow upserts as characters arrive).
+            bool hasArchetypes = false;
+            bool hasRaces = false;
+            using (var cmd = connection.CreateCommand())
+            {
+                cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                {
+                    string name = reader.GetString(0);
+                    if (name == "Archetypes") { hasArchetypes = true; }
+                    if (name == "Races") { hasRaces = true; }
+                }
+            }
+            if (!hasArchetypes)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Archetypes (ArchetypeId INTEGER NOT NULL PRIMARY KEY, Name TEXT NOT NULL)";
+                cmd.ExecuteNonQuery();
+                if (characterColumns.Contains("ClassName"))
+                {
+                    using var seed = connection.CreateCommand();
+                    seed.CommandText = "INSERT OR IGNORE INTO Archetypes (ArchetypeId, Name) SELECT DISTINCT ArchetypeId, ClassName FROM Characters WHERE ClassName IS NOT NULL AND ClassName != '' AND ArchetypeId > 0";
+                    seed.ExecuteNonQuery();
+                }
+            }
+            if (!hasRaces)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Races (RaceId INTEGER NOT NULL PRIMARY KEY, Name TEXT NOT NULL)";
+                cmd.ExecuteNonQuery();
+                if (characterColumns.Contains("RaceName"))
+                {
+                    using var seed = connection.CreateCommand();
+                    seed.CommandText = "INSERT OR IGNORE INTO Races (RaceId, Name) SELECT DISTINCT RaceId, RaceName FROM Characters WHERE RaceName IS NOT NULL AND RaceName != '' AND RaceId > 0";
+                    seed.ExecuteNonQuery();
+                }
+            }
+
+            // The gender bit: the legacy rows carry the truth in GenderName (the GenderId
+            // column was never written); the fresh databases get the column from EnsureCreated.
+            bool hasIsFemale = characterColumns.Contains("IsFemale");
+            if (!hasIsFemale && characterColumns.Contains("GenderName"))
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "ALTER TABLE Characters ADD COLUMN IsFemale INTEGER NOT NULL DEFAULT 0";
+                cmd.ExecuteNonQuery();
+                using var fill = connection.CreateCommand();
+                fill.CommandText = "UPDATE Characters SET IsFemale = 1 WHERE GenderName = 'Female'";
+                fill.ExecuteNonQuery();
+            }
+
+            // The retired columns (the SQLite DROP COLUMN needs 3.35+; the bundled provider qualifies).
+            foreach (string retired in new[] { "ClassName", "RaceName", "GenderName", "GenderId" })
+            {
+                if (characterColumns.Contains(retired))
+                {
+                    using var cmd = connection.CreateCommand();
+                    cmd.CommandText = "ALTER TABLE Characters DROP COLUMN " + retired;
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            if (hasSelections)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "DROP TABLE IF EXISTS Selections";
+                cmd.ExecuteNonQuery();
+            }
+        }
+        finally
+        {
+            if (opened) { connection.Close(); }
+        }
+    }
     }
 }

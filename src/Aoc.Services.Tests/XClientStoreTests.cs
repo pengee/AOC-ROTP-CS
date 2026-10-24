@@ -57,11 +57,10 @@ namespace Aoc.Services.Tests
                 MessageWrapper playRequest = Request(ProtocolStrings.GrpcXClient.PlayRequest, new PlayRequest { CharacterId = id, WorldId = world });
                 PlayReply? final = PlayReply.Parser.ParseFrom(emu.BuildPlayReplyFinal(playRequest).MessageData);
 
-                // The PlayReply token is recorded as the active selection, keyed for
-                // the game server to look up via cs.Token.
-                Selection? selection = store.GetSelectionByToken(final.GameConnectionToken);
-                Assert.NotNull(selection);
-                Assert.Equal(id, selection!.CharacterId);
+                // The PlayReply token resolves to the played character via the
+                // emulator's in-memory token map (round 36: the Selections table retired).
+                Assert.True(emu.TryGetCharacterIdByToken(final.GameConnectionToken, out string? mappedId));
+                Assert.Equal(id, mappedId);
             }
             finally
             {
