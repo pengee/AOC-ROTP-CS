@@ -23,15 +23,33 @@ namespace Aoc.GameServer.World
 
         public static string GetAbilityName(ulong abilityId)
         {
-            //check if ability start
+            // check if ability start
             string? name = Enum.GetName((AbilityIds) abilityId);
 
+            // check if ability end
             if (string.IsNullOrEmpty(name))
             {
                 name = Enum.GetName((AbilityIds) (abilityId & EndFamilyMask));
             }
+
+            // check if client's FIRST activation
+            if (string.IsNullOrEmpty(name))
+            {
+                // Ability carries a locally-PREDICTED guid = the confirmed guid minus
+                // 0x2000_0100 (the Quick Wit pair: 0x3EF01A9D confirmed vs 0x1EF0199D
+                // predicted - the first press always "unrecognized"). If [guid + 0x20000100]
+                // names an ability, this IS that ability's predicted first press.
+                if ((abilityId & 0xFFFFFFFFUL) == 0xF10F73BCUL)
+                {
+                    name = Enum.GetName((AbilityIds) (abilityId + (0x2000_0100UL << 32)));
+                    
+                    return string.IsNullOrEmpty(name)
+                        ? " (an unrecognized ability instance - likely a first-press prediction)"
+                        : $" ({name} - the client-predicted first press)";
+                }
+            }
             
-            return string.IsNullOrEmpty(name) ? " (Unknown Ability ID)" : $" ({name})";
+            return !string.IsNullOrEmpty(name) ? $" ({name})" : " (Unknown Ability ID)";
         }
     }
 }

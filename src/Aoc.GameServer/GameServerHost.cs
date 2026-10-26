@@ -58,7 +58,8 @@ namespace Aoc.GameServer
         AOC_STAT_HANDLE,
         AOC_BIND_RESOURCE_STORAGE,
         AOC_RESOURCE_CLASS_GUID,
-        AOC_SEND_ARCHETYPE_WARMUP
+        AOC_SEND_ARCHETYPE_WARMUP,
+        AOC_SEND_ABILITY_REPLY
     }
     
     /// <summary>
@@ -106,7 +107,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine($"[HOST] BUILD STAMP: r50 (the name-bunch revert + the design-data name rewrite)");
+            Console.WriteLine($"[HOST] BUILD STAMP: r59 (the ability reply: the SNA archetype remapped to the pawn CDO)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

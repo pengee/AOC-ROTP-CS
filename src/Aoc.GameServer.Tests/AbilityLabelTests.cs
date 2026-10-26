@@ -17,6 +17,8 @@ namespace Aoc.GameServer.Tests
         [InlineData(0x0EF0111DF10F73BCUL, " (SprintStart)")]
         [InlineData(0x2EF0121DF10F73BCUL, " (Dodge)")]
         [InlineData(0x3EF01A9DF10F73BCUL, " (QuickWit)")] // the r48 live capture
+        [InlineData(0x1EF0199DF10F73BCUL, " (QuickWit - the client-predicted first press)")] // the r58 live capture (the user's catch)
+        [InlineData(0x1EF0999DF10F73BCUL, " (an unrecognized ability instance - likely a first-press prediction)")] // a family member with no confirmed match
         [InlineData(0x9999999999999999UL, " (Unknown Ability ID)")]
         public void The_Labels_Are_Exclusive(ulong guid, string expected)
         {

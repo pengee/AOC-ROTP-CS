@@ -4,6 +4,7 @@ using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
 using System.Net;
 using Aoc.GameServer.World;
+using Aoc.GameServer.Protocol.Emit;
 
 namespace Aoc.GameServer.Net
 {
@@ -376,6 +377,26 @@ namespace Aoc.GameServer.Net
                                     string abilityName = Abilities.GetAbilityName(guid);
                                     Console.Error.WriteLine(
                                         $"[GameServer] << ** ServerTriggerAbility ch={bs.Channel} seq={bs.CheckSequence} abilityGuid=0x{guid:X16} clientInstanceId={inst}{abilityName}");
+                                    // r58 THE ABILITY REPLY: the genuine's ch77 design-actor records
+                                    // replayed VERBATIM (the SNA + the ~3,800-bit export section +
+                                    // the design records = the activation/cooldown templates). The
+                                    // first cut = the bard's captured records (correct for the bard
+                                    // character); the per-archetype id swap = the refinement. The
+                                    // two bunches = one partial window (the initial + the final).
+                                    if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ABILITY_REPLY, true))
+                                    {
+                                        // v4 (r58b): OUR headers + the session's ch77 seqs (the
+                                        // verbatim-header replay parked the window - the base-seq law)
+                                        ushort replyBase = clientSession.NextReliableChSeq(77);
+                                        foreach (byte[] replyBunch in Protocol.Emit.Ch77ReplyEmitter.BuildReplyBunches(replyBase))
+                                        {
+                                            ReliableDelivery.SendReliable(clientSession,
+                                                pkt => SendPacket?.Invoke(clientSession, pkt),
+                                                77, (ushort)((replyBase + 0) & 0x3FF), replyBunch, Environment.TickCount64);
+                                            replyBase++;
+                                        }
+                                        Console.Error.WriteLine($"[GameServer] >> ** AbilityReply: the ch77 records sent (2 bunches, {Ch77ReplyProbe.Initial.Bits + Ch77ReplyProbe.Final.Bits}b) for the{abilityName} trigger");
+                                    }
                                     break;
                                 }
                             }

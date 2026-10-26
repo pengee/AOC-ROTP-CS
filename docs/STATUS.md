@@ -3157,6 +3157,169 @@
   bytes on UI surfaces that trust the prefix - NUL padding displays as boxes; pad with
   spaces when the length must stay fixed.
 
+### 2026-10-25 - round 52 (THE r50/r51 RUNS VERIFIED + THE DBC TOOL + THE ARCHETYPE PLAN): the user verified the r50/r51 fixes live - the UI nametag = 'boonthug' CLEAN (the space-pad landed); the client handles the Quick Wit cooldown CLIENT-LOCAL (the ability activates, shows the cooldown, returns) - the SERVER REPLY DEFERRED per the user until a genuine spell-activation capture exists; the pawn tag 'Player' triaged: the whole-fixture bit search (ASCII + UTF-16 + the account name) = the name rides in ONLY TWO gamewire sites (the BaseCharacterInfo block + the design data - BOTH rewritten) + 4 character-select-phase hits (irrelevant - our character list = the store's) - the pawn tag reads the LOCAL PlayerState.PlayerName (the UE default 'Player'), which the genuine sets CLIENT-SIDE from its login (never on the gamewire) - the proper fix = the PS name as a content-block property record (needs the APlayerState engine-field ordinal - an IDA dig); THE DBC TOOL SHIPPED (Debugging/dbc_dump.py): the record form [u32 nameLen][name+NUL][u32 payloadSize][payload], the CHAIN walk (the back-to-back candidates only - the naive walk derailed into the payload text), 294,627 records mapped to Debugging/output/dbc/records.tsv (Gear/CSQ/Recipe/Consumable/the hash-named design records; the tail name table = 22,433 quest/narrative names = the LAST section's); the ARCHETYPE finding: the store carries the class per character (boonthug=Bard 17747, nerdkiller=Rogue) but the appearance payload rides the CAPTURED SharedAppearanceInfoId (0x5429E4D51CE60000 = the bard's design id - ONE reference in the whole dbc, inside an ability record) so every character renders the bard; the mapper maps the store's class into the CC struct but AOC_SYNTH_MORPH/AOC_APPEARANCE_FROM_STORE = default OFF; R52-C CORRECTION (the user): the archetype/class determines ONLY the abilities and stats - INDEPENDENT of the appearance (the creation data); the appearance pipeline = correct as-is. THE ABILITY DELIVERY TRIAGED: the ability guids NEVER ride the S->C fixture (the F10F73BC family = ZERO bit-level hits - the KnownAbilities list = client-local, derived from the archetype + the design records); the client cache CARRIES the stat/skill records (Stat_Constitution etc.) + the skill-tree UI per archetype + the GetSkillPurchased expressions with the INLINE SKILL IDS ("$#<A>:<B>$" - the Quick Wit expression references the same id families); the per-archetype delivery = the ch3-996 design-data map + the purchased skill ranks (currently the captured bard's) rebuilt per archetype with the ids from the dbc expressions - the id->record index (the 369-section header) = the remaining dig. NO "Spell" record family in the client cache (the Spell names = the animation/armor assets only); the ability definitions = the ABLT uassets + the server-side SQL design_data DB (10.10.1.217, not shipped).
+
+- THE DBC LAWS (the tool's): the record names = full asset paths OR bare design names OR
+  [md5-hex] OR <name>_<int64 design id> (the id-suffixed family!); the expression payloads
+  carry the inline guid references in the "$#<int64>:<int64>$" form; the ids = NOT stored
+  plain next to the records - the id->record index = the client's own resolution machinery
+  (the undecoded header table).
+- THE NEXT-SESSION QUEUE: (1) the synth-arming experiment (the archetype), (2) the PS
+  PlayerName ordinal dig (the pawn tag), (3) the reply emitter (deferred - needs the
+  genuine capture), (4) the W3 pInit alignment (one corrupt packet per run, benign).
+
+### 2026-10-25b - round 53 (THE DESIGN-MAP DECODE): the ch3-996 window walked with the record grammar (Debugging/walk_996_records.py): the content = [the export section (3 entries: CollisionCylinder/XPTracker/QuestConsumerComponent - the pawn sub-objects, the parse = the recursive-outer form fixed)][the content blocks (the 2.1 grammar)]; the design maps = INSIDE the PC ROOT BLOCK (the actor-root RepLayout payload, 9,544 bits - the Phase-A root blob!) as its property records; THE ENTRY STRUCTURE DECODED: [the guid 64 (the raw LSB-first int64, NOT shifted)][the 73-bit CONSTANT type-prefix per group = the TypeId + the framing][the value tail 0/16/32 bits] - two type groups interleaved (A = the skill-rank map incl. THE QUICK WIT SKILL ID 6064629885900499588 = the EXACT id from the ability's GetSkillPurchased expression! = the map = the purchased-skill ranks; B = the second design map); the values = small ints (6/8/10/12... = the ranks); the 0-value entries = the key-only (the purchased flag); THE REBUILD = extend PcV3BlockGenerator's root-state writer with the map properties per archetype: the keys = the skill ids (the dbc GetSkillPurchased expressions per class!) + the SAME 73-bit type-prefix constants (reusable verbatim per group) + the values = the ranks; the remaining precision = the exact record framing inside the root blob (the changelist grammar walk) + the count/head form
+
+- THE WALK INSTRUMENT: Debugging/walk_996_records.py (the export section = the
+  recursive-outer form; the content blocks = the 2.1 grammar; the root block's payload =
+  the maps' container). The export parse fix: the outer = a recursive entry OR the
+  128-bit null (NOT a length prefix); the FString = i32.
+- THE ABILITY CATALOGUE COMPLETE (r53-G, the user pointed to Extracted/Exports): the
+  pak contents = ALREADY EXTRACTED to D:/DEV/AOC/Extracted/Exports (the FModel JSONs +
+  the .ueanim animations); 00_ABLT/<Class>/ = ALL classes with the full kits - Bard 114
+  exports / Cleric 107 (Barrier/Beacon/BlessWeapon/CleansingWave... - the dbc = a slice!)
+  / Fighter 52 / Mage 93 / Ranger 74 / Rogue 78 / Summoner 46 / Tank 77 = 642 rows; the
+  catalogue = Debugging/output/dbc/abilities_by_class.tsv (the class/ability/stem) +
+  ablt_exports_by_class.json; the names = the CM_[MF]_ABLT_/ABLT_<Class>_ prefixed stems;
+  the trigger GUIDS = still the separate space (the 3 live-confirmed + the family mask -
+  the derivation = the open dig); the skill ids (the progression space) = the dbc
+  GetSkillPurchased expressions.
+- THE ARCHETYPE IDENTIFIED + THE R59 REMAP SHIPPED: the ch77 SNA's archetype = the guid
+  0x1CB486316E8BBB21 (sid=0 rnd=0, a STATIC CDO guid) - NOT 0x1C6D316E7CF7 (the r58b
+  report carried a decimal-to-hex conversion error, corrected); the level = 0xE42F6A
+  FE6AC5E219 = THE SAME level guid as the ch19 SNA (the consistency check); the
+  archetype appears in the genuine fixture 11x byte-aligned - 6 join-phase packets
+  (seq 14290/14335/14386/14395/14426/14432) each carrying it at rel ~41 in a
+  NON-PATH form (no ASCII strings - the genuine's NPC-channel registration, not our
+  replayable export form); the ch77 sub-object names (Alignment/InteractInfo/BaseChar
+  acterInfo/Combat/Ability/Stats) = ALL PAWN COMPONENTS -> THE FIX = the remap to the
+  live-proven Default__PlayerPawn_C (SpawnEmitters.PawnArchetypeObj 0x817231B97E0AE84B,
+  registered eagerly every session by the warm-up + the ch4 open): the in-place 128-bit
+  rewrite in the closer's content (the AppearanceChainEmitter.RemapGuid form); the level
+  stays verbatim (the client resolves it from its own asset data - the ch19 proof);
+  the test asserts the emitted closer's SNA archetype = the pawn CDO bit-exact; the
+  actor guid 586 stays verbatim (the sub-objects 592-602 already registered under it).
+- THE R58B LIVE RUN: THE WINDOW COMPLETED (the v4 headers accepted - our session seqs,
+  "Completed Partial Bunch. Channel: 77" + the exports registered the 6 design sub-objects
+  AlignmentComponent/InteractInfo/BaseCharacterInfo/CombatInfo/AbilityComponent/
+  StatsComponent under the outer ObjectId 586, ZERO disconnects) BUT the process errored
+  PRE-SNA: "Reliable bunch before channel was fully open... OpenPacketId.First: -1" +
+  "Bunch.IsError() after ReceivedNextBunch" with NO SerializeNewActor START on ch77; the
+  SNA itself = VALID (the full read: actor 586|60|1860730596 + the CLASS guid
+  0x1C6D316E7CF7 (the LevelingComponent class, sid=0) + the level 0xE42F6AFE6AA6F9) -
+  THE BLOCKER = the class guid UNREGISTERED client-side (the genuine registers it
+  elsewhere; the fix = the class export entry in the reply PME - the next round);
+  THE PREDICTION TRAP SHIPPED (the user's ask): the first press = the PREDICTED guid =
+  the confirmed HIGH-32 minus 0x20000100 (the QW pair 0x3EF01A9D vs 0x1EF0199D) - the
+  GetAbilityName trap: [guid + (0x20000100<<32)] names the ability -> " (Name - the
+  client-predicted first press)"; the family fallback -> " (an unrecognized ability
+  instance - likely a first-press prediction)"; the AbilityLabelTests = 9/9.
+- THE R58 LIVE VERDICT + V4 SHIPPED (r58b): the reply FIRED on every trigger (the console
+  confirmed; the ch77 bunches ARRIVED - "Bunch Create 77" + ZERO disconnects) BUT THE
+  PARTIAL WINDOW PARKED: the client dropped the genuine's 954/955 seqs as "outdated"
+  (every trigger's re-send = the same seqs) and "Completed Partial Bunch. Channel: 77"
+  NEVER appeared - THE BASE-SEQ LAW (the r46-era lesson re-learned): the first reliable
+  bunch on a NEW channel must carry the SESSION's base sequence, not the capture's;
+  ALSO the new client finding: THE FIRST ABILITY PRESS ALWAYS CARRIES A PREDICTED guid
+  (the user's catch: the first Quick Wit = 0x1EF0199DF10F73BC vs the subsequent
+  0x3EF01A9DF10F73BC - the client-side prediction; the server reply = what adopts the
+  confirmed guid; our reply fires on BOTH); V4 = the captured CONTENT bits (the 51/49-
+  bit headers stripped) wrapped in OUR ActorBuilder headers with the session's
+  NextReliableChSeq(77) + the ReliableDelivery (the resend-until-acked) - the packet-
+  level parse-back verifies [ch=77, the session seqs, init/final, bdb 2793/6905, the
+  pme flag, the open]; suite 487/0/5; the stamp = r58b.
+- THE ABILITY REPLY EMITTER SHIPPED (r58, live-pending): the genuine's ch77 bunches
+  extracted VERBATIM at the TRUE client-parsed starts (the K-sweep, self-test-verified):
+  the seq 954 initial @pkt#235 K=872 = 2844 bits (a 51-bit header w/ the pme FLAG - the
+  earlier "3,800-bit PME" = WRONG; the exports ride the CONTENT not the header!), the
+  seq 955 final @pkt#236 K=151 = 6954 bits (the -1 legacy bias confirmed); the v1
+  [38..] extraction = MISALIGNED (the 38 = the C->S outer law!) - the parse-back caught
+  it (ch=28); Ch77ReplyProbe (the v3 bytes) + the ServerTriggerAbility detector wiring
+  (the reply fires on the trigger print) + the gate AOC_SEND_ABILITY_REPLY (default ON)
+  + Ch77ReplyProbeTests (the round-trip + the S->C parse-back: the seq/ch/init/final/bdb
+  all verified); the first cut = VERBATIM (the captured records = the bard's = correct
+  for the bard character); the per-archetype id swap = the refinement.
+- THE CH77 SNA + THE ROOT BLOCK (r57): the merged region = [the SNA (the ACTOR =
+  ObjectId 0x24A=586, sid 60, rnd 0x6EE87EE4 - the SESSION family; the SNA = the
+  standard 487-bit form, reads CLEAN via SpawnHeaderReader)][the ACTOR-ROOT BLOCK
+  payload 669 bits @505 (the prelude magic=0/idx=1 - the A1 form + THE NODE CHAIN =
+  the design records = the 23 design-id hits!)][the second actor block 40 bits][...];
+  the export section = in the bunch HEADER (the PME), not the content - the earlier
+  "18 exports" read = misparsed; THE EMITTER FORM = REPLAY-THEN-ADAPT: the captured
+  669-bit root payload VERBATIM + the swapped design ids/ranks - no per-ord type
+  table needed for the first cut (the node-chain type table = the refinement).
+- THE CH77 EXPORT FORM (r56): the paths = NOT [i32][ASCII] (the length-prefixed scan =
+  ZERO hits - unlike the ch3/ch19 exports!) - the paths = FNAME-INDEXED (the UE net FName
+  form = the index into the CLIENT's name table); the resolver = ClientLogs/
+  fname_dictionary.json (the banked tool!); the next pass = the [guid][flags][FName]
+  entry form with the dictionary decode.
+- THE CH77 STRUCTURE (r55, the merged region dump Debugging/output/ch77_merged_954.bin):
+  the ch77 first region (chSeq 954, 6,905 bits = the PARTIAL REASSEMBLY across the
+  packets via PartialReassembler) = an ACTOR-OPEN bunch: [the export section (the SIP
+  count = 18 - the design-record path registrations)][the content blocks]; the export
+  entry form = partially decoded (the guid/flags/outer-chain parse = walks 4-5 entries
+  then derails - one more form pass); the blocks after = the records. The ch77 = THE
+  SAME open family as the ch3/ch19 (the exports + the blocks) = OUR EXISTING
+  PackageMapExporter + the block writers apply - the reply emitter = the ch77 open +
+  the delta records replayed with the swapped ids.
+- THE CHANNEL PINNED (r54, TmpGameplayRecordDecode): the gameplay ability-state records
+  ride CHANNEL 77 (a dedicated channel opened in the gameplay phase - the walker: ONE
+  partial bunch per packet, 864 bytes, seq 955+); the content = the BIT-SHIFTED design
+  ids (the byte-aligned scan = 0 hits - the ids sit at the non-byte-aligned bit offsets!):
+  23 hits / 20 unique ids per packet = the character's design-record set (the
+  stats/skills/effects); the ch77 = the reply emitter's TARGET channel (the activation
+  records = the ch77 bunches replayed with the swapped ids/ranks).
+- THE GAMEPLAY RECORD TYPES (r53-F, pkt#236 seq=14501): the design-id records =
+  (a) the FLOAT STAT MODIFIERS: [pre32 = the consecutive index 24/25][the stat design
+  id 64][the float 32] - 0x3F800000 (+1.0f) and 0xBF800000 (-1.0f) = THE SPELL EFFECT
+  DELTAS (the buff applied/removed) = the activation records, in the capture; (b) the
+  152-bit-stride keyed records (the shared 24-bit pre 0x6E7CF7 + the consecutive-family
+  design ids 0x5429E4B16ED5xxxx) = the Experience/map deltas; (c) the int records
+  (the pre32 = 0/2/3, the post32 = the small values); the reply emitter's templates =
+  THESE record forms (the next session: the per-record-type decode + the channel/bunch
+  mapping + the replay-then-adapt emitter).
+- THE CAPTURE SATURATION (r53-E, the user's insight: "if there's a spell activation,
+  it's going to be in the capture"): the design-id family (the 0x5429E4xx top bits) =
+  27,249 bit-level hits across 10,555 fixture packets - select 17,856 / spawn 1,381 /
+  GAMEPLAY 8,012; the gameplay packets carry the RECURRING stable ids (the character's
+  design records) + the ability-state updates = the spell-activation/cooldown records =
+  IN THE FIXTURE, keyed by the design ids (NOT the F10F73BC instance guids - that search
+  was the wrong family!); the reply emitter's template = extractable from the
+  gameplay-phase packets (the next-session dig: the ability-state record framing around
+  the recurring ids).
+- THE MAPS IDENTIFIED (r53-D, the SDK pin): the maps = ULevelingComponent's net
+  properties (the PC's own sub-object, in PcComponentScriptPaths!): ExperienceFastMap
+  (int64) / SkillPointFastMap (UINT16 = the type-A group - the 16-bit values!) /
+  ExperienceDebtFastMap (int64) / LevelingCertificationsFastMap (int64) /
+  SkillTreePurchasesFastMap (FPurchasedSkillRanks = the type-B group - the 0/32-bit
+  values); the component's net chain (the jsonl, the CHAIN order - the Dumper-7 props =
+  NOT alphabetized, the ordinal source!): bReplicates/bIsActive/the 5 maps; the maps ride
+  in the PC's flattened RepLayout gap [98..1025) (the 927-entry sub-object region); the
+  computed ords ~102-106 (the ActionResponse = 2 net fields first); the head region =
+  zeros before the first key - the framing = the emitter's UE-standard [count][pairs]
+  form, the live run = the arbiter, the r36b probe = the ord fallback.
+- THE MAP CHAIN (r53-C): the first map = 16 entries chained exactly (6x type-A prefix
+  01100101... with the 16-bit values + 10x type-B prefix 00110111... with the 0/32-bit
+  values), ending ~bit 11238; the map = the purchased-skill ranks (the Quick Wit id = the
+  first A entry); a SECOND map follows in the payload tail (the same B-prefix, the
+  ~368-bit strides = the big-value entries = the design-data records proper); the head
+  count form = NOT decoded offline (the candidates don't fit) - the emitter uses the UE
+  standard [count][pairs] form (our writer + the client parser match by construction;
+  the live run = the arbiter); the map node's ordinal = the IDA dig or the r36b probe
+  (the emitter's blocker).
+- THE ROOT-BLOB WALK (the follow-up): the block = hdr@3591=[11] (hasRep+actor), the
+  SIP plen@3593=9544, the payload=[3609..13153]; the prelude = [magic=0][SIP firstDataNodeIdx=5]
+  (the A1 = the idx 1, this = 5 - the changelist's entry point into the class's data-node
+  chain); the node chain = [SIP ord][the field's serialization]... until the ord=0 terminator
+  (the r53-era root-chain grammar); the maps = the big nodes deep in the chain (the first
+  map key @8758); the head/count form = the emitter-work detail (our writer's own map form
+  = the reference the client parses).
+- THE ARCHETYPE DELIVERY SPEC (the working model): the per-archetype difference = THE
+  MAP ENTRIES (the skill ids + the ranks + the design references); the client resolves
+  its abilities/stats from these + the archetype id. The bard's map = the capture; the
+  other archetypes' ids = the dbc GetSkillPurchased expressions (the per-class skill
+  node ids - extractable).
+
 ## End-to-end state
 
 Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pending):
