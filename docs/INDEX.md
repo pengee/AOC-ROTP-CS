@@ -47,6 +47,7 @@
 | `plans/PLAN - Roadmap.md` | **Milestone source-of-truth** — unified M0–M8 model, legacy-label mapping, dependency graph, DoD gate (milestone-governance rules in `DOX_AGENTS.md`) |
 | `plans/PLAN - Grammar Completion.md` | ACTIVE (2026-09-12) — dynamic client-trace × replay-decode loop toward 100% grammar understanding; owns the two binding constraints (docs-current-as-discovered; no skipping/postponing) and the Grammar Coverage Matrix definition; Phases 0–6 |
 | `plans/PLAN - Emit Character Appearance.md` | Active (6a era) — character appearance on pawn channel |
+| `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE (2026-11-08)** — the de-splice program (G0–G5): replaces every captured payload on the live path with generative emission; owns the debt ledger + flip policy + conversion oracle; enforcement = `src/Aoc.GameServer/Protocol/Emit/ConversionLedger.cs` + `ConversionLedgerTests` |
 | Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 | Client-trace re-capture runbook (Stage 6 v3) | `docs/RUNBOOK-trace-capture.md` (2026-09-06: 14-BP identity set from `Debugging/x64_breakpoints.csv`, `Tools/x64dbg/gen_bp_setup.py` → `scriptcmd`, per-bunch join oracles + verify steps) |
 

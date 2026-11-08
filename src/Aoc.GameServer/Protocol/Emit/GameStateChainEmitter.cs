@@ -113,10 +113,11 @@ namespace Aoc.GameServer.Protocol.Emit
                 writer.WriteBit((content[(startBit + i) >> 3] >> ((startBit + i) & 7)) & 1);
             }
 
-            // The provenance metric (2026-10-20i): the content = the captured window
-            // verbatim; the header = our writer-built grammar.
-            EmissionProvenance.AddCaptured(bitCount);
-            EmissionProvenance.AddGenerated(headerBits);
+            // The provenance metric v2: the content = the captured window verbatim;
+            // the header = our writer-built grammar. (Region: the r23 begin-play fix;
+            // conversion = G4, docs/plans/PLAN - Generative Emission Conversion.md.)
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch6GameState, bitCount);
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch6GameState, headerBits);
             return writer.ToArray();
         }
     }

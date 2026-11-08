@@ -117,8 +117,8 @@ public static class PcPostInitWindowEmitter
             Assert(offset == bits, $"the wrapped split must cover the window: {offset} != {bits}");
         }
 
-        EmissionProvenance.AddCaptured(capturedBits);
-        EmissionProvenance.AddGenerated(bunches.Count * 46);   // the writer-built bunch headers (approx)
+        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3PostInit, capturedBits);
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, bunches.Count * 46);   // the writer-built bunch headers (approx)
         return bunches;
     }
 

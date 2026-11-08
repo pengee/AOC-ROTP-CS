@@ -598,31 +598,12 @@ public sealed class NativeConnectSequencer : IDisposable
                     Console.Error.WriteLine($"[Sequencer] >> ch19 pawn post-init deltas ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B) sent after the ch3 windows -> {session.ClientKey}");
                 }
 
-                // ROUND 36 (2026-10-23d): THE STAT WRITE - the first synthesized property
-                // write on the pawn channel: [the genuine 986's 18-bit property-record
-                // block header][packed handle][packed len][the genuine's ch4-955 stat-array
-                // delta (the FastArraySerializer leaf = the item-5 form; the real values:
-                // 56.37/140.75/1.05/1/-1)]. The handle = the pawn's export-table index for
-                // AoCStatsComponent.StatRepInt32Owner - DEFAULT 59 (the frame arithmetic
-                // with the middle components unpinned), CLI-tunable. ROUND 36b (2026-10-23 16:57 run):
-                // DEFAULT OFF - the 986's 18-bit header is the RPC-CALL block type: the
-                // record CALLED export #59 = "ClientRecieveLocationAndRotationCorrection"
-                // with the stat bytes as params -> "ReceivePropertiesForRPC - Mismatch
-                // read" -> "Invalid replicated field 0" -> disconnect. THE CALIBRATION
-                // MINED: handle 59 = that RPC; the 0-1xx range = the FUNCTION table (the
-                // property handles live elsewhere / another block type). The rebuild
-                // needs a genuine PROPERTY-record block header (the ch114 delta blocks)
-                // before re-arming.
-                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_STAT_ARRAY, false))
-                {
-                    int statHandle = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STAT_HANDLE, StatArrayWriteEmitter.DefaultHandle);
-                    ushort swSeq = session.NextReliableChSeq(StatArrayWriteEmitter.Channel);
-                    byte[] swBunch = StatArrayWriteEmitter.Build(swSeq, statHandle);
-                    ReliableDelivery.SendReliable(session,
-                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
-                        StatArrayWriteEmitter.Channel, swSeq, swBunch, Environment.TickCount64);
-                    Console.Error.WriteLine($"[Sequencer] >> ch4 stat-array write (handle={statHandle}, {swBunch.Length}B, chSeq {swSeq}) sent after the pawn deltas -> {session.ClientKey}");
-                }
+                // r63 G1a: the ch4 stat-array write (StatArrayWriteEmitter + probe) is
+                // DELETED. The route was default-OFF since r36b (its 18-bit header = the
+                // RPC-CALL block type -> "ReceivePropertiesForRPC - Mismatch read" fatal)
+                // and the stat records now land via the ch77 design channel (proved by
+                // the 2026-11-08 calibration run: StatInt32InstRep 9 new + StatFloatArrayInstRep
+                // 1 new applied). The ch77 property-record form is the G2 path.
 
                 // S2 (2026-10-01): open the world-streaming channel (ch14) — THE streaming gate.
                 // The real capture's pkt#62 shape: actor-open, partial-initial, pme=1, EName[102],

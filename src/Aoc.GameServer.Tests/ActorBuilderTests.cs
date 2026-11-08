@@ -168,18 +168,17 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void NameUpdateBunch_ProducesSaneOutput()
         {
-            byte[] v1 = NameUpdateBunch.BuildBunchV1(3, 955, "StevenSharif");
+            // r63 G1a: the V1 verbatim-prefix path (the captured pkt#104 16-byte KPrefix)
+            // was DELETED with the conversion-ledger ratchet - the old property-command
+            // form is fatal on an open actor channel (the r50 bunch-content law). V2 is
+            // the canonical generative delta form.
             byte[] v2 = NameUpdateBunch.BuildBunchV2(3, 955, "StevenSharif", 0x6A);
 
-            Assert.True(v1.Length > 6);
             Assert.True(v2.Length > 6);
             // First bit of the bunch header must be bControl=0 (non-control delta bunch).
-            Assert.Equal(0, v1[0] & 1);
-            // The payloads land mid-byte (bit-copied), so ASCII bytes and even the KPrefix
-            // byte 0x6A are not guaranteed to appear as whole bytes. We search the bit
-            // stream instead.
-            byte[] kPrefix = { 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x6A };
-            Assert.True(ContainsBitPattern(v1, kPrefix), "V1 must contain the KPrefix signature");
+            Assert.Equal(0, v2[0] & 1);
+            // The payload lands mid-byte (bit-copied), so ASCII bytes are not guaranteed
+            // to appear as whole bytes. We search the bit stream instead.
             byte[] tag = { 0x6A, 0x00, 0x00, 0x00 };
             Assert.True(ContainsBitPattern(v2, tag), "V2 must contain the supplied tag (cmdIndex=0x6A)");
         }

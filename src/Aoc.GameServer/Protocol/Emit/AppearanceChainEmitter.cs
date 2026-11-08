@@ -294,8 +294,8 @@ public static class AppearanceChainEmitter
         {
             regionGeneratedBits += resourceStorageBindBits;   // the creation block (ours, not captured)
         }
-        EmissionProvenance.AddCaptured(contentBits - regionGeneratedBits);
-        EmissionProvenance.AddGenerated(regionGeneratedBits);
+        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits - regionGeneratedBits);
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, regionGeneratedBits);
 
         // The guid remaps. The 2026-10-09f discovery: the genuine ch19 chain = THE POSSESSED
         // PAWN's chain, not a separate appearance actor - the genuine session's log shows
@@ -605,8 +605,8 @@ public static class AppearanceChainEmitter
         bunches.Add(writer.ToArray());
 
         // The provenance metric: the tail fragments ride captured; the headers are ours.
-        EmissionProvenance.AddCaptured(frag.ContentBits);
-        EmissionProvenance.AddGenerated(tailHeaderBits);
+        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, tailHeaderBits);
     }
 
     /// <summary>
@@ -693,6 +693,6 @@ public static class AppearanceChainEmitter
         // their copy sites; the fragment HEADERS are writer-built. The open bunch's
         // exports payload is generated too (the export section is written from the
         // entry list, not copied) - tag it here since AppendFragment is its only writer.
-        EmissionProvenance.AddGenerated(headerBits + (exports == null ? 0 : bits));
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, headerBits + (exports == null ? 0 : bits));
     }
 }

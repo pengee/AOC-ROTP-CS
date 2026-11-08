@@ -1,0 +1,161 @@
+// THE CONVERSION LEDGER (r63, 2026-11-08 - the generative-emission program,
+// docs/plans/PLAN - Generative Emission Conversion.md).
+//
+// This is the single declared inventory of captured-bytes debt on the emission paths.
+// It exists because the no-splicing directive was prose-only for ten rounds and the
+// r58-r62 arc kept adding gate-ON splices the aggregated metric did not name. The
+// governance (mirrored by ConversionLedgerTests):
+//   1. COMPLETENESS - every production file in Protocol/Emit carrying embedded capture
+//      arrays must appear in this ledger; and every ledger line must still point at a
+//      real file (stale entries are errors - the ledger is maintained, not remembered).
+//   2. NO-GROWTH - DefaultPathDebtBits() (measured from the probes themselves) may only
+//      shrink; raising BaselineDefaultPathDebtBits requires a user decision, never an
+//      incidental one. A new splice can therefore only ship as a swap.
+//   3. TAG COVERAGE - every file that copies probe bytes tags them through
+//      EmissionProvenance (or is a declared proxy whose consumer tags on its behalf).
+//   4. DEBT IS GATED OFF - the default live path may only ship regions in the
+//      DefaultPath list; DeadPendingDeletion entries are forensic gate-OFF paths and
+//      MUST NOT gain new defaults (the ch77 replay was demoted here by the 2026-11-08
+//      calibration run: captured component checksums 594/596/598 = NetChecksumMismatch
+//      fatal; the replay can never match a fresh world and is replaced by G2).
+namespace Aoc.GameServer.Protocol.Emit;
+
+public enum LedgerState
+{
+    /// <summary>Captured bytes ship on the default live path, awaiting conversion.</summary>
+    Splicing,
+    /// <summary>Proven dead or retired; forensics-only behind a default-OFF gate; delete on schedule.</summary>
+    DeadPendingDeletion,
+    /// <summary>Converted - generative bytes ship; the source entry is removed with the probe.</summary>
+    Converted,
+}
+
+public enum LedgerPhase
+{
+    G1a_Delete,
+    G1b_LoginConstants,
+    G1c_PawnDeltas,
+    G2_Ch77Generative,
+    G3_AppearanceRung3AndWrapper,
+    G4_Ch3WindowsAndCh6,
+}
+
+/// <summary>One declared unit of captured debt. <see cref="CapturedBits"/> measures the
+/// CURRENT bytes from the declaring source, so the ratchet tracks edits, not comments.</summary>
+public sealed record LedgerEntry(
+    string Region,
+    string Source,
+    Func<long> CapturedBits,
+    LedgerState State,
+    LedgerPhase Phase,
+    string Notes);
+
+public static class ConversionLedger
+{
+    /// <summary>Regions shipped on the default live path today (per session, unless the
+    /// notes say otherwise). r63 baseline total: 536,875 bits.</summary>
+    public static IReadOnlyList<LedgerEntry> DefaultPath { get; } =
+    [
+        new(
+            EmissionProvenance.Regions.Ch6GameState,
+            nameof(GameStateChainRegionProbe),
+            () => GameStateChainRegionProbe.ContentBits,               // 127,314
+            LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
+            "the r23 begin-play window, verbatim, no remaps; blocks = FastArray deltas over the changelist grammar"),
+        new(
+            EmissionProvenance.Regions.Ch3PostInit,
+            nameof(PcPostInitWindowProbe),
+            () => PcPostInitWindowProbe.Window1Bits + PcPostInitWindowProbe.Window2Bits
+                + PcPostInitWindowProbe.Window3Bits + PcPostInitWindowProbe.PlainTotalBits
+                + PcPostInitWindowProbe.Wrapped1Bits + PcPostInitWindowProbe.Wrapped2Bits,   // 168,668
+            LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
+            "3 storage windows + 17 plains + 2 wrapped; 1 pawn-guid remap; FItemStorageData head pinned, node array = the G4 sweep"),
+        new(
+            EmissionProvenance.Regions.Ch3Config,
+            nameof(PlayerConfigWindowProbe),
+            () => PlayerConfigWindowProbe.Fragments.Sum(f => f.ContentBits),                  // 50,113
+            LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
+            "window A quest (NarrativeQuestInstance + 32-entry ObjectiveMarkerItem) + window B design maps (G2 map writer)"),
+        new(
+            EmissionProvenance.Regions.Ch19AppearanceRegion,
+            nameof(AppearanceChainRegionProbe),
+            () => AppearanceChainRegionProbe.ContentBits,                                     // 29,350
+            LedgerState.Splicing, LedgerPhase.G3_AppearanceRung3AndWrapper,
+            "incl. the 26,950b morph block (G3a IDA = the ord-7 struct interior); name patch + bind splice are the generated carve-outs"),
+        new(
+            EmissionProvenance.Regions.Ch19AppearanceTail,
+            nameof(AppearanceChainTailProbe),
+            () => AppearanceChainTailProbe.Fragments.Sum(f => f.ContentBits),                 // 151,108
+            LedgerState.Splicing, LedgerPhase.G3_AppearanceRung3AndWrapper,
+            "chSeq 959-983: GUIDExport pInits + storage pushes + the 972 component-state window + the 983 equip delta"),
+        new(
+            EmissionProvenance.Regions.Ch19PawnDelta,
+            nameof(PawnPostInitDeltaProbe),
+            () => PawnPostInitDeltaProbe.TotalBits,                                           // 6,725
+            LedgerState.Splicing, LedgerPhase.G1c_PawnDeltas,
+            "984/985/986 post-init deltas; 985 = the granted-ability state (action bar); BackwardsCompatible_r grammar"),
+        new(
+            EmissionProvenance.Regions.Ch3LoginConstants,
+            nameof(PcPostOpenPropertyEmitter),
+            () => PcPostOpenPropertyEmitter.CapturedValueBitsTotal,                           // 3,467 (was 3,597)
+            LedgerState.Splicing, LedgerPhase.G1b_LoginConstants,
+            "h69 streaming-status blob 3,449 (SDK-pinned r63: ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&) "
+            + "= a compressed level-status codec - decode entry = the client handler) + ClientSetCameraMode 18 (FName per the engine "
+            + "signature; packed-index candidate 1331 unresolved). CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from "
+            + "the session clock)."),
+    ];
+
+    /// <summary>Captured paths NOT on the default route: dead replays + diagnostics kept
+    /// gate-OFF. They still count as ledger debt until deleted (completeness scan covers them).</summary>
+    public static IReadOnlyList<LedgerEntry> GateOffOrDead { get; } =
+    [
+        new(
+            EmissionProvenance.Regions.Ch77AbilityReply,
+            nameof(Ch77ReplyProbe),
+            () => Ch77ReplyProbe.Initial.Bits + Ch77ReplyEmitter.LastBlockStartBit,           // 7,598 per press
+            LedgerState.DeadPendingDeletion, LedgerPhase.G2_Ch77Generative,
+            "DEAD per the 2026-11-08 calibration run (AOC.log): the window completed at 4805 + the stat FastArrays APPLIED, but the "
+            + "closer's blocks reference captured components 594/596/598 under captured checksums -> NetChecksumMismatch FATAL "
+            + "(the 2026-08-25 law). AOC_SEND_ABILITY_REPLY default flipped OFF at r63; G2 replaces it - never re-default this."),
+        // r63 G1a (2026-11-08) DELETED three dead entries with their sources:
+        //   ch4-stat-array (StatArrayWriteEmitter+Probe - the r36b RPC-CALL-header dead
+        //   route; stats now land via ch77 per the 2026-11-08 calibration),
+        //   ch19-appearance-genuine-diagnostic (AppearanceGenuinePayloadProbe - v31/v32
+        //   trace route superseded by the appearance chain),
+        //   ch3-nameupdate-prefix (NameUpdateBunch V1 + KPrefix - the r50 bunch-content
+        //   law; V2 (generative) remains gated behind AOC_SPAWN_MINIMAL pending the
+        //   content-block name form).
+        new(
+            "pawn-template-doc-blobs",
+            nameof(PawnSpawnTemplate),
+            () => (PawnSpawnTemplate.S0Tail.Length + PawnSpawnTemplate.B1Tail.Length
+                + PawnSpawnTemplate.B2Tail.Length + PawnSpawnTemplate.B3Tail.Length
+                + PawnSpawnTemplate.B4Pre.Length + PawnSpawnTemplate.B5Payload.Length
+                + PawnSpawnTemplate.B6Pre.Length + PawnSpawnTemplate.B6Post.Length
+                + PawnSpawnTemplate.B7Payload.Length + PawnSpawnTemplate.B8Tail.Length
+                + PawnSpawnTemplate.B9Payload.Length) * 8L,                                       // 2,546
+            LedgerState.DeadPendingDeletion, LedgerPhase.G1a_Delete,
+            "P1-era documentation blobs; the live pawn is fully synthetic since the P6.2 rework "
+            + "(PawnV3BlockGenerator). Referenced only by PawnSpawnTopologyTests (diagnostics) - "
+            + "move into the test project or delete; production assembly must not hold capture arrays"),
+    ];
+
+    /// <summary>The RATCHET. Set at r63 from the measured default-path debt
+    /// (536,875 bits at the r63 audit; 536,745 after the G1b ClientSetTime conversion -
+    /// 2026-11-08). Lowering it is the conversion program's progress bar; raising it
+    /// requires an explicit user decision - ConversionLedgerTests fails the build on any
+    /// other growth. At G5 this reads 0 and the DefaultPath list is empty.</summary>
+    public const long BaselineDefaultPathDebtBits = 536_745;
+
+    /// <summary>Live measurement of the default-path debt, from the sources themselves.</summary>
+    public static long DefaultPathDebtBits() => DefaultPath.Sum(e => e.CapturedBits());
+
+    /// <summary>Files that reference a probe but do NOT tag EmissionProvenance directly
+    /// because their consumer tags the bytes (or the route is deleted at G1a). The
+    /// tag-coverage test asserts each exemption is still needed - stale exemptions fail.</summary>
+    public static IReadOnlyList<string> ProxyTagExemptions { get; } =
+    [
+        nameof(MorphBlockSynthesizer) + ".cs",   // ExtractGenuineStructBits reads the region probe; AppearanceChainEmitter tags the spliced payload
+        // (r63 G1a: PawnV3BlockGenerator's exemption retired WITH the AOC_SEND_APPEARANCE_GENUINE route)
+    ];
+}

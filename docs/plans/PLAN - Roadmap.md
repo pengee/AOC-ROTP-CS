@@ -118,6 +118,11 @@ Depth is filled incrementally as work lands; this roadmap is the *map*, not the 
   with no guessing; owns the Grammar Coverage Matrix definition and the binding
   docs-as-discovered / no-skipping constraints. Phase 2–3 (per-property trace + differential
   decode) are the M7 build path.
+- **Generative emission conversion (M5 standing constraint — Option 2 — execution home):**
+  `plans/PLAN - Generative Emission Conversion.md` (ACTIVE 2026-11-08) — the debt ledger, the
+  flip policy, and the G0–G5 phases that retire every captured payload on the live path
+  (the r62b ch77 replay was declared DEAD by the 2026-11-08 calibration run; G2 replaces it).
+  Enforcement: `ConversionLedgerTests` fails the build on captured-bit growth.
 - **M5 spawn:** `plans/PLAN - Emit Character Appearance.md` (active 6a plan: prereqs A/B, M1–M4),
   `STATUS.md` open items (PC ContentBlockFail, character-selection linkage, V3→post-V3 boundary).
 - **M4 ACK:** `STATUS.md` env-var gates (`AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`); archived

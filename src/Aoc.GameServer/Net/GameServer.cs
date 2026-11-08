@@ -377,25 +377,42 @@ namespace Aoc.GameServer.Net
                                     string abilityName = Abilities.GetAbilityName(guid);
                                     Console.Error.WriteLine(
                                         $"[GameServer] << ** ServerTriggerAbility ch={bs.Channel} seq={bs.CheckSequence} abilityGuid=0x{guid:X16} clientInstanceId={inst}{abilityName}");
-                                    // r58 THE ABILITY REPLY: the genuine's ch77 design-actor records
-                                    // replayed VERBATIM (the SNA + the ~3,800-bit export section +
-                                    // the design records = the activation/cooldown templates). The
-                                    // first cut = the bard's captured records (correct for the bard
-                                    // character); the per-archetype id swap = the refinement. The
-                                    // two bunches = one partial window (the initial + the final).
-                                    if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ABILITY_REPLY, true))
+                                    // r58 THE ABILITY REPLY — DEAD since the r63 calibration run
+                                    // (2026-11-08): default flipped OFF to restore the stable in-world
+                                    // path. What the calibration PROVED: the framing works (the window
+                                    // completed at 4805, the SNA resolved, and the stat FastArrays APPLIED
+                                    // clean - StatInt32InstRep 9 new + StatFloatArrayInstRep 1 new), but the
+                                    // closer's blocks reference the CAPTURED components 594/596/598 under
+                                    // their CAPTURED checksums; the client recomputes them over its fresh
+                                    // Default__PlayerPawn_C components -> "GetObjectFromNetGUID: Network
+                                    // checksum mismatch ... InteractInfo, 3806965137, 3257521646" ->
+                                    // NetChecksumMismatch FATAL -> connection close (the 2026-08-25 law: a
+                                    // captured checksum hashes the capture's runtime object identity). The
+                                    // truncation cut only the MAP block - every adapted layer reveals the
+                                    // next unowned state (archetype r59 -> class registration r61 -> map
+                                    // resize r62 -> component checksums r63). REPLACEMENT = the G2
+                                    // generative ch77 emitter (docs/plans/PLAN - Generative Emission
+                                    // Conversion.md). AOC_SEND_ABILITY_REPLY=1 re-arms the dead replay for
+                                    // forensics only - it MUST NOT become a default again.
+                                    if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ABILITY_REPLY, false))
                                     {
                                         // v4 (r58b): OUR headers + the session's ch77 seqs (the
-                                        // verbatim-header replay parked the window - the base-seq law)
+                                        // verbatim-header replay parked the window - the base-seq law).
+                                        // r63 FIX: each bunch registers under its OWN seq - the old
+                                        // (replyBase + 0) registered the closer under the initial's.
                                         ushort replyBase = clientSession.NextReliableChSeq(77);
                                         foreach (byte[] replyBunch in Protocol.Emit.Ch77ReplyEmitter.BuildReplyBunches(replyBase))
                                         {
                                             ReliableDelivery.SendReliable(clientSession,
                                                 pkt => SendPacket?.Invoke(clientSession, pkt),
-                                                77, (ushort)((replyBase + 0) & 0x3FF), replyBunch, Environment.TickCount64);
+                                                77, (ushort)(replyBase & 0x3FF), replyBunch, Environment.TickCount64);
                                             replyBase++;
                                         }
-                                        Console.Error.WriteLine($"[GameServer] >> ** AbilityReply: the ch77 records sent (2 bunches, {Ch77ReplyProbe.Initial.Bits + Ch77ReplyProbe.Final.Bits}b) for the{abilityName} trigger");
+                                        // r62: the closer truncated at the last block (the
+                                        // map read = the r61 fatal on our fresh component);
+                                        // the stat-effect records still ride the earlier blocks.
+                                        int closerBits = Protocol.Emit.Ch77ReplyEmitter.LastBlockStartBit;
+                                        Console.Error.WriteLine($"[GameServer] >> ** AbilityReply: the ch77 records sent (2 bunches, {Ch77ReplyProbe.Initial.Bits + closerBits}b, the map block dropped) for the{abilityName} trigger");
                                     }
                                     break;
                                 }

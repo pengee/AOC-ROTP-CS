@@ -40,8 +40,10 @@ public static class PawnPostInitDeltaEmitter
         {
             throw new InvalidOperationException($"the deltas must cover the probe stream: {offset} != {PawnPostInitDeltaProbe.TotalBits}");
         }
-        EmissionProvenance.AddCaptured(PawnPostInitDeltaProbe.TotalBits);
-        EmissionProvenance.AddGenerated(3 * 46);
+        // G1c conversion target: this replay tags captured until the deltas are
+        // rebuilt from our own state by the generative emitter.
+        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19PawnDelta, PawnPostInitDeltaProbe.TotalBits);
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19PawnDelta, 3 * 46);
         return bunches;
     }
 

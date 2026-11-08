@@ -250,12 +250,45 @@ public class PcPostOpenPropertyEmitterTests
     }
 
     [Fact]
-    public void LoginResponse_SetTime_IsBitExactWithTheGenuineChSeq959Block2()
+    public void LoginResponse_SetTime_IsGenerative_CarriesSessionClockDoubles()
     {
-        byte[] genuine = LoadGenuineCh3Region(959);
+        // r63 G1b: ClientSetTime became GENERATIVE ([1-bit raw][f64 NewGameTime][1-bit raw]
+        // [f64 NewSynchronizedTime] = 130 value bits - the two raw-flagged doubles per the
+        // SDK signature GameSystemsPlugin_classes.hpp:15066, layout pinned by the fixture
+        // decode game=174,944,068.07 / sync=15,061,647.01). The former oracle here -
+        // AssertBitsEqual against the genuine chSeq-959 block2 - was capture-parity on
+        // STATE bits, which the conversion program retires for state-carrying emission
+        // (plans/PLAN - Generative Emission Conversion.md): framing stays pinned, the
+        // values are now our own server clock.
         (byte[] content, int bits) = PcPostOpenPropertyEmitter.BuildSetTimeContent();
-        Assert.Equal(174, bits);    // [0][1]+SIP(156)+[h260][SIP(130)][130b]
-        AssertBitsEqual(genuine, 89, content, 0, 174);   // the genuine blk2 @ region bit 89
+        Assert.Equal(174, bits);    // [0][1]+SIP(156)+[h260<<1][SIP(130)][130b] - the genuine framing total
+
+        // The value region = the last 130 bits of the block.
+        int v = bits - 130;
+        static int ReadBitAt(byte[] buf, int at) => (buf[at >> 3] >> (at & 7)) & 1;
+        static double ReadDoubleAt(byte[] buf, int at)
+        {
+            ulong raw = 0;
+            for (int i = 0; i < 64; i++) { raw |= (ulong)ReadBitAt(buf, at + i) << i; }
+            return BitConverter.Int64BitsToDouble(unchecked((long)raw));
+        }
+        Assert.Equal(1, ReadBitAt(content, v));                       // NewGameTime raw (unquantized) flag
+        Assert.Equal(1, ReadBitAt(content, v + 65));                  // NewSynchronizedTime raw flag
+        double game = ReadDoubleAt(content, v + 1);
+        double sync = ReadDoubleAt(content, v + 66);
+        Assert.True(sync >= 0.0, $"session sync clock must be non-negative, got {sync}");
+        Assert.Equal(sync * PcPostOpenPropertyEmitter.GameTimeScalar, game, 6);
+
+        // Session-clock semantics: monotonic and consistently scaled between logins (the
+        // fixture magnitudes - game 1.75e8 / sync 1.5e7 - are the genuine's uptime at its
+        // capture; ours is OUR session, so only the invariants hold in a fresh test run).
+        (byte[] content2, int bits2) = PcPostOpenPropertyEmitter.BuildSetTimeContent();
+        Assert.Equal(bits, bits2);
+        int v2 = bits2 - 130;
+        double sync2 = ReadDoubleAt(content2, v2 + 66);
+        double game2 = ReadDoubleAt(content2, v2 + 1);
+        Assert.True(sync2 >= sync, $"the session clock must be monotonic: {sync2} < {sync}");
+        Assert.Equal(sync2 * PcPostOpenPropertyEmitter.GameTimeScalar, game2, 6);
     }
 
     [Fact]

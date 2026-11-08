@@ -17,6 +17,7 @@ public class Ch77ReplyProbeTests(ITestOutputHelper output)
         Assert.Equal(2793, Ch77ReplyProbe.Initial.Bits);
         Assert.Equal(6905, Ch77ReplyProbe.Final.Bits);
         Assert.Equal((2793 + 7) / 8, Ch77ReplyProbe.Initial.Bytes.Length);
+        // r61: the initial's emitted size = 2793 + the class chain (1416b) = 4209
         Assert.Equal((6905 + 7) / 8, Ch77ReplyProbe.Final.Bytes.Length);
 
         List<byte[]> bunches = Ch77ReplyEmitter.BuildReplyBunches(400);
@@ -40,14 +41,21 @@ public class Ch77ReplyProbeTests(ITestOutputHelper output)
             Assert.NotNull(parsed);
             ParsedBunch? bunch = parsed!.Bunches.FirstOrDefault();
             Assert.NotNull(bunch);
-            output.WriteLine($"bunch[{i}]: ch={bunch!.Channel} seq={bunch.CheckSequence} reliable={bunch.IsReliable} partial={bunch.IsPartial} init={bunch.PartialInitial} final={bunch.PartialFinal} pme={bunch.HasPackageMapExports} bdb={bunch.BunchDataBits}");
+            output.WriteLine($"bunch[{i}]: ch={bunch!.Channel} seq={bunch.CheckSequence} reliable={bunch.IsReliable} open={bunch.IsOpen} partial={bunch.IsPartial} init={bunch.PartialInitial} final={bunch.PartialFinal} pme={bunch.HasPackageMapExports} bdb={bunch.BunchDataBits}");
             Assert.Equal(77u, bunch.Channel);
             Assert.Equal(expected[i].seq, bunch.CheckSequence);
             Assert.True(bunch.IsReliable);
             Assert.True(bunch.IsPartial);
             Assert.Equal(expected[i].initial, bunch.PartialInitial);
+            // r60: the OPEN bit must ride the initial (the IsControl gate) - the client's
+            // "bOpen Bunch" line + the OpenPacketId depend on it.
+            Assert.Equal(i == 0, bunch.IsOpen);
             Assert.Equal(expected[i].final, bunch.PartialFinal);
-            Assert.Equal((uint)(i == 0 ? Ch77ReplyProbe.Initial.Bits : Ch77ReplyProbe.Final.Bits), bunch.BunchDataBits);
+            // r62: the closer is truncated at the last block's type bits (4812) - the
+            // map-carrying re-create block dropped (the fresh-destination map read = the
+            // r61 "Array Property Improperly Terminated" fatal). The stat-effect records
+            // (+1.0f/-1.0f @ bits 4128-4640) ride earlier blocks and still deliver.
+            Assert.Equal((uint)(i == 0 ? 4209 : Ch77ReplyEmitter.LastBlockStartBit), bunch.BunchDataBits);
         }
 
         // r59: THE ARCHETYPE REMAP - the Final's SNA (bits 0..487 of its content) carries

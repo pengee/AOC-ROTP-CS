@@ -3184,6 +3184,97 @@
   the trigger GUIDS = still the separate space (the 3 live-confirmed + the family mask -
   the derivation = the open dig); the skill ids (the progression space) = the dbc
   GetSkillPurchased expressions.
+- THE R62 LIVE RUN + THE R62B BOUNDARY CORRECTION: the truncation LANDED (the window
+  completed at 4812 bits, the SNA + Alignment/Ability/Stats all resolved, AND THE STAT
+  FASTARRAYS READ CLEANLY - StatInt32InstRep [25/0] NumChanged 9 (IDs 17-25) +
+  StatFloatArrayInstRep [3/0] NumChanged 1 (ID 3)) BUT the client still closed: the walk
+  after the stats block read the NEXT block's header and the guid read hit the bunch end
+  ("InternalLoadObject failed with archive error parsing NetGUID ... 0|0|0" ->
+  ReadContentBlockHeader FAILED -> Closing connection). ROOT: the r62 cut at 4812 was 7
+  bits INTO the map block's header - the canonical own-bit scan (the earlier merged scan
+  used the PADDED initial 2808 bits, shifting everything 15) pins the map block at
+  [type @4805..4807][guid 958|60|0x6EE87EE4 @4807..4935][stably/deleted @4935..4937]
+  [class 0x4487050C8BBC876F @4937..5065][payload -> 6905], and the DELETE-958 block at
+  [type @2004..2006][guid @2006][deleted=1 @2135]. The client's walk = the stats block
+  ends EXACTLY at 4805, the type bits read, the guid read crosses 4812 = the error.
+  R62B = LastBlockStartBit 4812 -> 4805 (the TRUE boundary: the r61 run read this header
+  fine - only the payload's map read was the fatal). BUILD STAMP r62b; 16/16 targeted
+  tests GREEN. EXPECT: the walk ends cleanly at the stats block's end, no disconnect,
+  the client stays in-world with the stat records applied.
+- THE R62 ROOT CAUSE + THE CLOSER TRUNCATION (the map block dropped): the IDA dig
+  (ReceiveProperties_r sub_44E6570 -> the entry sub_44E4A40 -> the dispatch sub_44E0900
+  -> the block caller sub_3F2F820) pinned the r61 crash exactly. The property-group walk
+  = [1 prefix bit][SIP first-handle = 3 = ExperienceFastMap (1-based; CmdIndex 2 = 0-based)]
+  [per changed property: raw16 (the new ArrayNum) + the reads][SIP next handle ... 0 = the
+  clean end]; handles ascend, 0 closes the group (the log's ReadHandle = that chain value).
+  The map property = a TYPE-0 parent cmd (cmd+28 = the cmd TYPE byte, not a custom flag):
+  the dispatch (sub_44E0900) resizes the destination TArray via sub_1498120 ONLY when the
+  iterator's +32 shadow-state ptr is non-null - and the entry fn (sub_44E4A40) provides it
+  (a4+0x14) ONLY when the caller's a9&1 gate is set (sub_3F2F820: vtable1304(connection,
+  component)); our fresh component + the gate off -> ArrayNum stays 0 -> v57 <= 0 with the
+  count field nonzero -> "Array Property Improperly Terminated" (the error string's ONLY
+  xref = sub_44E6570). THE CLASS HYPOTHESIS DEAD: the Dumper-7 dump = ExperienceFastMap
+  (FMapFDesignDataObjectIdint64) lives on /Script/GameSystemsPlugin/LevelingComponent
+  EXACTLY as we registered it (all 5 FastMaps = StructProperty CPF_Net 0x4010000100000020).
+  THE GENUINE'S OWN STREAM PROVES THE PRE-EXISTING STATE: the window contains a DELETE-958
+  block at merged bit 4804 (the genuine deleted its existing component) then the re-create
+  at 4812 - a state our session never had (the component guid 958 fresh-unknown). THE FIX:
+  the closer truncated at the last block's type bits (955-own bit 4812; the block = [type
+  @7605 merged][SubGuid 958 @7607..7735][stably/deleted @7735-7737][ClassGuid @7737..7865]
+  [SIP 1823][payload @7875..9698] - anchored by the guid scans). THE STAT EFFECTS SURVIVE:
+  the +1.0f/-1.0f spell-effect records (r53-F) = at bits 4128-4640, INSIDE earlier blocks -
+  only the XP/leveling map block is dropped. Gate AOC_CH77_FULL_CLOSER=1 = the verbatim
+  6905-bit closer for diagnostics (default OFF = truncated). The emitted bunches: 4209 +
+  4812 bits (was 4209 + 6905); the BUILD STAMP = r62; the tests = the probe + 16/16
+  Ch77/Ability/ChainWindow GREEN (the closer bdb = 4812 asserted).
+- NEXT (r63): the live test - trigger Quick Wit: EXPECT no loading-screen revert + the
+  "map block dropped" AbilityReply line; check whether the bar/stats move (the +/-1.0f
+  stat modifiers landing). The map block's proper fix stays queued (the pre-seed delivery
+  of the component's initial state on the design channel BEFORE the trigger window, or the
+  maps emitter in the 996-proven form).
+- THE R61 LIVE RUN - THE LAST BLOCKER IS INSIDE THE FFMAP READ (r62 next): the class
+  chain REGISTERED (RegisterNetGUIDFromPath: ObjectId 4937921067877173103 ->
+  LevelingComponent, checksum 0) + the class LOADED + the component INSTANTIATED on the
+  spawned pawn ("Instantiating sub-object. Class: LevelingComponent"; RegisterNetGUID_
+  Client: 958 -> LevelingComponent_2147473610; the replicator created) - then
+  "ReceiveProperties_r: Failed to receive property, Array Property Improperly Terminated
+  - Property=ExperienceFastMap, Parent=2, CmdIndex=2, ReadHandle=35" -> "Replicator.
+  ReceivedBunch failed. Closing connection"; the walk entered the payload at the node
+  idx=3 (the prelude [magic=0][idx=3] - CmdIndex 2 = the FIRST read = the Experience
+  map); the remap false-positive check = CLEAN (the archetype pattern 1x @128 only, the
+  class guid 1x @4937 intact - the payload = the genuine's verbatim); THE NEXT: (a) the
+  IDA dig on the FFMap's receive form (the ReceiveProperties_r array path for the FFMap
+  type) + (b) the comparison against the ch3-996 map form (the SAME FFMap delivered via
+  the PC root blob, which the client processes CLEANLY) - the difference between the two
+  deliveries = the terminator expectation.
+- THE R60 LIVE RUN - THE DESIGN RECORDS APPLYING (r61): the SNA COMPLETED (the actor
+  586 spawned as PlayerPawn_C_2147473702, SetChannelActor ch77, the archetype remap
+  WORKED), the components resolved (Alignment 592 / Ability 600 / Stats 602 OK; the
+  InteractInfo 594 / BaseCharacterInfo 596 / CombatInfo 598 blocks dropped - the
+  Default__PlayerPawn lacks them), AND THE STATS FASTARRAYS READ - StatInt32InstRep 9
+  new elements (IDs 17-25) + StatFloatArrayInstRep 1 (ID 3) = THE GENUINE'S STAT
+  RECORDS APPLYING LIVE; THE FATAL = the LAST block of the closer: [SubGuid 958]
+  [stably=0][deleted=0][ClassGuid 0x4487050C8BBC876F|0|0][outer=actor][SIP 1823] -
+  a DYNAMICALLY created sub-object whose 1823-bit payload = THE DESIGN MAPS (13
+  design-id hits + the 0x6E7CF7 keyed records) = ULevelingComponent (the r53-D maps
+  owner!); the class guid registered only in the genuine's join-phase bunches (the
+  fixture: 6 byte-aligned hits, the same non-path form as the archetype) ->
+  "Unable to read sub-object class" = FATAL; THE R61 FIX = the class chain appended
+  to the initial's export section (count 6 -> 8: [the module outer][the leaf: the
+  genuine's guid 0x4487050C8BBC876F -> "LevelingComponent" under
+  /Script/GameSystemsPlugin], the r40-bind form); the initial grew 2793 -> 4209 bits;
+  the emitted bunch verified [ch=77, open=True, init=True, bdb=4209].
+- THE R59 LIVE RUN + THE R60 OPEN FIX: the client IN-WORLD + CONFIGURED (the user's
+  calibration data: Str 24 / Dex 24 / Con 30 / Int 60 / Wis 36 / Men 30 + the quest
+  "Welcome to Verra lvl 1" = the captured bard's design records applying) + THE PAWN
+  WORLD NAMETAG NOW DISPLAYS THE CORRECT NAME (the user's report - the nametag fixed
+  this run); the ch77 window still errored pre-SNA BUT THE LOG PINNED THE TRUE CAUSE:
+  our v4 initial printed NO "bOpen Bunch" line and the client logged "OpenPacketId.
+  First: -1" -> THE WRITER ONLY EMITS THE bOpen BIT INSIDE THE IsControl-GATED FIELD -
+  the v4 emitter set IsControl=false (all our other open bunches set IsControl=true
+  alongside BOpen=true; the genuine's header = 6.4 bytes vs our 6.1 = the missing
+  open bits); R60 = the initial's IsControl=true (one line) + the test asserts
+  bunch[0].IsOpen (the parse-back now shows open=True on the initial).
 - THE ARCHETYPE IDENTIFIED + THE R59 REMAP SHIPPED: the ch77 SNA's archetype = the guid
   0x1CB486316E8BBB21 (sid=0 rnd=0, a STATIC CDO guid) - NOT 0x1C6D316E7CF7 (the r58b
   report carried a decimal-to-hex conversion error, corrected); the level = 0xE42F6A
@@ -3320,26 +3411,34 @@
   other archetypes' ids = the dbc GetSkillPurchased expressions (the per-class skill
   node ids - extractable).
 
+### 2026-11-08 - round 63 (THE GOVERNANCE RATCHET + THE r62b CALIBRATION VERDICT): (1) THE CALIBRATION RUN (user, 06:24 UTC, AOC.log): the r62b truncation FRAMING WORKED - "Completed Partial Bunch. Channel: 77 ChSequence: 235. NumBits Total: 4805", the SNA resolved (SetChannelActor 77 -> PlayerPawn_C_2147473631), AND THE STAT RECORDS APPLIED LIVE (StatInt32InstRep [25/0] 9 new IDs 17-25 + StatFloatArrayInstRep [3/0] 1 new) - then the run still FATAL'd on the NEXT unowned state: the closer's blocks reference the captured components 594/596/598 (InteractInfo/BaseCharacterInfo/CombatInfo) under their CAPTURED checksums; the client recomputes over its fresh Default__PlayerPawn_C components -> "GetObjectFromNetGUID: Network checksum mismatch ... InteractInfo, 3806965137, 3257521646" (the exact numbers of the 2026-08-25 law) -> NetChecksumMismatch -> connection close -> character select. THE ADAPTATION PATH IS DECLARED DEAD (archetype r59 -> class r61 -> map-gate r62 -> checksums r63: every layer reveals the next); AOC_SEND_ABILITY_REPLY default flipped OFF (restores the stable in-world path); REPLACEMENT = G2 (the generative ch77 emitter, docs/plans/PLAN - Generative Emission Conversion.md). (2) THE RATCHET: EmissionProvenance v2 (region-keyed per-region scoreboard lines + total), ConversionLedger.cs (the declared debt inventory, default-path 536,875 measured, baseline constant) + ConversionLedgerTests.cs - the repo's FIRST source-scanning tests: completeness (every capture array declared; stale entries fail), NO-GROWTH ratchet, tag-coverage (probe-copying files must tag; stale proxy-exemptions fail). The audit found the metric's own holes: Ch77ReplyEmitter + the login-response values shipped untagged since r58 (now tagged). NOTE: the rung-2 morph slice was verified to ALREADY count as captured (AppearanceChainEmitter.cs:279-298 carves only the generated head/bind/name bits) - an explorer claim to the contrary was checked and refuted. (3) G1a DELETIONS: StatArrayWriteEmitter+Probe (the r36b-dead route; stats land via ch77 per the calibration), AppearanceGenuinePayloadProbe + AOC_SEND_APPEARANCE_GENUINE route (v31/v32 trace relic), NameUpdateBunch V1+KPrefix (the r50-law fatal form; V2 stays gated), enum entries removed; PawnSpawnTemplate flagged by the ratchet and declared (test-only doc blobs - move or delete). (4) G1b PARTIAL: ClientSetTime DECODED + made generative - the SDK signature (GameSystemsPlugin_classes.hpp:15066) + the fixture pin the form [1-bit raw][f64 NewGameTime][1-bit raw][f64 NewSynchronizedTime] = 130 bits (fixture: 174,944,068.07 / 15,061,647.01); now built from the session clock x GameTimeScalar 6.0. The h69 3,449b blob is signature-pinned (ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&) - a compressed level-status codec; decode entry = the client handler) and the camera 18b is an FName (engine signature; packed-index candidate 1331 unresolved) - both stay declared captured debt (baseline now 536,745). (5) G1c RE-TIMED to G4 with evidence: the probe's own header shows 985 = the ClientReceiveStoragePayload RPC (inventory - needs the G4 storage model) and 986 = undetermined; only 984 (67b NetDormancy) is trivially generative - no half-decoded conversion shipped. Suite: ConversionLedger 7/7, DocTests 9/9.
+
 ## End-to-end state
 
-Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pending):
+Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
+the round log above carries the full arc r23-r63):
 
-- Full flow reaches in-game: launcher REST login (5000) → tether UDP (19021) → client
-  REST+gRPC on 5001 → `GetWorlds`/`GetCharacters`/`SelectCharacter`/`Play` → UDP game
-  handshake (7229) → Session-G spawn bunches → in-game.
-- Character create/get/select persists across client reloads and server restarts (SQLite store).
-- **Spawn: writer parity DONE (P5, 2026-08-09).** `SpawnHeaderWriter` +
-  `ActorBuilder.WriteSerializeNewActor` emit the IDA-grounded MAIN vector codec and the
-  113-bit SNA-caller residual constant, byte-faithful to the fixture (SNA 3545..4126).
-  **Remaining gate: live-client re-test** — does the real client spawn the pawn at
-  `[-777664.5, 616578.7, 15952.0]` cm and render it, or silently drop the actor-open bunch?
-  (Procedure: `docs/RUNBOOK-live-client.md`.)
+- Full flow reaches in-game and STAYS there: launcher REST login (5000) -> tether UDP (19021) ->
+  gRPC (5001) -> `GetWorlds`/`GetCharacters`/`Play` -> UDP handshake (7229) -> spawn route
+  (PC ch3 + pawn ch4 + PS ch5 + possession, all synthetic) -> the ch19 appearance chain + the
+  ch3 windows + the ch6 GameState window (spliced - the conversion program's debt, see
+  `plans/PLAN - Generative Emission Conversion.md`) -> in-world: correct model, live stats,
+  the configured UI nametag, the action bar. r49-r51 milestone, re-confirmed r59/r60.
+- Ability presses: ServerTriggerAbility arrives and is detected; the ch77 server REPLY is
+  DEFAULT OFF since r63 (the captured replay FATALs on component checksums - the 2026-11-08
+  calibration; G2 replaces it with the generative design-channel emitter).
+- Characters persist across reloads (SQLite store); the per-archetype appearance rides the
+  store's CustomizationJson (rung-3 wiring gated OFF pending the G3a struct-interior decode).
+- The generated-vs-captured scoreboard prints per session: `[Provenance] <region>: ...` lines
+  + the ratchet (`ConversionLedger.BaselineDefaultPathDebtBits` = 536,745, may only shrink).
 
 ## Open items (dated)
 
 | Item | Since | Owner doc | Status |
 |------|-------|-----------|--------|
-| Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **BLOCKING GATE** — next live session |
+| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745) |
+| **ch77 ability reply** | r58/r63 | same plan, §G2 | **REPLAY DEAD + default OFF** (2026-11-08 calibration: the 4805 truncation framing held and the stat FastArrays APPLIED, but captured component checksums -> NetChecksumMismatch FATAL); generative replacement = G2 |
+| Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **CLOSED** - superseded by M6 (runs 5/6, 2026-09-30: in-world at the exact SpawnProfile coordinates + render) and the r49-r51 in-world milestones |
 | Chat novel-message emission + live render gate (M3 follow-on): mapping `field0`/`field1`/`field2` + 3/11-bit gap + 26-bit `0x32` tail for an arbitrary message (vs the GameSystemsPlugin SDK header `FClientSendChatData`), and the real-client chat render gate | 2026-08-15 | `wire/Chat_Wire_Format.md` §7 | **DEFERRED** — M3 closed on byte-fidelity only; writer is reader-inverse (round-trips decoded capture values), not a from-scratch encoder |
 | V3 → post-V3 boundary rule (no explicit terminator; hand-off after actor-root block) not formally proven for all actor types | 2026-08-12 | `wire/ReplicationGrammar.md` §3 | Open — IDA trace of `sub_3F2F820`→`ReceiveProperties_r` pending for Pawn/PlayerState |
 | Post-V3 root property substream: handle maps for PC/Pawn/PlayerState not extracted from `Z_Construct_UClass_*` (symbols stripped; using SDK headers) | 2026-08-12 | `wire/ReplicationGrammar.md` §5, `schema/PhaseB_Schema_Extraction_AoCPlayerController.md` | Partial — **PC: handle map derived from the genuine capture decode and a working synthetic emit now exists** (`PcV3BlockGenerator.Build`, 2026-08-18): emits `NetDormancy(13)=114` + `bAlwaysRelevant(12)=True` via the OPEN no-SIP grammar; `SpawnLocation(17)` and NetGUID/struct root props (PlayerState/Pawn/CaravanLaunchNode 14/15/20) are deferred (partial root stream is valid). **Pawn derived** (`APlayerPawnSchema.cs` + `PhaseB_Schema_Extraction_APlayerPawn.md`, 2026-08-14, 31 root props base-first AActor→APawn→ACharacter→ABaseCharacter) — but note the pawn *spawn* carries no post-V3 stream (§3.3), so the root map is only testable against future delta captures; **PlayerState emitter RESOLVED 2026-08-18** (synthetic `PlayerStateV3BlockGenerator`, no captured bytes). The 2026-08-15 a.m. claim "72-bit ObjectRefCodec byte-exact vs ch78 PlayerState ref" is **superseded** (misparse; codec kept as round-trip unit only). **Pawn emitter still embeds `PawnSpawnTemplate` captured-constant blobs — see open item below (P2 approved).** |
@@ -3713,6 +3812,14 @@ Verified against the real `AOCClient.exe` (as of 2026-08-09 P5; live re-test pen
 
 Verified on this box:
 
+- **2026-11-08 (r63, the governance-ratchet round):** `Aoc.GameServer.Tests` **496 passed / 5 skipped /
+  0 failed (501 total)** — the 2 deletions are `StatArrayWriteTests` (route removed at G1a); new green:
+  `ConversionLedgerTests` 7/7 (the ratchet: completeness / no-growth / tag-coverage / region-consistency)
+  and the converted `LoginResponse_SetTime_IsGenerative_CarriesSessionClockDoubles` (structural oracle,
+  replaces the capture-parity assertion). `Aoc.Protocol.Tests` 154/154. `Aoc.DocTests` 9/9 (incl. the new
+  plan doc's INDEX listing). The 5 skips remain the retired PcSpawnGroundTruth topology asserts + the
+  trace-file-gated probe diagnostics.
+
 - **2026-09-06 (v3 trace pipeline):** full-sln — DocTests 9/9, Protocol 150/150, Tether 19/19,
   Services 35/35, Store 7/7, **`Aoc.GameServer.Tests` 306 passed / 4 skipped / 0 failed
   (310 total)** — two consecutive full runs green; Server 3/4 (sole failure is the known
@@ -3801,6 +3908,24 @@ Verified on this box:
 | `AOC_CIC_ENVELOPE` | dsp | `dsp`=dispatcher native `[del0][SIP(h)][SIP(0)]`; `si`=fixed-width; `sip`=legacy no-del-bit (crashes, A/B only) |
 | `AOC_CIC_WRAP` | root | `root`=wrap body as channel-actor block (safe); `raw`=bare body (INVALID — block walker reinterprets bits) |
 | `AOC_CIC_PACE_MS` | 400 | minimum ms between sweep probes |
+| `AOC_SEND_PC_INIT_CHAIN` | **on** | the PC ch3 open-window init-chain follow-up bunches (rounds 32+36+42) |
+| `AOC_SEND_PC_ROOT_STATE` | **on** | the ch3 open's actor-root block carries the synthetic 345-bit root state (Phase A) |
+| `AOC_SEND_PC_LOGIN_RESPONSES` | **on** | the Phase-D login-response cluster (h70/h27/h69 + SetTime + Restart/Camera). r63: SetTime generative (session clock x GameTimeScalar); h69 blob + camera FName = declared captured debt (G1b/G4) |
+| `AOC_SEND_GAMESTATE_CHAIN` | **on** | the ch6 GameState join window (the r23 begin-play fix) - 127,314 captured bits, ledger G4 |
+| `AOC_SEND_PC_POSTINIT` | **on** | the ch3 post-init storage windows + plains + wrapped (round 28c) - 168,668 captured bits, ledger G4 |
+| `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
+| `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
+| `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |
+| `AOC_PATCH_CHAR_NAME` | **on** | the BaseCharacterInfo name field rewrite (same-length; degrades to verbatim + warning if the anchor misses) |
+| `AOC_BIND_RESOURCE_STORAGE` | **on** | the r40 class-carrying ResourceStorage creation-block splice (generative bits; converts the r32 NULL-TargetStorage drop) |
+| `AOC_SEND_ARCHETYPE_WARMUP` | **on** | the r46 exports-only ch3 warm-up bunch (the WARM-UP LAW: first eager static-asset reference rides a recoverable plain reliable) |
+| `AOC_SEND_ABILITY_REPLY` | **OFF (r63)** | the ch77 ability-reply replay. **DEAD** per the 2026-11-08 calibration (captured component checksums 594/596/598 -> NetChecksumMismatch FATAL) - forensic re-arm ONLY; the replacement is the G2 generative emitter (`plans/PLAN - Generative Emission Conversion.md`) |
+| `AOC_CH77_FULL_CLOSER` | off | =1 restores the verbatim 6,905-bit ch77 closer (r62 diagnostics; direct env read, not a CommandLineArgs entry). Dies with the replay at G2 |
+| `AOC_SYNTH_MORPH` | off | replaces the captured morph payload with the synthesizer (rung-2 = still-captured struct bits; true generative = rung-3 after the G3a IDA job) |
+| `AOC_APPEARANCE_FROM_STORE` | off | feeds the morph synthesis from the store's CustomizationJson (rung-3 data path, default flips ON with G3b) |
+| `AOC_FNAME_DICTIONARY` | auto | path to fname_dictionary.json (FName index<->name; exe dir -> docs/reference fallbacks) |
+| ~~`AOC_SEND_STAT_ARRAY` / `AOC_STAT_HANDLE`~~ | — | **REMOVED r63 G1a** (the r36b-dead route; stats land via ch77) |
+| ~~`AOC_SEND_APPEARANCE_GENUINE`~~ | — | **REMOVED r63 G1a** (v31/v32 trace probe route; AppearanceGenuinePayloadProbe deleted) |
 
 `AOC_SPAWN_SOURCE` is **retired** (2026-08-09): the generated path is the only spawn source;
 captured-replay paths exist for diagnostics only.

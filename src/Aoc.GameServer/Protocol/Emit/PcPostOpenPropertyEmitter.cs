@@ -122,10 +122,17 @@ namespace Aoc.GameServer.Protocol.Emit
         // world + the same spawn point), so the replayed status is applicable.
         private const string StreamingStatusHex = "5B031A0400004A030000181500023E11033A07000000580100000002705E8EC2DACA5E8A9CAC5E9CDEC8CAE65E9CDEC8CAE6BE9AC2E6E8CAE4BEA6EAC4D8CAECCAD8E65E98C2DCC8E6C6C2E0CABEA0D8C2E8CCDEE4DAE65E98C2F2DEEAE8BE8CD8C2E8BE888CBE88BE6064BE88CAE6CAE4E890D2CED0D8BE5A68686A667072666A66666A6E646472666C6066BE60BE6268BE5A68686A6472666C6672726266627068626A6264BE62BE6000FEFFFFFF03000000020000000000000000000000FEA4C2C690EA96C2CAD8C266BE685E9C66BEACD2D8D8C2CECA5E98BED2DCE6E8C2DCBE96C2CABE9C66BEA6DAD2E8D0F26672606E726A726460686A6068686462BE64BE6068706E626C70686E667270686E62646CBE602AA7C6D2CADCE8D2CCD2C6BEBEA8F2E0CA5EA6C6D29CA8BE98926A626A726E726672686E686262726872646A666A6262000000020000000000000000000000020000620E0F0F5F0E0F0F0F0F0FB532750E0F4300D0366F0E0F456E0E5F0E0F5D0E0FF980F3F1F1F1310F490E5B405490AE0F0FA321001A00440092008E008801800196015800FC0032002E012403BC01620128015A010000001200";
         private const int StreamingStatusBits = 3449;
-        private const string SetTimeHex = "D3A34710BDB54983124FD98147E9B20501";
         private const int SetTimeBits = 130;
+
+        // r63 G1b: SetTimeHex DELETED - ClientSetTime is generative now (BuildSetTimeContent).
         private const string SetCameraModeHex = "670A00";
         private const int SetCameraModeBits = 18;
+
+        /// <summary>The captured-value debt this emitter ships per login (the r63
+        /// ConversionLedger measurement point). SetTime (130b) converted at r63 G1b;
+        /// remaining: h69 (3,449 - compressed TArray&lt;uint8&gt; codec, SDK-pinned r63)
+        /// + the camera FName (18 - form candidates banked, see BuildRestartCameraContent).</summary>
+        internal static long CapturedValueBitsTotal => StreamingStatusBits + SetCameraModeBits;
 
         /// <summary>
         /// Write one [0][1] delta block carrying a single RPC entry: the shared-SIP envelope
@@ -171,14 +178,45 @@ namespace Aoc.GameServer.Protocol.Emit
             WriteRpcBlock(w, VoiceHandshakeHandle, null, 0);
             WriteRpcBlock(w, EnableNetworkVoiceHandle, x => x.WriteBit(0), 1);
             WriteRpcBlock(w, StreamingStatusHandle, x => WriteHexValue(x, StreamingStatusHex, StreamingStatusBits), StreamingStatusBits);
+            // The provenance metric v2: the streaming-status VALUE = captured bits (the
+            // envelope + the voice pair values are writer-built). G1b converts it
+            // (decode-or-retire, docs/plans/PLAN - Generative Emission Conversion.md).
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3LoginConstants, StreamingStatusBits);
             return (w.ToArray(), w.BitPosition);
         }
 
-        /// <summary>Bunch 2 (the genuine chSeq-959 shape): ClientSetTime (the genuine's value verbatim).</summary>
+        // ── ClientSetTime: GENERATIVE (r63 G1b) ────────────────────────────────────
+        // The value grammar decoded from the SDK signature (GameSystemsPlugin_classes.hpp
+        // :15066 - ClientSetTime(double NewGameTime, double NewSynchronizedTime)) plus the
+        // fixture: two FFloatProperty-net doubles, each carrying its 1-bit raw-value flag:
+        //   [bit 1][f64 NewGameTime][bit 1][f64 NewSynchronizedTime] = 130 bits exactly.
+        // The captured fixture decodes clean at this layout - game=174,944,068.06996086,
+        // sync=15,061,647.01444424 - which is what pinned it. Our server's own state:
+        // sync = session uptime seconds; game = uptime x GameTimeScalar. The client reads
+        // these only for the world clock / day-night modulo (no prior value exists at
+        // login to conflict with).
+
+        private static readonly System.Diagnostics.Stopwatch _sessionClock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>The UWorldService config GameTimeScalar (repo-root AGENTS.md: game time
+        /// passes 6x faster).</summary>
+        public const double GameTimeScalar = 6.0;
+
+        /// <summary>Bunch 2 (the genuine chSeq-959 shape): ClientSetTime - built from our
+        /// session clock, zero captured bytes.</summary>
         public static (byte[] Content, int BitCount) BuildSetTimeContent()
         {
+            double syncSeconds = _sessionClock.Elapsed.TotalSeconds;
+            double gameSeconds = syncSeconds * GameTimeScalar;
             Ue5BitWriter w = new(64);
-            WriteRpcBlock(w, SetTimeHandle, x => WriteHexValue(x, SetTimeHex, SetTimeBits), SetTimeBits);
+            WriteRpcBlock(w, SetTimeHandle, x =>
+            {
+                x.WriteBit(1);   // raw (unquantized) double
+                x.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits(gameSeconds)));
+                x.WriteBit(1);
+                x.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits(syncSeconds)));
+            }, SetTimeBits);
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3LoginConstants, SetTimeBits);
             return (w.ToArray(), w.BitPosition);
         }
 
@@ -199,6 +237,17 @@ namespace Aoc.GameServer.Protocol.Emit
                 IntrepidNetGuid.Write(x, pawnGuid);   // the 128-bit pawn guid
             }, 129);
             WriteRpcBlock(w, SetCameraModeHandle, x => WriteHexValue(x, SetCameraModeHex, SetCameraModeBits), SetCameraModeBits);
+            // r63 G1b decode pass: the signature is the ENGINE APlayerController::
+            // ClientSetCameraMode(class FName NewCamMode) (Engine_classes.hpp:29968) - so
+            // the 18 bits are a packed FName, NOT an enum id as first assumed. Leading bit
+            // = 1; the remaining 17 bits read LSB-first as 1331 = 2*665+1 (the h<<1
+            // handle-style packing candidate) - but index 1331 has no entry in the sparse
+            // fname_dictionary and the generic FName wire form (FNameResolver.ReadFName:
+            // [1][SIP]) cannot parse an 18-bit window (the byte-aligned SIP overflows), so
+            // the exact form needs the client-side FName unpacker (compare the ReceivedRPC
+            // FName read sub_1637EE0) or the pawn's registered camera-mode FName list.
+            // Until decoded it stays declared captured debt (18 bits) in the ledger.
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3LoginConstants, SetCameraModeBits);
             return (w.ToArray(), w.BitPosition);
         }
 

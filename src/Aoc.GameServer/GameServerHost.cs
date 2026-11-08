@@ -41,7 +41,8 @@ namespace Aoc.GameServer
         AOC_SEND_ACK_GOODMOVE,
         AOC_SEND_TERRAIN,
         AOC_SEND_PAWN_APPEARANCE,
-        AOC_SEND_APPEARANCE_GENUINE,
+        // r63 G1a: AOC_SEND_APPEARANCE_GENUINE removed (the v31/v32 trace probe +
+        // AppearanceGenuinePayloadProbe - superseded by the appearance chain).
         AOC_SEND_APPEARANCE_CHAIN,
         AOC_SEND_PC_INIT_CHAIN,
         AOC_SEND_PS_LINK,
@@ -54,8 +55,8 @@ namespace Aoc.GameServer
         AOC_SEND_PC_POSTINIT,
         AOC_SEND_PAWN_POSTINIT,
         AOC_SEND_PLAYER_CONFIG,
-        AOC_SEND_STAT_ARRAY,
-        AOC_STAT_HANDLE,
+        // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
+        // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
         AOC_RESOURCE_CLASS_GUID,
         AOC_SEND_ARCHETYPE_WARMUP,
@@ -107,7 +108,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine($"[HOST] BUILD STAMP: r59 (the ability reply: the SNA archetype remapped to the pawn CDO)");
+            Console.WriteLine("[HOST] BUILD STAMP: r63 (the governance ratchet: the conversion ledger + provenance v2 + the r62b calibration verdict - the ch77 ability-reply replay is DEAD [captured component checksums -> NetChecksumMismatch] and default-OFF; ClientSetTime generative; the dead routes deleted)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
