@@ -3411,7 +3411,112 @@
   other archetypes' ids = the dbc GetSkillPurchased expressions (the per-class skill
   node ids - extractable).
 
-### 2026-11-08 - round 63 (THE GOVERNANCE RATCHET + THE r62b CALIBRATION VERDICT): (1) THE CALIBRATION RUN (user, 06:24 UTC, AOC.log): the r62b truncation FRAMING WORKED - "Completed Partial Bunch. Channel: 77 ChSequence: 235. NumBits Total: 4805", the SNA resolved (SetChannelActor 77 -> PlayerPawn_C_2147473631), AND THE STAT RECORDS APPLIED LIVE (StatInt32InstRep [25/0] 9 new IDs 17-25 + StatFloatArrayInstRep [3/0] 1 new) - then the run still FATAL'd on the NEXT unowned state: the closer's blocks reference the captured components 594/596/598 (InteractInfo/BaseCharacterInfo/CombatInfo) under their CAPTURED checksums; the client recomputes over its fresh Default__PlayerPawn_C components -> "GetObjectFromNetGUID: Network checksum mismatch ... InteractInfo, 3806965137, 3257521646" (the exact numbers of the 2026-08-25 law) -> NetChecksumMismatch -> connection close -> character select. THE ADAPTATION PATH IS DECLARED DEAD (archetype r59 -> class r61 -> map-gate r62 -> checksums r63: every layer reveals the next); AOC_SEND_ABILITY_REPLY default flipped OFF (restores the stable in-world path); REPLACEMENT = G2 (the generative ch77 emitter, docs/plans/PLAN - Generative Emission Conversion.md). (2) THE RATCHET: EmissionProvenance v2 (region-keyed per-region scoreboard lines + total), ConversionLedger.cs (the declared debt inventory, default-path 536,875 measured, baseline constant) + ConversionLedgerTests.cs - the repo's FIRST source-scanning tests: completeness (every capture array declared; stale entries fail), NO-GROWTH ratchet, tag-coverage (probe-copying files must tag; stale proxy-exemptions fail). The audit found the metric's own holes: Ch77ReplyEmitter + the login-response values shipped untagged since r58 (now tagged). NOTE: the rung-2 morph slice was verified to ALREADY count as captured (AppearanceChainEmitter.cs:279-298 carves only the generated head/bind/name bits) - an explorer claim to the contrary was checked and refuted. (3) G1a DELETIONS: StatArrayWriteEmitter+Probe (the r36b-dead route; stats land via ch77 per the calibration), AppearanceGenuinePayloadProbe + AOC_SEND_APPEARANCE_GENUINE route (v31/v32 trace relic), NameUpdateBunch V1+KPrefix (the r50-law fatal form; V2 stays gated), enum entries removed; PawnSpawnTemplate flagged by the ratchet and declared (test-only doc blobs - move or delete). (4) G1b PARTIAL: ClientSetTime DECODED + made generative - the SDK signature (GameSystemsPlugin_classes.hpp:15066) + the fixture pin the form [1-bit raw][f64 NewGameTime][1-bit raw][f64 NewSynchronizedTime] = 130 bits (fixture: 174,944,068.07 / 15,061,647.01); now built from the session clock x GameTimeScalar 6.0. The h69 3,449b blob is signature-pinned (ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&) - a compressed level-status codec; decode entry = the client handler) and the camera 18b is an FName (engine signature; packed-index candidate 1331 unresolved) - both stay declared captured debt (baseline now 536,745). (5) G1c RE-TIMED to G4 with evidence: the probe's own header shows 985 = the ClientReceiveStoragePayload RPC (inventory - needs the G4 storage model) and 986 = undetermined; only 984 (67b NetDormancy) is trivially generative - no half-decoded conversion shipped. Suite: ConversionLedger 7/7, DocTests 9/9.
+### 2026-11-08 - round 63 (THE GOVERNANCE RATCHET + THE r62b CALIBRATION VERDICT): (1) THE CALIBRATION RUN (user, 06:24 UTC, AOC.log): the r62b truncation FRAMING WORKED - "Completed Partial Bunch. Channel: 77 ChSequence: 235. NumBits Total: 4805", the SNA resolved (SetChannelActor 77 -> PlayerPawn_C_2147473631), AND THE STAT RECORDS APPLIED LIVE (StatInt32InstRep [25/0] 9 new IDs 17-25 + StatFloatArrayInstRep [3/0] 1 new) - then the run still FATAL'd on the NEXT unowned state: the closer's blocks reference the captured components 594/596/598 (InteractInfo/BaseCharacterInfo/CombatInfo) under their CAPTURED checksums; the client recomputes over its fresh Default__PlayerPawn_C components -> "GetObjectFromNetGUID: Network checksum mismatch ... InteractInfo, 3806965137, 3257521646" (the exact numbers of the 2026-08-25 law) -> NetChecksumMismatch -> connection close -> character select. THE ADAPTATION PATH IS DECLARED DEAD (archetype r59 -> class r61 -> map-gate r62 -> checksums r63: every layer reveals the next); AOC_SEND_ABILITY_REPLY default flipped OFF (restores the stable in-world path); REPLACEMENT = G2 (the generative ch77 emitter, docs/plans/PLAN - Generative Emission Conversion.md). (2) THE RATCHET: EmissionProvenance v2 (region-keyed per-region scoreboard lines + total), ConversionLedger.cs (the declared debt inventory, default-path 536,875 measured, baseline constant) + ConversionLedgerTests.cs - the repo's FIRST source-scanning tests: completeness (every capture array declared; stale entries fail), NO-GROWTH ratchet, tag-coverage (probe-copying files must tag; stale proxy-exemptions fail). The audit found the metric's own holes: Ch77ReplyEmitter + the login-response values shipped untagged since r58 (now tagged). NOTE: the rung-2 morph slice was verified to ALREADY count as captured (AppearanceChainEmitter.cs:279-298 carves only the generated head/bind/name bits) - an explorer claim to the contrary was checked and refuted. (3) G1a DELETIONS: StatArrayWriteEmitter+Probe (the r36b-dead route; stats land via ch77 per the calibration), AppearanceGenuinePayloadProbe + AOC_SEND_APPEARANCE_GENUINE route (v31/v32 trace relic), NameUpdateBunch V1+KPrefix (the r50-law fatal form; V2 stays gated), enum entries removed; PawnSpawnTemplate flagged by the ratchet and declared (test-only doc blobs - move or delete). (4) G1b PARTIAL: ClientSetTime DECODED + made generative - the SDK signature (GameSystemsPlugin_classes.hpp:15066) + the fixture pin the form [1-bit raw][f64 NewGameTime][1-bit raw][f64 NewSynchronizedTime] = 130 bits (fixture: 174,944,068.07 / 15,061,647.01); now built from the session clock x GameTimeScalar 6.0. The h69 3,449b blob is signature-pinned (ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&) - a compressed level-status codec; decode entry = the client handler) and the camera 18b is an FName (engine signature; packed-index candidate 1331 unresolved) - both stay declared captured debt (baseline now 536,745). (5) G1c RE-TIMED to G4 with evidence: the probe's own header shows 985 = the ClientReceiveStoragePayload RPC (inventory - needs the G4 storage model) and 986 = undetermined; only 984 (67b NetDormancy) is trivially generative - no half-decoded conversion shipped. Suite: ConversionLedger 7/7, DocTests 9/9. (6) LIVE RUN #2 CONFIRMED (2026-11-08, stamp r63 verified): the stable in-world path is RESTORED - clean AOC.log, zero checksum/ReceivedBunch failures, no revert; the only wire error remains the known pre-existing ch3 pInit alignment (BitsLeft=545, deferred since r44, survived). G2 (the generative ch77 design-channel emitter, plans/PLAN - Generative Emission Conversion.md) is the active frontier.
+
+### 2026-11-08 - round 64 (G2 STEP 1 - THE DESIGN-MAP ENTRY GRAMMAR PINNED): the shared `MapEntryWriter` primitive LANDED (`src/Aoc.GameServer/Protocol/Emit/MapEntryWriter.cs` + `MapEntryWriterTests` 6/6). The r53 entry form re-derived from the fixture bits (`Debugging/extract_map_prefixes_g2.py`): the 16 bard window-B entries CHAIN EXACTLY over 2,480 bits as `[guid 64 raw LSB-first][73-bit group prefix][0/16/32-bit tail]` (widths 137/153/169; no inter-entry framing). THE FULL 73-BIT CONSTANTS (grammar per the boundary - zero variance 16/16): group A (16-bit skill rank) low64 = 0x04224F3ACCDD26A6, group B (key-only/32-bit purchase) low64 = 0x434767EE0D8559EC; both groups' top 9 bits = 0x001 (the prefix = [TypeId low64][1-bit flag=1][8 zero bits]). GEOMETRY CORRECTION: in the canonical BIT-CONTIGUOUS window the chain rides bits 8751-11231 - the r53-era 8758/11238 were byte-boundary artifacts (the 1,449-bit 993 pInit pads 7 bits in a byte-joined stream). The bard table is pinned in the test (entry 0 = Quick Wit 0x5429E4BFDB512A84 rank 1; B32 values 2/3/4/5/6 + 41366136 = the G2.2 semantic dig; the interleaved A/B order is the fixture's own). Tests use the reader-direction oracle (walk the capture, rebuild with our writers, bit-exact over the whole region); the ConversionLedger ratchet untouched (no new capture arrays, debt steady at 536,745). NEXT (G2.2): decode the table to a semantic per-archetype C# model (skill ids from the dbc GetSkillPurchased expressions); then the channel-open emitter behind `AOC_CH77_GENERATIVE` with the three live-probe framing blockers (root-blob record framing, map-node ordinal ~102-106, fresh-component initial-write acceptance). G2.2 SAME DAY (SEMANTICS CRACKED): the 73-bit prefix low64 = the design-data TABLE type id - CONFIRMED from the
+CacheDB inline reference form `$#<typeId>:<objectId>$` in every GetSkillPurchased guard expression:
+297887639323616934 = 0x04224F3ACCDD26A6 = the Skill table, 4847957796014348780 = 0x434767EE0D8559EC = the
+SkillRank table; an entry = FDesignDataObjectId{ObjectId, TypeId} + the map value, the [1][8 zeros] = the FName
+tail (name none on the wire, the client resolves by id). Group A = SkillPointFastMap (skill id -> points),
+group B = SkillTreePurchasesFastMap (tree-node id -> per-node value; key-only = the purchased flag). ALL 16
+bard rows NAMED from the design-data cache - Quick Wit 1, Mining/Herbalism/Lumberjacking 1, Hunting/Fishing 3,
+the five *_SurveyPylon nodes (3/4/5 + two key-only), Destiny_Novice_Gathering_01 41366136, + 4 unnamed
+Weapon-tree binary nodes (no name record exists; values kept opaquely) - the semantic state model + tests
+landed: src/Aoc.GameServer/World/LevelingDesignMaps.cs + LevelingDesignMapsTests 3/3 (model->wire projection
+bit-exact against the capture). ARCHITECTURAL FINDING: a bit-level scan of the ch77 954-open region + BOTH
+Ch77ReplyProbe blobs found ZERO A/B map entries - the design maps ride ONLY the ch3 window-B root blob;
+MapEntryWriter's consumer is G4 (window-B rebuild), and the ch77 open/closer records (the 669-bit root block,
+the r53-F effect records, the r62-domain FFMap deltas) use their own grammar = the dig EXECUTED in round 65 below (the r53-F effect records proved to be the
+PRESS-reply family, NOT the open window - see round 65).
+
+### 2026-11-08 - round 65 (G2 STEP 2a - THE ch77 WINDOW TOPOLOGY DECODED): the design-actor channel is
+fully mapped (`Debugging/g23_ch77_topology.py` + `src/Aoc.GameServer.Tests/TmpCh77CloserDecode.cs`, green). The
+genuine window (Initial 2793 || Final 6905 = 9698 bits, ONE content-block stream walked across the fragment cut
+- the client's r62b live proof) = owner actor **586** + a **component set** created in the initial (**594, 596,
+598, 600, 602**, each header referencing outer 586) + the terminal **958 ULevelingComponent** (class guid
+**0x4487050C8BBC876F**, outer bit=1=channel actor, payload SIP=1823 ending EXACTLY at 9698=EOF, bit-verified
+independently of the reader) + a **DELETE-958** marker. All ids ServerId 60 / Randomizer 0x6EE87EE4 (the genuine
+session - OUR mints in the generative path). The **602 stat-component** delta (payload SIP=1563, 6035..7598) is
+the block whose FastArrays applied LIVE at r62b (StatInt32 InstRep NumChanged 9). TWO DECISIVE FINDINGS: (1) a
+bit-scan of the WHOLE window finds **ZERO** MapEntryWriter-form A/B design-map entries - the ch77
+LevelingComponent map is a DIFFERENT representation from the window-B root-blob maps, so `MapEntryWriter` is a
+**G4** asset, confirmed; (2) the component **class guids ride as SIP INDICES** into the export section (the
+client `SerializeObject` known-object form), NOT 128-bit - this is exactly why the `forceUnconditionalGuid`
+walk desyncs on the INITIAL creations (fixed-128 skip misaligns); the two tail blocks re-align because their
+payload SIPs self-describe. **G2 SPLITS into 2b** (the world-entry OPEN - SNA 586 + component creations +
+initial state; the per-component payload interior = property changelist + the FFMap resize-gate initial-write
+form, the r62 sub_1498120/sub_44E4A40 a9&1 IDA path, = the remaining blocker, shared with G4's map-node ordinal)
+and **2c** (the per-press REPLY = a separate delta bunch on ch77 carrying the r53-F effect records
+[pre32][stat design id 64][float 32] - that record form LOOKS decoded but see the G2.4 correction below). No emitter code changed (ratchet steady 536,745; suites green).
+
+**G2.4 CORRECTION (same day, 2026-11-08): 2c is NOT self-contained and cannot ship before 2b.** Reopened to
+build the 2c per-press emitter, but a bit-scan of the window found only FIVE ±1.0f floats, four at a STRIDE
+OF 128 (6921/7049/7177/7305; 5th @7835) - the r53-F effect records are FastArray delta ELEMENTS (128-bit
+[u32 key][u64 obj][u32 val]) INSIDE component 602's property payload, keyed by the consecutive stat index
+(element keys 22/23/24/25), NOT a standalone bunch. So a per-press stat write is a DELTA ONTO 602 and only
+resolves on an ALREADY-OPEN ch77 (the 2b dependency; else NOT_IN_CACHE/ContentBlockFail - the replay-killer
+class). Worse, 602's payload CONTAINER starts with a [0] bit (not the r62 [1] property-group form) and the
+walk desynced - the SAME undecoded-container blocker as 2b. There is no clean offline 2c; the property-group
+container (sub_44E6570/sub_44E4A40/sub_44E0900, live bytes) is the single blocker for BOTH 2b and 2c. I had
+conflated 'the element bit-shape is recognizable in a raw scan' with 'the container is decoded' - corrected.
+NEXT REAL UNIT = 2b's stat-only sub-piece (open + 602 + one stat-array write), gated on that IDA/live-probe
+decode. Docs corrected (plan G2 items 2-4 + the TOPOLOGY note); no emitter code touched; suites still green.
+### 2026-11-08 - round 66 (G4 STEP 1 - THE ch3 CONFIG WINDOWS WALK + WINDOW B'S MAP HOST): the
+window-level oracle for the generative rebuild LANDED (`src/Aoc.GameServer.Tests/PlayerConfigWindowWalkTests.cs`
+3/3 + the `TmpWindowBGeometry` scratch). Both config windows reassembled bit-contiguous, the pInit inline
+export section PARSED (ANSI paths - NOT the ch77 FName-indexed form), content-block stream walked EXACTLY to
+the last bit with `ContentBlockReader`: window A (960-964) = 26,842b, exports@1009, 3 blocks; window B
+(993-996) = 23,271b, exports@1449, **3 blocks**: [ActorRootRepLayout PC root 1449..3001][DynamicSubObject
+XPTracker=10341578 3001..11199 - the ULevelingComponent instance (r53-D maps SkillPointFastMap +
+SkillTreePurchasesFastMap), payload 3148..11199 ENDS with the design-map chain][DynamicSubObject
+QuestConsumerComponent=10341534 11199..23271]. **THE DELIVERY-SURFACE FINDING**: the design maps ride the
+LEVELING COMPONENT'S OWN object-channel block (instance name "XPTracker" exported in the pInit) - the SAME
+surface as the G2 ch77 closer - a cleaner initial-write (creation + full FFMap state in one block), NOT the
+r53 "PC root-blob node" model. The XPTracker head = the universal [0][SIP(ord)] root walk-chain (E-B/Phase-A,
+ordinal ~25); the map-node visit ordinal + the FFMap initial-write framing = the remaining live-probe/IDA
+blocker (shared with G2 item 4). **BOUNDARY FIX (corrects round 65 / G2.1)**: `ReadChain` had no region bound,
+so its width disambiguator read 169 bits at the payload edge and fabricated entry 16 (`Destiny_Novice_
+Gathering_01`) as a 32-bit value `41366136 = 10341534 << 2` = literally the NEXT block's header (2 type bits +
+the QuestConsumer sub-guid low30). Entry 16 is KEY-ONLY; the true chain = 6 A + 5 B32 + 5 key-only = **2,448
+bits ending flush at 11199** (the payload end), NOT 11231. `MapEntryWriter.ReadChain` now takes the region end
++ applies the REGION-END LAW; the fixture row (LevelingDesignMaps) + all geometry consts updated + a
+`TrailingKeyOnly_TheRegionEndLaw` regression asserts the << identity. No emitter change (the default path is
+still the r34 splice); `ConversionLedgerTests` debt steady at 536,745.
+(SAME ROUND - WINDOW A + the offline-branch verdict): window A (960-964) is likewise a clean 3-block stream
+(`TmpWindowAGeometry` + `PlayerConfigWindowWalkTests.WindowA` asserts it): [exports 0..1009, 2 entries]
+[ActorRootRepLayout PC root 1009..1850 (head [0][SIP(ord=51)])][DynamicSubObject QuestConsumerComponent=
+10341534 1850..26366 (payload 24,361b = the objective array)][StablyNamedSubObject 10341536 26366..26842] -
+the QuestConsumer is the SAME object window B registers. **UNIFIED BLOCKER**: both windows' map/objective
+arrays are walk-chain [0][SIP(ord)] payloads whose value widths need the FFMap/SerializeItem framing = the
+SAME r47 Phase-A walker head decode (sub_44E6570/sub_44E4A40/sub_44E6B90 + the FFMap initial-write) that
+gates G2-2b. G4 window A + window B + G2 ch77-2b collapse to ONE IDA task. **PER-ARCHETYPE IS OFFLINE-
+UNAVAILABLE** (verified 2026-11-08, did NOT fabricate): the bard's class-specific rows (Quick Wit + weapon/
+destiny tree nodes) key on Skill/SkillRank tree ObjectIds whose per-class config lives in the SERVER-side
+design_data SQL DB, not the shipped client dbc (records.tsv / ablt_exports_by_class.json give export STEMS
+only, no 0x5429 map-key link); the gathering rows are class-independent. So other-archetype seed tables
+cannot be derived offline without inventing ids - deferred to server-side config or a per-class live capture.
+The offline G4 branch is now exhausted to the block level; the next real unit is the shared IDA head dig.
+
+### 2026-11-08 - round 67 (THE IDA HEAD DIG - THE CONTAINER BLOCKER PARTLY DISSOLVES, REDIRECTED):
+opened `AOCClient-Win64-Shipping.exe.i64` (hexrays; the prior-round addresses sub_44E6570/44E4A40/44E0900/
+44E6B90/44E4620 + sub_44ECCC0/44EC2A0 are ALL INTACT = the IDB matches this build, contrary to the stale-IDB
+worry). DECOMPILED sub_44E6B90 (0xe74) + sub_44E0900 + sub_1498120. VERDICT: the 'single opaque property-group
+container to crack' model is WRONG. (1) sub_44E6B90 + sub_44E0900 are the RepLayout APPLY/MIRROR path
+(memcpy + virtual CopyValueComplete vtable+240 + a dirty-mark call), NOT bitstream readers. (2) The wire
+value width is a VIRTUAL FProperty::SerializeItem (vtable+200) - each FProperty class supplies its own, so
+there is NO single width dispatch table to lift. (3) sub_1498120 = Set::AddUnique (find-or-append, grow via
+sub_131EC90) = the server-side dirty/notify list - NOT the FFMap wire terminator (CORRECTS the r61
+'FFMap resize-gate sub_1498120' attribution). (4) sub_44E6B90's type-byte switch gives the DELTA compare
+widths: 6/0x15=byte, 4=float, 5/9=i32, 7/0x14=i64, 8/0x19=objref(GetObject v+512), 0xA/B/D/10/11/12=FVector
+(3 doubles), 0xC/0xE/0xF/0x13=custom, 2/3/0x16/0x18=struct/array/map (v+184). CONSEQUENCE: generative
+window-A/window-B/ch77-2b head emission is an SDK-GROUNDED AUTHORING task (walk the Dumper-7 flattened
+property order - the r53-D ordinal source - emitting each value with the serializers we ALREADY have:
+scalars, 128-bit objref, FVector, FastArray 106/106, MapEntryWriter), arbitrated offline by exact-
+consumption vs our capture; only the exact per-instance VISIT SET needs one live run, not the encoding.
+The 5,603-bit XPTracker head is the OTHER ULevelingComponent FFMaps (Experience/Debt/Certifications) as
+FastArray bulk writes = the next decode target. No code touched (docs only); suites unchanged (GameServer
+511/5/516, DocTests 9/9). Plan doc G4 item 3 updated with the full verdict.
+
 
 ## End-to-end state
 
@@ -3426,7 +3531,8 @@ the round log above carries the full arc r23-r63):
   the configured UI nametag, the action bar. r49-r51 milestone, re-confirmed r59/r60.
 - Ability presses: ServerTriggerAbility arrives and is detected; the ch77 server REPLY is
   DEFAULT OFF since r63 (the captured replay FATALs on component checksums - the 2026-11-08
-  calibration; G2 replaces it with the generative design-channel emitter).
+  calibration; G2 replaces it with the generative design-channel emitter). STABLE-PATH
+  CONFIRMED LIVE 2026-11-08 run #2 (stamp r63): clean session, in-world, zero net failures.
 - Characters persist across reloads (SQLite store); the per-archetype appearance rides the
   store's CustomizationJson (rung-3 wiring gated OFF pending the G3a struct-interior decode).
 - The generated-vs-captured scoreboard prints per session: `[Provenance] <region>: ...` lines
@@ -3812,6 +3918,15 @@ the round log above carries the full arc r23-r63):
 
 Verified on this box:
 
+- **2026-11-08 (r66, G4 step 1):** `Aoc.GameServer.Tests` **511 passed / 5 skipped / 0 failed (516 total)** - adds `PlayerConfigWindowWalkTests` 3/3 (the ch3 config window A+B block-level walk oracle) + `TmpWindowBGeometry` (the window-B topology: 3 blocks, the XPTracker/ULevelingComponent map host) + `MapEntryWriterTests.TrailingKeyOnly_TheRegionEndLaw` (the boundary fix, entry 16 key-only, chain 2,448b flush at 11199); `Aoc.DocTests` 9/9; ledger debt steady at 536,745.
+- **2026-11-08 (r65, G2 step 2a):** `Aoc.GameServer.Tests` **506 passed / 5 skipped / 0 failed (511 total)** — adds the scratch diagnostic `TmpCh77CloserDecode` (the ch77 window topology + the verified 602/958 tail-block anchors); `ConversionLedgerTests` 7/7 re-confirmed (no emitter change, debt steady at 536,745). `Aoc.DocTests` 9/9.
+- **2026-11-08 (r64, G2 steps 1+2):** `Aoc.GameServer.Tests` **505 passed / 5 skipped / 0 failed
+  (510 total)** — new green: `MapEntryWriterTests` 6/6 (the design-map entry grammar: fixture
+  walk-back + our-writer rebuild bit-exact over the whole 2,480-bit chain + prefix-constant
+  asserts vs the captured followers + round-trip + guards) + `LevelingDesignMapsTests` 3/3
+  (the semantic progression state model projects to the captured chain bit-exactly) +
+  `ConversionLedgerTests` 7/7 re-confirmed (no new capture arrays, debt steady at 536,745).
+  `Aoc.DocTests` 9/9.
 - **2026-11-08 (r63, the governance-ratchet round):** `Aoc.GameServer.Tests` **496 passed / 5 skipped /
   0 failed (501 total)** — the 2 deletions are `StatArrayWriteTests` (route removed at G1a); new green:
   `ConversionLedgerTests` 7/7 (the ratchet: completeness / no-growth / tag-coverage / region-consistency)

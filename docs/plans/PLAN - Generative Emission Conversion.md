@@ -92,6 +92,75 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    (r53 decode; the two group prefixes = grammar constants extracted from the ch3-996 decode — reuse
    verbatim; `walk_996_records.py` + `Debugging/output/ch3window_996.bin` are the inputs). Values come from
    per-archetype tables (see G4 skill-id extraction), NOT from the capture.
+   **DONE (2026-11-08, G2.1; geometry refined G4 the same day):** `src/Aoc.GameServer/Protocol/Emit/MapEntryWriter.cs`
+   (+ `MapEntryWriterTests` — the reader-direction oracle: walk the fixture, rebuild the region with our
+   writer, bit-exact over all 2,448 chain bits; `Debugging/extract_map_prefixes_g2.py` re-derived the r53-C
+   chain and the extraction is now PINNED). The full 73-bit constants: group A (16-bit-rank entries, width
+   153) low64 = `0x04224F3ACCDD26A6`, group B (key-only/32-bit, widths 137/169) low64 = `0x434767EE0D8559EC`;
+   the top 9 bits are `0x001` in BOTH groups (form = `[TypeId low64][1-bit flag=1][8 zero bits]`), zero
+   variance 16/16. Geometry (G4 walk, corrected): in the canonical BIT-CONTIGUOUS window the chain rides bits
+   **8751-11199** — FLUSH with the host block's payload end (r53's 8758/11238 were byte-boundary artifacts —
+   the 1,449-bit 993 pInit pads 7 bits; the earlier 11231 end was the pre-region-law read swallowing the next
+   block's header — see the boundary fix below).
+   Bard table pinned in the test (entry 0 = Quick Wit `0x5429E4BFDB512A84` rank 1; five B32 values 2/3/4/5/6
+   ride the gathering SurveyPylon rows = purchased-rank counts). Head/count framing + the map-node ordinal
+   remain the live-probe blockers (item 4).
+   **BOUNDARY FIX (G4, 2026-11-08):** the earlier read reported entry 16 (`Destiny_Novice_Gathering_01`) as
+   a 32-bit B value `41366136` — that was the `ReadChain` region-end bug: with no region bound the width
+   disambiguator read 169 bits at the payload edge, and the 32 "value" bits `41366136 = 10341534 << 2` are
+   literally the NEXT block's header (the QuestConsumerComponent DynamicSubObject: its 2 type bits + sub-guid
+   low30). Entry 16 is KEY-ONLY; the true chain is 6 A + 5 B32 + 5 key-only = 2,448 bits ending flush at
+   11199. `MapEntryWriter.ReadChain` now takes the region end and applies the REGION-END LAW (a trailing
+   key-only entry is not swallowed); `PlayerConfigWindowWalkTests` + `TmpWindowBGeometry` pin it.
+   **DONE (2026-11-08, G2.2 — semantics cracked):** the 73-bit prefix low64 IS the design-data TABLE type id,
+   CONFIRMED from the CacheDB inline reference form `$#<typeId>:<objectId>$` — `297887639323616934` =
+   `0x04224F3ACCDD26A6` = the **Skill** table, `4847957796014348780` = `0x434767EE0D8559EC` = the **SkillRank**
+   table (seen verbatim in every `GetSkillPurchased` guard expression). An entry =
+   `FDesignDataObjectId{ObjectId, TypeId}` + the map value; the `[1][8 zero bits]` = the FName tail (name =
+   none on the wire — the client resolves by id). Group A = `SkillPointFastMap` (skill id → points invested),
+   group B = `SkillTreePurchasesFastMap` (tree-node id → per-node value; key-only = the purchased flag).
+   ALL 16 bard rows named from the design-data cache (`src/Aoc.GameServer/World/LevelingDesignMaps.cs` +
+   `LevelingDesignMapsTests`
+   3/3, model→wire bit-exact): A = Quick Wit 1, Mining 1, Herbalism 1, Lumberjacking 1, Hunting 3, Fishing 3;
+   B = Mining_SurveyPylon 3, Herbalism_SurveyPylon 4, Lumberjacking_SurveyPylon 5, Hunting/Fishing_SurveyPylon
+   key-only, Destiny_Novice_Gathering_01 41366136, + 4 unnamed Weapon-tree binary nodes (no name record
+   exists in the cache; values preserved opaquely). The B32-value meaning stays OPEN (server state carries it
+   verbatim). NOTE the fixture rows mix archetype grant (Quick Wit) with character progression (the gathering
+   ranks) — our server store owns what to seed; the G2 live run reproduces the fixture set for behavior parity.
+> **TOPOLOGY DECODED (2026-11-08, G2.3 — `Debugging/g23_ch77_topology.py` + `TmpCh77CloserDecode`):** the
+> genuine ch77 window (Initial 2793 || Final 6905 = 9698 bits, ONE content-block stream the client walks
+> across the fragment cut) is a **design-actor channel**: owner actor **586** + a **component set** —
+> creations **594, 596, 598, 600, 602** (each header references outer 586) then the terminal **958
+> `ULevelingComponent`** (class guid `0x4487050C8BBC876F`, outer bit=1=the channel actor, payload SIP=1823
+> ending EXACTLY at 9698 = EOF, independently bit-verified) + a **DELETE-958** marker mid-window. All ids are
+> `ServerId 60 / Randomizer 0x6EE87EE4` (the genuine session → OUR mints in the generative path). The **602
+> stat-component** delta (payload SIP=1563, `6035..7598`) is the block whose FastArrays applied live at r62b
+> (StatInt32 InstRep NumChanged 9). **Two decisive facts for the re-split:** (1) a bit-scan of the WHOLE window
+> finds **ZERO** `[designId][A/B prefix]` MapEntryWriter-form entries — the ch77 LevelingComponent map is a
+> DIFFERENT representation from the window-B root-blob maps, so `MapEntryWriter` serves **G4** (window B), not
+> G2. (2) The component **class guids ride as SIP INDICES** into the export section (the client's
+> `SerializeObject` known-object form), NOT 128-bit values — this is exactly why the `forceUnconditionalGuid`
+> walk desyncs on the INITIAL creations (the fixed-128 skip misaligns); the two tail blocks re-align because
+> their payload SIPs self-describe. **G2 therefore splits into:** **2b** the world-entry OPEN (SNA 586 + the
+> component creations + initial state — the per-component payload interior = property changelist + FFMap
+> sizing = the r62 `sub_1498120` resize-gate IDA dig, shared with G4's map-node ordinal blocker) and **2c** the
+> per-press REPLY as a SEPARATE delta bunch on ch77 carrying the r53-F effect records
+> `[pre32 consecutive index][stat design id 64][float 32]` (that record form is capture-decoded already; the
+> open window's 602 carries only the baseline).
+>
+> **CORRECTION (G2.4, 2026-11-08): 2c is NOT self-contained — it was wrong to call it shippable-first.** A bit-scan
+> of the window found only FIVE ±1.0f floats, four of them at a **stride of 128 bits** (6921/7049/7177/7305, the
+> 5th at 7835) — i.e. the effect records are **FastArray delta ELEMENTS (128-bit `[u32 key][u64 obj][u32 val]`)
+> inside component 602's property-group payload**, keyed by the consecutive index (element keys 22/23/24/25 =
+> r53-F's "pre32 consecutive index"). Two consequences: (a) a per-press stat write is a DELTA ONTO 602, so it
+> only resolves on an ALREADY-OPEN ch77 channel — 2c structurally **depends on 2b** (without the open the delta
+> targets an unregistered object → the exact NOT_IN_CACHE/ContentBlockFail class that killed the replay); (b)
+> 602's payload container itself starts with a `[0]` bit (NOT the r62 `[1]` property-group form) and my walk
+> desynced on it — the SAME undecoded-container blocker as 2b. There is no clean offline 2c emitter; the
+> property-group container (r62 `sub_44E6570`/`sub_44E4A40`/`sub_44E0900`) must be decoded first. Re-sequenced:
+> **2b is the next unit** (its stat-only sub-piece — open + 602 + one stat-array write — then makes 2c a
+> one-element delta), gated on that IDA/live-probe container decode, NOT a build-this-now task.
+
 2. **Open the ch77 design channel at world entry** (not on press): generated actor via `NetGuidAllocator`,
    export section via `PackageMapExporter` (r56: FNAME-indexed paths — resolve via `FNameResolver`; the 18-entry
    list = OUR registration set), SNA via `ActorBuilder.WriteSerializeNewActor` (archetype =
@@ -100,13 +169,16 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    the r62 resize-gate law = deltas need pre-sized TArrays; an initial write doesn't). The node-chain form
    rides the `PcV3BlockGenerator.WriteV3Blocks` walk-chain grammar (prelude [magic=0][SIP ord]...[0]).
    Component set = only components WE registered (no 594/596/598 references = no checksum class of failure).
-3. **Per-press reply** = property-group delta records in the r62-pinned block form
-   `[1 prefix][SIP handle chain][per property raw16 + reads]` carrying the r53-F effect record
-   `[pre32 consecutive index][stat design id 64][float 32]` (+ int record form c). Fire on the
-   `ServerTriggerAbility` detector (existing wiring at `Net/GameServer.cs` — the r63 seq-registration
-   fix landed; predicted-guid law kept).
-4. Open blockers (one live probe each, r39-style): the root-blob record framing inside the initial write,
-   the map-node ordinal (~102-106 hypothesis from r53-D), the exact ch77 component registration set.
+3. **Per-press reply** = a FastArray stat delta **onto component 602** (the stat component the 2b open registers)
+   carrying the ±1.0f effect elements (128-bit `[u32 key][u64 obj][u32 val]`, key = the consecutive stat index).
+   **Depends on 2b** (G2.4 correction above) — it is not a standalone bunch. Fire on the `ServerTriggerAbility`
+   detector (existing wiring at `Net/GameServer.cs`; predicted-guid law kept). Build AFTER the 2b container decode.
+4. Open blockers: **ANSWERED** the exact ch77 component registration set (G2.3: 586 owner + 594/596/598/600/602
+   + terminal 958 `ULevelingComponent`, class `0x4487050C8BBC876F`). **THE single remaining blocker for BOTH 2b and
+   2c** (G2.4): the per-component **property-group container** (602's payload starts with a `[0]`, not the r62
+   `[1]` form; the walk desyncs) + the FFMap initial-write resize-gate form = the r62
+   `sub_44E6570`/`sub_44E4A40`/`sub_44E0900` IDA path (live bytes). This is an IDA/live-probe task, not offline
+   buildable. The map-node ordinal (~102-106, G4-shared) is a separate blocker for the MAP write only.
 5. Exit: `AOC_CH77_GENERATIVE` default-ON after the live gate; `Ch77ReplyProbe`+`Ch77ReplyEmitter`+
    `LastBlockStartBit`+`AOC_CH77_FULL_CLOSER` deleted same commit; ledger entry removed.
 
@@ -130,15 +202,59 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
 
 ### G4 — the ch3 windows + ch6 gamestate (the big byte counts)
 
-1. Add the missing window-walk tests first (template: `ChainWindowWalkTests`) for ch3 config + post-init + ch6.
+1. Add the missing window-walk tests (template: `ChainWindowWalkTests`) for ch3 config + post-init + ch6.
+   **DONE for ch3 config windows A+B (2026-11-08, G4):** `PlayerConfigWindowWalkTests` — both windows
+   reassembled bit-contiguous, the pInit inline export section parsed (ANSI paths), the content-block stream
+   walked EXACTLY to the last bit with `ContentBlockReader` (window A = 3 blocks/26,842b; window B = 3
+   blocks/23,271b). Post-init + ch6 window-walk tests remain.
 2. Storage (ch3-postinit + ch19 tail pushes + the ch19-pawn-delta RPCs): `FItemStorageNode` element sweep
    (head + per-container MaximumItems 140/166/200/48 already pinned) + a minimal server-side inventory
    model (kickoff decision; recommended default: semantically-decoded bard gear as a C# table + generative
    empty containers until an item DB lands).
 3. Config window A: the trace-verified FastArray grammar (NarrativeQuestInstance + 32-entry ObjectiveMarkerItem).
-   Window B: the G2 map writer + per-archetype skill ids = the dbc **369-section header dig** (corpus ready:
-   `Debugging/output/dbc/records.tsv`, 93 GetSkillPurchased expressions, Quick Wit id present 13x; ranks =
-   a product decision).
+   **TOPOLOGY DECODED (2026-11-08, G4, `TmpWindowAGeometry` + `PlayerConfigWindowWalkTests`):** a 3-block stream
+   on the PC channel — `[pInit exports 0..1009 (2 entries)][ActorRootRepLayout PC root 1009..1850 (head
+   [0][SIP(ord=51)])][DynamicSubObject QuestConsumerComponent=10341534 1850..26366 (payload 24,361b = the
+   objective array, head [0][SIP(ord=12380)])][StablyNamedSubObject sub=10341536 26366..26842]`. The
+   QuestConsumer is the SAME object window B registers (windows A+B are two pushes of overlapping
+   component state). **UNIFIED BLOCKER:** window A's objective array AND window B's skill-map chain are BOTH
+   walk-chain `[0][SIP(ord)]…` payloads whose array/map value widths need the FFMap/`SerializeItem` framing —
+   the SAME r47 Phase-A walker head decode (`sub_44E6570`/`sub_44E4A40`/`sub_44E6B90` + the FFMap
+   initial-write) that gates G2-2b. So G4 window A + window B + G2 ch77-2b are ONE IDA task, not three.
+   (An empty-quest window A would be the fresh-character generative form — once the head framing is known.)
+   **IDA HEAD DIG (2026-11-08, `AOCClient…exe.i64`, hexrays; addresses INTACT = the IDB matches this build):**
+   the "ONE generic container to crack" hypothesis is FALSE, and this RE-DIRECTS (cheaper) the work. Findings:
+   (1) `sub_44E6B90` (size 0xe74) + `sub_44E0900` are the RepLayout **apply/mirror** path — `memcpy`/virtual
+   `CopyValueComplete` (vtable+240) + a **dirty-mark** `sub_1498120`; NOT bitstream readers. (2) The wire value
+   width is a **virtual `FProperty::SerializeItem` = vtable+200** (each FProperty class supplies its own), so
+   there is NO single dispatch table of widths to lift. (3) `sub_1498120` = a `Set::AddUnique` (find-or-append
+   `*a2`, grow via `sub_131EC90`) — the server-side dirty/notify list; it is **not** the FFMap wire terminator
+   (corrects the r61 "resize-gate" attribution). (4) `sub_44E6B90`'s type-byte switch enumerates the DELTA
+   compare widths: 6/0x15=byte, 4=float, 5/9=int32, 7/0x14=int64, 8/0x19=object-ref (`GetObject` vtable+512),
+   0xA/B/D/10/11/12=FVector (3 doubles), 0xC/0xE/0xF/0x13=custom (FName/FGuid/FStr/TWeak), 2/3/0x16/0x18=
+   struct/array/map (`CompareValue` vtable+184). CONSEQUENCE: generative head emission is an **SDK-grounded
+   authoring task**, not an opaque-container IDA task — per object, walk the Dumper-7 flattened property order
+   (r53-D: the chain order = the ordinal source; SkillPoint/SkillTreePurchases ords ~102–106 in the [98..1025)
+   gap) and emit each value with the serializer we ALREADY have (scalars, 128-bit objref, FVector, FastArray
+   106/106, `MapEntryWriter`). Arbitrated OFFLINE by exact-consumption against our capture, then ONE live run
+   to confirm the genuine visit set (which ordinals the real write includes). NOT a live-probe blocker for the
+   encoding itself anymore — only for the exact per-instance visit list.
+   Window B: the map ENTRY form + the bard semantic state are DONE (G2.1/G2.2 — `MapEntryWriter` +
+   `src/Aoc.GameServer/World/LevelingDesignMaps.cs`); the window-level TOPOLOGY is now DECODED
+   (**G4, 2026-11-08**, `TmpWindowBGeometry` + `PlayerConfigWindowWalkTests`): a 3-block stream on the PC
+   channel — `[pInit exports 0..1449: CollisionCylinder(pawn)/XPTracker/QuestConsumerComponent][ActorRootRepLayout
+   PC root 1449..3001][DynamicSubObject XPTracker=10341578 3001..11199 — the ULevelingComponent instance whose
+   payload 3148..11199 ENDS with the design-map chain 8751..11199 flush][DynamicSubObject
+   QuestConsumerComponent=10341534 11199..23271]`. The design maps ride the component's OWN object channel
+   block (its instance name "XPTracker" is exported in the pInit), NOT a ch3 root-blob node — so this is the
+   SAME delivery surface as the G2 ch77 closer, a cleaner initial-write (component creation + full FFMap state
+   in one block) than the r53 "root blob" model assumed. The boundary fix (see G2.1 note) corrected the chain
+   end to 11199. What remains for the window-B rebuild: the XPTracker walk-chain head (the
+   `[0][SIP ord]...` prelude r47 pinned, ~5,603b before the map — the map-node visit ordinal + the FFMap
+   initial-write framing = the shared G2 item-4 live-probe/IDA blocker), and the per-archetype progression
+   rows for the other classes (the gathering-skill ids came from the `Metalworking` record's binary rows +
+   `SkillRank_*` name records — the same extraction generalizes; the class-grant skills = the per-class
+   `GetSkillPurchased` guards, corpus ready: `Debugging/output/dbc/records.tsv`, 93 expressions).
 4. Ch6 gamestate: blocks = FastArray deltas over the changelist grammar (decode, don't ship the 127k blob).
 5. Login leftovers: h69 = decode the `ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&)`
    codec (r63 signature pin; client handler = entry point) → emit from OUR ch14/ch114 streaming state, or
