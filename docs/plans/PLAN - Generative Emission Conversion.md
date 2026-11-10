@@ -71,6 +71,12 @@ archetype (r59) → class registration (r61) → map resize-gate (r62) → compo
 | pawn-template-doc-blobs | 2,546 | PawnSpawnTemplate | G1a | DeadPendingDeletion (test-only) |
 | **Default-path total** | **536,745** | baseline constant | | −130 at r63 (SetTime) |
 
+**Measured progression:** 536,745 (r63 baseline) → **528,547** (r70b, XPTracker generative) →
+**~489,354** (r71 LIVE-PROVEN 2026-11-10: ch3-config 50,113 → kept 2,722 = the two PC-root walk-chains
+2,393 + the FTUE payload 329). The table's State column reflects r63; per-round deltas live in the
+phase narratives + `docs/STATUS.md`. Current region split: tail 151,108 + storage 168,668 + ch6
+127,314 + ch19-region 29,350 + pawn-delta 6,725 + login 3,467 + config 2,722 = 489,354.
+
 **Deleted at r63 G1a:** StatArrayWriteEmitter+Probe (1,298, gate-off since r36b; stats land via ch77),
 AppearanceGenuinePayloadProbe (7,442, v31/v32 trace route), NameUpdateBunch V1+KPrefix (128, the r50-law
 fatal form), enum entries `AOC_SEND_STAT_ARRAY`/`AOC_STAT_HANDLE`/`AOC_SEND_APPEARANCE_GENUINE`.
@@ -360,10 +366,10 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    runtime-side → kept spliced (~2.4kb wA+wB) with the **v56 BP dig** set to close it
    (`Debugging/x64_bp_setup_v56_pcroot_chain.dd64` + README). Result: `ReplaceWindowsWithGenerativeBlock` —
    nine fragments become FOUR; wA 26,842b→2,465b, wB 23,271b→5,915b; ch3-config captured region
-   50,113→~3,050 (both root chains + FTUE payload 329b), measured debt ~528,547→~481,300; production-reader
+   50,113→2,722 (both root chains 2,393 + FTUE payload 329), measured debt ~528,547→~489,354; production-reader
    walks exact to the last bit both windows; BuildCh3-level test proves zero captured triples + the name
    rewrite on every bunch. Suite 527/5/532. NEW live obligations (same gate): minted-id path registration,
-   empty-payload QC tolerance, FTUE header swap.
+   empty-payload QC tolerance, FTUE header swap. LIVE-PROVEN 2026-11-10 (r71 run): minted ids registered with all four checksums matching, QC/FTUE loaded + bound, XPTracker chain applied, empty-payload QC tolerated, zero critical errors, in-world; BitsLeft residuals = the known unaligned pInit bunch pair (521/545).
 4. Ch6 gamestate: blocks = FastArray deltas over the changelist grammar (decode, don't ship the 127k blob).
 5. Login leftovers: h69 = decode the `ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&)`
    codec (r63 signature pin; client handler = entry point) → emit from OUR ch14/ch114 streaming state, or
@@ -375,6 +381,81 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
 Zero capture arrays in non-test sources (ratchet asserts the empty ledger), provenance summary reads
 GENERATED 100%, no-captured-guid scan green on a live session, multi-character/multi-archetype live
 smoke (the state model finally allows it — the splices could only ever serve the bard), docs closed.
+
+## Remaining-program plan (2026-11-10, post-r71) — ordered path P1→P7
+
+**The rule that organizes the remaining digs (r71, unifies every observation):** payload framing
+follows the block header's `bHasRepLayout` — `[0][0]` Dynamic blocks carry LENGTH-FRAMED property
+streams (`[SerializeInt(ord,bound)][SIP(bits)][payload]`, v55 MAP-H fires: XPTracker, QuestConsumer);
+`bHasRepLayout=1` blocks (`[1][1]` actor roots AND `[1][0]` stably-named sub-objects) carry
+WALK-CHAINS (`[flag0][SIP visit-ord][layout-sized value]…[SIP0]`, driver `sub_44E4A40`, MAP-H
+silent: both PC roots AND the FTUE 329b payload — all three are MAP-H-silent in v55). One v56
+capture therefore closes ALL config remainders, not just the roots.
+
+- **P1 — v56 walk-chain capture → config 100% generative** (~2.7k bits; 1 capture + 1 code round).
+  **CLOSED r72b (2026-11-10 — LIVE-PROVEN + FLIPPED DEFAULT-ON):** capture ran clean — the walker fires
+  only at chain ENTRY (wB first Key = 9 ✓ fixture-confirmed), and the per-entry visit table proved
+  UNOBTAINABLE offline (chain values are layout-sized `SerializeItem` outputs; the anchored size-DFS
+  tiler proves no static model closes; WVAL/WNEXT never fire — r34 law). Shipped instead the
+  MINIMAL-CHAIN strategy over the two FIXTURE-proven anchors (wB = `[flag0][SIP 9][session pawn][SIP 53]
+  [FString name][SIP 0]`; wA + FTUE = 9b empty chains; r47 sparse precedent): gate
+  `AOC_PC_ROOTS_GENERATIVE` shipped OFF, was LIVE-PROVEN the same day (the client completed wA/wB at
+  exactly 1,315/4,638 all-generative bits and applied the XPTracker chain downstream in the same stream;
+  zero errors; the two remaining 'Corrupt partial bunch' warnings belong to the storage windows' pInits
+  — pre-existing, different region), FLIPPED DEFAULT-ON (r72b). **CONFIG REGION CLOSED: 50,113 → 0
+  captured bits on the default path** — the first ledger region fully retired. Probe retained for the
+  two gate-0 rollback paths + the walk-test oracle; entry+probe delete at G5.
+  Run `Debugging/x64_bp_setup_v56_pcroot_chain.dd64` per its README against the r71 host. Deliverables:
+  the PC-class visit table (ordinal → property + SerializeItem size — cross-name via the LogRep
+  `AddPropertyCmd` build-order lines + SDK order + value shapes; anchors first-visit 9 = pawn ref,
+  last 53 = design-name FString, wB 1,534b / wA 823b flush) and the FTUEComponent visit table.
+  Emission: our own minimal chains (r47 sparse precedent) — wB root `[flag0][SIP 9][session pawn]
+  [SIP cylVisit][minted cylinder]…[SIP 53][space-padded FString name][SIP 0]`, wA root = the needed
+  subset, FTUE = sparse zero-write candidate (fresh character = CDO tutorial flags). `PlayerConfigWindowProbe`
+  then drops off the default path entirely (rollback + test-oracle only). Optional SAME-round polish,
+  own gate: byte-pad the pInit first fragments (1,009→1,016 / 1,449→1,456, content shifted across the
+  split — the r39 law allows mid-block splits after the exports) to retire the BitsLeft=521/545
+  warning pair; A/B it in its own run AFTER the visit tables are read (one variable per live cycle).
+- **P2 — login leftovers (3,467b; zero dependencies, small blast radius).** h69 3,449b streaming-status
+  blob: decode with the existing readers → re-emit from OUR ch14/ch114 streaming state; if the decode
+  doesn't close in-round, A/B-retire (never sent pre-r49 — likely droppable behind one run).
+  Camera h50 18b packed FName: decode the packed form (candidate index 1331 vs the `sub_1637EE0` read).
+- **P3 — pawn post-init deltas 984/985/986 (6,725b).** Gated on the P4 inventory model (985 = a
+  `ClientReceiveStoragePayload` RPC record, 986 = the r39c record set with the UNPINNED 55-vs-57 handle
+  base — the live-pin lever still applies). 984 (67b NetDormancy) is trivially generative whenever P3 lands.
+- **P4 — ch3 post-init storage windows (168,668b; THE biggest single lever).** Sweep: `FItemStorageNode`
+  head + per-container MaximumItems (140/166/200/48 already pinned) + the item-value records.
+  **KICKOFF DECISION (user):** server-side inventory model — RECOMMENDED DEFAULT: semantically-decoded
+  bard gear as a C# table + generative EMPTY containers (no persistence pretence; the action bar
+  consumes the Equipment payload — r24-29 live-critical, so the live obligations are heavy: bar
+  populated + Quick Wit present + nothing dropped on the null-TargetStorage law). Unlocks P3 too.
+- **P5 — ch6 GameState window (127,314b; independent of P4).** Decode, don't ship: the blocks are
+  FastArray deltas over the changelist grammar; per-array decode → C# state → re-emit with the
+  existing delta writers. Self-contained; candidate to interleave whenever P4 stalls on the model decision.
+- **P6 — G3 appearance (region 29,350 + tail 151,108 = 180,458b; the deepest dig).** FIRST a cheap
+  offline TRIAGE of the tail probe (151,108b) into its block inventory + exact sizes (the ledger has
+  never been decomposed past region level; the Ability 13.9kb / Stats 57.5kb flag-1 payloads are known
+  occupants — confirm what the rest actually is before betting the round). Then the one IDA/x64dbg
+  job: the `FCharacterCustomizationSaveData` (ord-7, 0x202) struct-interior serializer via the
+  FStructProperty vtable (LIVE bytes — on-disk IDBs predate the build; validate against the three
+  refuted-framing scratch walks) → wire the existing `MorphBlockSynthesizer` member writers → flip
+  `AOC_SYNTH_MORPH` + `AOC_APPEARANCE_FROM_STORE` → then the ch19 wrapper block-by-block (SNA /
+  actor-root / BaseCharInfo / CombatInfo chains; the 5 marker blocks trivial; the 972 component-state
+  window + 983 equip delta + 985×4/986 re-push reuse P4's model). Policy allowance: any flag-1 payload
+  whose decode doesn't close stays LEDGER-LISTED with a named dig rather than faked.
+- **P7 — G5 certification.** Ratchet asserts the EMPTY capture set in non-test sources; `[Provenance]`
+  reads GENERATED 100%; no-captured-guid scan green on a live session; multi-archetype smoke (first
+  time possible — real state model); probes deleted per the flip-policy final step; docs closed.
+
+**Parallel, NOT ledger debt (schedule by function, not by the ratchet):** the ch77 ability-reply
+generation (G2 step 2a — the record grammar + per-press effect records; the replay route is DEAD since
+r63 and default-OFF). The world currently runs without press effects; when parity matters, that's
+G2's own track, independent of P1–P7.
+
+**Sequencing rationale:** P1 closes the started front for one capture; P2 is the smallest independent
+win; P4 (with P3 riding it) is the biggest byte lever and carries the only real design decision;
+P5 is the best interleave when P4 stalls; P6 is deepest and benefits from everything the earlier
+rounds teach about FastArray/walk-chain state models; P7 is the gate the ratchet already enforces.
 
 ## Verification
 

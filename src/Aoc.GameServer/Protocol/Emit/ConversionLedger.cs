@@ -73,9 +73,12 @@ public static class ConversionLedger
         new(
             EmissionProvenance.Regions.Ch3Config,
             nameof(PlayerConfigWindowProbe),
-            () => PlayerConfigWindowProbe.Fragments.Sum(f => f.ContentBits),                  // 50,113
+            () => PlayerConfigWindowProbe.Fragments.Sum(f => f.ContentBits),                  // 50,113 captured-baseline
             LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
-            "window A quest (NarrativeQuestInstance + 32-entry ObjectiveMarkerItem) + window B design maps (G2 map writer)"),
+            "DEFAULT-GENERATIVE r72b (LIVE-PROVEN r72 - windows complete at 1,315/4,638 all-generative: minted exports + "
+            + "XPTracker + sparse QC + minimal walk-chains [ord9 pawn][ord53 name][SIP0] + empty FTUE). Captured bits ride "
+            + "ONLY the two gate-0 rollback paths + the walk-test oracle now; the entry leaves with the probe when the "
+            + "rollback obligation releases (G5). Splicing kept honest per NoConvertedEntry_RidesTheDefaultPathList."),
         new(
             EmissionProvenance.Regions.Ch19AppearanceRegion,
             nameof(AppearanceChainRegionProbe),

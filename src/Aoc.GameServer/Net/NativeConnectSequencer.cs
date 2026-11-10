@@ -536,7 +536,8 @@ public sealed class NativeConnectSequencer : IDisposable
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PLAYER_CONFIG, true))
                 {
                     ushort pcSeq = session.NextReliableChSeq(PlayerConfigWindowProbe.Channel);
-                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName, GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true));
+                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName, GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true),
+                        GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PC_ROOTS_GENERATIVE, true));
                     for (int pc = 0; pc < pcBunches.Count; pc++)
                     {
                         ushort seq = (ushort)((pcSeq + pc) & 0x3FF);
@@ -544,7 +545,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             PlayerConfigWindowProbe.Channel, seq, pcBunches[pc], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B, windowB={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true) ? "GENERATIVE" : "spliced")}) sent BEFORE the storage windows -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B, windowB={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true) ? "GENERATIVE" : "spliced")}, roots={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PC_ROOTS_GENERATIVE, true) ? "GEN" : "spliced")}) sent BEFORE the storage windows -> {session.ClientKey}");
                 }
 
                 // ROUND 28 (2026-10-21): the ch3 post-init storage windows - THE ACTION-BAR

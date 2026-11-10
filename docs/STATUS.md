@@ -3637,14 +3637,74 @@ Arbitration: both converted streams walk the PRODUCTION readers exact to the las
 [minted FTUE 329]); kept regions bit-exact vs capture modulo the in-swap cylinder remap; a
 BuildCh3-level test asserts ZERO captured triples (components + pawn + PC) and the same-length
 design-name rewrite survive on every emitted bunch. Provenance: generative 5,658 of 8,380 window
-bits; the measured default-path captured debt DROPS ~528,547 -> ~481,300 (the ch3-config region:
-50,113 -> ~3,050 kept-captured = both PC-root chains + the FTUE payload). Suite 527/5/532 +
+bits; the measured default-path captured debt ~528,547 -> ~489,354 (the ch3-config region:
+50,113 -> 2,722 kept-captured = both PC-root chains + the FTUE payload). Suite 527/5/532 +
 DocTests 9/9 + Protocol 154/154; stamp r71 (RESTART the host, check the [HOST] line). SAME GATE
 (AOC_WINDOW_B_GENERATIVE, default ON; 0 = the full captured replay) - the r70 stage already
 carried the live-proof obligation for the shared mechanics (sparse sub-object writes +
 re-fragmentation); the NEW live obligations this round adds: the minted-id path registration
 (RegisterNetGUIDFromPath under our session ids + our checksum values), the empty-payload QC block
 tolerance, and the FTUE header swap - the confirming run is next.
+LIVE PROOF r71 (2026-11-10T17:37 run, user - CLEAN): all THREE new obligations verified by the client's own
+lines - RegisterNetGUIDFromPath_Client bound QuestConsumerComponent(5504504932547471959)/FTUE Component
+(17052162701813204517)/XPTracker(10314181656272713407)/CollisionCylinder(3368401105736568749) - OUR minted
+ids, outer = session PC 16777216 / pawn 16777218 - with ALL FOUR checksums matching (11800912/852285457/
+58091985/3094778671); QuestConsumerComponent + FTUEComponent InternalLoadObject-loaded from their NetGUIDs;
+XPTracker CreateReplicator + FastArrayDeltaSerialize FDesignDataObjectIdFPurchasedSkillRanksMapElement x4 =
+the generative chain applied under the minted registration; ZERO ObjectiveMarkerItem activity + zero errors =
+the EMPTY-PAYLOAD QC block tolerated (component exists at CDO-empty; no CreateReplicator - lazy, nothing to
+replicate; quest UI = correctly empty for a fresh character). ZERO critical net errors (no checksum/termination/
+ReadContentBlock/ReceivedBunchFail); LogNet warnings = the known r4x-era family + the BitsLeft residual PAIR
+(521/545 = the two byte-unaligned captured pInit bunch sizes 1,009-488 / 1,449-904 - same known geometry,
+windows reassemble + apply correctly). In-world confirmed by the user. r71 conversion = LIVE-PROVEN, default
+ON unchanged. Measured kept-captured ch3-config = 2,722 bits (wA root 841 + FTUE payload 329 + wB root 1,552;
+generative 5,658) -> default-path captured debt ~528,547 -> ~489,354 ([-39,193] - to be confirmed against the
+next host [Provenance] line; the earlier ~481,300 was a subtraction error corrected here).
+
+### 2026-11-10 - round 72 (P1 EXECUTED - THE v56 CAPTURE + THE PC-ROOT WALK-CHAINS GO GENERATIVE,
+GATE AOC_PC_ROOTS_GENERATIVE DEFAULT OFF): the user ran the v56 BP set (capture:
+ClientLogs/x64dbg_TraceExecLogger_v56_pcroot_chain.txt). FINDINGS: (a) CH-W fires ONCE per chain at the
+walker entry - the wB window-root chain's first Key = 9 CONFIRMS the fixture anchor (18 walk-chain
+preludes across the session = every [1][x] block incl. our open roots); (b) the hoped-for per-entry
+visit table did NOT come: CH-A's reader-offset read ({d:[[rsp+0x28]+0xA0]}) returns garbage in this
+function's frame (v32's proven prelude form is {p:[rsp+0x30]}) and CH-S's CmdIdx offset is stale;
+(c) a static tiling solve (TmpPcRootChainSolver, anchored DFS + FString self-description) PROVED the
+offline tiling impossible: chain values are per-type SerializeItem outputs (TArrays/structs dynamic,
+the rest layout-sized) - without the runtime table no size-candidate search closes; WVAL/WNEXT never
+fire (the r34 law). RESOLUTION - MINIMAL-CHAIN STRATEGY (the r47 precedent: the LIVE-PROVEN open root
+[flag0][SIP19][PS][SIP22][FVector][SIP0] simply omits ordinals 1/24/52): emit only entries whose
+values we can build from session state - wB root chain = [flag0][SIP 9][session pawn triple 128b]
+[SIP 53][FString characterName][SIP 0] (257b for 8-char names; the two anchors are FIXTURE-proven:
+pawn guid @1476, ord-53 'RandomChar' FString @2873); wA root + FTUE payload = the 9b EMPTY chain
+[flag0][SIP 0] (the r40/r28 A1 form - zero data nodes, clean exit, live-proven on actor-opens). All
+other captured-chain visits are CDO-default-able for a fresh session (their state arrives via the
+possession route + the exports; the UI tag is the one non-redundant property - kept). NEW:
+PcRootChainEmitter.cs; ReplaceWindowsWithGenerativeBlock(fragments, pawn, pc, characterName,
+rootsGenerative) swaps the three kept regions under the new gate (their headers already generative);
+sequencer passes AOC_PC_ROOTS_GENERATIVE (default false per flip policy) + logs roots=GEN|spliced.
+WITH THE GATE ON THE CONFIG WINDOWS ARE 100% GENERATIVE: wA 1,315b / wB 4,638b, every fragment bit
+generative (test asserts genBits == ContentBits per fragment), captured config debt 2,722 -> 0
+(default-path ~489,354 -> ~486,632 once proven + flipped), zero captured triples anywhere in either
+window. Integration arbitration: wB chain re-reads flag/9/pawn-triple/53/"TestChar"/0 EXACT-flush;
+both windows walk the production readers to the last bit (roots parse as ActorRootRepLayout/Stably
+named with the new payload SIPs). Stamp r72; suite 528/5/533. REFUTATION SIGNAL for the minimal model
+(in the live run): any UI/HUD/quest-panel/character-state anomaly that the spliced roots used to cover
+-> re-run v56 with the v32 prelude form ({p:[rsp+0x30]}) + a per-entry reader-Pos trace inside
+sub_44E4A40's loop (README v56 notes) to get the full table, then add the missing visits.
+LIVE PROOF r72 (same day, the user's run with AOC_PC_ROOTS_GENERATIVE=1, stamp verified): the client
+completed BOTH windows at EXACTLY the new all-generative sizes - ch3 Seq 592 (1,009b pInit) + Seq 593
+'Completed Partial Bunch total=306' (= wA 1,315) and Seq 594 (1,449b) + Seq 595 'Completed total=3,189'
+(= wB 4,638) - with the XPTracker 'FastArrayDeltaSerialize for FDesignDataObjectIdFPurchasedSkillRanks
+MapElement' x4 applied DOWNSTREAM in the same stream (a root framing error would have desynced it), QC x3
++ FTUE loaded at their minted ids, all four class checksums matched, ZERO Error/Fatal lines. The two
+'Corrupt partial bunch' warnings (BitsLeft 521/545) belong to the STORAGE windows' pInits (they complete
+at Seq 600/604 with ItemStorage payloads applied) - pre-existing, different region, untouched by r72.
+FLIPPED DEFAULT ON (r72b): sequencer default true + log roots=GEN, stamp r72b; rollback =
+AOC_PC_ROOTS_GENERATIVE 0 (or AOC_WINDOW_B_GENERATIVE 0 for the full captured replay). THE ch3-CONFIG
+REGION IS CLOSED: default-path captured config bytes 50,113 -> 0. Ledger governance note: the row keeps
+LedgerState.Splicing BY DEFINITION (the ratchet's NoConvertedEntry test marks Converted only when the
+probe entry itself is removed) - the entry + PlayerConfigWindowProbe leave together when the rollback
+obligation releases (G5).
 
 ## End-to-end state
 
@@ -3670,7 +3730,7 @@ the round log above carries the full arc r23-r63):
 
 | Item | Since | Owner doc | Status |
 |------|-------|-----------|--------|
-| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745) |
+| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745). Post-r71 ORDERING = plan section `Remaining-program plan P1-P7` (2026-11-10): P1 v56 walk-chain capture -> config 100% generative (kept 2,722 = roots 2,393 + FTUE 329; rule: bHasRepLayout=1 payloads are walk-chains - roots AND FTUE, MAP-H silent); P2 login leftovers 3,467; P3 pawn deltas 6,725 (rides P4); P4 storage windows 168,668 (KICKOFF DECISION: inventory model, recommended bard-gear table + empty containers); P5 ch6 127,314; P6 appearance 180,458 (tail TRIAGE first, then the struct-serializer dig); P7 certification. Debt 489,354 (measured r71 split in plan ledger). P1 EXECUTED r72: v56 captured (walker-entry confirms ord 9; per-entry table unavailable offline - static tiling PROVEN impossible), minimal generative root chains LIVE-PROVEN + FLIPPED DEFAULT ON (r72b) - ch3-config region CLOSED (0 captured bits on the default path; measured total debt ~486,632). NEXT = P2 login leftovers (3,467: h69 blob + camera FName) or P4 storage (needs the inventory-model decision). |
 | **ch77 ability reply** | r58/r63 | same plan, §G2 | **REPLAY DEAD + default OFF** (2026-11-08 calibration: the 4805 truncation framing held and the stat FastArrays APPLIED, but captured component checksums -> NetChecksumMismatch FATAL); generative replacement = G2 |
 | Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **CLOSED** - superseded by M6 (runs 5/6, 2026-09-30: in-world at the exact SpawnProfile coordinates + render) and the r49-r51 in-world milestones |
 | Chat novel-message emission + live render gate (M3 follow-on): mapping `field0`/`field1`/`field2` + 3/11-bit gap + 26-bit `0x32` tail for an arbitrary message (vs the GameSystemsPlugin SDK header `FClientSendChatData`), and the real-client chat render gate | 2026-08-15 | `wire/Chat_Wire_Format.md` §7 | **DEFERRED** — M3 closed on byte-fidelity only; writer is reader-inverse (round-trips decoded capture values), not a from-scratch encoder |
@@ -4158,7 +4218,8 @@ Verified on this box:
 | `AOC_SEND_PC_POSTINIT` | **on** | the ch3 post-init storage windows + plains + wrapped (round 28c) - 168,668 captured bits, ledger G4 |
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
-| `AOC_WINDOW_B_GENERATIVE` | **on** (r70b XPTracker LIVE-PROVEN; r71 extends - live re-check owed) | BOTH config windows generative: pInit exports (minted ids + verified class checksums), XPTracker, SPARSE QuestConsumer (both windows), FTUE header; kept-captured = the two PC-root walk-chains (~2.4kb, v56 dig) + FTUE payload 329b - 0 = the captured replay |
+| `AOC_WINDOW_B_GENERATIVE` | **on** (r70b + r71 both LIVE-PROVEN 2026-11-10) | BOTH config windows generative: pInit exports (minted ids + verified class checksums), XPTracker, SPARSE QuestConsumer (both windows), FTUE header; kept-captured = the two PC-root walk-chains (~2.4kb, v56 dig) + FTUE payload 329b - 0 = the captured replay |
+| `AOC_PC_ROOTS_GENERATIVE` | **on** (r72b: LIVE-PROVEN r72 - both windows completed at the exact all-generative sizes) | PC-root walk-chain payloads generative (wB = [ord9 pawn][ord53 name FString] minimal chain; wA + FTUE = 9b empty chains) - 0 = the captured chains; ch3-config region now 0 captured |
 | `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |
 | `AOC_PATCH_CHAR_NAME` | **on** | the BaseCharacterInfo name field rewrite (same-length; degrades to verbatim + warning if the anchor misses) |
 | `AOC_BIND_RESOURCE_STORAGE` | **on** | the r40 class-carrying ResourceStorage creation-block splice (generative bits; converts the r32 NULL-TargetStorage drop) |

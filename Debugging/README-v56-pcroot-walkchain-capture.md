@@ -1,5 +1,22 @@
 # x64dbg capture v56: the PC-root WALK-CHAIN visit table (G4 head conversion finale)
 
+> **RUN + VERDICT 2026-11-10 (r72)** — capture clean (ClientLogs/x64dbg_TraceExecLogger_v56_pcroot_chain.txt):
+> 18 walk-chain preludes fired; **CH-W fires ONCE per chain at the walker entry**, and the wB window-root
+> chain's first Key = **9** — confirming the fixture anchor. The hoped-for per-entry visit table did NOT
+> come from this BP placement (CH-A's `{d:[[rsp+0x28]+0xA0]}` reader read = garbage Total=2 in this
+> function's frame — v32's proven form uses **`{p:[rsp+0x30]}`**; CH-S `{d:[rsp+0x48]}` CmdIdx printed
+> pointer-family values = stale v3-era offsets). Static tiling of the chains was then PROVEN IMPOSSIBLE
+> (`TmpPcRootChainSolver`: the values are per-type `SerializeItem` outputs — TArrays/structs are
+> self-describing, everything else is layout-sized — so no size-candidate DFS closes without the runtime
+> table, and the WVAL/WNEXT position levers never fire, the r34 law). **Resolution shipped instead:**
+> MINIMAL generative chains over the two bits the FIXTURE itself proves (ord 9 = pawn ref @1476;
+> ord 53 = design-name FString @2873; `SIP(0)` terminator) + empty `[flag0][SIP(0)]` chains for wA root
+> and FTUE — the r47 sparse-chain precedent (the live-proven open root skips ordinals 1/24/52). Gate
+> `AOC_PC_ROOTS_GENERATIVE` default OFF pending the confirming run. IF that run shows a property the
+> windows must deliver that no other route covers: re-run with the v32 prelude form
+> (`Ar={p:[rsp+0x30]} Total={d:[[rsp+0x30]+0xA0]}`) plus a reader-Pos trace inside `sub_44E4A40`'s entry
+> loop (find the loop body via the walker's [rcx+0x90] key-compare) for the per-entry table.
+
 **Goal (G4 window head, final spliced region — r71, 2026-11-09):** the two config windows'
 `[1][1]` ActorRootRepLayout blocks are the ONLY substantial captured regions left in the ch3
 config windows (wB 1,552b payload, wA 841b; the FTUE 329b payload is the other remainder).

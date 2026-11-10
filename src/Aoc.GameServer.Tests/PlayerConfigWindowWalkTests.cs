@@ -325,6 +325,89 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
             "design-name rewrite missing");
     }
 
+    /// <summary>
+    /// r72 INTEGRATION ARBITRATION (AOC_PC_ROOTS_GENERATIVE path): with roots generative the LAST
+    /// captured regions are gone - wB = [gen exports 1449][gen root 18+257][gen XP 2775][gen QC 139]
+    /// = 4,638b and wA = [gen exports 1009][gen root 10+9][gen QC 139][gen FTUE hdr 139 + empty
+    /// chain 9] = 1,315b, EVERY fragment bit generative. The wB root chain re-reads as
+    /// flag0/[SIP 9][session pawn triple]/[SIP 53]["TestChar" FString]/[SIP 0] flush; wA root and
+    /// the FTUE payload re-read as the 9b empty chain; zero captured triples anywhere.
+    /// </summary>
+    [Fact]
+    public void Windows_GenerativeRoots_r72_WindowsAreFullyGenerative()
+    {
+        const ulong SessionPawn = 0x5100_0001UL, SessionPc = 0x5200_0002UL;
+        var (frags, genBits) = PlayerConfigEmitter.ReplaceWindowsWithGenerativeBlock(
+            PlayerConfigWindowProbe.Fragments, SessionPawn, SessionPc, "TestChar", rootsGenerative: true);
+        Assert.Equal(4, frags.Length);
+        Assert.Equal(frags.Select(f => f.ContentBits).ToArray(), genBits);   // 100% generative
+
+        byte[] wa = MergeMany(frags.Take(2), out int waBits);
+        byte[] wb = MergeMany(frags.Skip(2), out int wbBits);
+        Assert.Equal(1315, waBits);
+        Assert.Equal(4638, wbBits);   // "TestChar" = 8 chars -> FString 104b -> root chain 257b
+
+        ulong xp = PlayerConfigEmitter.XpTrackerObjId(SessionPc),
+            qc = PlayerConfigEmitter.QuestConsumerObjId(SessionPc),
+            ftue = PlayerConfigEmitter.FtueObjId(SessionPc);
+
+        // ---- wB: generative root chain re-read + blocks ----
+        Assert.Equal(1449, ParseExportSection(wb, wbBits));
+        var (blocksB, endB) = Walk(wb, wbBits, 1449, forceGuid: true);
+        Assert.Equal(wbBits, endB);
+        Assert.Equal(3, blocksB.Count);
+        Assert.Equal(ContentBlockReader.BlockType.ActorRootRepLayout, blocksB[0].Type);
+        Assert.Equal(257, blocksB[0].PayloadBits);
+        var rr = new Ue5BitReader(wb, wbBits) { Position = blocksB[0].StartBit + 18 };   // [1][1]+SIP(257)=18
+        Assert.Equal(0, rr.ReadBit());
+        Assert.Equal(9UL, rr.ReadSip()!.Value);                       // visit 9 = pawn ref
+        Assert.Equal(SessionPawn & 0xFFFFFFFFUL, rr.ReadUInt32());
+        Assert.Equal(SessionPawn >> 32, rr.ReadUInt32());
+        Assert.Equal(60UL, rr.ReadUInt32());
+        Assert.Equal((ulong)SpawnEmitters.RandomHash(SessionPawn), rr.ReadUInt32());
+        Assert.Equal(53UL, rr.ReadSip()!.Value);                      // visit 53 = design name
+        Assert.Equal(9UL, rr.ReadUInt32());                           // "TestChar" + NUL
+        var nameBytes = new byte[9];
+        for (int q = 0; q < 9; q++)
+        {
+            int c = 0;
+            for (int r2 = 0; r2 < 8; r2++) { if (rr.ReadBit() != 0) { c |= 1 << r2; } }
+            nameBytes[q] = (byte)c;
+        }
+        Assert.Equal("TestChar", System.Text.Encoding.ASCII.GetString(nameBytes).TrimEnd('\0'));
+        Assert.Equal(0UL, rr.ReadSip()!.Value);                       // terminator
+        Assert.Equal(blocksB[0].StartBit + blocksB[0].ConsumedBits, rr.Position);
+        Assert.Equal(xp, blocksB[1].SubGuid.ObjectId);
+        Assert.Equal(2628, blocksB[1].PayloadBits);
+        Assert.Equal(qc, blocksB[2].SubGuid.ObjectId);
+        Assert.Equal(0, blocksB[2].PayloadBits);
+
+        // ---- wA: empty chains ----
+        Assert.Equal(1009, ParseExportSection(wa, waBits));
+        var (blocksA, endA) = Walk(wa, waBits, 1009, forceGuid: true);
+        Assert.Equal(waBits, endA);
+        Assert.Equal(3, blocksA.Count);
+        Assert.Equal(9, blocksA[0].PayloadBits);
+        var ar = new Ue5BitReader(wa, waBits) { Position = blocksA[0].StartBit + 10 };   // [1][1]+SIP(9)=10
+        Assert.Equal(0, ar.ReadBit());
+        Assert.Equal(0UL, ar.ReadSip()!.Value);                       // empty chain
+        Assert.Equal(qc, blocksA[1].SubGuid.ObjectId);
+        Assert.Equal(0, blocksA[1].PayloadBits);
+        Assert.Equal(ftue, blocksA[2].SubGuid.ObjectId);
+        Assert.Equal(9, blocksA[2].PayloadBits);
+
+        foreach ((byte[] buf, int total) in new[] { (wa, waBits), (wb, wbBits) })
+        {
+            foreach (ulong obj in new ulong[] { 10341578, 10341534, 10341536, 10341558, 10341538, 10341530 })
+            {
+                Assert.False(ContainsGuidTriple(buf, total, obj, 60, 1860730596),
+                    $"captured triple {obj} survived the generative roots");
+            }
+        }
+        output.WriteLine($"generative roots r72: wA {waBits}b / wB {wbBits}b fully generative, " +
+            "wB chain flag/9/pawn/53/name/0 re-reads flush");
+    }
+
     private static void AssertCylRemapped(byte[] buf, int at, ulong cyl)
     {
         ulong[] exp = [cyl & 0xFFFFFFFFUL, cyl >> 32, 60UL, SpawnEmitters.RandomHash(cyl)];
