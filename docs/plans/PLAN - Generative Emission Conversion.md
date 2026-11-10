@@ -255,6 +255,91 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    rows for the other classes (the gathering-skill ids came from the `Metalworking` record's binary rows +
    `SkillRank_*` name records — the same extraction generalizes; the class-grant skills = the per-class
    `GetSkillPurchased` guards, corpus ready: `Debugging/output/dbc/records.tsv`, 93 expressions).
+   **HEAD-AUTHORING PROBE (2026-11-08, `TmpLevelingMapsScan`) — corrects the "reproduce the head" target:**
+   a scan of the WHOLE XPTracker payload finds exactly 16 design-id-family keys, ALL in the 8751..11199
+   Skill/SkillRank chain — **ZERO design-id keys in the 5,603-bit head**. The head (leading ordinal-SIP,
+   1931/5603 set-bit density, no design keys) is the GENUINE CHARACTER's own Experience/Debt/Certification
+   FFMap state, NOT progression data we must clone. So bit-exact-vs-capture is the WRONG validator for a
+   fresh server-owned bard: like r47's OUR CHAIN (which SKIPPED visits 1/24/52 and still worked live), the
+   generative XPTracker write = `[0][SIP(map-node ordinal)]<our SkillPoint+SkillRank chain>[SIP(0)]` — a
+   SPARSE chain touching only the map node, no XP/cert. That shrinks the remaining work to TWO facts, not a
+   whole-container decode: (a) the map-node walk ORDINAL (r53-D ~102–106, offline-derivable from the
+   Dumper-7 flattened ULevelingComponent order), and (b) the FFMap-node `SerializeItem` framing that wraps
+   the entry chain (the count/terminator immediately before 8751 — a single focused IDA lookup of the map
+   property's vtable+200). Validator = OUR reader walks OUR emitted window-B cleanly + ONE live run (the
+   visit-set confirmation), not a head byte-match.
+   **FFMap IDA FOLLOW-UP + CAPTURE PRE-FRAME (2026-11-08, `TmpLevelingHeadClusters`, IDB reopened):** the
+   five maps are reflection-typed `FFMap<…>` = **`TFastMap<FDesignDataObjectId, V>`** (elements
+   `FDesignDataObjectId<uint16|FPurchasedSkillRanks|int64>MapElement`, `OnRep_*FastMap` in GameSystemsPlugin);
+   the wire element = `[objectId u64][tableTypeId u64][value]` — EXACTLY `MapEntryWriter` (independently
+   bit-exact over 2,448b, so the format needs no further IDA). New capture facts: the head is dominated by a
+   **233-bit-stride record ×22 @3454..~8580** (one constant recurring at every offset mod 233) = the genuine
+   character's XP/ledger block; and **there is NO count-SIP immediately before the chain** (bits 8720..8750
+   all zero) — the entries chain contiguously, terminated by the BLOCK-PAYLOAD SIP flush at 11199 (why the
+   r61/r62 fresh-map write hit "Array Property Improperly Terminated"). VERDICT: the encoding is fully known;
+   the ONE remaining unknown for a live-valid XPTracker emit is the **map-node walk ordinal**, which is
+   runtime `FRepLayout` data (the flattened parent-node index), NOT statically present. Fastest pin = a live
+   BP on the walker's MATCH path (`sub_44E65EC`, the "WALK-MATCH" set r34) logging the wire ordinal as it
+   routes a FastMap value — a single read, then the sparse emit is fully determined. (No emitter shipped:
+   guessing the ordinal would break the clean state we just reached.)
+   **CAPTURE SET AUTHORED (2026-11-09):** `Debugging/x64_bp_setup_v55_leveling_ordinal.dd64` +
+   `Debugging/README-v55-leveling-ordinal-capture.md`. Runtime location = the field-space builder
+   `sub_1637460` property-insert @`0x1637813` (`[rbx+8]` = assigned handle) + the wire read `sub_3F2DC60`:
+   handle @`0x3F2E0A6`, payload+FProperty @`0x3F2E2D4`. The read is NAME-FREE — the handle whose payload
+   spans the known 2,448-bit chain IS the map-node ordinal (the on-disk fname dict is a sparse subset).
+   RVAs/oldbytes from the round-45 proven field-space dump; NOT the r34 WALK-MATCH `sub_44E65EC` (never
+   fired — the `sub_3F2DC60` property stream is the working path). One world-entry capture pins it → emitter unblocked.
+   **V55 CAPTURE VERDICT (2026-11-09, round 69) — BOTH FACTS ANSWERED, emitter UNBLOCKED.** Capture complete
+   (`ClientLogs/x64dbg_TraceExecLogger_v55_leveling_ordinal.txt`, all 4 BPs fired, zero oldbytes rejections).
+   The builder node pointer EQUALS the wire `head=` pointer per component (node identity proven, not inferred):
+   (1) **XPTracker = ULevelingComponent, five replicated handles 2..6 = exactly its five Net `*FastMap`
+   members in SDK declaration order** — Experience=2, SkillPoint=3, ExperienceDebt=4, LevelingCertifications=5,
+   **SkillTreePurchases=6 ← THE map-node ordinal** (its wire write `P=2609` spans the 2,448-bit chain flush at
+   the payload end — the name-free read from the README). (2) The DynamicSubObject payload IS the
+   `PostV3PropertyStream` grammar — `[SerializeInt(handle, bound∈{11..13})][SIP(payloadBits)][payload]` × n,
+   **no terminator, ends flush**; every captured width reproduces at bound 13 (2→4b, 3→4b, 4→4b, 5→3b, 6→3b).
+   The capture character's XPTracker stream = h2:129 + h5:5255 + h6:2609. (3) **FFMap delta header framing
+   (fact (b)) = `[u32 AllocCount][u64 0][u32 NumChanged][1b][u32]`** before the elements: h6 = `25/0/12/0/1`
+   landing the cursor EXACTLY on chain @8751; h2 = `3/0/0` + `1b=1` (cleared empty map); h5 = `89/0/44` + `0`
+   + 22×233b records — **the 233-stride "XP ledger" is IDENTIFIED as LevelingCertifications (h5)**, and the
+   r67 head-decode ("head = the character's other FFMap state, zero design keys") is CONFIRMED as
+   h2+h5 writes. (4) QuestConsumer (builder node == wire head too): 7 replicated handles 2..8; window A
+   payload = [h2:5643][h3:11905][4:6753], window B = [h3:11905] flush (h3 = the objective array; the class is
+   ABSENT from the on-disk SDK dump — runtime counts are the source). Durable: two new walk Facts in
+   `PlayerConfigWindowWalkTests` assert the ordinals + header + flush (suite 517/5/522). The generative
+   XPTracker write is now fully determined: `[SerializeInt(6,13)][SIP(len)][25/0/12/0/1 header + our named
+   LevelingDesignMaps chain]` — sparse (fresh bard skips h2/h5; whether the client tolerates the skip is the
+   live-run confirmation, per r47 sparse-precedent it does).
+   **EMITTER SHIPPED OFFLINE (2026-11-09, round 69):** `src/Aoc.GameServer/Protocol/Emit/LevelingComponentEmitter.cs`
+   (+ `LevelingComponentEmitterTests`, 3 green): the complete XPTracker DynamicSubObject block generator
+   (`WriteXpTrackerBlock` — [0][0][raw-128][stably=1][SIP] header + sparse ord-6 stream), the FFMap delta-header
+   writer, and the named-grant constants (alloc 25 / changed 12 / tail 1). Arbitrated offline three ways: parses
+   back through the production `ContentBlockReader` with EXACT consumption (block = 147+2,628b; the h6 entry's
+   2,628 == the capture's 3+16+2,609), the stream walks as one flush entry carrying ordinal 6, and for
+   `BardFixtureState` the rendered map payload is **bit-exact vs the capture bits 8590..11199** (reader-side
+   oracle = the canonical conversion pattern).
+   **INTEGRATED GATE-OFF (2026-11-09, round 70):** `PlayerConfigEmitter.ReplaceWindowBWithGenerativeBlock`
+   (gate `AOC_WINDOW_B_GENERATIVE`, default OFF = byte-identical replay) splices the generative block for the
+   captured 8,198b at merged 3001..11199 and re-fragments window B to [1449 pInit+exports][7616][7616][1167
+   final] (captured 993/994/996 flags per role, 7,616b cap; remap loop no-ops inside the generative region;
+   provenance split 15,073 captured + 2,775 generative). The block references (10341578, srv60, rnd 0x6EE87EE4)
+   = the id the window's OWN pInit export section registers (never remapped — reference the registration,
+   do not re-derive). Integration arbitration offline (gate-path test): the swapped stream walks through the
+   PRODUCTION readers exact to the last bit (17,848b: exports@1449 + PC root + [Dynamic 10341578 stably
+   payload 2628] + QuestConsumer 11925), middle block re-reads as ONE flush entry at ordinal 6 + delta header
+   + 16-row chain flush; head+tail bit-exact vs the capture. Suite 521/526, stamp r70.
+   **LIVE-PROVEN + FLIPPED DEFAULT-ON (2026-11-09, r70b):** the user's run (ClientLogs/AOC.log 04:52–04:54)
+   is a CLEAN PASS — the client registered the XPTracker path guid ("XPTracker has network checksum 58091985"),
+   loaded the LevelingComponent under our PC, created its replicator, and **`FastArrayDeltaSerialize for
+   FDesignDataObjectIdFPurchasedSkillRanksMapElement` consumed our sparse 25/0/12/0/1 + 16-entry chain** (the
+   element-type name independently confirms the FFMap delta = FastArray-delta grammar). No termination/checksum
+   errors; in-world stable; error profile identical to the pre-change baseline (the known BitsLeft=545 ch3
+   residual unchanged). THE SPARSE SKIP (no Experience/Certification writes) is TOLERATED — the r47 precedent
+   held. Flip executed (sequencer default true, stamp r70b); measured default-path captured debt
+   536,745 → **528,547 (−8,198)** — the first reduction on the ch3-config region since the ratchet shipped.
+   REMAINING for full G4 window-B closure: convert the still-spliced head (pInit exports + PC root 1,552b) and
+   the QuestConsumer objective array (11,925b — ordinals 2/3/4 now known, h3 = the array; window A rides the
+   same object), each further shrinking ledger entry G4.
 4. Ch6 gamestate: blocks = FastArray deltas over the changelist grammar (decode, don't ship the 127k blob).
 5. Login leftovers: h69 = decode the `ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&)`
    codec (r63 signature pin; client handler = entry point) → emit from OUR ch14/ch114 streaming state, or

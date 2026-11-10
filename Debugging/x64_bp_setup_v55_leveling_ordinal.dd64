@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x1637813",
+   "enabled": true,
+   "oldbytes": "0x43C6",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "MAP B1 builder property-insert",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== MAP-B1 PROP h={p:[rbx+8]} obj={p:r12} name={p:[r12+8]} hash={p:[rbx+C]} node={p:rdi} nstart={p:[rdi]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3F2DC60",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "MAP A ReadPropertyChangeHeader entry",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== MAP-A LIST actor={p:rdx} head={p:r8} start={p:[r8]} cnt={p:[r8+28]} entries={p:[r8+20]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3F2E0A6",
+   "enabled": true,
+   "oldbytes": "0x138B",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "MAP H wire handle (ordinal) read",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== MAP-H HANDLE h={d:[rbp+0x77].4} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x3F2E2D4",
+   "enabled": true,
+   "oldbytes": "0x8B44",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "MAP P payload + resolved FProperty",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"=== MAP-P PAYLOAD P={d:[rbp-0x41].4} prop={p:[r15]} pos={d:[r12+0xA8]} total={d:[r12+0xA0]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}

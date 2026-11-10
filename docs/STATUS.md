@@ -3517,6 +3517,91 @@ The 5,603-bit XPTracker head is the OTHER ULevelingComponent FFMaps (Experience/
 FastArray bulk writes = the next decode target. No code touched (docs only); suites unchanged (GameServer
 511/5/516, DocTests 9/9). Plan doc G4 item 3 updated with the full verdict.
 
+### 2026-11-09 - round 68 (THE MAP-NODE-ORDINAL CAPTURE SET AUTHORED - the emitter's last unknown is
+now a one-run read): runtime-located the data. The ULevelingComponent (XPTracker) FastMap walk ordinals
+are FRepLayout field-space HANDLES, assigned by the segment builder sub_1637460 at 0x1637813 ([rbx+8]=the
+assigned handle, [r12+8]=the property FName) and consumed on the wire by ReadPropertyChangeHeader
+sub_3F2DC60 (handle @0x3F2E0A6 [rbp+0x77]; payloadBits + resolved FProperty* @0x3F2E2D4 r15). AUTHORED
+`Debugging/x64_bp_setup_v55_leveling_ordinal.dd64` (4 log-only BPs; module-relative so no rebase; oldbytes
+from the round-45 proven field-space dump guard against a stale-RVA mis-hit) + a README. The read is
+NAME-FREE (the on-disk ClientLogs/fname_dictionary.json is a sparse subset, no *FastMap entries): the wire
+handle whose payload spans the known 2,448-bit design-map chain IS the map-node ordinal. NOT the r34
+WALK-MATCH sub_44E65EC (never fired). World entry alone builds the component field space - one capture,
+then G4 window-B's sparse XPTracker emit is fully determined. No client run performed (user-driven); no
+code changed. DocTests 9/9.
+
+
+### 2026-11-09 - round 69 (THE V55 CAPTURE RUNS - THE MAP-NODE ORDINAL IS 6, THE STREAM GRAMMAR
+CONFIRMS, THE EMITTER IS UNBLOCKED): the user ran the v55 set (all 4 BPs fired, zero oldbytes
+rejections; ClientLogs/x64dbg_TraceExecLogger_v55_leveling_ordinal.txt) - every prediction of the
+name-free recipe landed. THE CAPTURE DECODES: (1) BUILDER NODE == WIRE HEAD POINTER per component -
+the MAP-B1 builder group for the XPTracker is node 0x...73410, exactly the head= logged by MAP-A when
+its block parses (identity proven at runtime, not inferred): ULevelingComponent built FIVE replicated
+handles 2..6 = its five Net *FastMap members IN SDK DECLARATION ORDER - Experience=2, SkillPoint=3,
+ExperienceDebt=4, LevelingCertifications=5, **SkillTreePurchases=6 = THE MAP-NODE ORDINAL** (MAP-H 6 +
+MAP-P 2609 @ the chain's pos, flush at the 8051-bit payload end - the 2,448-bit chain inside it).
+(2) The DynamicSubObject payload IS the PostV3PropertyStream grammar: [SerializeInt(handle, bound)]
+[SIP(payloadBits)][payload] x n, NO terminator, ends flush - every captured width reproduces at bound
+13 (2->4b, 3->4b, 4->4b, 5->3b, 6->3b); the "3-bit gaps" from the r66 walk were the next entry's
+handles all along. (3) THE FFMap DELTA HEADER (G4 fact (b)): [u32 AllocCount][u64 0][u32 NumChanged]
+[1b][u32] then elements - h6 SkillTreePurchases = 25/0/12/0/1 landing EXACTLY on chain @8751; h2
+Experience = 3/0/0+1b=1 (cleared-empty map); h5 Certifications = 89/0/44/0 + 22x233b records - the
+r67 "233-stride XP ledger" is IDENTIFIED as LevelingCertifications, CONFIRMING the r67 head-decode
+(the head = the character's own h2+h5 FFMap state). (4) QuestConsumer likewise (builder node == wire
+head, 7 handles 2..8): window A payload = [h2:5643][h3:11905][h4:6753], window B = [h3:11905] flush
+(h3 = the objective array; the class is ABSENT from the on-disk SDK dump - runtime counts authoritative).
+Also cross-verified against known state: h69/3449 + SetTime 260 login writes + the PC field-space
+start=1025 all appear in the same trace. DURABLE: two new walk Facts (PlayerConfigWindowWalkTests)
+assert the ordinal stream + the h6 header + the flush; TmpXpTrackerStream scratch kept as the decode
+record. Suite 517/5/522 + DocTests 9/9. CONSEQUENCE: the window-B generative XPTracker write is FULLY
+DETERMINED - [SerializeInt(6,13)][SIP(len)][25/0/12/0/1 + our LevelingDesignMaps chain] - sparse for a
+fresh bard (skips h2/h5; r47 sparse-precedent says the client tolerates it - the live run confirms).
+EMITTER SHIPPED OFFLINE IN THIS ROUND: src/Aoc.GameServer/Protocol/Emit/LevelingComponentEmitter.cs (the
+full DynamicSubObject block generator WriteXpTrackerBlock + FFMap delta-header writer + named-grant
+constants 25/12/1) with LevelingComponentEmitterTests (3 green): exact-consumption parse back through the
+production ContentBlockReader (block 147+2,628b, h6 entry 3+16+2,609 parity), single flush entry at
+ordinal 6, and the rendered bard map payload BIT-EXACT vs capture bits 8590..11199 (reader-side oracle =
+the canonical conversion pattern). Suite now 520/5/525. Default path unchanged, no capture shipped.
+Next: gated PlayerConfigEmitter integration (swap the 8,198b captured XPTracker block for the 2,775b
+generative one + re-fragment to valid bunches per the probe-framing + 7,616b-cap laws, session-remapped
+XPTracker guid) -> ONE confirming live run.
+
+
+### 2026-11-09 - round 70 (WINDOW B GO GENERATIVE-BEHIND-THE-GATE: THE XPTRACKER SWAP + RE-FRAGMENT
+SHIPS, DEFAULT OFF): PlayerConfigEmitter gains the gated path (AOC_WINDOW_B_GENERATIVE, default OFF =
+byte-identical replay, instant rollback). ReplaceWindowBWithGenerativeBlock splices the generative
+XPTracker DynamicSubObject block (2,775b: 147 hdr + sparse [SerializeInt(6,13)][SIP(2609)] +
+25/0/12/0/1 header + the 16-row LevelingDesignMaps chain) for the captured 8,198b block at merged bits
+3001..11199, and RE-FRAGMENTS window B to [1449 pInit w/exports][7616][7616][1167 final] (the MTU cap +
+the captured 993/994/996 flag trio cloned per role; the per-fragment remap loop is a no-op inside the
+generative region). Provenance is split honestly per fragment (captured 15,073 + generative 2,775). The
+XPTracker block references (10341578, srv 60, rnd 0x6EE87EE4) = the id the window's OWN pInit export
+section registers (never remapped - MINT-law analogue: reference the registration, do not re-derive).
+INTEGRATION ARBITRATION (offline, gate-path test): the swapped stream walks through the PRODUCTION
+readers exact to the last bit (17,848b: exports@1449 + PC root + [Dynamic 10341578 stably payload 2628]
++ QuestConsumer 10341534 payload 11925), the middle block re-reads as ONE flush entry at ordinal 6 with
+the delta header + 16-entry chain flush, and head+tail are BIT-EXACT vs the capture. Two bugs caught by
+the test en route: a tail-mapping sign error and the stamp/interpolation syntax slips (test-first paid
+off before a single byte hit a socket). Suite 521/5/525->521/526 + DocTests 9/9 + host builds (stamp
+r70 - RESTART the host and check the [HOST] line before the next live run). The sequencer logs
+windowB=GENERATIVE|spliced. REMAINING: (1) the user-driven confirming live run (sparse-skip tolerance +
+the skill/UI state), then flip per policy; (2) converting the still-spliced head (pInit exports + PC
+root 1,552b) and the QuestConsumer objective array (11,925b, ordinals 2/3/4 now known) - each further
+shrinks ledger entry G4. 
+LIVE PROOF r70 (same day, the user's run, ClientLogs/AOC.log 04:52-04:54): CLEAN PASS. The client
+registered the XPTracker path guid (ObjectId 10341578 - "XPTracker has network checksum 58091985"),
+InternalLoadObject loaded the LevelingComponent under our PC, CreateReplicator ran, and THE DECISIVE
+LINE: "FastArrayDeltaSerialize for FDesignDataObjectIdFPurchasedSkillRanksMapElement - Reading" - the
+client's OWN SkillTreePurchasesFastMap delta deserializer consumed the generated 25/0/12/0/1 + 16-entry
+chain from our sparse write (the element-type name independently CONFIRMS the FFMap delta = FastArray
+delta grammar). NO Improperly-Terminated/checksum/payload errors; in-world stable; error profile
+IDENTICAL to the pre-change baseline (the 6 errors = 2 ICS-tether + 2 audio-ZOI noise + the single KNOWN
+BitsLeft=545 ch3 pInit residual, present since before r63; the "outdated bunch" lines = benign duplicate
+retransmits per the baked-seq law). THE SPARSE SKIP (no Experience/Certification writes) is TOLERATED -
+the r47 precedent held. FLIPPED DEFAULT ON (r70b, stamp text updated); rollback = AOC_WINDOW_B_GENERATIVE 0.
+Measured default-path captured debt DROPS 536,745 -> 528,547 (-8,198 - the first ledger reduction on the
+ch3-config region since the ratchet shipped; ratchet ceiling unchanged, may only shrink).
+Rounds 63-70 UNCOMMITTED; commit message to be refreshed at commit time.
 
 ## End-to-end state
 
@@ -4030,6 +4115,7 @@ Verified on this box:
 | `AOC_SEND_PC_POSTINIT` | **on** | the ch3 post-init storage windows + plains + wrapped (round 28c) - 168,668 captured bits, ledger G4 |
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
+| `AOC_WINDOW_B_GENERATIVE` | **on** (r70b: LIVE-PROVEN r70) | window B's XPTracker block generative (v55 ordinals; sparse [ord6] SkillTreePurchases write, 2,775b vs 8,198b captured; head/tail still spliced) - 0 = the captured replay |
 | `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |
 | `AOC_PATCH_CHAR_NAME` | **on** | the BaseCharacterInfo name field rewrite (same-length; degrades to verbatim + warning if the anchor misses) |
 | `AOC_BIND_RESOURCE_STORAGE` | **on** | the r40 class-carrying ResourceStorage creation-block splice (generative bits; converts the r32 NULL-TargetStorage drop) |
