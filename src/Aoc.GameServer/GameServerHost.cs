@@ -111,7 +111,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r70b (G4 window-B generative XPTracker block - DEFAULT ON since the r70 LIVE PROOF [AOC_WINDOW_B_GENERATIVE 0 = rollback]: v55 capture pinned the ULevelingComponent ordinals 2..6 (SkillTreePurchases=6) + the PostV3 property-stream grammar + the FFMap delta header; LevelingComponentEmitter is bit-exact vs the capture chain offline)");
+            Console.WriteLine("[HOST] BUILD STAMP: r71 (G4 full config-window conversion - DEFAULT ON [AOC_WINDOW_B_GENERATIVE 0 = rollback]: generative pInit exports (minted component ids + client-log-verified class checksums) + r70 XPTracker + SPARSE QuestConsumer in BOTH windows + FTUE header; only the PC-root walk-chains + FTUE payload remain spliced, pending the v56 walk-chain dig)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

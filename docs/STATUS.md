@@ -3601,7 +3601,50 @@ retransmits per the baked-seq law). THE SPARSE SKIP (no Experience/Certification
 the r47 precedent held. FLIPPED DEFAULT ON (r70b, stamp text updated); rollback = AOC_WINDOW_B_GENERATIVE 0.
 Measured default-path captured debt DROPS 536,745 -> 528,547 (-8,198 - the first ledger reduction on the
 ch3-config region since the ratchet shipped; ratchet ceiling unchanged, may only shrink).
-Rounds 63-70 UNCOMMITTED; commit message to be refreshed at commit time.
+Committed as scheduled: r63 a1f845f, r64-66 310e1b5, r67-70b 00b8985; round 71 UNCOMMITTED.
+
+### 2026-11-09 - round 71 (BOTH CONFIG WINDOWS GO GENERATIVE: THE QUESTCONSUMER SPARSE + THE
+PINIT EXPORTS WITH MINTED IDS AND CLIENT-VERIFIED CHECKSUMS): the r70 conversion completes across
+the whole ch3 config pair. DECODE (offline, TmpQuestConsumerHeadDecode): the wB pInit export
+section = 3 entries [guid][flags=7 path+NoLoad+checksum][outer flags=6 no-path][ANSI path]
+[class checksum] - CollisionCylinder(outer=PAWN, 3094778671)/XPTracker(outer=PC, 58091985)/
+QuestConsumerComponent(outer=PC, 11800912); wA = 2 entries QuestConsumer + 'FTUE Component'
+(852285457). ALL FOUR checksums cross-verify against the client's own log lines ("X has network
+checksum N", AOC.log r70/r71) - build-pinned grammar constants under the r63 NetChecksum law, and
+our existing PackageMapExporter.WriteExportSection reproduces the captured table SIZES bit-exact
+(33+480+416+520 = 1,449 / 33+520+456 = 1,009). The QuestConsumer h3 = the client-named FastArray
+("FastArrayDeltaSerialize for ObjectiveMarkerItem") header [u32 alloc=129][u32 num=64][u32
+changed=64][1b=0][u32=1] + 11,744b of VARIABLE-width elements (183.5b avg - the captured
+character's 64 map markers; wA h2 5643b/h4 6753b = the quest-instance arrays, alloc 3/changed 2
+and 7/2). Fresh character = zero quests, zero markers: the r47 sparse law says write NOTHING ->
+QuestComponentEmitter emits the SPARSE registration block (139b: hdr + SIP(0), DynamicSubObject
+stably=1, client instantiates + CreateReplicators and keeps CDO-empty state) in BOTH windows; the
+captured FTUE block keeps its 329b payload under a fresh [1][0] header (scan: payload and both
+root chains carry NO XPTracker/QC/FTUE id references; wB root references the pawn x3 - existing
+remap - and CollisionCylinder x1 @bit 1651 - remapped in-swap). HEAD DECODE: the root is NOT a
+length-framed stream (no SerializeInt bound 13..8192 tiles 1,534b; v55 MAP-H never fires on it -
+the ActorRoot initial-state path is the r47 walk-chain driver sub_44E4A40/sub_44E6570/sub_44E6B90)
+- anchors: [flag0][SIP 9][pawn guid@1476]...[SIP 53][design-name FString@2873][SIP 0] flush; the
+visit table is runtime-side, the v56 BP dig closes it (Debugging/x64_bp_setup_v56_pcroot_chain.dd64
++ README). ReplaceWindowBWithGenerativeBlock BECOMES ReplaceWindowsWithGenerativeBlock(fragments,
+sessionPawn, sessionPc): component ids MINTED via DeriveComponentObjId salts 300-303 (export entry
+== block header triple, windows fully self-register + self-reference; the captured ids
+10341578/58/34/36 + the window randomizer 1860730596 are GONE from the wire); streams re-fragment
+wA [1009][1456] = 2,465b (from 26,842) and wB [1449][4466] = 5,915b (from 23,271), r39 export-
+boundary split + 7,616 MTU cap + captured flag trio per role. Nine fragments become FOUR.
+Arbitration: both converted streams walk the PRODUCTION readers exact to the last bit (wB: root +
+[minted XP 2,628 payload, ord-6 flush, 16-row chain] + [minted QC 0]; wA: root + [minted QC 0] +
+[minted FTUE 329]); kept regions bit-exact vs capture modulo the in-swap cylinder remap; a
+BuildCh3-level test asserts ZERO captured triples (components + pawn + PC) and the same-length
+design-name rewrite survive on every emitted bunch. Provenance: generative 5,658 of 8,380 window
+bits; the measured default-path captured debt DROPS ~528,547 -> ~481,300 (the ch3-config region:
+50,113 -> ~3,050 kept-captured = both PC-root chains + the FTUE payload). Suite 527/5/532 +
+DocTests 9/9 + Protocol 154/154; stamp r71 (RESTART the host, check the [HOST] line). SAME GATE
+(AOC_WINDOW_B_GENERATIVE, default ON; 0 = the full captured replay) - the r70 stage already
+carried the live-proof obligation for the shared mechanics (sparse sub-object writes +
+re-fragmentation); the NEW live obligations this round adds: the minted-id path registration
+(RegisterNetGUIDFromPath under our session ids + our checksum values), the empty-payload QC block
+tolerance, and the FTUE header swap - the confirming run is next.
 
 ## End-to-end state
 
@@ -4115,7 +4158,7 @@ Verified on this box:
 | `AOC_SEND_PC_POSTINIT` | **on** | the ch3 post-init storage windows + plains + wrapped (round 28c) - 168,668 captured bits, ledger G4 |
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
-| `AOC_WINDOW_B_GENERATIVE` | **on** (r70b: LIVE-PROVEN r70) | window B's XPTracker block generative (v55 ordinals; sparse [ord6] SkillTreePurchases write, 2,775b vs 8,198b captured; head/tail still spliced) - 0 = the captured replay |
+| `AOC_WINDOW_B_GENERATIVE` | **on** (r70b XPTracker LIVE-PROVEN; r71 extends - live re-check owed) | BOTH config windows generative: pInit exports (minted ids + verified class checksums), XPTracker, SPARSE QuestConsumer (both windows), FTUE header; kept-captured = the two PC-root walk-chains (~2.4kb, v56 dig) + FTUE payload 329b - 0 = the captured replay |
 | `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |
 | `AOC_PATCH_CHAR_NAME` | **on** | the BaseCharacterInfo name field rewrite (same-length; degrades to verbatim + warning if the anchor misses) |
 | `AOC_BIND_RESOURCE_STORAGE` | **on** | the r40 class-carrying ResourceStorage creation-block splice (generative bits; converts the r32 NULL-TargetStorage drop) |

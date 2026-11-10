@@ -340,6 +340,30 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    REMAINING for full G4 window-B closure: convert the still-spliced head (pInit exports + PC root 1,552b) and
    the QuestConsumer objective array (11,925b — ordinals 2/3/4 now known, h3 = the array; window A rides the
    same object), each further shrinking ledger entry G4.
+
+   **FULL-WINDOW CONVERSION (2026-11-09, r71):** both remaining regions converted as far as the offline
+   knowledge allows. (a) **QuestConsumer** — the client's own log names h3 ("FastArrayDeltaSerialize for
+   ObjectiveMarkerItem"); fixture decode: `[u32 alloc=129][u32 num=64][u32 changed=64][1b=0][u32=1]` + 11,744b
+   of VARIABLE-width elements (the captured character's 64 map markers; wA h2/h4 = quest-instance arrays,
+   alloc 3/changed 2 and 7/2). A fresh character has zero quests → per the r47 sparse law, `QuestComponentEmitter`
+   writes the registration block with an EMPTY payload (139b) in BOTH windows: the component instantiates
+   (CreateReplicator) and keeps CDO-empty state. (b) **pInit exports** — decoded to the entry: `[guid][flags=7
+   path+NoLoad+checksum][outer flags=6 no-path][ANSI path][class checksum]`; ALL FOUR checksums
+   (CollisionCylinder 3094778671, XPTracker 58091985, QuestConsumer 11800912, FTUE 852285457) cross-verify against
+   the client's own `has network checksum` log lines (build-pinned grammar constants; the r63 law makes a wrong
+   one fatal); `PackageMapExporter.WriteExportSection` reproduces the captured table sizes bit-exact. Component
+   ids now **minted** (`DeriveComponentObjId` salts 300–303 from the session pawn/PC; export entry == block
+   header triple), so the captured ids 10341578/58/34/36 + randomizer 1860730596 are gone from the wire; the wB
+   root's single CollisionCylinder reference @1651 is remapped in-swap. (c) **PC root** — proven NOT a
+   length-framed stream (no bound 13..8192 tiles 1,534b; MAP-H never fires; the r47 walk-chain driver path),
+   anchors `[flag0][SIP 9][pawn guid@1476]…[SIP 53][design-name FString@2873][SIP 0]` flush; the visit table is
+   runtime-side → kept spliced (~2.4kb wA+wB) with the **v56 BP dig** set to close it
+   (`Debugging/x64_bp_setup_v56_pcroot_chain.dd64` + README). Result: `ReplaceWindowsWithGenerativeBlock` —
+   nine fragments become FOUR; wA 26,842b→2,465b, wB 23,271b→5,915b; ch3-config captured region
+   50,113→~3,050 (both root chains + FTUE payload 329b), measured debt ~528,547→~481,300; production-reader
+   walks exact to the last bit both windows; BuildCh3-level test proves zero captured triples + the name
+   rewrite on every bunch. Suite 527/5/532. NEW live obligations (same gate): minted-id path registration,
+   empty-payload QC tolerance, FTUE header swap.
 4. Ch6 gamestate: blocks = FastArray deltas over the changelist grammar (decode, don't ship the 127k blob).
 5. Login leftovers: h69 = decode the `ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&)`
    codec (r63 signature pin; client handler = entry point) → emit from OUR ch14/ch114 streaming state, or
