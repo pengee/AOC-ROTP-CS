@@ -3706,6 +3706,44 @@ LedgerState.Splicing BY DEFINITION (the ratchet's NoConvertedEntry test marks Co
 probe entry itself is removed) - the entry + PlayerConfigWindowProbe leave together when the rollback
 obligation releases (G5).
 
+### 2026-11-10 - round 73 (P2 LOGIN LEFTOVERS: THE h69 RETIRE-GATE + THE CAMERA FName INVESTIGATION):
+the login cluster's last captured bytes = the h69 streaming-status blob (3,449b) + the h50 camera
+FName (18b). h69 DECODE attempt: the value is NOT an opaque compressed blob - bit inspection shows a
+shift-1-packed-ASCII list of the CAPTURED world's streaming-object/level paths
+("Game/...NodeWorld...Platforms..." with 0x5E='/' and 0xBE='_' delimiters, char = code<<1) trailed by
+per-entry state tables - the real server's streaming-REGION state (which level cells are loaded).
+Full codec decode did not close, and even decoded it would be capture-session map state: the honest
+fresh-session emission is "server-streamed: nothing". Per the plan's pre-decided fallback
+(decode-or-retire; the blob predates the r49 milestone): NEW GATE AOC_SEND_H69_STATUS (default ON =
+the captured blob; 0 = voice pair only - value-less grammar RPCs - zero captured bits from the
+block). Builders take the flag (BuildVoiceAndStatusContent(sendStreamingStatus)/
+BuildLoginResponseBunches(..., sendStreamingStatus)); gate test: OFF = 57 bits (voice pair, a
+bit-exact PREFIX of the ON content), delta = 3,493 (whole h69 block incl. envelope). CAMERA h50:
+packed-FName candidates re-derived (leading 1 + varint -> 665; raw alternatives 1331/2663) and the
+CURRENT on-disk fname_dictionary.json (851,279 entries, max index 14,984,256) has NO entry at ANY
+candidate - sparse subset; resolution needs the client FName unpacker (sub_1637EE0); stays declared
+captured debt (18 bits). LIVE OBLIGATION (one question): run with AOC_SEND_H69_STATUS 0 - confirm
+the environment/terrain activates identically (the r41 note called h69 the 'environment-activation
+candidate' - the A/B tests exactly that) + no new LogNet errors. Clean -> flip default OFF: login
+captured 3,467 -> 18 (camera only), h69 blob retires at G5; activation fails -> the decode becomes
+mandatory (v57 + the FName unpacker). Suite 532/5/537 CONFIRMED green post-gate (+ gate test; DocTests 9/9); stamp r73.
+
+### 2026-11-10 - round 74 (P2 CLOSED - THE h69 RETIRE IS LIVE-PROVEN, FLIPPED DEFAULT OFF):
+the r73 A/B obligation ran clean on a stamp-r73 host. ClientLogs verdict (AOC.log + aoc_spawn_dump.txt,
+run 23:59): config windows IDENTICAL generative totals (ch3 Seq 679 total=306 / Seq 681 total=3,189);
+XPTracker LIVE (checksum 58091985 -> InternalLoadObject LevelingComponent -> CreateReplicator -> the
+decisive FastArrayDeltaSerialize FDesignDataObjectIdFPurchasedSkillRanksMapElement Reading lines);
+storage windows complete (Seq 686 total=29,906); ch6 gamestate 123,841 complete; the ONLY residual
+warnings are the TWO known storage-pInit retransmit copies (BitsLeft 521/545 + their benign
+'corrupted packet' drops of the stale copies - the r70b-identical profile, P4 scope); Stat_Stamina
+= the known client-local resource blocker; the pawn possessed, NodeAudio BeginPlay fired (the
+environment ACTIVATES without the h69 push), ~1 min stable in-world, clean shutdown. VERDICT: h69 was
+never load-bearing for activation - the r41 'environment-activation candidate' label was a correlation,
+not a dependency. FLIPPED: AOC_SEND_H69_STATUS default OFF (1 = the captured blob until G5 deletion).
+Login cluster captured 3,467 -> **18** (camera FName only - stays declared debt pending sub_1637EE0);
+default-path debt ~486,632 -> **~483,183**. Stamp r74. P2 CLOSED (P1 was closed at r72); NEXT = P4
+storage windows (168,668 - the inventory-model kickoff decision).
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
@@ -3730,7 +3768,7 @@ the round log above carries the full arc r23-r63):
 
 | Item | Since | Owner doc | Status |
 |------|-------|-----------|--------|
-| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745). Post-r71 ORDERING = plan section `Remaining-program plan P1-P7` (2026-11-10): P1 v56 walk-chain capture -> config 100% generative (kept 2,722 = roots 2,393 + FTUE 329; rule: bHasRepLayout=1 payloads are walk-chains - roots AND FTUE, MAP-H silent); P2 login leftovers 3,467; P3 pawn deltas 6,725 (rides P4); P4 storage windows 168,668 (KICKOFF DECISION: inventory model, recommended bard-gear table + empty containers); P5 ch6 127,314; P6 appearance 180,458 (tail TRIAGE first, then the struct-serializer dig); P7 certification. Debt 489,354 (measured r71 split in plan ledger). P1 EXECUTED r72: v56 captured (walker-entry confirms ord 9; per-entry table unavailable offline - static tiling PROVEN impossible), minimal generative root chains LIVE-PROVEN + FLIPPED DEFAULT ON (r72b) - ch3-config region CLOSED (0 captured bits on the default path; measured total debt ~486,632). NEXT = P2 login leftovers (3,467: h69 blob + camera FName) or P4 storage (needs the inventory-model decision). |
+| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745). Post-r71 ORDERING = plan section `Remaining-program plan P1-P7` (2026-11-10): P1 v56 walk-chain capture -> config 100% generative (kept 2,722 = roots 2,393 + FTUE 329; rule: bHasRepLayout=1 payloads are walk-chains - roots AND FTUE, MAP-H silent); P2 login leftovers CLOSED r74 (h69 retired default-OFF live-proven; camera 18b declared debt pending the FName unpacker); P3 pawn deltas 6,725 (rides P4); P4 storage windows 168,668 (KICKOFF DECISION: inventory model, recommended bard-gear table + empty containers); P5 ch6 127,314; P6 appearance 180,458 (tail TRIAGE first, then the struct-serializer dig); P7 certification. Debt 489,354 (measured r71 split in plan ledger). P1 EXECUTED r72: v56 captured (walker-entry confirms ord 9; per-entry table unavailable offline - static tiling PROVEN impossible), minimal generative root chains LIVE-PROVEN + FLIPPED DEFAULT ON (r72b) - ch3-config region CLOSED (0 captured bits on the default path; measured total debt ~486,632; r74: login h69 retired default-OFF live-proven -> debt ~483,183, P2 CLOSED). NEXT = P4 storage windows (needs the inventory-model decision). |
 | **ch77 ability reply** | r58/r63 | same plan, §G2 | **REPLAY DEAD + default OFF** (2026-11-08 calibration: the 4805 truncation framing held and the stat FastArrays APPLIED, but captured component checksums -> NetChecksumMismatch FATAL); generative replacement = G2 |
 | Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **CLOSED** - superseded by M6 (runs 5/6, 2026-09-30: in-world at the exact SpawnProfile coordinates + render) and the r49-r51 in-world milestones |
 | Chat novel-message emission + live render gate (M3 follow-on): mapping `field0`/`field1`/`field2` + 3/11-bit gap + 26-bit `0x32` tail for an arbitrary message (vs the GameSystemsPlugin SDK header `FClientSendChatData`), and the real-client chat render gate | 2026-08-15 | `wire/Chat_Wire_Format.md` §7 | **DEFERRED** — M3 closed on byte-fidelity only; writer is reader-inverse (round-trips decoded capture values), not a from-scratch encoder |
@@ -4219,6 +4257,7 @@ Verified on this box:
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
 | `AOC_WINDOW_B_GENERATIVE` | **on** (r70b + r71 both LIVE-PROVEN 2026-11-10) | BOTH config windows generative: pInit exports (minted ids + verified class checksums), XPTracker, SPARSE QuestConsumer (both windows), FTUE header; kept-captured = the two PC-root walk-chains (~2.4kb, v56 dig) + FTUE payload 329b - 0 = the captured replay |
+| `AOC_SEND_H69_STATUS` | **off** (r74 - LIVE-PROVEN by the r73 A/B run: environment activates identically without the push) | 1 = the captured 3,449b region-list blob (rollback until G5 deletion), 0 = voice pair only - the default route now carries zero h69 captured bits |
 | `AOC_PC_ROOTS_GENERATIVE` | **on** (r72b: LIVE-PROVEN r72 - both windows completed at the exact all-generative sizes) | PC-root walk-chain payloads generative (wB = [ord9 pawn][ord53 name FString] minimal chain; wA + FTUE = 9b empty chains) - 0 = the captured chains; ch3-config region now 0 captured |
 | `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |
 | `AOC_PATCH_CHAR_NAME` | **on** | the BaseCharacterInfo name field rewrite (same-length; degrades to verbatim + warning if the anchor misses) |

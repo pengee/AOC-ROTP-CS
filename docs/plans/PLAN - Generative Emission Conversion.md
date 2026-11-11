@@ -416,10 +416,15 @@ capture therefore closes ALL config remainders, not just the roots.
   own gate: byte-pad the pInit first fragments (1,009→1,016 / 1,449→1,456, content shifted across the
   split — the r39 law allows mid-block splits after the exports) to retire the BitsLeft=521/545
   warning pair; A/B it in its own run AFTER the visit tables are read (one variable per live cycle).
-- **P2 — login leftovers (3,467b; zero dependencies, small blast radius).** h69 3,449b streaming-status
-  blob: decode with the existing readers → re-emit from OUR ch14/ch114 streaming state; if the decode
-  doesn't close in-round, A/B-retire (never sent pre-r49 — likely droppable behind one run).
-  Camera h50 18b packed FName: decode the packed form (candidate index 1331 vs the `sub_1637EE0` read).
+- **P2 — login leftovers — CLOSED (r74).** h69 3,449b streaming-status blob: r73 INSPECTION decoded its
+  shape (shift-1-ASCII streaming-region path list of the captured world + state tables) — capture-session
+  map state, not regenerable, codec decode not closed → RETIRE-GATE shipped (r73) then **LIVE-PROVEN +
+  FLIPPED DEFAULT OFF (r74, A/B run 2026-11-10: config windows 306/3,189 identical, XPTracker map delta
+  applied, storage windows + ch6 complete, environment activates WITHOUT the push, zero new error
+  classes)** — login cluster captured 3,467 → **18**, debt ~483,183. The r41 'environment-activation
+  candidate' label was correlation, not dependency. Camera h50 18b: packed FName, candidates 665/1331/2663
+  all absent from the on-disk dictionary (sparse 851k) → stays declared debt pending the client FName
+  unpacker (sub_1637EE0) — a named micro-dig, not a program step.
 - **P3 — pawn post-init deltas 984/985/986 (6,725b).** Gated on the P4 inventory model (985 = a
   `ClientReceiveStoragePayload` RPC record, 986 = the r39c record set with the UNPINNED 55-vs-57 handle
   base — the live-pin lever still applies). 984 (67b NetDormancy) is trivially generative whenever P3 lands.

@@ -249,6 +249,23 @@ public class PcPostOpenPropertyEmitterTests
         AssertBitsEqual(genuine, 0, content, 0, 3550);
     }
 
+    /// <summary>
+    /// r73 (P2 retire-gate AOC_SEND_H69_STATUS): OFF = the voice pair ONLY (h70 + h27 blocks,
+    /// 57 bits, zero captured payload), the h69 streaming-status block absent in full (its 3,493-bit
+    /// envelope included), and the OFF content stays a well-formed prefix of the ON content (the
+    /// voice pair is emitted first and unchanged). The live A/B decides the default.
+    /// </summary>
+    [Fact]
+    public void LoginResponse_H69RetireGate_Off_ShipsVoicePairOnly()
+    {
+        (byte[] on, int onBits) = PcPostOpenPropertyEmitter.BuildVoiceAndStatusContent(sendStreamingStatus: true);
+        (byte[] off, int offBits) = PcPostOpenPropertyEmitter.BuildVoiceAndStatusContent(sendStreamingStatus: false);
+        Assert.Equal(3550, onBits);
+        Assert.Equal(57, offBits);                 // 28 + 29 - the value-less voice pair
+        Assert.Equal(3493, onBits - offBits);      // the whole h69 block, envelope included
+        AssertBitsEqual(on, 0, off, 0, 57);        // prefix identity: the voice pair is untouched
+    }
+
     [Fact]
     public void LoginResponse_SetTime_IsGenerative_CarriesSessionClockDoubles()
     {

@@ -59,6 +59,7 @@ namespace Aoc.GameServer
         // LevelingComponentEmitter). OFF = the captured block replay; ON = sparse generative.
         AOC_WINDOW_B_GENERATIVE,
         AOC_PC_ROOTS_GENERATIVE,
+        AOC_SEND_H69_STATUS,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -112,7 +113,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r72b (G4/P1 PC-root walk-chains - DEFAULT ON since the r72 LIVE PROOF [AOC_PC_ROOTS_GENERATIVE 0 = rollback]: wB root = minimal chain [ord9 pawn][ord53 name FString][SIP0], wA root + FTUE = empty chains - the client completed both windows at the exact new sizes (1,315/4,638) and applied the XPTracker chain downstream = framing proven; ch3-config captured region 50,113 -> 0)");
+            Console.WriteLine("[HOST] BUILD STAMP: r74 (G4/P2 CLOSED: h69 streaming-status RETIRED default - the r73 A/B run proved environment activation is identical without it; login captured 3,467 -> 18 (camera FName only, still declared debt pending the FName unpacker). AOC_SEND_H69_STATUS 1 restores the captured blob until its G5 deletion)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

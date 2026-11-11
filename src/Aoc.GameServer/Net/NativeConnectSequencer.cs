@@ -340,12 +340,17 @@ public sealed class NativeConnectSequencer : IDisposable
             // The r48 live run proved the client completes its login semantic chain
             // (ServerRequestStorageData -> ... -> ServerClientIsReadyToPhaseIn) and waits;
             // NO phase-in RPC exists in the capture — the client self-completes once the
-            // server data arrives. The h69 streaming-status push is the top
-            // environment-activation candidate. Default ON; false = the pre-Phase-D route.
+            // server data arrives. The h69 streaming-status push rode this cluster since
+            // Phase-D; RETIRED at r74 (the live A/B proves environment activation without it).
             if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_LOGIN_RESPONSES, true))
             {
+                // r74: h69 streaming-status RETIRED - the r73 A/B run (2026-11-10, stamp r73) proved
+                // the environment activates identically WITHOUT the push (config windows/XPTracker/
+                // storage all identical, zero new error classes). Default OFF = voice pair only;
+                // 1 = the captured blob (rollback path until the blob is deleted at G5).
+                bool sendH69 = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_H69_STATUS, false);
                 ushort loginSeq = (ushort)((baseSeq + 2) & 0x3FF);
-                foreach ((byte[] bunch, ushort seq, string label) in PcPostOpenPropertyEmitter.BuildLoginResponseBunches(profile, block, loginSeq))
+                foreach ((byte[] bunch, ushort seq, string label) in PcPostOpenPropertyEmitter.BuildLoginResponseBunches(profile, block, loginSeq, sendH69))
                 {
                     spawnRouted.Add((bunch, profile.PcChannel, seq, label));
                     Console.Error.WriteLine($"[Sequencer] >> login-response bunch '{label}' (ch3 chSeq={seq}, {bunch.Length}B) appended to the spawn route");

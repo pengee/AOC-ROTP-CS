@@ -102,10 +102,7 @@ public static class ConversionLedger
             nameof(PcPostOpenPropertyEmitter),
             () => PcPostOpenPropertyEmitter.CapturedValueBitsTotal,                           // 3,467 (was 3,597)
             LedgerState.Splicing, LedgerPhase.G1b_LoginConstants,
-            "h69 streaming-status blob 3,449 (SDK-pinned r63: ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&) "
-            + "= a compressed level-status codec - decode entry = the client handler) + ClientSetCameraMode 18 (FName per the engine "
-            + "signature; packed-index candidate 1331 unresolved). CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from "
-            + "the session clock)."),
+            "RETIRED r74 (LIVE-PROVEN r73 A/B 2026-11-10: environment activates identically WITHOUT the h69 push - the default route now carries ONLY the camera 18b; default path 3,467 -> 18). h69 blob 3,449 = SDK-pinned (r63) ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&); decode did not close (shift-1-ASCII streaming-region path list + state tables = capture-session region state); blob kept ONLY behind AOC_SEND_H69_STATUS=1 until G5 deletion. Camera h50 18 (FName per the engine signature; packed-index candidate 1331 unresolved - fname dict has no entry at 665/1331/2663; unpacker sub_1637EE0 = the named dig). CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from the session clock)."),
     ];
 
     /// <summary>Captured paths NOT on the default route: dead replays + diagnostics kept
