@@ -60,6 +60,7 @@ namespace Aoc.GameServer
         AOC_WINDOW_B_GENERATIVE,
         AOC_PC_ROOTS_GENERATIVE,
         AOC_SEND_H69_STATUS,
+        AOC_STORAGE_GENERATIVE,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -113,7 +114,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r74 (G4/P2 CLOSED: h69 streaming-status RETIRED default - the r73 A/B run proved environment activation is identical without it; login captured 3,467 -> 18 (camera FName only, still declared debt pending the FName unpacker). AOC_SEND_H69_STATUS 1 restores the captured blob until its G5 deletion)");
+            Console.WriteLine("[HOST] BUILD STAMP: r77 (P4a CLOSED: AOC_STORAGE_GENERATIVE FLIPPED DEFAULT ON, live-proven on r76c - three ch3 completions 13,341/29,906/18,697 on the GENERATIVE windows, minted trio 16777236/38/40 registered + resolved, spell bar back, zero TargetStorage drops, zero dependency-queues, error profile = baseline. Envelope (r75b, 971 precedent): [0][1]+SIP(blockBits)+SerializeInt(237,1040=ClientReceiveStoragePayload on PC space; ch19=108)+SIP(valueBits)+[1][TargetStorage MINTED block+20/22/24][FItemStorageData grid: name len=1 + u32 f1 @body+64 (140/41/200) + u32 MaximumItems @+546 (140/166/200) + zeros]. AppearanceChainEmitter registers the minted trio + remaps 10341546/48/50 in the ch19 bytes (flipped together, r77). r76c lesson banked: SeedReliableChSeq stores the LAST USED seq (Next = stored+1); a burned seq makes the client park every later bunch ('Queuing bunch with unreceived dependency') - silent, no error. Remaining ch3 post-init capture: 105,145b plains+wrapped (war/name-registry, P4b track).");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

@@ -551,6 +551,16 @@ public sealed class NativeConnectSequencer : IDisposable
                             PlayerConfigWindowProbe.Channel, seq, pcBunches[pc], Environment.TickCount64);
                     }
                     Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B, windowB={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true) ? "GENERATIVE" : "spliced")}, roots={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PC_ROOTS_GENERATIVE, true) ? "GEN" : "spliced")}) sent BEFORE the storage windows -> {session.ClientKey}");
+                    // r76b THE W1 FIX + r76c THE OFF-BY-ONE CORRECTION: the config loop never
+                    // advanced the session's ch3 counter, so the storage windows' piSeq
+                    // (NextReliableChSeq) re-used the config range - the Backpack window arrived
+                    // OUTDATED on every pre-r76b run. r76b seeded (pcSeq + COUNT) - but
+                    // SeedReliableChSeq takes the LAST USED seq (the spawnRouted flush seeds the
+                    // per-channel max), so that seed burned 429: NextReliableChSeq returned 430
+                    // and the client PARKED all 35 post-init bunches (r76c run: "Queuing bunch
+                    // with unreceived dependency: N / 429" x35 - storage + plains + wrapped never
+                    // processed -> no storage RPC -> no action bar/spells). Seed the LAST used.
+                    session.SeedReliableChSeq(PlayerConfigWindowProbe.Channel, (ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF));
                 }
 
                 // ROUND 28 (2026-10-21): the ch3 post-init storage windows - THE ACTION-BAR
@@ -564,7 +574,9 @@ public sealed class NativeConnectSequencer : IDisposable
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_POSTINIT, true))
                 {
                     ushort piSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
-                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq);
+                    bool storageGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true);   // r77 FLIPPED default ON (live-proven: three completions 13,341/29,906/18,697, minted ids resolved, spell bar back)
+                    Console.Error.WriteLine($"[Sequencer] AOC_STORAGE_GENERATIVE -> {storageGen}");
+                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq, storageGen);
                     for (int pi = 0; pi < piBunches.Count; pi++)
                     {
                         ushort seq = (ushort)((piSeq + pi) & 0x3FF);
@@ -573,6 +585,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             PcPostInitWindowEmitter.Channel, seq, piBunches[pi], Environment.TickCount64);
                     }
                     Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total) sent after the appearance tail -> {session.ClientKey}");
+                    session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, (ushort)((piSeq + piBunches.Count - 1) & 0x3FF));   // r76b hygiene (r76c: LAST-used semantics)
                 }
 
                 // ROUND 29 (2026-10-21d) + ROUND 33: the pawn channel's post-init stream - the

@@ -344,11 +344,16 @@ public static class AppearanceChainEmitter
         {
             Guid = new FIntrepidNetworkGUID { ObjectId = block.Pawn, ServerId = 60, Randomizer = SpawnEmitters.RandomHash(block.Pawn) },
         };
+        bool genStorage = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true);   // r77 flipped with the windows (registration + remaps must stay consistent)
         foreach ((ulong obj, string path, uint checksum) in Ch19StorageExports)
         {
+            // r76 (P4a): with the storage windows generative, the trio registers under the
+            // MINTED block ids (the same ContainerObj map the windows + the content remaps use).
+            ulong regObj = genStorage ? StoragePayloadEmitter.ContainerObj(block, obj) : obj;
+            uint regRnd = genStorage && regObj != obj ? SpawnEmitters.RandomHash(regObj) : Ch19Randomizer;
             chainExports.Add(new ExportEntry
             {
-                Guid = new FIntrepidNetworkGUID { ObjectId = obj, ServerId = 60, Randomizer = Ch19Randomizer },
+                Guid = new FIntrepidNetworkGUID { ObjectId = regObj, ServerId = 60, Randomizer = regRnd },
                 HasPath = true,
                 NoLoad = true,
                 HasChecksum = true,
@@ -564,6 +569,27 @@ public static class AppearanceChainEmitter
             ObjectId = block.StatsComponent, ServerId = 60,
             Randomizer = SpawnEmitters.RandomHash(block.StatsComponent),
         });
+        // r76 (P4a): the storage trio joins the remap family when the windows are generative -
+        // the tail's 959/962/967 pushes + any 972-bundle re-registration must address the SAME
+        // minted objects the ch3 windows carry.
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true))   // r77 flipped default ON
+        {
+            RemapGuid(content, [10341546, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+            {
+                ObjectId = block.BackpackComponent, ServerId = 60,
+                Randomizer = SpawnEmitters.RandomHash(block.BackpackComponent),
+            });
+            RemapGuid(content, [10341548, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+            {
+                ObjectId = block.EquipmentComponent, ServerId = 60,
+                Randomizer = SpawnEmitters.RandomHash(block.EquipmentComponent),
+            });
+            RemapGuid(content, [10341550, 60, Ch19Randomizer], new FIntrepidNetworkGUID
+            {
+                ObjectId = block.QuestStorageComponent, ServerId = 60,
+                Randomizer = SpawnEmitters.RandomHash(block.QuestStorageComponent),
+            });
+        }
     }
 
     /// <summary>

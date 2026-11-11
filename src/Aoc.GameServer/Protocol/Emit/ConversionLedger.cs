@@ -69,7 +69,7 @@ public static class ConversionLedger
                 + PcPostInitWindowProbe.Window3Bits + PcPostInitWindowProbe.PlainTotalBits
                 + PcPostInitWindowProbe.Wrapped1Bits + PcPostInitWindowProbe.Wrapped2Bits,   // 168,668
             LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
-            "3 storage windows + 17 plains + 2 wrapped; 1 pawn-guid remap; FItemStorageData head pinned, node array = the G4 sweep"),
+            "3 storage windows + 17 plains + 2 wrapped; 1 pawn-guid remap; FItemStorageData head pinned, node array = the G4 sweep | r77: THE THREE STORAGE WINDOWS (63,523) GENERATIVE and DEFAULT ON (AOC_STORAGE_GENERATIVE, live-proven r76c: three completions 13,341/29,906/18,697 + minted trio resolved + spell bar back). Live emission from this region = 105,145b ONLY; the 63,523 stays listed until the PcPostInitWindowProbe Window1/2/3 fields are deleted (G5, after the replay-quarantine retire window). Remaining 105,145 = the war/name-registry plains+wrapped (separate track, P4b)."),
         new(
             EmissionProvenance.Regions.Ch3Config,
             nameof(PlayerConfigWindowProbe),

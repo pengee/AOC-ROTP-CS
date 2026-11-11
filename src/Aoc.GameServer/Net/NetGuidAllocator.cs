@@ -42,6 +42,13 @@ namespace Aoc.GameServer.Wire
         // sub-object of the pawn; F3 appearance block, see PawnV3BlockGenerator).
         public ulong Appearance;
 
+        // r76 (P4a): the three item-storage containers (stably-named sub-objects of the pawn,
+        // registered by AppearanceChainEmitter.Ch19StorageExports, addressed by the ch3
+        // ClientReceiveStoragePayload windows - StoragePayloadEmitter).
+        public ulong BackpackComponent;
+        public ulong EquipmentComponent;
+        public ulong QuestStorageComponent;
+
         // Check if this block has been allocated
         public bool IsValid => Base != 0;
     }
@@ -96,6 +103,9 @@ namespace Aoc.GameServer.Wire
                 BaseCharacterInfo = baseGuid + 14,
                 InteractInfo = baseGuid + 16,
                 Appearance = baseGuid + 18,
+                BackpackComponent = baseGuid + 20,
+                EquipmentComponent = baseGuid + 22,
+                QuestStorageComponent = baseGuid + 24,
             };
 
             _playerToBlock[playerKey] = block;

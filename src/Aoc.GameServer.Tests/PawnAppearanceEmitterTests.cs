@@ -285,7 +285,10 @@ namespace Aoc.GameServer.Tests
                 else if (e <= 4)
                 {
                     (ulong obj, string path, uint checksum) = AppearanceChainEmitter.Ch19StorageExports[e];
-                    Assert.Equal(obj, eOut.ObjectId);
+                    // r77: AOC_STORAGE_GENERATIVE default ON -> the trio registers under the MINTED
+                    // block ids (ContainerObj map; Randomizer = RandomHash(minted) for the mapped
+                    // three). The genuine per-class CHECKSUMS are kept (the r76 registration design).
+                    Assert.Equal(StoragePayloadEmitter.ContainerObj(block, obj), eOut.ObjectId);
                     Assert.Equal(path, eOut.Path);
                     Assert.Equal(60u, eOut.ServerId);
                     Assert.True(eOut.NoLoad);

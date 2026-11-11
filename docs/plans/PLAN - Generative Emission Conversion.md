@@ -428,8 +428,13 @@ capture therefore closes ALL config remainders, not just the roots.
 - **P3 — pawn post-init deltas 984/985/986 (6,725b).** Gated on the P4 inventory model (985 = a
   `ClientReceiveStoragePayload` RPC record, 986 = the r39c record set with the UNPINNED 55-vs-57 handle
   base — the live-pin lever still applies). 984 (67b NetDormancy) is trivially generative whenever P3 lands.
-- **P4 — ch3 post-init storage windows (168,668b; THE biggest single lever).** Sweep: `FItemStorageNode`
-  head + per-container MaximumItems (140/166/200/48 already pinned) + the item-value records.
+- **P4 — ch3 post-init storage windows (168,668b; THE biggest single lever).** r75 RECON SWEEP
+  (TmpStorageWindowSweep): window heads = packed-ref IDx2 form (2x10341546/48/50 + 2x0x6EE87EE4 rnd,
+  the r54 bit-shift family); processed bodies: W1/W3 = EMPTY containers (huge zero bodies - sparse
+  precedent applies), W2 = the dense equipped-gear records (action bar); the 17 PLAINS = a
+  world/name-registry push (place names, ~200B records, FF-bitmask heads) NOT inventory - a
+  separate decode track from the 3 windows; WRAP1/2 = dense records, no guids. Sweep: `FItemStorageNode`
+  head + per-container MaximumItems (140/166/200/48 already pinned) + the item-value records. **r76: P4a SHIPPED** - the three windows generative behind AOC_STORAGE_GENERATIVE (default OFF, live A/B owed): envelope [0][1]+SIP+SerializeInt(237,1040)+SIP+[1][MINTED TargetStorage][grid f1@+64 / MaximumItems@+546 / zeros], minted block+20/22/24 + gate-aware registration + in-swap remaps of 10341546/48/50 through the ch19 bytes; fresh character = EMPTY containers (all-zero grid = the captured item-free shape). Remaining on this row: the 17 war/name-registry plains + 2 wrapped windows (105,145b - the registry track, separable). **r77: P4a CLOSED** - the r76c live run completed all three windows (13,341/29,906/18,697) on the generative bytes with the minted trio resolved and the spell bar back; AOC_STORAGE_GENERATIVE flipped DEFAULT ON (all three readers); r76b lesson banked (SeedReliableChSeq = LAST-USED semantics; one burned seq silently parks the channel - "Queuing bunch with unreceived dependency"). Debt ~483,183 -> ~419,660. Remaining on this row: the 17 war/name-registry plains + 2 wrapped windows (105,145b - the registry track, separable).
   **KICKOFF DECISION (user):** server-side inventory model — RECOMMENDED DEFAULT: semantically-decoded
   bard gear as a C# table + generative EMPTY containers (no persistence pretence; the action bar
   consumes the Equipment payload — r24-29 live-critical, so the live obligations are heavy: bar

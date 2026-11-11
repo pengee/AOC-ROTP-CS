@@ -3744,6 +3744,151 @@ Login cluster captured 3,467 -> **18** (camera FName only - stays declared debt 
 default-path debt ~486,632 -> **~483,183**. Stamp r74. P2 CLOSED (P1 was closed at r72); NEXT = P4
 storage windows (168,668 - the inventory-model kickoff decision).
 
+### 2026-11-11 - round 75 (P4 KICKOFF SWEEP: THE POST-INIT CONVERSATION'S HEAD GRAMMARS RECONNACED - the idx2 packed-ref law strikes again):
+new scratch instrument TmpStorageWindowSweep (4 tests, all pass, prints only). VERDICTS:
+(1) THE THREE STORAGE WINDOWS share one head shape inside the DROPPED pInit: [u32=2] then the
+component guid as FOUR U32-EACH-TIMES-TWO (W1 raw 0x013B9954 = 2x10341546; the rnd appears as
+0xDDD0FDC8 = 2x0x6EE87EE4) then [u32=120] + a SECOND component ref (bit-33-aligned triple
+10341546|60|1860730596) + [15-byte shift-1 name "BackpackComponent"/"EquipmentComponent"/
+"QuestStorageComponent"] + numeric name-bits + the pawn triple (10341538) @169. THE IDx2/PACKED-REF
+FORM = the r54 ch77 bit-shift family again (a byte-aligned scan MISSES every id here - Sweep2 had to
+scan every bit offset). (2) The PROCESSED content [pInit..) repeats the component triple at
+558/582/606 (bit-aligned, non-byte) then W1/W3 = small head + a HUGE zero-filled body = the fresh
+character's EMPTY containers (the sparse-emission precedent applies!); W2 = the dense one (the bard's
+equipped gear - the action-bar data). (3) THE 17 PLAINS are NOT inventory: head = 64-bit id + a
+~48-byte FF-mask (a BITMASK/changed-array field) + u32 count + record bodies with ~192-200-byte
+periods carrying place/person names in BOTH raw ASCII and shift-1 (Miraleth, Lionhold, Winstead,
+Aithanahr, Southern Harbor, Jundark South Harbor, Kzreemzu's Camp, Wandercave, Bonfire) = a
+world/zone/name registry push; plain #1 (chSeq 1012) carries the ResourceStorageComponent triple.
+(4) WRAP1/2 = dense binary records, ZERO guid triples, names embedded shift-1. NO window walked as a
+ContentBlockReader block-stream from the export parse point (the export-shaped read at @0 was the
+idx2 id masquerading: [0][1]+count=1+triple). NEXT (sweep 2): hypothesis battery at the exact
+record boundaries - [0][1] delta-block vs RPC-call envelope with packed refs vs FastArray
+bitmask arrays - + the SDK ClientReceiveStoragePayload signature + the live AOC.log lines the client
+prints when it PROCESSES W1-W3 (LogAoC_Inventory/LogNetPackageMap) as the naming oracle.
+No production code touched; stamp stays r74.
+
+### 2026-11-11 - round 75b (P4 SWEEP 2: THE STORAGE-WINDOW ENVELOPE FULLY RESOLVED - the 971 precedent + THE PIN CONFIRMATION + the W1-DROP REGRESSION):
+TmpStoragePayloadDecode (scratch, T1-T14). (1) THE ENVELOPE = the SAVED 971 decode's (Debugging/output/
+tail_structural_decode.txt): ActorRootNoRepLayout block [0][1] + SIP(payload=blockBits - tiles the window
+EXACTLY: 513+18+13323=13854) + changelist entry [SerializeInt h][SIP len][value]; value =
+[1-flag][TargetStorage 128-bit guid][FItemStorageData]. The RPC ordinal per the 971 precedent = h108
+(ClientReceiveStoragePayload); my first handle reads (630/758/1654) were SerializeIntFull-variant misaligns -
+the T1 blockBits TILING + the flag@tripleAt-1=1 + guid anchors are the verified facts. (2) THE STRUCT BODY
+4-byte-aligned: [i32 ContainerName len=1][' '+pad][u32 at +64 = PINNED MaximumItems: W1=140 Backpack /
+W2=166 Equipment / W3=200 QuestStorage - the G4-pinned values CONFIRM LIVE + A SECOND PIN COPY at +546
+(the struct appears twice per window - mapping owed) + a 985 ResourceStorage=48 precedent]. (3) W2's item
+region: six+ 0x5429E5xx-family design u64s at ~1,273-bit stride (@1452/2725/4354/5627/8324/9597) = the
+CAPTURED character's equipped gear records; W1/W3 = zeros after the head (empty containers - the fresh-
+character emission = config fields + EMPTY item arrays, the r47 sparse precedent). (4) THE CLIENT-LOG ORACLE
+(r74 run): the client SENDS ServerRequestStorageData PER CONTAINER (x4) right before the windows; on W2
+completion it builds [ItemStorageNode:ItemData]+[ItemStorageData:Dimension] rep layouts and loads
+EquipmentComponent - the windows ARE the storage-data response. (5) THE REGRESSION: the r74 log shows ONLY
+TWO windows completing (29,906 W2 + 18,697 W3; BitsLeft warnings 521/545 only) - THE BACKPACK WINDOW (W1,
+13,854b) NEVER ARRIVES on the current default path (baked-seq collision suspected, r58-era); pre-existing
+since ~r28c, harmless so far (empty container) - MUST be fixed in the P4 emission. (6) THE 17 PLAINS =
+World NAME/WAR registry (WarDisplayData/SiegeParticipantDisplayData AddPropertyCmds fire right after the
+seq-691 bunches; place/person names, ~200B records) - a SEPARATE, deferrable track from the 3 containers.
+NEXT (r76): map the full struct field grid (the second-copy semantics + zero-tail grammar = the container's
+slot-mask capacity?), then the StoragePayloadEmitter: minted container ids (salts 304/305/306 + the ch19
+export registration replacing captured 10341546/48/50), [0][1][SIP][h108][SIP][1][guid][struct] per
+container, fresh-character values (config ints + EMPTY items + zeros written by OUR writers), gate default
+OFF, walk-oracle + live A/B (empty inventory visible, no LogNet regressions, ServerRequestStorageData
+answered). Stamp stays r75-era (scratch round).
+
+### 2026-11-11 - round 76 (P4a SHIPPED: THE THREE STORAGE WINDOWS GO GENERATIVE - gate AOC_STORAGE_GENERATIVE default OFF):
+StoragePayloadEmitter (new) + StoragePayloadEmitterTests (6/6 GREEN). Envelope (r75b T16 matrix, unique
+split): [0][1] + SIP(blockBits) + SerializeInt(237, max 1040) [ClientReceiveStoragePayload in the PC
+flattened space; ch19 counterpart h108 = the 971 precedent] + SIP(valueBits) + [1][TargetStorage triple]
+[FItemStorageData grid: i32 len=1 + NUL][u32 f1 @body+64 = 140/41/200][u32 MaximumItems @body+546 =
+140/166/200][zeros]. Geometry SELF-VERIFIED: the writer computes blockBits = hBits+lenBits+valueBits and
+asserts the tile == the captured processed totals (13,341 / 29,906 / 18,697 - ALL THREE EXACT, incl.
+matching the captured blockBits 13323/29880/18671). Fragments: pInit heads (513/521/545) = ZEROS (the
+client drops the non-byte-aligned initial fragment by design, r28b) + 7616-conts + final; splits
+[513,7616,5725]/[521,7616,7616,7616,7058]/[545,7616,7616,3465] = the genuine. MINTING: block
++20/+22/+24 (PlayerNetGuidBlock fields BackpackComponent/EquipmentComponent/QuestStorageComponent);
+AppearanceChainEmitter registers the trio under the MINTED ids (Ch19StorageExports, gate-aware) and
+ApplyGuidRemaps rewrites 10341546/48/50 -> minted THROUGHOUT the captured ch19 region/tail bytes when the
+gate is on (the 959/962/967 pushes + 972 re-registrations land on the same objects); 10341552 (Reward) +
+10341556 (Resource/bind) intentionally UNTOUCHED (P4b/P6). Provenance: 63,523 -> GENERATED on the gate-on
+path (continuation 105,145 still CAPTURED = the war/name-registry track). THE W1 REGRESSION (r75b): the
+emission always carries all three windows -> the lost Backpack window returns with the gate. Fresh-char
+values: EMPTY containers (the all-zero grid IS the captured shape of the item-free Backpack/QuestStorage/
+ResourceStorage - the client parsed those clean r28b). f1 semantics open (sibling config field; 41 for
+Equipment vs 166 MaximumItems - carried as captured constants). LIVE OBLIGATION (one A/B): host with
+AOC_STORAGE_GENERATIVE 1 (verify stamp r76): expect the THREE 'Completed Partial Bunch' ch3 totals
+13,341/29,906/18,697 (W1 BACK, count THREE BitsLeft drops), the RegisterNetGUIDFromPath lines now carry
+the block-minted ids for the trio, the pawn still lives, NO new LogNet errors, inventory UI opens EMPTY.
+Clean -> flip default ON (ledger Ch3PostInit 168,668 -> 105,145; debt ~483,183 -> ~419,660).
+
+### 2026-11-11 - round 76b (THE r76 A/B + THE W1 ROOT CAUSE FIXED):
+Gate-ON run (stamp r76, user): ENTERED WORLD, equipment appearance unchanged (ch19/983 territory), the
+TWO delivered windows parsed PERFECTLY - after ChSequence 904 (29,906 = my generative Equipment window)
+and 908 (18,697) the client built the ItemStorageNode/ItemStorageData rep layouts (the genuine's exact
+processing signature), all THREE minted components resolved (InternalLoadObject ItemStorageComponent
+.Backpack/.Equipment/.QuestStorage from NetGUID 16777236/38/40 = block+20/22/24), ZERO TargetStorage
+drops, error profile = baseline. THE CATCH (r75b regression CONFIRMED + ROOT-CAUSED): the Backpack
+window STILL never completed - and the log proves why: the config-window send loop (r71 wiring) never
+advanced the session ch3 counter, so piSeq (NextReliableChSeq) RE-USED the config range (896..899) ->
+the first three storage bunches (W1: pInit+2) arrived OUTDATED (11 'Received outdated bunch' ch3 drops
+logged, 'Current Sequence 899') and were silently discarded - the same bug the capture-replay path had
+since r28 (explains why only 29,906+18,697 EVER completed). FIX: SeedReliableChSeq(ch3, pcSeq+count)
+after the config loop (+ hygiene seed after the storage loop) - fixes BOTH paths; targeted 8/8 green,
+full suite running. THE QUEST OBSERVATION (user: the replay-era player had 1 quest, now none): EXPECTED -
+that quest was the CAPTURED SESSION's QuestConsumer objective array (h3, 11,905b), dropped BY DESIGN at
+r71 when both config windows went generative with the SPARSE QuestConsumer (fresh-character premise: no
+quests; the QuestStorage CONTAINER was item-free in the capture too). Restoring a STARTER quest is a
+generative design choice (write our own QC objective records), not a regression - P4b/G-track, user's call.
+NEXT: user re-run on stamp r76b -> expect THREE ch3 completions (13,341/29,906/18,697, three BitsLeft
+pInit drops, ~6 corrupted-packet retransmit lines) + everything else unchanged -> then FLIP
+AOC_STORAGE_GENERATIVE default ON (debt ~483,183 -> ~419,660).
+### 2026-11-11 - round 76c (THE r76b RUN: SEED OFF-BY-ONE CAUGHT BY THE CLIENT LOG; SPELLS EXPLAINED):
+
+- The r76b run entered the world (config windows + XPTracker + skill map all processed: "FastArrayDeltaSerialize
+  for FDesignDataObjectIdFPurchasedSkillRanksMapElement ... Read NumChanged: 6", six New Elements) but the user
+  saw NO spells on the bar. Log verdict: the r76b seed (pcSeq + COUNT) violated SeedReliableChSeq semantics -
+  ClientSession stores the value VERBATIM as the LAST USED seq and NextReliableChSeq returns stored+1. The
+  burned sequence 429 made the client PARK every ch3 post-init bunch: 35x "Queuing bunch with unreceived
+  dependency: N / 429" - storage trio (430-441, exact geometry 513/7616/5725 + 521/7616x3/7058 +
+  545/7616x2/3465), the 17 plains (442-458, hdr 5.8) and the two wrapped windows (459-464) received, queued,
+  never processed. ch19 clean (pawn postinit 446/447/448 = 67b/5150b/1508b delivered); no other dependency
+  queues anywhere.
+
+- SPELLS = NOT a lost feature: the action bar populates when the ch3 ClientReceiveStoragePayload windows are
+  PROCESSED at all (the captured windows were item-free too; the r76 gate-ON run had the bar on the GENERATIVE
+  empty W2/W3; every replay run since r28 had it on the replayed W2/W3). r76b processed NONE -> no bar. The
+  r76b run also ran gate-OFF (the plains+wrapped were present = the replay branch) - the launch was missing
+  AOC_STORAGE_GENERATIVE 1.
+
+- FIX (r76c): both seeds -> last-used (base + count - 1); stamp r76c; targeted 24/24 green (StoragePayload|
+  PcPostInitWindow|PlayerConfig|ChainWindowWalk). Full suite = r76b result (the only deltas are the two seed
+  lines + stamp text).
+
+- NEXT: user re-run on stamp r76c WITH AOC_STORAGE_GENERATIVE 1 -> expect THREE ch3 "Completed Partial Bunch"
+  totals 13,341 / 29,906 / 18,697 (no "dependency: ... / 42x" lines, no outdated storm) + the spell bar back
+  (it rides the window completion) -> then FLIP AOC_STORAGE_GENERATIVE default ON (debt ~483,183 -> ~419,660).
+
+
+### 2026-11-11 - round 77 (P4a CLOSED: THE STORAGE WINDOWS FLIPPED DEFAULT ON - LIVE-PROVEN ON r76c):
+- The r76c run (gate ON): ch3 'Completed Partial Bunch' 747=13,341 / 752=29,906 / 756=18,697 EXACTLY the
+generative geometry; the MINTED trio registered client-side (RegisterNetGUIDFromPath 16777236/38/40 =
+block+20/22/24 Backpack/Equipment/QuestStorageComponent); ItemStorageNode:ItemData + ItemStorageData:Dimension
+rep-layout builds after the payloads (the genuine signature); ZERO TargetStorage drops, ZERO dependency-queue
+lines, ZERO malformed/checksum lines; outdated = ch19 x4 + ch6 x3 (the benign duplicate-retransmit baseline);
+the user confirmed the SPELL BAR + Quick Wit BACK. No BitsLeft corruption lines at all this time (the zero
+pInit heads dropped silently - even cleaner than the captured era).
+- CORRECTION to the round-76c note: the plains + two wrapped windows are emitted on BOTH branches (the r76
+restructure keeps the continuation outside the gate - PcPostInitWindowEmitter.cs:83+) - the r76b wire
+topology did NOT prove the run was gate-OFF; retracted. The W1-fix + r76c seed story stands.
+- SUITE NOTE: PawnAppearanceEmitterTests.Chain_OpenExports_RegisterStorageSubObjects_AndRemapOwner asserted the CAPTURED 10341546 in the export entries (written pre-flip) -> updated to expect StoragePayloadEmitter.ContainerObj(block, captured) (the minted ids; genuine per-class checksums kept). Suite 554/0/559 expected.
+- FLIPPED: AOC_STORAGE_GENERATIVE default ON in all three readers (sequencer + AppearanceChainEmitter
+registration/remaps); stamp r77; targeted 21/21 (ConversionLedger|StoragePayload|PcPostInitWindow|
+ResourceStorageBind|AppearanceChain). Ledger Ch3PostInit row: live emission from the region = 105,145b only;
+63,523 stays listed until the probe Window1/2/3 fields are deleted (G5). DEBT ~483,183 -> ~419,660.
+- NEXT: full suite green -> commit (r75-r77 batch, user go-ahead) -> board: P4b decision (the 105,145
+war/name-registry plains - generative-own-registry vs defer), P5 ch6 127,314, P6 appearance tail 180,458
+(triage first), camera 18b FName, G5 probe deletion.
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
@@ -4257,6 +4402,7 @@ Verified on this box:
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
 | `AOC_WINDOW_B_GENERATIVE` | **on** (r70b + r71 both LIVE-PROVEN 2026-11-10) | BOTH config windows generative: pInit exports (minted ids + verified class checksums), XPTracker, SPARSE QuestConsumer (both windows), FTUE header; kept-captured = the two PC-root walk-chains (~2.4kb, v56 dig) + FTUE payload 329b - 0 = the captured replay |
+| `AOC_STORAGE_GENERATIVE` | **ON** (r77 - LIVE-PROVEN on r76c: three completions 13,341/29,906/18,697, minted trio 16777236/38/40 resolved, spell bar back, zero drops) | the three ch3 storage windows generative (minted TargetStorage + the [h237][1][guid][grid] envelope); 0 = the captured replay rollback until the probe fields go (G5); the AppearanceChainEmitter registration + 10341546/48/50 remaps flip with it |
 | `AOC_SEND_H69_STATUS` | **off** (r74 - LIVE-PROVEN by the r73 A/B run: environment activates identically without the push) | 1 = the captured 3,449b region-list blob (rollback until G5 deletion), 0 = voice pair only - the default route now carries zero h69 captured bits |
 | `AOC_PC_ROOTS_GENERATIVE` | **on** (r72b: LIVE-PROVEN r72 - both windows completed at the exact all-generative sizes) | PC-root walk-chain payloads generative (wB = [ord9 pawn][ord53 name FString] minimal chain; wA + FTUE = 9b empty chains) - 0 = the captured chains; ch3-config region now 0 captured |
 | `AOC_SEND_APPEARANCE_CHAIN` | **on** | the ch19 appearance chain (region 955 + tail 959-983) - captured, ledger G3 |

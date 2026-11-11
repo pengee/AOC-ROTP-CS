@@ -32,7 +32,7 @@ public static class PcPostInitWindowEmitter
     /// remapped onto the session's pawn first (a 128-bit in-place search-and-replace,
     /// the AppearanceChainEmitter.RemapGuid form).
     /// </summary>
-    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq)
+    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq, bool generativeWindows = false)
     {
         var bunches = new List<byte[]>(12);
         (byte[] Content, int Bits, int[] Split)[] windows =
@@ -44,6 +44,16 @@ public static class PcPostInitWindowEmitter
 
         ushort chSeq = baseSeq;
         long capturedBits = 0;
+        if (generativeWindows)
+        {
+            // r76 (P4a): the three storage windows are OURS (minted TargetStorage ids + the
+            // fresh-character container grid). The continuation below still rides the capture
+            // (the war/name registry plains + the wrapped windows - the P4b/P6 track).
+            bunches.AddRange(StoragePayloadEmitter.BuildWindows(block, ref chSeq));
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit,
+                PcPostInitWindowProbe.Window1Bits + PcPostInitWindowProbe.Window2Bits + PcPostInitWindowProbe.Window3Bits);
+        }
+        else
         foreach ((byte[] raw, int bits, int[] split) in windows)
         {
             byte[] content = (byte[])raw.Clone();
@@ -130,7 +140,7 @@ public static class PcPostInitWindowEmitter
     /// <summary>A partial bunch on the open ch3: plain reliable, pInit on the first
     /// fragment, pFinal on the last (the ch19/ch6 proven form; no open bit, the channel
     /// is already open).</summary>
-    private static byte[] BuildFragment(ushort chSeq, byte[] frag, int bits, bool initial, bool final)
+    internal static byte[] BuildFragment(ushort chSeq, byte[] frag, int bits, bool initial, bool final)
     {
         EmitContext context = new()
         {
