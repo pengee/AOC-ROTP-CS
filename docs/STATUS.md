@@ -3889,6 +3889,139 @@ ResourceStorageBind|AppearanceChain). Ledger Ch3PostInit row: live emission from
 war/name-registry plains - generative-own-registry vs defer), P5 ch6 127,314, P6 appearance tail 180,458
 (triage first), camera 18b FName, G5 probe deletion.
 
+### 2026-11-11 - round 78 (P5 SWEEP: the ch6 GameState join window 127,314b - FULLY STRUCTURED, the FRepLayout DECISION):
+- Instrument TmpCh6GameStateSweep.cs (S1 head / S2 changelist matrix / S3b blocks-after-SNA /
+S4 guid+ASCII census / S5 block-interior discovery). Scratch, prints, asserts nothing.
+- BLOCK-LEVEL STRUCTURE VERIFIED (the merged 127,314b = exports 3,473 + SNA 388 + ONE block):
+  * [0..3473) exports trio (recursive ReadExportEntry, exact): [0] Default__AoCGameStateBP_C
+    (outer /Game/GameBlueprints/AoCGameStateBP) ck 0x1442053; [1] PersistentLevel <- Verra_World_Master
+    <- /Game/Levels/Verra_World_Master/Verra_World_Master (all NoLoad); [2] AoCGameModeBaseBP_C
+    (outer /Game/GameBlueprints/AoCGameModeBaseBP) ck 0xAC6F1251. STATIC assets - fully ownable.
+  * [3473..3861) SNA (388b): actor 4608|60|1860730596 (kept VERBATIM - the ONLY session-family guid in
+    the whole window; the 2 extra S4 hits are misaligned-read artifacts over the FX string/float bytes),
+    archetype 8237483582406389987 (= the Default__ export), level 16442478405498561049 (= PersistentLevel).
+  * [3861..127314) ONE ActorRootRepLayout block (bHasRepLayout=1 bIsActor=1, SIP 123,427) -> exact FLUSH.
+- GRAMMAR VERDICT: the block payload is NOT the [handle][SIP] ActorRootNoRepLayout changelist the storage
+windows used (S5 changelist-matrix found NO valid max). It is the FRepLayout SerializeChangedProps form -
+the SAME family as the PC/pawn root walk-chain (ReplicationGrammar 3.2b; empty changelist = [magic=0][SIP(0)]
+9b; per-property FRepLayout::Cmds index + FProperty::SerializeItem). Head bytes 07 02 00.. with an embedded
+/Game/Effects/.../M_PP_DamageVignette string at payload+401 (one of few strings; the bulk is binary map data).
+- SEMANTIC INVENTORY (from SDK AoCGameStateBP_C : AAoCGameStateBase, GameSystemsPlugin_classes.hpp:18325-18344,
+the replicated set = exactly the r23-named maps): GlobalPvpState(enum) bAllowCombatSprint bEnableCombatABTesting
+(bool) GameTimeScalar=6.0 + GameTimeNightAccelerationScalar(float,RepNotify) CombatSettings(FGameCombatSettings
+0xD10!) EstateIDToOwnerGuid(FFMapint64FGuid) NodeIDToClientNodeData(FFMapint64FClientNodeData - the VERRA NODE
+REGISTRY: per-node CurrentLevel/Culture/Mayor/Parent/Bounty/Tags) bVassalshipProtectionEnabled(bool)
+NodePercentLevelCompleteFastMap(FFMapuint8uint8) NodeNumberOfCitizensFastMap(FFMapuint8uint32)
+GuildWarRewards+CityNodeWarRewards(FLightweightWarRewardArray) ReplicatedGlobalQuestCache(FGlobalQuestDataArray
+= the GlobalNarrativeInstance) ServiceConnectionFlags(uint16). The ~123kb is dominated by the NodeIDToClientNodeData
+registry + CombatSettings + the quest cache.
+- DECISION POINT (user): the FRepLayout field-space handle ORDINALS for this class are UNMAPPED (memory offsets
+!= rep-layout handles; the PC space needed the v45 live field-space capture). Two paths -
+  (A) SPARSE-MINIMAL: own exports+SNA + emit the ActorRootRepLayout with a SPARSE changelist touching the
+      RepNotify handles with EMPTY maps (the r70 XPTracker / r72b empty-chain / r76 empty-grid precedents).
+      DEBT: kills ~120k of the 127k. RISK: HIGHEST in the program - this window IS world-entry (break it -> no
+      BeginPlay -> no game); the sparse hypothesis (driver fires on the maps being APPLIED, not on content) is
+      consistent with the splice already NULL-resolving the world-actor refs on our sessions, but UNPROVEN.
+      First cheap step: a v45-style live field-space capture on the GameState class to pin the handle ordinals,
+      THEN a gate-OFF sparse build + one live A/B on whether sub_47BB130 still drives BeginPlay/SetActorsInitialized.
+  (B) FULL WORLD-STATE RECONSTRUCTION: build our own node registry (needs the node design-data the client also
+      has) - the biggest job, entangled with P4b (the war/name registry). NOT recommended as the next move.
+- RECOMMENDATION: (A), staged - field-space capture round first (read-only, no emission change), then the sparse
+build behind AOC_GAMESTATE_GENERATIVE (default OFF), one live A/B. If the driver needs content, fall back to the
+splice and re-scope P5 as a P4b-class reconstruction (defer).
+- CAPTURE TOOLING READY (this round): Debugging/v78_decode_gamestate_handles.py decodes a v45-instrument
+x64dbg trace into the GameState rep-layout handle table. VALIDATED on the old trace (finds the known
+non-GS chain nodes 0/13/17/98, correctly reports NO GS candidate). CONFIRMED: the trace's PROP name field
+[r12+8] is the FProperty POINTER not an FName index (0/221 resolve) - so naming uses the v45 DECLARATION-ORDER
+method: cluster props by node-start, align the ordered SDK AAoCGameStateBase Net list (the 15 names in the
+decoder) to the candidate node's sorted handles; a FN/FNAME hash oracle names functions. The offline wire-decode
+of the ActorRootRepLayout changelist is the KNOWN-HARD wall (No Max in [2..1200] closes it) - which is exactly
+why the BP route is used, not byte-decoding.
+- CAPTURE PROCEDURE (user, RUNBOOK-live-client.md): (1) rebuild + start the host (current build; the ch6
+GameState window rides the DEFAULT path, no flag needed); (2) launch AOCClient under x64dbg, load
+Debugging/x64_bp_setup_v45_field_space_dump.dd64, run to the world; (3) SAVE the x64dbg log soon after reaching
+the world to ClientLogs/x64dbg_TraceExecLogger_v78_gamestate.txt (the BPs keep firing on world traffic - the
+GS builder lines appear in the first seconds after the ch6 window applies); (4) I run v78_decode_gamestate_handles.py
+on it -> the handle map -> P5.2 sparse build (gate OFF). This is READ-ONLY: zero emission change, the default
+path is untouched, no regression risk to the live-proven world entry.
+build behind AOC_GAMESTATE_GENERATIVE (default OFF), one live A/B. If the driver needs content, fall back to the
+splice and re-scope P5 as a P4b-class reconstruction (defer).
+
+### 2026-11-11 - round 79 (P5 CAPTURE RUN + the handle-naming decision):
+- User ran the v45 BP setup on a live login (log = ClientLogs/x64dbg_TraceExecLogger_v78_gamestate.txt).
+The v78 decode shows the ch6 GameState field space is CAPTURED: a class-chain node at nstart=18 with
+EXACTLY 16 property entries spanning handles 18..33 - the signature of AAoCGameStateBase (15 Net props:
+GlobalPvpState bAllowCombatSprint bEnableCombatABTesting GameTimeScalar GameTimeNightAccelerationScalar
+CombatSettings EstateIDToClientNodeData... ServiceConnectionFlags + the BP's LevelMinimap), sitting directly
+after AGameStateBase's ~18-handle space. STRONG candidate, but NOT yet name-confirmed.
+- THE NAMING OBSTACLE (decisive finding): (1) the trace PROP name field [r12+8] is the FProperty POINTER,
+not an FName index (0/221 resolve; the v45 note anticipated this); (2) property-name hashes are NOT in the
+FN/FNAME oracle (it holds function names only); (3) UE's FName hash here is CityHash-based (NOT crc32/adler/
+fnv - 0 matches over 400 known pairs) and property names are a separate namespace anyway; (4) nstart is REUSED
+across every actor of the same class lineage in a busy log, so PROP-line clustering cannot uniquely isolate the
+GS node's 16 handles. => handles 18..33 at nstart=18 are almost certainly the GS props IN DECLARATION ORDER
+(the builder inserts FRepLayout parent props in SDK order), but ordering-by-convention is not proof.
+- RECOMMENDED NEXT (user's call), cheapest-first:
+  (A) v79 ONE-LINE BP ENHANCEMENT (the v45 note's own suggestion): at the PROP-insert site 0x1637813, also log
+      the FProperty's real FName index ([[r12+8]+18], FField::NamePrivate) -> resolves to the true name via
+      fname_dictionary -> DETERMINISTIC handle->name map, zero ambiguity. One short re-run (same instrument, one
+      added BP line). This is the surgical, reliable fix. I can write the v79 .dd64.
+  (B) ACCEPT the declaration-order hypothesis (handles 18..33 = GS_PROPS[0..15] in order) and VALIDATE it the
+      way this project validates everything: BUILD the sparse ActorRootRepLayout (AOC_GAMESTATE_GENERATIVE, gate
+      OFF) and let the live A/B be the proof - a wrong handle ordering shows immediately as a wrong RepNotify / no
+      BeginPlay. Cheaper (no extra capture) but a live run either way, and a mis-order could crash the apply.
+  (C) crack UE CityHash for FName (deep, not recommended).
+- RECOMMEND (A) then (B): the 1-line BP makes the sparse build deterministic instead of hoped-for. This window IS
+world entry - a name-confirmed handle map is the responsible foundation. The v78 decoder is updated to read v79's
+name= lines when present.
+- STATUS: P5.2 (the sparse generative ActorRootRepLayout) is READY to implement once the GS handle map is
+name-confirmed. No emission-path change made this round; the default path is untouched and live-proven (r77).
+
+### 2026-11-11 - round 80 (P5: the v79 NAME-BP instrument is READY - awaiting one short re-run):
+- Built Debugging/x64_bp_setup_v79_gamestate_names.dd64 = the v45 BP set with the B1 PROP line
+augmented to log the FProperty's real FName index. Since FField::NamePrivate.Index is at +0x18 (v45 B3
+proved [UFunction+0x18] resolves names) but the builder's r12 may be the property itself OR a wrapper
+holding it at +0/+8/+0x10, B1 logs SIX candidate columns: n18/n20/n28 (r12-as-FField) + dn0/dn8/dn10
+(deref wrapper +0/+8/+0x10, then +18). One re-run covers every layout case.
+- Debugging/v78_decode_gamestate_handles.py updated: auto-selects the column that resolves to real
+fname_dictionary names for the count=16 GameState node (handles 18..33 - present in the v78 trace) and
+emits the NAME-CONFIRMED handle map. Smoke-tested: parses old traces without the new columns, reports
+'run v79' gracefully. The count=16 / handles 18..33 node is confirmed present; it only lacks names.
+- USER RE-RUN (short, read-only, default path, NO emission change): load x64_bp_setup_v79_gamestate_names.dd64
+in x64dbg on AOCClient, login to the world, save the log to
+ClientLogs/x64dbg_TraceExecLogger_v79_gamestate.txt. I run the decoder -> confirmed GS handle->name map -> P5.2.
+- If a v79 trace STILL yields no resolving column, the FName offset differs - I then read the raw n18/dn*
+values for the count=16 node and align to fname_dictionary by the known GS property names (GameTimeScalar etc.).
+
+### 2026-11-11 - round 79b (THE GAMESTATE HANDLE MAP CRACKED - P5 capture DONE, the offline-decode unlock):
+- The v79 x64dbg run landed. THE FIELD MODEL: x64dbg {p:} prints QWORDS (8 bytes LE) - the meaningful
+32-bit is the LOW dword. The PROP line field n20.lo = the FProperty NamePrivate FName INDEX -> resolved
+via fname_dictionary.json (168/255 entries name cleanly; the dd64's n18/n28/dn* columns are
+double-indirection artifacts, unused). h.lo = the rep-layout handle; node = the class-node ptr;
+nstart.lo = node base handle (child.start = parent.start + parent.count, the r45 builder rule).
+- GAMESTATE NODE located = 0x...5A5E50, nstart=18, handles 18..33 (16 entries). The complete field-space
+handle map (artifact Debugging/output/v78_gamestate_handles.txt): h18 MaxNumberOfSiegeTeamParticipants,
+h19 GlobalPvpState, h20 bAllowCombatSprint, h21 bEnableCombatABTesting, h22 GameTimeScalar (=6.0, the
+number-tagged FName unresolved in the dict but confirmed by SDK declaration order), h23
+GameTimeNightAccelerationScalar, h24 CombatSettings, h25 EstateIDToOwnerGuid, h26 NodeIDToClientNodeData,
+h27 bVassalshipProtectionEnabled, h28 NodePercentLevelCompleteFastMap, h29 NodeNumberOfCitizensFastMap,
+h30 GuildWarRewards, h31 CityNodeWarRewards, h32 ReplicatedGlobalQuestCache, h33 ServiceConnectionFlags.
+field-space handle Max ~34/35 (head.start+1+head.count) vs PC 1032 - the ch6 changelist SerializeInt width.
+- THE UNLOCK: the ActorRootRepLayout changelist was un-decodable offline (handle width + names unknown).
+Now BOTH known -> decode the captured 123,427-bit payload [SerializeInt(h,Max)][value] per entry to learn
+the exact wire grammar per property + which handles the genuine writes, THEN re-emit a SPARSE set behind
+AOC_GAMESTATE_GENERATIVE. P5.2 = decode-then-sparse, gate OFF, one live A/B on sub_47BB130 BeginPlay.
+- P5.2a FINDING (2026-11-11): the ActorRootRepLayout payload does NOT tile as the [SerializeInt(h,Max)][SIP]
+changelist the ActorRootNoRepLayout/storage windows use - hand tiling lands handles 0..1 / 0..96, not the real
+18..33. It is the UE5 CONDENSED REP-CACHE framing (the "changelist records" at 0xa8aa7b0, the grammar doc's
+hardest section): a rep-cache bitmask + FRepLayoutCmd-indexed delta stream. No generative writer for this form
+exists (ActorBuilder deliberately emits NO root payload). => P5.2 = decode the condensed rep-cache changelist
+(handles+Max now known makes it tractable but non-trivial) THEN a sparse re-emitter. Highest-risk conversion in
+the program (it IS world completion); the handle map is banked regardless as a reusable asset + GameState
+field-space documentation.
+- Instruments (uncommitted, fold into P5.2 commit): Debugging/x64_bp_setup_v79_gamestate_names.dd64,
+Debugging/v78_decode_gamestate_handles.py, ClientLogs/x64dbg_TraceExecLogger_v79_gamestate.txt, the artifact.
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
