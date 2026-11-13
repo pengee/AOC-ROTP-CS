@@ -73,8 +73,11 @@ public static class ConversionLedger
             + "r83 KNOWN DEFECT: W2 (Equipment, 30,427b) zero-fill Mismatch-reads since r76b (its value length is "
             + "content-shaped - item records; the client read comes up short -> the PC's ClientReceiveStoragePayload "
             + "field cache goes bIncompatible and W3 is then SKIPPED (r82 timeline); no functional loss observed - the "
-            + "functional trio is the ch19 one, ch3 pushes ride post-race by design). Fix = P6-b emit an EMPTY-BUT-VALID "
-            + "Equipment on both channels; keep DEFAULT ON meanwhile."),
+            + "functional trio is the ch19 one, ch3 pushes ride post-race by design). r85 FIX SHIPPED: the GRID LAW "
+            + "(valueBits = 837 + 89 x SlotCount, one 89-bit empty FItemStorageNode per slot) - W2 now emits at its own "
+            + "law length (ch3 processed 15,655 / ch19 15,652, f1==f2==count; the r75 41 was a read artifact) + the 971 "
+            + "push generative (bind-contract 10341556, 48 slots). r85 CONFIRMATION RUN PENDING: pass = ZERO "
+            + "Mismatch/bIncompatible anywhere + ch3 W3 lands + completions 13,341/15,655/18,697 and 13,338/15,652/18,694."),
         new(
             EmissionProvenance.Regions.Ch3Config,
             nameof(PlayerConfigWindowProbe),
@@ -96,13 +99,12 @@ public static class ConversionLedger
             () => AppearanceChainTailProbe.Fragments.Sum(f => f.ContentBits),                 // 151,108
             LedgerState.Splicing, LedgerPhase.G3_AppearanceRung3AndWrapper,
             "chSeq 959-983: GUIDExport pInits + storage pushes + the 972 component-state window + the 983 equip delta. "
-            + "r83 (P6-a interim): Backpack (959) + QuestStorage (967) windows, 33,090b, GENERATIVE behind "
-            + "AOC_STORAGE_CH19_GENERATIVE (default OFF pending the r83 re-verify; pawn-space h108/128, minted trio; "
-            + "W1/W3 parsed CLEAN live on r82). Equipment (962, 30,424b) NOT generative: its value length is "
-            + "content-shaped (item records) - zero-fill -> Mismatch read -> field-cache poison (r82 live verdict); "
-            + "rides verbatim until P6-b (the FItemStorageData item/slot grid decode - also repairs the ch3 W2 "
-            + "known defect, see the Ch3PostInit row). Also replayed: the 971 ResourceStorage push + the 972-983 "
-            + "component chunk (82,444b, the Ability/Stats decode open)"),
+            + "r82-r85b (P6-a + P6-b) CLOSED LIVE: the storage chunk 959-971 (68,664b) is FULLY GENERATIVE behind "
+            + "AOC_STORAGE_CH19_GENERATIVE (DEFAULT ON since r84/r85; pawn-space h108/128, minted trio + the bind "
+            + "10341556) at the GRID-LAW geometry (valueBits = 837 + 89 x SlotCount; one 89-bit empty node per slot). "
+            + "Still replayed: ONLY the 972-983 component chunk (82,444b - the 25-export re-registration pInit + the "
+            + "Ability/Stats component-state changelists + the 983 AppearanceIDs equip delta; the decode is the open "
+            + "task). r85b live evidence: pawn completions 13,338/15,652/18,694 law-exact, ZERO Mismatch/bIncompatible."),
         new(
             EmissionProvenance.Regions.Ch19PawnDelta,
             nameof(PawnPostInitDeltaProbe),

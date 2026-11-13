@@ -47,14 +47,14 @@ public class StoragePayloadEmitterTests
 
     [Theory]
     [InlineData(0, 140u, 140u, 13341)]
-    [InlineData(1, 41u, 166u, 29906)]
+    [InlineData(1, 166u, 166u, 15655)]      // r85 P6-b: the LAW length (837+89x166), not the captured 29,906
     [InlineData(2, 200u, 200u, 18697)]
     public void Window_Grammar_TilesEveryBit(int windowIdx, uint f1, uint f2, int totalBits)
     {
         PlayerNetGuidBlock block = TestBlock();
         byte[] buffer = StoragePayloadEmitter.BuildWindow(block, windowIdx, out int bits);
         int[] split = windowIdx == 0 ? new[] { 513, 7616, 5725 }
-                   : windowIdx == 1 ? new[] { 521, 7616, 7616, 7616, 7058 }
+                   : windowIdx == 1 ? new[] { 521, 7616, 7616, 423 }
                    : new[] { 545, 7616, 7616, 3465 };
         Assert.Equal(split.Sum(), bits);
         // the sacrificial pInit head is zero; the grammar lives in the processed tail
@@ -111,8 +111,8 @@ public class StoragePayloadEmitterTests
         PlayerNetGuidBlock block = TestBlock();
         ushort seq = 900;
         List<byte[]> bunches = StoragePayloadEmitter.BuildWindows(block, ref seq);
-        Assert.Equal(12, bunches.Count);                     // 3 + 5 + 4 (the genuine geometry)
-        Assert.Equal((ushort)(900 + 12), seq);
+        Assert.Equal(11, bunches.Count);                     // 3 + 4 + 4 (r85: the Equipment law window is one bunch shorter)
+        Assert.Equal((ushort)(900 + 11), seq);
     }
 
     [Fact]

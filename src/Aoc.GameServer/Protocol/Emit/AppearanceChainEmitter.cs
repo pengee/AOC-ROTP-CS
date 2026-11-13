@@ -515,37 +515,46 @@ public static class AppearanceChainEmitter
                 fi++;
                 continue;
             }
-            byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits);
-            int[] split = StoragePayloadEmitter.Ch19WindowSplit(win);
-            if (fi + split.Length > tailFrags.Length)
+            // r85 (P6-b): the emitted splits follow the GRID LAW lengths (708+89*count), which are
+            // SHORTER than the captured item-inflated windows (Equipment: 4 emitted bunches vs 5
+            // captured; 971: one 5,150-bunch, size-exact). The probe's captured span is consumed,
+            // per-emit flags ride the role fragment (head = the window's PI bunch, final = the
+            // capture's pFinal bunch pattern), and the header BDB takes the emitted size. The
+            // tail's chSeq range shrinks accordingly - contiguous, and the sequencer continues
+            // from the LAST emitted chSeq (r76c seed law intact).
+            int span = StoragePayloadEmitter.Ch19CapturedSpan(win);
+            if (fi + span > tailFrags.Length)
             {
-                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: split {split.Length} overruns the tail");
+                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: span {span} overruns the tail");
             }
+            byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits);
+            int[] emit = StoragePayloadEmitter.Ch19WindowSplit(win);
             int winOffset = 0;
-            for (int s = 0; s < split.Length; s++, fi++)
+            for (int s = 0; s < emit.Length; s++)
             {
-                AppearanceChainTailProbe.TailFragment f = tailFrags[fi];
-                if (f.ContentBits != split[s])
+                AppearanceChainTailProbe.TailFragment role =
+                    tailFrags[s == emit.Length - 1 ? fi + span - 1 : Math.Min(fi + s, fi + span - 1)];
+                if (emit[s] > 7616)
                 {
-                    throw new InvalidOperationException(
-                        $"ch19 storage window {tail.ChSeq} frag {f.ChSeq}: probe {f.ContentBits} != table {split[s]}");
+                    throw new InvalidOperationException($"ch19 window {tail.ChSeq} frag {s}: {emit[s]} > the 7616 cap");
                 }
-                byte[] frag = new byte[(split[s] + 7) / 8];
-                for (int b = 0; b < split[s]; b++)
+                byte[] frag = new byte[(emit[s] + 7) / 8];
+                for (int b = 0; b < emit[s]; b++)
                 {
                     if (((window[(winOffset + b) >> 3] >> ((winOffset + b) & 7)) & 1) != 0)
                     {
                         frag[b >> 3] |= (byte)(1 << (b & 7));
                     }
                 }
-                AppendTailFragment(tailBunches, chSeq, f, frag, generative: true);
-                winOffset += split[s];
+                AppendTailFragment(tailBunches, chSeq, role, frag, generative: true, bitsOverride: emit[s]);
+                winOffset += emit[s];
                 chSeq++;
             }
             if (winOffset != wBits)
             {
-                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: split {winOffset} != window {wBits}");
+                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: emit {winOffset} != window {wBits}");
             }
+            fi += span;
         }
 
         return (bunches, tailBunches);
@@ -655,8 +664,9 @@ public static class AppearanceChainEmitter
     /// duplicating the export section into the payload.
     /// </summary>
     private static void AppendTailFragment(List<byte[]> bunches, ushort chSeq,
-        AppearanceChainTailProbe.TailFragment frag, byte[] content, bool generative = false)
+        AppearanceChainTailProbe.TailFragment frag, byte[] content, bool generative = false, int bitsOverride = -1)
     {
+        int bits = bitsOverride >= 0 ? bitsOverride : frag.ContentBits;   // r85: law-length emits differ from the capture
         EmitContext context = new()
         {
             Channel = AppearanceChannel,
@@ -680,9 +690,9 @@ public static class AppearanceChainEmitter
         };
 
         Ue5BitWriter writer = new(content.Length + 64);
-        ActorBuilder.WriteBunchHeader(writer, context, (uint)(frag.ContentBits));
+        ActorBuilder.WriteBunchHeader(writer, context, (uint)bits);
         int tailHeaderBits = writer.BitPosition;
-        for (int i = 0; i < frag.ContentBits; i++)
+        for (int i = 0; i < bits; i++)
         {
             writer.WriteBit((content[i >> 3] >> (i & 7)) & 1);
         }
@@ -692,11 +702,11 @@ public static class AppearanceChainEmitter
         // storage-window content); the headers are ours either way.
         if (generative)
         {
-            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, bits);
         }
         else
         {
-            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, bits);
         }
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, tailHeaderBits);
     }

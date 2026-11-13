@@ -1,28 +1,34 @@
-// r76 (P4a): the THREE ch3 storage windows, GENERATIVE. Grammar (rounds 75/75b, T15/T16 + the
-// 971 precedent in Debugging/output/tail_structural_decode.txt + docs/wire/ReplicationGrammar.md
-// §2.8): each window = ActorRootNoRepLayout block
-//   [0][1] + SIP(blockBits) + [SerializeInt(237, max 1040) = ClientReceiveStoragePayload in the
-//   PC-channel flattened command space (the ch19 pawn-space counterpart = h108)] + SIP(valueBits)
-//   + [flag 1][TargetStorage 128-bit guid][FItemStorageData].
-// blockBits = hBits + lenSipBits + valueBits — tiles the window to the last bit (capture:
-// 13323/29880/18671, ours computes to the SAME). The body grid (bit-exact anchor scan on all four
-// captured payloads incl. the 985 ResourceStorage): [i32 ContainerName len=1]['\0'][24 zeros]
-// [u32 f1 @body+64][450 zeros][u32 f2 @body+546][zeros to value end]. f2 = MaximumItems (the G4
-// pins: Backpack 140 / Equipment 166 / QuestStorage 200; Resource 48 precedent); f1 = the sibling
-// config field (140 / 41 / 200). Everything else is ZERO = empty containers: a fresh character's
-// storage genuinely IS this shape (the captured Backpack/QuestStorage/ResourceStorage are
-// item-free with identical grids - the client parsed them clean, the r28b live runs).
+// r76 (P4a) + r85 (P6-b): the storage payload windows, GENERATIVE, on BOTH channels.
+// Grammar (rounds 75/75b, T15/T16 + the 971 precedent in Debugging/output/tail_structural_decode.txt +
+// docs/wire/ReplicationGrammar.md §2.8): each window = ActorRootNoRepLayout block
+//   [0][1] + SIP(blockBits) + [SerializeInt(h, max) = ClientReceiveStoragePayload: h237/max1040 in the
+//   PC-channel flattened command space, h108/max128 in the PAWN space (7-bit read - bound pinned
+//   [109,236])] + SIP(valueBits) + [flag 1][TargetStorage 128-bit guid][FItemStorageData].
+// THE P6-b GRID LAW (r85, triple-point verified on the captures - TmpP6bGrid):
+//   valueBits = 837 + 89 x SlotCount   ([flag 1][guid 128] + [fixed body 708] + [SlotCount x 89-bit
+//   FItemStorageNode records - the server sends ONE node per slot, an EMPTY node = 89 zero bits]).
+//   W1 13,297 = 837+89x140; W3 18,637 = 837+89x200; 971 5,109 = 837+89x48. Occupied slots add
+//   variable item payload ON TOP (captured Equipment 29,846 = 15,611 + 14,235 = 14 item records).
+//   The client's FItemStorageData read consumes EXACTLY 837+89xcount - declaring the captured
+//   item-inflated length over a zero grid leaves 14,235 bits over -> ReceivePropertiesForRPC
+//   Mismatch read -> the actor's ClientReceiveStoragePayload field cache goes bIncompatible and
+//   every later storage RPC is silently skipped (the r82 live verdict, both channels).
+//   => an empty-but-valid container ships its OWN shorter window at the law length (the genuine
+//   server's geometry law, not the captured fixture's bytes). f1 (@body+64) == f2 (@body+546) ==
+//   SlotCount in every capture - the r75 "41" for Equipment was a read artifact (correct r85: 166).
+// The SDK skeleton (GameSystemsPlugin_structs.hpp:17677 FItemStorageData / :11623 FItemStorageNode =
+// {FItemInstance ItemData; int32 Slot; FGuid TransactionIDLock; bool; TArray<FGuid>}) confirms the
+// per-node variable payload + the RepSkip TMap tail.
+// The body grid (bit-exact on the empty captures): [i32 ContainerName len=1]['\0'][24 zeros]
+// [u32 f1 @body+64][450 zeros][u32 f2 @body+546][zeros to value end] - f1/f2 = the slot count,
+// everything else ZERO = the empty-node grid (W1/W3/971 captures ARE this shape - live-parsed clean
+// generatively since r76c/r82-rerun).
 // The TargetStorage triple is the MINTED block id (r76: block.BackpackComponent/Equipment/
-// QuestStorage + base+20/22/24); AppearanceChainEmitter registers those paths (Ch19StorageExports)
-// and remaps the captured trio everywhere in the ch19 region/tail bytes when the gate is on, so
-// every reference session-wide lands on one minted object. The tails (per-container zero regions)
-// keep the captured GEOMETRY (sizes = static container capacity shape; values = our zeros).
-// Gate AOC_STORAGE_GENERATIVE (r77: DEFAULT ON - live-proven on r76c; 0 = the captured replay).
-// r82 (P6-a): the SAME grammar on the ch19 PAWN channel - the tail's three storage windows
-// (chSeq 959/962/967, Ch19Containers) behind gate AOC_STORAGE_CH19_GENERATIVE (DEFAULT OFF,
-// live A/B pending): envelope h108/128 (pawn space, 7-bit handle read - see Ch19HandleSpaceMax),
-// identical value grids, the tail fragment flags kept from the probe (all reliable+partial),
-// pInit pme suppressed (the minted-trio registration rides the ch19 open's Ch19StorageExports).
+// QuestStorage + base+20/22/24) EXCEPT ResourceStorage 10341556 - the r40 bind contract's fixed id
+// (ResourceStorageBind.CapturedObjId/CapturedRandomizer). AppearanceChainEmitter registers the trio
+// paths (Ch19StorageExports) so every reference session-wide lands on one minted object.
+// Gates: AOC_STORAGE_GENERATIVE (ch3, r77 DEFAULT ON) / AOC_STORAGE_CH19_GENERATIVE (ch19, r84
+// DEFAULT ON). r85: BOTH channels gain the corrected generative Equipment + the generative 971 push.
 using Aoc.GameServer.Net;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;
@@ -57,60 +63,94 @@ public static class StoragePayloadEmitter
     /// ch3-vs-ch19 3-bit window deltas.)</summary>
     public const uint Ch19HandleSpaceMax = 128;
 
+    /// <summary>The P6-b grid law: valueBits = GridFixedValueBits + GridSlotBits x SlotCount.</summary>
+    public const int GridSlotBits = 89;
+    public const int GridFixedValueBits = 837;          // [flag 1][guid 128][fixed body 708]
+
     internal readonly record struct Container(
         ulong CapturedObj, string Name, uint F1, uint F2, int ValueBits, int[] Split);
 
-    // Per-container fresh-character emission (the captured geometry + config pins; EMPTY item
-    // arrays - the zero grid). Splits = the genuine fragment boundaries (the pInit heads are the
-    // client-dropped sacrificial first fragments, the r28b byte-alignment law - content there is
-    // ours either way).
+    /// <summary>Splits for an EMPTY-but-valid window: the genuine pInit head size, then 7616-conts
+    /// + remainder at the LAW length (not the captured item-inflated length).</summary>
+    private static int[] EmptySplit(int pInitBits, int processedBits)
+    {
+        var parts = new List<int> { pInitBits };
+        int left = processedBits;
+        while (left > 7616) { parts.Add(7616); left -= 7616; }
+        parts.Add(left);
+        return parts.ToArray();
+    }
+
+    /// <summary>Window processed length = 2 + SIP(blockBits) + blockBits with
+    /// blockBits = hBits + SipBitCount(valueBits) + valueBits.</summary>
+    private static int ProcessedBits(uint handle, uint spaceMax, int valueBits)
+    {
+        int blockBits = Ue5BitWriter.SerializeIntBitCount(handle, spaceMax) + SipBitCount((ulong)valueBits) + valueBits;
+        return 2 + SipBitCount((ulong)blockBits) + blockBits;
+    }
+
+    // Per-container fresh-character emission (EMPTY nodes - the law-geometry zero grid). Splits
+    // derive from the law lengths at the genuine pInit head sizes (the heads stay sacrificial:
+    // the client drops non-byte-aligned initial fragments, the r28b byte-alignment law).
     private static readonly Container[] Containers =
     [
-        // Splits mirror the genuine: pInit (513/521/545 - CLIENT-DROPPED per the r28b
-        // byte-alignment law, our heads = zeros) then 7616-conts + final. conts+final sum =
-        // the PROCESSED stream (13,341 / 29,906 / 18,697) = envelope(18) + blockBits.
-        new(10341546, "BackpackComponent", 140, 140, 13297, [513, 7616, 5725]),
-        new(10341548, "EquipmentComponent", 41, 166, 29846, [521, 7616, 7616, 7616, 7058]),
-        new(10341550, "QuestStorageComponent", 200, 200, 18637, [545, 7616, 7616, 3465]),
+        new(10341546, "BackpackComponent", 140, 140, 13297, [513, 7616, 5725]),                    // law == capture (empty)
+        new(10341548, "EquipmentComponent", 166, 166, 15611, EmptySplit(521, ProcessedBits(StoragePayloadHandle, HandleSpaceMax, 15611))),
+        new(10341550, "QuestStorageComponent", 200, 200, 18637, [545, 7616, 7616, 3465]),          // law == capture (empty)
     ];
 
-    // P6-a (r82): the SAME three containers pushed on the ch19 PAWN channel (the tail's windows
-    // chSeq 959/962/967, AppearanceChainTailProbe). The value grids are IDENTICAL to ch3 (lens
-    // 13,297/29,846/18,637, the same f1/f2 pins - tail_structural_decode.txt decodes all three
-    // with the 971-identical envelope); only the changelist handle (108 pawn space, 7 bits vs
-    // 237's 10) differs - the 3-bit-per-window processed-total delta (13,338/29,903/18,694).
+    // P6-a (r82) / r85: the SAME law-geometry windows on the ch19 PAWN channel (tail chSeq
+    // 959/962/967). pInit heads keep the captured sizes; conts/finals follow the law (the 3-bit/
+    // window total delta vs ch3 = the 7-bit h108 read).
     private static readonly Container[] Ch19Containers =
     [
         new(10341546, "BackpackComponent", 140, 140, 13297, [513, 7616, 5722]),
-        new(10341548, "EquipmentComponent", 41, 166, 29846, [521, 7616, 7616, 7616, 7055]),
+        new(10341548, "EquipmentComponent", 166, 166, 15611, EmptySplit(521, ProcessedBits(Ch19StoragePayloadHandle, Ch19HandleSpaceMax, 15611))),
         new(10341550, "QuestStorageComponent", 200, 200, 18637, [545, 7616, 7616, 3462]),
     ];
 
-    /// <summary>The ch19 tail window at a captured chSeq (959/967), or -1 (not a generative
-    /// window initial). The windows ride the pawn channel with their own fragment flag pattern;
-    /// AppearanceChainEmitter keeps the probe flags and swaps only the content.
-    /// r83 (live A/B verdict): 962 (Equipment) does NOT map - its captured value length is
-    /// CONTENT-shaped (1,563 non-zero runs of item records, TmpW2Diff; the client's FItemStorageData
-    /// read consumes header + records, so zero-filling comes up SHORT vs the declared valueBits ->
-    /// ReceivePropertiesForRPC MISMATCH READ -> poisons the pawn's RPC field cache and silently
-    /// skips every later storage RPC (the 971 push). W1/W3 parsed the zero grid clean (their
-    /// captures ARE empty = the grid we emit). Equipment's EMPTY geometry (delta header + per-slot
-    /// grammar) = the P6-b decode; until then 962 rides the verbatim remapped replay.</summary>
+    /// <summary>The ch19 tail generative emission kinds by captured chSeq: 0..2 = the trio windows
+    /// (959/962/967), 3 = the 971 single-bunch ResourceStorage push (48 empty slots - law-exact at
+    /// 5,109 value bits => a 5,150-bit window == the captured single bunch size). -1 = not a
+    /// generative initial fragment.</summary>
     public static int Ch19WindowIndex(int capturedChSeq) => capturedChSeq switch
     {
-        959 => 0, 967 => 2, _ => -1,
+        959 => 0, 962 => 1, 967 => 2, 971 => 3, _ => -1,
     };
 
-    public static int[] Ch19WindowSplit(int windowIdx) => Ch19Containers[windowIdx].Split;
+    /// <summary>The CAPTURED fragment count a generative ch19 window replaces in the probe stream
+    /// (W2's law window is 3 bunches; the capture carried 5 - the extra 2 probe fragments vanish,
+    /// shrinking the tail's chSeq range; the sequencer continues from the tail's LAST emitted chSeq
+    /// so the stream stays gap-free - the r76c seed law is honored by construction).</summary>
+    public static int Ch19CapturedSpan(int windowIdx) => windowIdx switch
+    {
+        0 => 3, 1 => 5, 2 => 4, 3 => 1, _ => 0,
+    };
+
+    public static int[] Ch19WindowSplit(int windowIdx) => windowIdx == 3
+        ? [5150]
+        : Ch19Containers[windowIdx].Split;
 
     /// <summary>Build one ch19 window's bit stream (sacrificial pInit head + processed stream),
-    /// pawn-space envelope h108/128. Same shape as <see cref="BuildWindow"/>.</summary>
+    /// pawn-space envelope h108/128. Same shape as <see cref="BuildWindow"/>. Kind 3 (971) has NO
+    /// head - it is the full reliable single bunch.</summary>
     public static byte[] BuildCh19Window(PlayerNetGuidBlock block, int windowIdx, out int totalBits)
-        => BuildWindowFrom(Ch19Containers, windowIdx, block, Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
-
-    /// <summary>Body offsets (bits, relative to the body = after the guid): the two u32 pins.</summary>
-    public const int F1Offset = 64;
-    public const int F2Offset = 546;
+    {
+        if (windowIdx == 3)
+        {
+            const int resValue = GridFixedValueBits + GridSlotBits * 48;      // 5109, the captured lens
+            byte[] single = BuildProcessed(Ch19StoragePayloadHandle, Ch19HandleSpaceMax,
+                ResourceStorageBind.CapturedObjId, ResourceStorageBind.CapturedRandomizer,
+                48, 48, resValue, out totalBits);
+            if (totalBits != 5150)
+            {
+                throw new InvalidOperationException($"971 geometry {totalBits} != 5150");
+            }
+            return single;
+        }
+        return BuildWindowFrom(Ch19Containers, windowIdx, block,
+            Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
+    }
 
     /// <summary>Build the 12 partial bunches (3+5+4) sequenced from <paramref name="seq"/>
     /// (incremented per bunch). Header/writer forms = the proven PcPostInitWindowEmitter ones.</summary>
@@ -156,7 +196,7 @@ public static class StoragePayloadEmitter
         uint handle, uint spaceMax, out int totalBits)
     {
         Container c = table[containerIdx];
-        byte[] processed = BuildWindowInner(block, c, handle, spaceMax, out int processedBits);
+        byte[] processed = BuildProcessed(block, c, handle, spaceMax, out int processedBits);
         int pInit = c.Split[0];
         totalBits = pInit + processedBits;
         var w = new Ue5BitWriter(totalBits / 8 + 64);
@@ -168,19 +208,36 @@ public static class StoragePayloadEmitter
         return w.ToArray();
     }
 
-    private static byte[] BuildWindowInner(PlayerNetGuidBlock block, Container c,
+    private static byte[] BuildProcessed(PlayerNetGuidBlock block, Container c,
         uint handle, uint spaceMax, out int totalBits)
-    {
-        int hBits = Ue5BitWriter.SerializeIntBitCount(handle, spaceMax);
-        int lenBits = SipBitCount((ulong)c.ValueBits);
-        int blockBits = hBits + lenBits + c.ValueBits;
-        totalBits = 2 + SipBitCount((ulong)blockBits) + blockBits;
+        => BuildProcessed(handle, spaceMax, ContainerObj(block, c.CapturedObj),
+            SpawnEmitters.RandomHash(ContainerObj(block, c.CapturedObj)), c.F1, c.F2, c.ValueBits, out totalBits,
+            c.Name, c.Split);
 
-        int processedTotal = c.Split.Sum() - c.Split[0];   // conts + final = the processed stream
-        if (totalBits != processedTotal)
+    /// <summary>The window core: envelope + [flag 1][TargetStorage triple][the empty-grid body].
+    /// Tiles the declared value to the last bit (geometry asserted against the split sum when a
+    /// split is provided).</summary>
+    private static byte[] BuildProcessed(uint handle, uint spaceMax, ulong obj, uint guidRandomizer,
+        uint f1, uint f2, int valueBits, out int totalBits, string? name = null, int[]? split = null)
+    {
+        if (valueBits != GridFixedValueBits + GridSlotBits * (int)f2)
         {
             throw new InvalidOperationException(
-                $"{c.Name}: computed geometry {totalBits} != captured processed total {processedTotal}");
+                $"{name}: valueBits {valueBits} violates the grid law 837 + 89 x {f2}");
+        }
+        int hBits = Ue5BitWriter.SerializeIntBitCount(handle, spaceMax);
+        int lenBits = SipBitCount((ulong)valueBits);
+        int blockBits = hBits + lenBits + valueBits;
+        totalBits = 2 + SipBitCount((ulong)blockBits) + blockBits;
+
+        if (split is not null)
+        {
+            int processedTotal = split.Sum() - split[0];   // conts + final = the processed stream
+            if (totalBits != processedTotal)
+            {
+                throw new InvalidOperationException(
+                    $"{name}: computed geometry {totalBits} != split total {processedTotal}");
+            }
         }
 
         var w = new Ue5BitWriter(totalBits / 8 + 64);
@@ -188,34 +245,35 @@ public static class StoragePayloadEmitter
         w.WriteBit(1);                                     // bIsActor = 1  (ActorRootNoRepLayout)
         w.WriteSip((ulong)blockBits);
         w.WriteSerializeInt(handle, spaceMax);
-        w.WriteSip((ulong)c.ValueBits);
+        w.WriteSip((ulong)valueBits);
 
-        // value: [flag 1][TargetStorage minted triple]
+        // value: [flag 1][TargetStorage triple]
         w.WriteBit(1);
-        ulong obj = ContainerObj(block, c.CapturedObj);
         w.WriteUInt32((uint)(obj & 0xFFFFFFFF));
         w.WriteUInt32((uint)(obj >> 32));
         w.WriteUInt32(60);
-        w.WriteUInt32(SpawnEmitters.RandomHash(obj));
+        w.WriteUInt32(guidRandomizer);
 
-        // FItemStorageData body grid: [i32 len=1][NUL][24b zeros][u32 f1][450 zeros][u32 f2][zeros]
+        // FItemStorageData body grid: [i32 len=1][NUL][24b zeros][u32 f1][450 zeros][u32 f2]
+        // [zeros to value end - SlotCount x 89 empty-node records, the P6-b law]
         w.WriteUInt32(1);                                  // ContainerName "" (len incl NUL)
         w.WriteUInt8(0);                                   // the NUL
         WriteZeros(w, F1Offset - 40);
-        w.WriteUInt32(c.F1);
+        w.WriteUInt32(f1);
         WriteZeros(w, F2Offset - F1Offset - 32);
-        w.WriteUInt32(c.F2);
-        WriteZeros(w, c.ValueBits - 129 - (F2Offset + 32));
+        w.WriteUInt32(f2);
+        WriteZeros(w, valueBits - 129 - (F2Offset + 32));
 
         if (w.BitPosition != totalBits)
         {
-            throw new InvalidOperationException($"{c.Name}: wrote {w.BitPosition} != {totalBits}");
+            throw new InvalidOperationException($"{name}: wrote {w.BitPosition} != {totalBits}");
         }
         return w.ToArray();
     }
 
     /// <summary>Mapped minted container object id: captured 10341546/48/50 -> block +20/+22/+24.
-    /// The same map the AppearanceChainEmitter registration + remaps use (kept consistent).</summary>
+    /// The same map the AppearanceChainEmitter registration + remaps use (kept consistent).
+    /// Resource 10341556 / Reward 10341552 stay at their captured ids (the bind contract / unused).</summary>
     public static ulong ContainerObj(PlayerNetGuidBlock block, ulong capturedObj) => capturedObj switch
     {
         10341546 => block.BackpackComponent,
@@ -233,6 +291,10 @@ public static class StoragePayloadEmitter
         while (value != 0 && chunks < 5) { chunks++; value >>= 7; }
         return chunks * 8;
     }
+
+    /// <summary>Body offsets (bits, relative to the body = after the guid): the two u32 pins.</summary>
+    public const int F1Offset = 64;
+    public const int F2Offset = 546;
 
     private static void WriteZeros(Ue5BitWriter w, int bits)
     {

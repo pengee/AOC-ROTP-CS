@@ -4165,6 +4165,59 @@ the index) -> emit EMPTY-BUT-VALID Equipment -> W2 generative on BOTH channels (
 ch19 30,424 + ch3 30,427) -> the PC field-cache defect DIES -> ch3 W3 lands + full 63,514/63,523 trio. Then:
 971 assessment, 972-983 component chunk, morph rung-3 IDA, P4b, P5 revisit, P7.
 
+### 2026-11-12 - round 85 (P6-b: THE STORAGE GRID LAW CRACKED - empty-but-valid Equipment on BOTH channels + generative 971; the r82 defect closes):
+- THE LAW (from the SDK + three-point capture arithmetic): FItemStorageData on the wire = valueBits
+837 + 89 x SlotCount - [flag 1][guid 128][fixed body 708][SlotCount x 89-bit FItemStorageNode records;
+the server sends ONE NODE PER SLOT and an EMPTY node is 89 zero bits]. Verified: Backpack 13,297 = 837+89x140,
+Quest 18,637 = 837+89x200, 971 Resource 5,109 = 837+89x48 - three containers, one line. Equipment's captured
+29,846 = the same base + 14,235 of item payload (14 design-id records; FItemInstance is the variable part,
+SDK structs :17677 FItemStorageData / :11623 FItemStorageNode). The client's RPC read consumes EXACTLY the
+base + records - so the r82 zero-filled Equipment (29,846 declared) left 14,235 bits over -> Mismatch read.
+- SECOND FIX en route: the shipped Equipment f1=41 was an r75 read artifact - every capture has f1(@body+64)
+== f2(@body+546) == SlotCount. Equipment = 166/166 on both channels.
+- SHIPPED (r85, DEFAULT path): law-length empty Equipment windows - ch3 W2 processed 15,655 splits
+[521,7616,7616,423], ch19 W2 15,652 [521,7616,7616,420]; the 971 push GENERATIVE (single full reliable bunch,
+5,150 bits = law-exact size, TargetStorage = the r40 bind contract 10341556|60|1860730596 - not a fixture
+reference, the bind key); Ch19WindowIndex 959/962/967/971 -> trio + single. The tail swap now handles
+span!=emit (Equipment consumes the probe's 5 captured fragments, emits 4 with role flags: head=962, mid=963,
+final=966's pattern; AppendTailFragment bitsOverride). ch3 storage 12->11 bunches (sequencer seeds by Count -
+r76c law intact); ch19 tail 25->24 (contiguous; pdSeq continues from the LAST emitted chSeq - verified).
+MTU: every emit fragment <= 7616 (asserted at build).
+- EXPECTED LIVE (stamp r85, no flags): completions ch3 13,341/15,655/18,697 + ch19 13,338/15,652/18,694;
+ZERO 'Mismatch read' and ZERO bIncompatible ANYWHERE (the PC field-cache poison dies with this - the ch3 W3
+lands for the first time since r76b); bar + Quick Wit + loot-UI paths as baseline. Rollbacks:
+AOC_STORAGE_GENERATIVE 0 (ch3 trio -> captured) and/or AOC_STORAGE_CH19_GENERATIVE 0 (ch19 -> captured).
+- TESTS: StoragePayloadEmitterTests W2 row -> law (166/166/15,655 + 4-split), BuildWindows 12->11;
+Ch19StorageWindowsTests W2 row -> law, chain test ON-tail 24 with content+flag-identical 972-983 chunk (one
+chSeq slot lower BY DESIGN), W2 + 971 merge-to-buffer, Ch19WindowIndex map asserts; NEW law regression lock
+Captured_Containers_Follow_The_Grid_Law (three empty containers exact; Equipment base + payload floor).
+Targeted 58/0; full suite below. Instruments: TmpP6bGrid.cs (the run-map forensics), Debugging/output/w2diff.txt.
+- DEBT AFTER CONFIRM: ch19 tail captured 151,108 -> ~102,366 (the 972-983 component chunk remains - the
+Ability/Stats decode); the ch3 W2 known-defect ledger note CLOSES; session debt ~386,570 -> ~371k. NEXT:
+the 972-983 component chunk decode, morph rung-3 IDA, P4b registry, P5 rep-cache revisit, P7.
+- SUITE: Aoc.GameServer.Tests 583 passed / 5 skipped / 0 failed (law lock + re-scoped chain tests included); host builds (stamp r85).
+
+### 2026-11-12 - round 85b (r85 CONFIRMED LIVE, no flags - the storage windows are FULLY GENERATIVE on both channels; + debt erratum):
+- THE RUN: in-world, everything normal. EVERY pre-registered criterion met EXACTLY: ch3 trio completions
+13,341/15,655/18,697 + ch19 trio 13,338/15,652/18,694 (every window at its GRID-LAW length); ZERO 'Mismatch
+read' and ZERO bIncompatible ANYWHERE - the field-cache poison that ate ch3 W3 since r76b and the pawn's 971
+push in r82 is DEAD; the ch3 QuestStorage window lands for the first time; the 971 push parses (no
+TargetStorage/field-cache lines; the 5,150-bunch law-exact ResourceStorage window needs no completion line -
+it is a single full bunch). Remaining Error categories = the known benign set only (LogNetTraffic
+corrupted-packet/IsError family x12 = baseline retransmit variance, node-audio x2, tether x2).
+- ERRATUM (honest book - the ledger is sacred): round-85's forward numbers "tail ~102,366 / session ~371k"
+were wrong - they subtracted the EMITTED law length of Equipment (15,652) instead of the REPLACED CAPTURED
+fragment total (30,424 + 971's 5,150 = 35,574). CORRECT after r85-confirmed: ch19 tail captured =
+151,108 - 68,664 = 82,444 (exactly the 972-983 component window - the storage chunk 959-971 is FULLY
+generative); session debt = 419,660 - 33,090 (r84b W1/W3) - 35,574 (r85 W2+971) = ~350,996. Stamp prose
+corrected in source (text only, behavior unchanged; the r85 binary you ran stands as proof of behavior).
+- LEDGER STATE: ch3 storage + ch19 storage trio + 971 = GENERATIVE DEFAULT-ON LIVE-CONFIRMED (rows stay
+Splicing until probe deletion at G5 per policy; notes carry the r85/r85b truth). The P6-a/P6-b arc is CLOSED.
+- NEXT (board): (1) the ch19 972-983 COMPONENT WINDOW decode (82,444b: the 4,209b 25-export re-registration
+pInit + the pawn component-state changelist stream - Ability ~13.9k + Stats ~57.5k property writes + the 983
+AppearanceIDs equip delta - the last tail capture); (2) morph rung-3 IDA (ord-7 FStructProperty); (3) P4b
+registry (105,145b); (4) P5 rep-cache revisit; (5) ch77 reply functional track; (6) P7 certification.
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
