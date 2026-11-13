@@ -432,10 +432,14 @@ public sealed class NativeConnectSequencer : IDisposable
                 // it), so the Ch19StorageExports registration on the chain's open bunch is already
                 // in for both consumers.
                 bool genCh19Storage = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_CH19_GENERATIVE, true);
-                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage);
+                // r86 TRIAGE: AOC_DROP_CH19_COMPONENTS 1 = skip the whole 972-983 component chunk
+                // (the last tail capture) - see the CommandLineArgs note; the scope answer comes
+                // from this one live A/B, not from more offline walks of the mis-framed capture.
+                bool dropCh19Components = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_DROP_CH19_COMPONENTS, false);
+                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage, dropCh19Components);
                 ch19Chain = open.Select((b, idx) => (b, (ushort)(acSeq + idx))).ToList();
                 ch19Tail = tail.Select((b, idx) => (b, (ushort)(acSeq + open.Count + idx))).ToList();
-                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")})");
+                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")}{(dropCh19Components ? "; 972-983 COMPONENT CHUNK DROPPED (triage)" : "")})");
             }
             bool ch19Sent = false;
 

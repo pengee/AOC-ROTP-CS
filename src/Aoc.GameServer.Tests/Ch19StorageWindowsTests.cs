@@ -229,6 +229,38 @@ public class Ch19StorageWindowsTests
         Assert.Equal(-1, StoragePayloadEmitter.Ch19WindowIndex(972));
     }
 
+    // r86 TRIAGE gate: with AOC_DROP_CH19_COMPONENTS semantics (the dropCh19Components parameter),
+    // the 972-983 chunk emits NOTHING - no bunch, no chSeq slot - and everything before it is
+    // byte-identical to the shipped path. The live A/B reads the scope; this test locks the wiring.
+    [Fact]
+    public void BuildChain_DropComponentsTriage_RemovesThe972Chunk()
+    {
+        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
+        (List<byte[]> openGen, List<byte[]> tailGen) = AppearanceChainEmitter.BuildChain(block, profile, 853, true);
+        (List<byte[]> _, List<byte[]> tailGenDrop) = AppearanceChainEmitter.BuildChain(block, profile, 853, true, dropCh19Components: true);
+        (List<byte[]> _, List<byte[]> tailReplayDrop) = AppearanceChainEmitter.BuildChain(block, profile, 853, false, dropCh19Components: true);
+
+        Assert.Equal(24, tailGen.Count);        // shipped r85 default (storage generative)
+        Assert.Equal(12, tailGenDrop.Count);    // W1 3 + W2 4 + W3 4 + 971 1, nothing after
+        Assert.Equal(13, tailReplayDrop.Count); // rollback mode: 959(3)+962(5)+967(4)+971(1)
+
+        // The 12 dropped-generative bunches are EXACTLY the ON path's window bunches (unchanged content).
+        for (int i = 0; i < 12; i++)
+        {
+            (ParsedBunch ha, byte[] ca, int ba) = Extract(tailGen[i]);
+            (ParsedBunch hb, byte[] cb, int bb) = Extract(tailGenDrop[i]);
+            Assert.Equal(ba, bb);
+            Assert.Equal(Convert.ToBase64String(ca, 0, (ba + 7) / 8), Convert.ToBase64String(cb, 0, (bb + 7) / 8));
+        }
+
+        // The last emitted tail bunch is the 971 push (full reliable, non-partial) in both drop modes.
+        (ParsedBunch lastGen, _, int lastGenBits) = Extract(tailGenDrop[^1]);
+        Assert.Equal(5150, lastGenBits);
+        Assert.False(lastGen.IsPartial);
+        (ParsedBunch lastReplay, _, _) = Extract(tailReplayDrop[^1]);
+        Assert.False(lastReplay.IsPartial);
+    }
+
     // THE P6-b GRID LAW as a regression lock: the captured EMPTY containers (W1/W3/971) satisfy
     // valueBits = 837 + 89 x count exactly; the captured Equipment carries the same fixed+empty-node
     // base PLUS 14,235 bits of item payload (14 records) - the quantity our zero-fill must NOT keep.

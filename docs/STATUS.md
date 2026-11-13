@@ -4218,6 +4218,84 @@ pInit + the pawn component-state changelist stream - Ability ~13.9k + Stats ~57.
 AppearanceIDs equip delta - the last tail capture); (2) morph rung-3 IDA (ord-7 FStructProperty); (3) P4b
 registry (105,145b); (4) P5 rep-cache revisit; (5) ch77 reply functional track; (6) P7 certification.
 
+### 2026-11-12 - round 86 kickoff (P6-c OPENED: the 972-983 component window - complete block inventory recovered; committed 3647a89 = the r85/r85b storage arc):
+- COMMITTED: 3647a89 (the grid law, law-length Equipment both channels, generative 971, live-confirmed; tail
+captured now ONLY this window). Then P6-c sweeped: TmpP6cComponentSweep / BoundaryScan / ChainScan (scratch).
+- THE TRUTH (r75's decode, re-validated this round - the blk consumed sizes sum EXACTLY to 78,235): the window
+= 4,209b GUIDExport pInit (25 re-registrations) then NINE blocks -
+  [0] ActorRootRepLayout pawn-root payload 477 (the r53 self/PS/Controller root-chain);
+  [1] StablyNamed Alignment 977; [2] StablyNamed BaseCharacterInfo 2,868; [3] StablyNamed CombatInfo 18;
+  [4] StablyNamed Ability 13,891 (the granted-abilities initial state - the 985-lineage semantics);
+  [5] DynamicSubObject Stats 57,551 (CREATE + initial attributes - the FastArray-delta grammar family, cf. the
+      r60/r61 ch77 ULevelingComponent precedent + r69 header form; calibration values known: Str24/Dex24/...);
+  [6] StablyNamed OwnerInfo 466; [7] StablyNamed Appearance 649 (the equip/AppearanceIDs delta);
+  [8] StablyNamed ResourceStorage 22 (class = the minted 0x9AA9372C55719A2D).
+- SWEEP FINDING (diagnostics-side, flagged not blocking): the production ContentBlockReader with
+forceUnconditionalGuid MIS-SIZES block[0] ActorRootRepLayout at this stream position (read 17,574 vs the true 477
+- the RepLayout-block header sizing form in our reader disagrees with the r75 hand-parser; the client parses the
+verbatim bytes fine). Affects only offline walks; P5's ActorRootRepLayout wall likely shares this reader gap -
+RESOLVE IT FIRST inside P6-c (it may UNLOCK the P5 rep-cache revisit for free).
+- PLAN: (1) reconcile the RepLayout header sizing in ContentBlockReader against this window + the ch6 block
+(small IDA pass on ReadContentBlockHeader's bHasRepLayout branch); (2) decode the four SMALL blocks
+(root-chain 477 known-form, CombatInfo 18, OwnerInfo 466, Resource 22) -> first generative sub-window slice;
+(3) Ability + Stats = the v80 x64dbg capture job (component-state parse tree, per the iteration-economy law -
+ONE instrumented run resolves the framing + per-handle widths, reuse the v45/v55 BP family);
+(4) emit behind AOC_COMPONENTS_GENERATIVE gate-OFF -> A/B -> flip. Scratch: TmpP6c*.cs + output/p6c_*.txt.
+
+### 2026-11-12 - round 86 (P6-c: content-block framing GROUND TRUTH via IDA + the TRIAGE gate AOC_DROP_CH19_COMPONENTS ships OFF):
+- IDA (session on AOCClient-Win64-Shipping.exe.i64; imagebase 0 - use RVA): the content-block machinery is
+  now fully mapped - `sub_3F2C340` = ReadContentBlockHeader (bit0 bHasRepLayout -> out a4, bit1 bIsActor ->
+  return the channel actor; sub-object guid via the vtable+832 object serializer; deleted/outer bits per
+  EngineNetVer 0x1E/0x12), `sub_3F2DA40` = ReadContentBlockPayload (**payload size = SIP via archive
+  vtable+408 ONLY for non-actor blocks; the actor flag (archive byte 41 bit 1, set by the header) takes the
+  zero-bit sub-reader branch**), `sub_3F2A2A0` = the block iterator (ReplicateContentBlock): blocks read
+  back-to-back until the archive is exhausted (no outer wrapper), and an ACTOR-flagged block BREAKS the
+  loop - outside the actor-open path (conn+240 bit 0 clear) it enqueues CONNECTION ERROR 78; apply failure
+  = error 77. FACTS: (a) our ContentBlockReader's ActorRoot payload-SIP model cannot be what the client
+  does for this window; (b) the anchor scan proves the component guid triples (0x9DCCxx = 103415xx,
+  |60|1860730596) occur ONLY in the 972 pInit EXPORT region (bits 33..2769, ~450b apart = the entries'
+  path+guid+outer records) - content refs there are NOT full-128-bit form; (c) heuristic AND forced walks
+  agree (@4209: 17,574 + 11,784 root blocks then garbage at 33,611, not a bunch boundary) - the r75 nine-block
+  map and the production reader DISAGREE; the window's offline walk stays unresolved.
+- DECISION (iteration economy + r74 h69 playbook): stop reverse-engineering the framing of bytes we may not
+  even need. The 972-983 chunk is the LAST tail capture (82,444 b); its semantic question is "what does it
+  deliver beyond ch4 spawn state + ch77 stats + the pawn deltas?" -> answer it LIVE with ONE A/B: new gate
+  **AOC_DROP_CH19_COMPONENTS (DEFAULT OFF = today's verbatim replay)**; ON = zero bunches for 972-983
+  (AppearanceChainEmitter tail loop skips ChSeq>=972; no chSeq slot consumed -> pdSeq continues contiguously,
+  r76c seed law intact; PawnPostInitDeltaEmitter verified guid-free, cannot strand refs; component ch19
+  registrations were only ever CONSUMED inside the dropped chunk - minted trio rides Ch19StorageExports,
+  the 971 bind is self-contained). EXPECTED ON: in-world + model + bar + live stats + Quick Wit + no new
+  error classes; ANY regression names the exact block (root-chain 477 / Alignment 977 / BaseCharInfo 2,868 /
+  CombatInfo 18 / Ability 13,891 / Stats 57,551 / OwnerInfo 466 / Appearance 649 / Resource 22).
+- If CLEAN -> delete the chunk + the TailProbe component-region replay (debt -82,444 -> session ~268,552)
+  and P6-c CLOSES as a retirement, not an emitter. If NOT clean -> the breakage scopes the generative
+  window to the required block(s); the v80 capture job applies only to the survivors.
+- Wiring: CommandLineArgs + gate read + log in NativeConnectSequencer; BuildChain(..., dropCh19Components);
+  test BuildChain_DropComponentsTriage_RemovesThe972Chunk (24->12 ON / 13 replay-drop / last bunch = the
+  5,150-bit 971 push / window bunches byte-identical). BUILD STAMP r86b. Scratch: TmpP6cFragGeometry.cs
+  (fragment map: window = frags 13..24 = 4,209 + 7,616x10 + 2,075; all-reliable; pInit only at 972,
+  pFin only at 983).
+
+### 2026-11-13 - round 87 (r86 TRIAGE VERDICT LIVE: the 972-983 chunk is LOAD-BEARING in four distinct ways - the conversion is a GENERATION job, not a retirement):
+- Run: r86 build + AOC_DROP_CH19_COMPONENTS 1. In world, but broken: (1) NO stat values (Str/Dex/Int...), (2) NO armor/weapons rendered,
+  (3) pawn stuck in FALLING animation, unmovable, (4) Quick Wit on the bar but DISABLED. Default path (gate OFF) unaffected.
+- Log forensics (AOC.log 2026-11-13): ZERO new error classes - only the known benign families (IsError-after-ReceivedNextBunch x6,
+  corrupted-packet acks, node-audio ZOI, tether sink). All four failures are SILENT missing replication state, not wire violations.
+- KEY STRUCTURAL FACT (LogNetPackageMap): ALL component OBJECTS exist and load fine WITHOUT the chunk - AlignmentComponent / BaseCharacterInfo /
+  CombatInfo / AbilityComponent / StatsComponent / Character Appearance / OwnerInfo / ResourceStorageComponent all get path registrations
+  (checksum 0) + InternalLoadObject from the ch4 spawn path (pawn outer = 16777218 / PlayerPawn_C_2147479045). => the chunk does NOT create
+  components; it carries their INITIAL VALUE STATE.
+- SYMPTOM -> BLOCK map: no stats = StatsComponent attributes (the 57,551b block; ch77 applies MODIFIERS, the BASES ride here);
+  no equipment = AppearanceIDs delta (649b block + the 983-only equip slots - r52 law); falling/immobile = Alignment (977) and/or
+  BaseCharacterInfo (2,868) locomotion mode state; Quick Wit disabled = AbilityComponent state (13,891b; the icon rides the 985 push, the
+  system init/inputs live in the dropped block). Root-chain 477 + CombatInfo 18 + OwnerInfo 466 + Resource 22 = still unassessed (masked
+  behind the loud four).
+- P6-c SCOPE LOCKED: generate the component initial-state values. Emission pattern = the LIVE-PROVEN LevelingComponentEmitter precedent
+  (DynamicSubObject/StablyNamed block + PostV3PropertyStream records over client-registered path guids) - NOT bit-replays of the capture.
+  Next = the v80 x64dbg instrumented capture (v45/v55 BP family): with the DEFAULT full replay, dump per-block (component, property handle,
+  len, value) tuples while the client applies the 972-983 payloads -> the semantic inventory + per-handle widths in ONE run
+  (iteration-economy law). The drop gate stays OFF by default and is kept as a triage instrument.
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;

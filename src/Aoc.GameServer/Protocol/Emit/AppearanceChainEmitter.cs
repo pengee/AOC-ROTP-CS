@@ -184,7 +184,7 @@ public static class AppearanceChainEmitter
     /// delta — ride LATE, AFTER the full spawn route, so the pawn's components exist before
     /// the payloads reference them; see the Phase D-2 note at the tail loop).</returns>
     public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase,
-        bool generativeCh19Storage = false)
+        bool generativeCh19Storage = false, bool dropCh19Components = false)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -508,6 +508,15 @@ public static class AppearanceChainEmitter
             int win = generativeCh19Storage ? StoragePayloadEmitter.Ch19WindowIndex(tail.ChSeq) : -1;
             if (win < 0)
             {
+                if (dropCh19Components && tail.ChSeq >= 972)
+                {
+                    // r86 TRIAGE: the whole 972-983 component chunk (12 bunches / 82,444 captured bits -
+                    // the last tail replay) deliberately NOT sent; the scope question moves to one live
+                    // A/B (r74 h69 playbook). No bunch, no chSeq consumed, NO captured provenance -
+                    // tail[^1] stays the 971-era bunch, so pdSeq continues contiguously (r76c seed law).
+                    fi++;
+                    continue;
+                }
                 byte[] tailContent = (byte[])tail.Content.Clone();
                 ApplyGuidRemaps(tailContent, block);
                 AppendTailFragment(tailBunches, chSeq, tail, tailContent);
