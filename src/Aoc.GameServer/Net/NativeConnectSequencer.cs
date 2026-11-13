@@ -422,10 +422,20 @@ public sealed class NativeConnectSequencer : IDisposable
             if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_CHAIN, true))
             {
                 ushort acSeq = session.NextReliableChSeq(AppearanceChainEmitter.AppearanceChannel);
-                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq);
+                // r82 (P6-a) / r84 FLIP: the tail's Backpack + QuestStorage windows generative
+                // (pawn-space h108 + the minted trio). Evidence: r82 live run - W1/W3 generative
+                // parsed CLEAN (completions 13,338/18,694, zero errors on them); Equipment (962)
+                // verbatim again since r83 (its zero-fill Mismatch-reads - pending P6-b). Default
+                // ON = component-wise proof; the r84 confirmation run is PENDING (see stamp).
+                // 0 = the captured replay (instant rollback). The window content rides BEFORE the
+                // ch3 post-init windows (the tail is sent at the route's end, the ch3 windows after
+                // it), so the Ch19StorageExports registration on the chain's open bunch is already
+                // in for both consumers.
+                bool genCh19Storage = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_CH19_GENERATIVE, true);
+                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage);
                 ch19Chain = open.Select((b, idx) => (b, (ushort)(acSeq + idx))).ToList();
                 ch19Tail = tail.Select((b, idx) => (b, (ushort)(acSeq + open.Count + idx))).ToList();
-                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix)");
+                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")})");
             }
             bool ch19Sent = false;
 

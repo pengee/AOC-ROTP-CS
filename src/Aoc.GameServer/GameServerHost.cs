@@ -61,6 +61,13 @@ namespace Aoc.GameServer
         AOC_PC_ROOTS_GENERATIVE,
         AOC_SEND_H69_STATUS,
         AOC_STORAGE_GENERATIVE,
+        // r82 (2026-11-11) / r84 FLIP: P6-a - the ch19 PAWN-channel Backpack + QuestStorage windows
+        // (tail chSeq 959/967, pawn-space h108) generative, reusing the P4a FItemStorageData grid,
+        // minted trio. DEFAULT ON (r84, component-wise live proof: r82 run proved generative
+        // W1/W3 parse CLEAN (13,338/18,694, zero errors on them); W2 verbatim = the bytes proven every
+        // prior session; the r84 CONFIRMATION RUN is pending). Equipment (962) stays verbatim inside the ON path until P6-b
+        // (content-shaped length - the zero-fill Mismatch-reads; see StoragePayloadEmitter notes).
+        AOC_STORAGE_CH19_GENERATIVE,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -114,7 +121,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r77 (P4a CLOSED: AOC_STORAGE_GENERATIVE FLIPPED DEFAULT ON, live-proven on r76c - three ch3 completions 13,341/29,906/18,697 on the GENERATIVE windows, minted trio 16777236/38/40 registered + resolved, spell bar back, zero TargetStorage drops, zero dependency-queues, error profile = baseline. Envelope (r75b, 971 precedent): [0][1]+SIP(blockBits)+SerializeInt(237,1040=ClientReceiveStoragePayload on PC space; ch19=108)+SIP(valueBits)+[1][TargetStorage MINTED block+20/22/24][FItemStorageData grid: name len=1 + u32 f1 @body+64 (140/41/200) + u32 MaximumItems @+546 (140/166/200) + zeros]. AppearanceChainEmitter registers the minted trio + remaps 10341546/48/50 in the ch19 bytes (flipped together, r77). r76c lesson banked: SeedReliableChSeq stores the LAST USED seq (Next = stored+1); a burned seq makes the client park every later bunch ('Queuing bunch with unreceived dependency') - silent, no error. Remaining ch3 post-init capture: 105,145b plains+wrapped (war/name-registry, P4b track).");
+            Console.WriteLine("[HOST] BUILD STAMP: r84 (P6-a FLIPPED DEFAULT-ON at INTERIM SCOPE, CONFIRMATION RUN PENDING. WHAT r82 PROVED LIVE: generative W1/W3 on ch19 parsed CLEAN (completions EXACT 13,338/18,694, minted trio resolved, zero errors attributable to them); the ONLY pawn error was W2 generative zero-fill -> ReceivePropertiesForRPC Mismatch read -> field-cache poison -> 971 push skipped. WHAT CHANGED SINCE (r83 interim): W2 (962) + 971 + the 972+ chunk ride verbatim-remapped (the bytes proven clean in every session up to r82); gate swaps 959/967 only. r84 DEFAULT-ON rests on component-wise live proof - every byte set of this path has parsed clean live in its own slot sequence, and the poison mechanism is removed by construction - CONFIRM (no flag needed): stamp r84 in console; expect ch19 completions 13,338/29,903/18,694 and on the PAWN: ZERO Mismatch read, ZERO bIncompatible (the 2 PC-side bIncompatible lines are the known ch3-W2 defect until P6-b - do not count them as regressions), zero TargetStorage/dependency lines, bar + Quick Wit as baseline. Rollback any doubt: AOC_STORAGE_CH19_GENERATIVE 0. LAWS BANKED: (1) a captured storage window value length survives zeroing ONLY if the capture was ITSELF empty - FItemStorageData read is CONTENT-SHAPED; (2) exhaustive error-class censuses, not targeted greps, arbitrate live runs (the ch3 W2 half hid since r76b). Debt: tail 151,108 -> 118,018 captured, session ~419,660 -> ~386,570 (ledger rows hold until probe deletion, G5). OPEN: P6-b FItemStorageData item/slot grid decode (FastArray-delta, r69 header form) -> EMPTY-BUT-VALID Equipment on BOTH channels -> full 63,514 + PC cache healthy; then 971 assessment, 972-983 component chunk, morph rung-3 IDA, P4b, P5 revisit, P7.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

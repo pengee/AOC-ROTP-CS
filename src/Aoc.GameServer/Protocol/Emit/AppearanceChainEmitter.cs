@@ -183,7 +183,8 @@ public static class AppearanceChainEmitter
     /// chSeq 959-983 delta fragments (the ClientReceiveStoragePayload pushes + the equip
     /// delta — ride LATE, AFTER the full spawn route, so the pawn's components exist before
     /// the payloads reference them; see the Phase D-2 note at the tail loop).</returns>
-    public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase)
+    public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase,
+        bool generativeCh19Storage = false)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -484,13 +485,67 @@ public static class AppearanceChainEmitter
         // far after the opens) - the open stays pre-ch4 (the activation flow is
         // live-proven: 0xB4 -> pending drained -> MergedMesh), the tail rides AFTER the
         // full spawn route so the components exist first.
+        // r82 (P6-a, r83 scope): with the gate on, the Backpack + QuestStorage windows (chSeq
+        // 959/967 + their conts/finals = 7 bunches, 33,090 content bits) ride GENERATIVE: the same
+        // FItemStorageData grid the ch3 windows carry, pawn-space envelope (h108/128), TargetStorage
+        // = the minted trio the ch19 open already registers (Ch19StorageExports). The probe's own
+        // fragment flag pattern is kept per bunch (the topology the live runs proved - every
+        // fragment reliable+partial, the window's initial/final flags), and the probe's own
+        // split sizes are authoritative (asserted equal to the table). The pInit heads' pme bit is
+        // suppressed: the heads are the client-dropped sacrificial fragments (r28b) and their
+        // captured path registrations are exactly what Ch19StorageExports provides. The chSeq
+        // allocation is UNCHANGED (all 25 tail slots keep their sequence) - the sequencer's
+        // continue-from-the-tail logic and the r76c seed law are untouched. Equipment (962,
+        // 30,424b), 971 (the ResourceStorage push onto the r40 bind's 10341556) and the 972+
+        // component chunk stay verbatim — 962 until P6-b (its value length is content-shaped,
+        // StoragePayloadEmitter.Ch19WindowIndex carries the full r83 rationale).
         List<byte[]> tailBunches = new(AppearanceChainTailProbe.Fragments.Length);
-        foreach (AppearanceChainTailProbe.TailFragment tail in AppearanceChainTailProbe.Fragments)
+        AppearanceChainTailProbe.TailFragment[] tailFrags = AppearanceChainTailProbe.Fragments;
+        int fi = 0;
+        while (fi < tailFrags.Length)
         {
-            byte[] tailContent = (byte[])tail.Content.Clone();
-            ApplyGuidRemaps(tailContent, block);
-            AppendTailFragment(tailBunches, chSeq, tail, tailContent);
-            chSeq++;
+            AppearanceChainTailProbe.TailFragment tail = tailFrags[fi];
+            int win = generativeCh19Storage ? StoragePayloadEmitter.Ch19WindowIndex(tail.ChSeq) : -1;
+            if (win < 0)
+            {
+                byte[] tailContent = (byte[])tail.Content.Clone();
+                ApplyGuidRemaps(tailContent, block);
+                AppendTailFragment(tailBunches, chSeq, tail, tailContent);
+                chSeq++;
+                fi++;
+                continue;
+            }
+            byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits);
+            int[] split = StoragePayloadEmitter.Ch19WindowSplit(win);
+            if (fi + split.Length > tailFrags.Length)
+            {
+                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: split {split.Length} overruns the tail");
+            }
+            int winOffset = 0;
+            for (int s = 0; s < split.Length; s++, fi++)
+            {
+                AppearanceChainTailProbe.TailFragment f = tailFrags[fi];
+                if (f.ContentBits != split[s])
+                {
+                    throw new InvalidOperationException(
+                        $"ch19 storage window {tail.ChSeq} frag {f.ChSeq}: probe {f.ContentBits} != table {split[s]}");
+                }
+                byte[] frag = new byte[(split[s] + 7) / 8];
+                for (int b = 0; b < split[s]; b++)
+                {
+                    if (((window[(winOffset + b) >> 3] >> ((winOffset + b) & 7)) & 1) != 0)
+                    {
+                        frag[b >> 3] |= (byte)(1 << (b & 7));
+                    }
+                }
+                AppendTailFragment(tailBunches, chSeq, f, frag, generative: true);
+                winOffset += split[s];
+                chSeq++;
+            }
+            if (winOffset != wBits)
+            {
+                throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: split {winOffset} != window {wBits}");
+            }
         }
 
         return (bunches, tailBunches);
@@ -600,7 +655,7 @@ public static class AppearanceChainEmitter
     /// duplicating the export section into the payload.
     /// </summary>
     private static void AppendTailFragment(List<byte[]> bunches, ushort chSeq,
-        AppearanceChainTailProbe.TailFragment frag, byte[] content)
+        AppearanceChainTailProbe.TailFragment frag, byte[] content, bool generative = false)
     {
         EmitContext context = new()
         {
@@ -617,7 +672,10 @@ public static class AppearanceChainEmitter
             ChNameIsHardcoded = true,
             ChNameENameIdx = 102, // Actor
             ExplicitHasPme = true,
-            HasPmeValue = frag.HasExports,
+            // r82 (P6-a): the generative heads carry no export section (the minted-trio path
+            // registration rides the ch19 open's Ch19StorageExports) - the captured heads' pme
+            // bit would point the client at a zero export parse.
+            HasPmeValue = generative ? false : frag.HasExports,
             PackageMapExports = [],
         };
 
@@ -630,8 +688,16 @@ public static class AppearanceChainEmitter
         }
         bunches.Add(writer.ToArray());
 
-        // The provenance metric: the tail fragments ride captured; the headers are ours.
-        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+        // The provenance metric: the tail fragments ride captured (r82: EXCEPT the generative
+        // storage-window content); the headers are ours either way.
+        if (generative)
+        {
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+        }
+        else
+        {
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, frag.ContentBits);
+        }
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, tailHeaderBits);
     }
 

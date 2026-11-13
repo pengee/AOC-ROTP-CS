@@ -4022,6 +4022,149 @@ field-space documentation.
 - Instruments (uncommitted, fold into P5.2 commit): Debugging/x64_bp_setup_v79_gamestate_names.dd64,
 Debugging/v78_decode_gamestate_handles.py, ClientLogs/x64dbg_TraceExecLogger_v79_gamestate.txt, the artifact.
 
+### 2026-11-11 - round 81 (P6 TAIL TRIAGE: the 151,108b decomposed - a storage-reuse lever found, P6 re-scoped):
+- Instrument TmpCh19TailTriage.cs (T1 fragment inventory / T2 window-block walk / T3 region / T4 guid census).
+Scratch. The tail fragment-level inventory is clean; the windows are NOT generic content-block streams (T2's
+ContentBlockReader walk degenerates - they are [export pInit][FItemStorageData / component delta] regions, the
+generic walk reads the storage payload as 0-payload sub-objects) - expected, the point was the SIZE buckets.
+- TAIL (151,108b) = 4 partial windows + 1 standalone, by chSeq:
+  * W1 959-961 = 13,851b  (pInit 513) -> PAWN Backpack storage payload   (ch3 P4a W1 was 13,341; +~510 = ch19 handle width)
+  * W2 962-966 = 30,424b  (pInit 521) -> PAWN Equipment storage payload  (ch3 W2 was 29,906)
+  * W3 967-970 = 19,239b  (pInit 545) -> PAWN QuestStorage payload       (ch3 W3 was 18,697)
+  * 971 standalone = 5,150b -> the pawn ResourceStorage/Reward ClientReceiveStoragePayload (the r32 TargetStorage-NULL push)
+  * W5 972-983 = 82,444b  (pInit 972=4209 re-registrations; conts 7616x10; 983 final=2075 the AppearanceIDs equip delta)
+  T4 census confirms W1/W2/W3 target 0x9DCCAA/AC/AE = 10341546/48/50 = the SAME storage trio P4a generativized;
+  10341538 = the pawn (x11); 10341556 = ResourceStorage; 10341552 = Reward.
+- RE-SCOPE: the tail splits into a LOW-RISK storage chunk (959-971 = 68,664b = ~45%) and a HARD component chunk
+  (972-983 = 82,444b = the Ability ~13.9k + Stats ~57.5k flag-1 component-state deltas + the equip delta).
+  The storage chunk is P4a-ADJACENT: same FItemStorageData grid, minted TargetStorage ids, sparse-empty - just
+  retargeted to the PAWN's ch19 components instead of the PC's ch3. Reusing StoragePayloadEmitter there is the
+  best first P6 cut (validated machinery, ~45% of the biggest region), NOT the FCharacterCustomizationSaveData
+  IDA job or the Stats decode.
+- REGION (29,350b) = SNA 487 + 8 small blocks (~2.4k) + THE MORPH BLOCK 0x9DCCB2 26,950b (FCharacterCustomization
+  SaveData, 83 named morphs) - already partly generative: AOC_SYNTH_MORPH splices MorphBlockSynthesizer output and
+  AOC_APPEARANCE_FROM_STORE builds from the store's CustomizationJson (rung-2 uses genuine struct bits until the
+  ord-7 FStructProperty IDA job closes rung-3).
+- RECOMMENDATION for the next build: P6-a = generative PAWN ch19 storage windows (959/962/967 via StoragePayloadEmitter
+  retargeted to block.BackpackComponent/Equipment/QuestStorage, minted +20/22/24 already exist) behind a gate, live A/B
+  (the pawn storage components + the ResourceStorage bind must still resolve). THEN assess 971 (is the pawn ResourceStorage
+  push load-bearing or droppable like the ch3 was?) and the 972-983 component decode. Triage instruments uncommitted.
+
+### 2026-11-11 - round 82 (P6-a SHIPPED GATE-OFF: generative PAWN ch19 storage windows - the ch3 grid retargeted to pawn space h108):
+- GEOMETRY, correcting the round-81 estimate: the ch19 windows' PROCESSED totals = 13,338/29,903/18,694 -
+3 bits SMALLER per window than ch3's 13,341/29,906/18,697 (the 13,851 figure counted the pInit - apples/oranges).
+The delta source: the interleaved SerializeInt read - h=108 consumes 7 bits vs h=237's 10
+(Ue5BitWriter.SerializeIntBitCount's mask+written form; the pawn-space bound is pinned to [109,236] by the
+tiling of all four pushes - test-pinned incl. the 236/237 boundary). The VALUE grids are IDENTICAL to ch3:
+lenses 13,297/29,846/18,637, pins f1 140/41/200 @body+64 + f2 140/166/200 @body+546, zero-filled capacity -
+tail_structural_decode.txt decodes 959/962/967 with the 971-identical envelope. The pInits (513/521/545)
+carried the trio path-registration export sections - already provided by the ch19 open's Ch19StorageExports
+(minted ids), so the generative heads go zero (the r28b sacrificial-fragment law) with pme SUPPRESSED.
+- EMITTER: StoragePayloadEmitter generalized (BuildWindowFrom(block, table, handle, max); Ch19Containers =
+the same trio with the ch19 splits [513,7616,5722]/[521,7616,7616,7616,7055]/[545,7616,7616,3462];
+Ch19StoragePayloadHandle=108, Ch19HandleSpaceMax=128; Ch19WindowIndex 959/962/967->0/1/2; BuildCh19Window).
+AppearanceChainEmitter.BuildChain(+bool generativeCh19Storage=false): the tail loop swaps the three windows
+for the generative buffers sliced at the PROBE's own split sizes (asserted equal), keeping the probe's per-
+bunch flag pattern (topology = the live-proven replay; all fragments reliable+partial) and the chSeq
+allocation EXACTLY (same 12 slots -> the sequencer's continue-from-the-tail and the r76c seed law intact).
+Provenance tags the swapped content GENERATED; the heads' pme bit is dropped in the generative form.
+- 971 STAYS VERBATIM: decodes as a full 5,150b reliable bunch pushing h108 onto TargetStorage 10341556 =
+THE r40 BIND'S ResourceStorage object (grid f2=48). Dropping/generativizing it risks the resource system
+that gates Quick Wit (r32); re-assess as a cheap follow-up once the windows are live-proven. 972-983
+(the 82,444b Ability/Stats component chunk) untouched - that decode remains the P6 hard rung.
+- GATE: AOC_STORAGE_CH19_GENERATIVE (new CommandLineArgs entry), read by the sequencer, passed to
+BuildChain; [Sequencer] line prints "storage windows GENERATIVE (h108, minted trio)" vs "captured replay".
+DEFAULT OFF = byte-identical replay. Stamp r82.
+- TESTS: Ch19StorageWindowsTests x13 GREEN - the width theory (108@109/128/236 -> 7, 108@237 -> 8,
+237@1040 -> 10); per-window grammar re-parse tiling EVERY bit (h108, minted triple + RandomHash, pins,
+zero grid); ONE ActorRootNoRepLayout block through ContentBlockReader to the exact window end; zero
+captured-family guids; and the chain-level swap: ON/OFF both 25 tail bunches, indices 12.. byte-identical,
+window re-concat == BuildCh19Window bit-exact, heads pme=false ON vs pme=true OFF, 972 keeps its exports.
+Ledger tail-row note updated (row stays Splicing - probe deletion at G5).
+- SUITE: Aoc.GameServer.Tests 577 passed / 5 skipped / 0 failed (13 new Ch19StorageWindows included); Protocol 154 / 0; DocTests 9 / 9; targeted rebuild 53 / 0 after the figure fix (63,514 - an early r82 draft reused the ch3 total 63,523 for ch19; corrected wherever ch19, ch3 refs left right).
+- NEXT: LIVE A/B per docs/RUNBOOK-live-client.md (stamp r82, run with AOC_STORAGE_CH19_GENERATIVE 1):
+expect the spell bar populated, ZERO TargetStorage drops, ZERO dependency-queue lines, the minted trio
+resolving on ch19, error profile = baseline. If clean: flip default ON (r83) - the tail's generative
+share becomes 63,514/151,108 and the remaining tail debt = 971 + the 972-983 chunk.
+
+### 2026-11-12 - round 83 (r82 LIVE A/B VERDICT: ch19 generative PROVEN on W1/W3; the Equipment zero-fill is INVALID - Mismatch-read root-caused; interim scope shipped, NO flip):
+- THE RUN (user, stamp r82, AOC_STORAGE_CH19_GENERATIVE 1): in-world, everything looked the same - but the
+error grep this round was EXHAUSTIVE (every Error-severity line classed), and it found what r76c/r77's targeted
+greps (TargetStorage/dependency classes only) missed: 'ReceivedRPC: ReceivePropertiesForRPC - Mismatch read.
+Function: ClientReceiveStoragePayload' - once per channel: pawn (ch19 W2) and PC (ch3 W2). CORRECTION, honest
+record: the ch3 half means the r77-verified default-ON path has carried this error since r76b; my 'zero errors'
+claims for r76c/r77 were scoped by class and simply did not include it. The known-baseline families are
+otherwise exactly preserved (6x corrupted-packet/IsError pairs at seq 15968-16005, tether/node-audio/StringTable
+benigns); zero TargetStorage drops; zero dependency queues; ability triggers present; no disconnect.
+- ROOT CAUSE (TmpW2Diff.cs, the non-zero run map): the captured ch19 W1/W3 bodies carry ONLY the two pin u32s
+(f1@body+64, f2@body+546) = exactly our zero grid - that is why they parse CLEAN generatively (and why
+completions 13,338/18,694 landed with the minted trio resolving: the envelope h108/128 + 7-bit read + grid
+machinery is FULLY PROVEN). The captured W2 (Equipment) body carries 1,563 non-zero runs - real item records
+(~1,273b stride, the r75 datum). FItemStorageData's client read is CONTENT-SHAPED (header + records), so an
+empty grid does NOT occupy the captured valueBits length: the client consumes less than the declared length ->
+Mismatch read -> marks the field cache bIncompatible -> EVERY later ClientReceiveStoragePayload on that actor is
+silently skipped (in the r82 run that dropped the pawn's 971 ResourceStorage push - the only functional delta
+vs baseline, invisible to the user but real).
+- INTERIM SHIPPED (r83): Ch19WindowIndex maps 959/967 ONLY - W2 (962, 30,424b) stays verbatim-remapped (which
+has parsed clean in every prior session) so the pawn cache stays healthy and 971 lands again. Gate stays DEFAULT
+OFF. Ch19Containers[1] + the W2 grammar/walk tests stay (the geometry is decoded and pinned; only the
+CONTENT semantics are missing). Chain test re-scoped: gate ON swaps 7 bunches, 3..7 + 12..24 byte-identical.
+- SUITE: Aoc.GameServer.Tests 580 passed / 5 skipped / 0 failed (TmpW2Diff x3 diagnostic + the re-scoped
+chain swap test); targeted 53/0.
+- NEXT (the combined re-verify, stamp r83, flag 1): expect in-world + bar + Quick Wit + ZERO 'Mismatch read'
+ANYWHERE + ch19 completions 13,338 (959) + 18,694 (967) + 29,903 (962 verbatim, clean) + 5,150-then-chunk as
+baseline. If clean: ch19 flips at 33,090 generative bits; full trio (63,514) + the ch3 W2 repair both wait on
+P6-b = the FItemStorageData item/slot grid decode (FastArray-delta semantics, r69 header form; W1/W3 zero-grid
++ the r82 client log as the control oracle). The ch3 W2 known-defect note rides the ledger until P6-b.
+
+### 2026-11-12 - round 84 (r82 A/B VERDICT + W2 root-cause + CORRECTION + interim + flip: ch19 W1/W3 generative DEFAULT-ON, confirmation run pending):
+- THE RUN (user, stamp r82, AOC_STORAGE_CH19_GENERATIVE 1): in-world, functionally unchanged, 6 ability-trigger
+lines, no disconnect. Exhaustive Error-severity census (the lesson this round): known baseline families ONLY,
+plus a NEW class x2 - 'ReceivedRPC: ReceivePropertiesForRPC - Mismatch read. Function: ClientReceiveStoragePayload'
+once per channel: PlayerPawn (ch19 W2, NEW) and AoCPlayerController (ch3 W2, PRE-EXISTING since r76b).
+- CORRECTION (honest record): the r76c/r77 'zero errors' claims were grep-class-scoped (TargetStorage/dependency/
+error-line counts by those patterns) - this Mismatch class was not in the scan. The ch3 W2 defect has shipped
+default-ON since r76b. Functional impact so far: none observed (the bar law - W1 completes first; the functional
+trio is ch19's), but the defect poisons the PC ClientReceiveStoragePayload field cache (r82 timeline: W1 clean ->
+W2 Mismatch -> W3 SKIPPED via FieldCache bIncompatible).
+- ROOT CAUSE (TmpW2Diff run-map, offline): the captured W1/W3 bodies carry ONLY the two pin u32s (@64/@546) =
+exactly our zero grid (hence they parsed CLEAN generatively - completions EXACT 13,338/18,694, minted trio
+resolved: envelope h108/128 + grid machinery FULLY PROVEN live). The captured W2 body carries 1,563 non-zero runs
+(item records, the ~1,273b stride from r75) -> the client's FItemStorageData read is CONTENT-SHAPED: a zero-filled
+Equipment consumes LESS than the declared valueBits -> Mismatch read. LAW: a captured storage window's length
+survives zeroing ONLY if the capture was itself empty.
+- INTERIM (r83 scope, shipped r84): StoragePayloadEmitter.Ch19WindowIndex = 959/967 ONLY; Equipment (962, 30,424b)
++ the 971 ResourceStorage push + the 972+ chunk ride verbatim-remapped (the bytes that parsed clean in every
+session up to r82). Ch19Containers[1] + its grammar/walk tests KEPT (the geometry is decoded; only the content
+semantics are missing - they are P6-b's). Chain test re-scoped: ON swaps 7 bunches, 3..7 + 12..24 byte-identical.
+- FLIP (r84): AOC_STORAGE_CH19_GENERATIVE DEFAULT ON, justified by component-wise live proof (every byte set of
+the new default path has parsed clean live in its own slot sequence; the poison mechanism is removed by
+construction). THE CONFIRMATION RUN IS PENDING: stamp r84, NO flag needed. Pass = ch19 completions
+13,338/29,903/18,694 + PAWN-side ZERO Mismatch/zero bIncompatible + zero TargetStorage/dependency + bar/Quick
+Wit as baseline. The 2 PC-side bIncompatible lines = the known ch3-W2 defect - not regressions. Rollback: gate 0.
+- DEBT: tail 151,108 -> 118,018 captured (-33,090 generative); session debt ~419,660 -> ~386,570 (ledger rows
+hold until probe deletion, G5). NEXT: P6-b = the FItemStorageData item/slot grid decode (FastArray-delta
+semantics, r69 header form; controls = the proven W1/W3 zero grids + this run's log timeline) -> EMPTY-BUT-VALID
+Equipment on BOTH channels -> full 63,514 + the ch3 repair (PC cache healthy, ch3 W3 lands). Then 971
+assessment, the 972-983 component chunk, morph rung-3 IDA, P4b, P5 revisit, P7.
+- SUITE: Aoc.GameServer.Tests 580 passed / 5 skipped / 0 failed (Ch19StorageWindowsTests x14 incl. the re-scoped chain swap + the W2-not-generative pin); host builds (stamp r84).
+
+### 2026-11-12 - round 84b (r84 CONFIRMED DEFAULT-ON, no flags - P6-a interim CLOSED LIVE):
+- THE RUN (user, stamp r84, NO flags): in-world, functionally unchanged. Pre-registered pass criteria met EXACTLY:
+ch19 completions 13,338 (W1 gen) / 29,903 (W2 verbatim) / 18,694 (W3 gen); PAWN-SIDE ZERO Mismatch read, ZERO
+bIncompatible (PlayerPawn_C absent from the whole error ledger -> field cache healthy -> the 971 ResourceStorage
+push parses again, zero TargetStorage drops); zero dependency-queue lines. The PC side shows EXACTLY the known
+ch3-W2 footprint (1 Mismatch + 2 bIncompatible - the documented pre-r76b defect awaiting P6-b, not a regression).
+All remaining Error lines = the pre-existing baseline families (IsError/corrupted-packet x5, tether x2, node-audio x2).
+- P6-a (interim scope) IS NOW DEFAULT-ON LIVE-PROVEN: the ch19 tail rides 33,090 generative bits (W1 Backpack +
+W3 QuestStorage, h108 pawn space, minted trio); 962/971/972-983 verbatim. Tail captured 118,018; session debt
+~386,570. Gate rollback remains AOC_STORAGE_CH19_GENERATIVE 0.
+- NEXT = P6-b (the Equipment unlock): decode the FItemStorageData item/slot grid semantics from the captured W2
+(controls: the now-triply-proven W1/W3 empty grids + the r69 FastArray-delta header form; TmpW2Diff run-map as
+the index) -> emit EMPTY-BUT-VALID Equipment -> W2 generative on BOTH channels (+60,851 captured bits removed:
+ch19 30,424 + ch3 30,427) -> the PC field-cache defect DIES -> ch3 W3 lands + full 63,514/63,523 trio. Then:
+971 assessment, 972-983 component chunk, morph rung-3 IDA, P4b, P5 revisit, P7.
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
