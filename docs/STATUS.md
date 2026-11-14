@@ -4296,6 +4296,30 @@ ONE instrumented run resolves the framing + per-handle widths, reuse the v45/v55
   len, value) tuples while the client applies the 972-983 payloads -> the semantic inventory + per-handle widths in ONE run
   (iteration-economy law). The drop gate stays OFF by default and is kept as a triage instrument.
 
+### 2026-11-13 - round 88 (v80 CAPTURE DELIVERED: nine-block geometry CLIENT-VERIFIED bit-exact; payloads = walk-chain form (r72 law holds) - the generative path = SDK-typed chain construction):
+- v80 run (r86b, no flags, BPs: HDR/PAY/APPLY/LIST/HANDLE/LEAF/BEGINPLAY). THE 972-983 APPLY ARCHIVE = tot 78,235 (post-pInit) and the
+  client's OWN ReadContentBlockHeader positions tile it EXACTLY at r75's consumption table: 495/1,124/3,015/157/14,038/57,706/613/796/291.
+  => r75 framing CONFIRMED by the client; our production ContentBlockReader is the mis-framer for this window family (compact-ref headers).
+  Header bits per block (consumed-payload): root 18 ([1][1]+SIP), sub-objects 139-155 (tag + guid-form + stably + SIP), Resource 269 (+class ref).
+- Per-block APPLY+LIST correlation (Debugging/output/v80_block_geometry.md): root-chain -> LIST actor=PlayerPawn_C (cnt 4); Alignment (cnt 6);
+  BaseCharacterInfo (cnt 21); CombatInfo (cnt 10, 1 record); Ability (231 LEAF value-applications, cnt ~30); Stats (0 LEAFs - array-delta
+  family, cnt ~21); OwnerInfo (cnt ~33); Appearance (cnt 2); Resource -> ResourceStorageComponent (cnt 1). LIST cnt = field-space size per
+  component = the SerializeInt handle maxes for construction.
+- Bonus client-observed geometry captured for free: ch19 OPEN region tot=29,603 = SNA 0..487 + 350/468/229/139x5/269/27,105(morph) blocks;
+  window-B generative archive 3,189 = [275][2,775 XPTracker][139] (r70 block live-confirmed at the client level); W1/W2/W3 ch3+ch19 single-
+  block archives = exactly our emitted completions (13,338/15,652/18,694 + 13,341/15,655/18,697); ch77 tot=123,841 SNA@0..388 + one 123,453b block.
+- Offline decode attempt (TmpP6cDecodeNine.cs -> v80_decode.txt): flat PostV3 [SerializeInt(h,max)][SIP][val] tiling finds NO max on 8 of
+  9 payloads (CombatInfo vacuous) => payloads are WALK-CHAIN records (r72 law: runtime SerializeItem widths; static tiling impossible without
+  per-type knowledge). CONSTRUCTION PATH = SDK-typed chains: component property lists from the Dumper-7 class dumps (r53-D law: Dumper-7 decl
+  order = chain ordinals, functions excluded; r45 map method for the flattened space + the v45/v79 builder-insert BPs available as v81 if a
+  live ordinal dump is needed). Independently-known semantics ALREADY exist for FOUR blocks: root-chain (r53's exact form - currently only
+  remapped, not built), OwnerInfo (r31 16/16 prop map), Appearance + 983 equip (r52 record structure + the store's equipment), Resource (22b).
+  The four SYMPTOM blocks (Stats bases, Ability init 14k, Alignment, BaseCharacterInfo) need the typed construction; known calibration
+  (Str24/Dex24/Con30/Int60/Wis36/Men30) + dbc design data feed it.
+- NEXT (no user run yet): SDK offline pull of the component class property tables + first typed chain build for the SMALL blocks behind a new
+  gate; v81 (builder-insert fname dump filtered to these components' LIST node pointers) ONLY if the ordinal bases can't be pinned offline
+  (r39c law: identity does not verify order - the pin may need the one live run).
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
