@@ -184,7 +184,9 @@ public static class AppearanceChainEmitter
     /// delta — ride LATE, AFTER the full spawn route, so the pawn's components exist before
     /// the payloads reference them; see the Phase D-2 note at the tail loop).</returns>
     public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase,
-        bool generativeCh19Storage = false, bool dropCh19Components = false)
+        bool generativeCh19Storage = false, bool dropCh19Components = false, bool generativeCh19Stats = false,
+        bool generativeCh19Combat = false, bool generativeCh19Resource = false, bool generativeCh19Root = false,
+        bool generativeCh19Alignment = false)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -508,6 +510,24 @@ public static class AppearanceChainEmitter
             int win = generativeCh19Storage ? StoragePayloadEmitter.Ch19WindowIndex(tail.ChSeq) : -1;
             if (win < 0)
             {
+                if ((generativeCh19Stats || generativeCh19Combat || generativeCh19Resource || generativeCh19Root
+                     || generativeCh19Alignment) && tail.ChSeq == 972)
+                {
+                    // r89 (P6-c increment 1): the 972-983 component window is REBUILT with the
+                    // StatsComponent block generated (sparse h3 = the six primary stat records);
+                    // the captured pInit export region + the other eight content blocks stay
+                    // verbatim (remapped). r91 increment 2a: the CombatInfo block joins the swap
+                    // (walk chain, 157 bits, bit-exact). r92 increment 2b: the ResourceStorage
+                    // block too (291 bits, bind-contract identity - see ComponentChainEmitter).
+                    // r93 increment 2c: the pawn root chain too (495 bits, the self/PS/PC refs).
+                    // r94 increment 2d: the Alignment block too (1,124 bits, map delta of the
+                    // four default-character alignment instances).
+                    // Consumes the whole chunk - takes precedence over the r86 drop gate.
+                    EmitComponentWindowWithStats(tailBunches, ref chSeq, tailFrags, ref fi, block,
+                        generativeCh19Stats, generativeCh19Combat, generativeCh19Resource, generativeCh19Root,
+                        generativeCh19Alignment);
+                    continue;
+                }
                 if (dropCh19Components && tail.ChSeq >= 972)
                 {
                     // r86 TRIAGE: the whole 972-983 component chunk (12 bunches / 82,444 captured bits -
@@ -567,6 +587,203 @@ public static class AppearanceChainEmitter
         }
 
         return (bunches, tailBunches);
+    }
+
+    /// <summary>
+    /// r89/r90 (P6-c increment 1): rebuild the ch19 972-983 component window with a GENERATIVE
+    /// StatsComponent block. The r87 drop-ON run proved this block carries the base stat values
+    /// (no Str/Dex/Int on the bar when the window is absent); the captured 82,444-bit archive =
+    /// 4,209b pInit export region + 78,235b apply archive of nine content blocks, the Stats block
+    /// occupying archive bits [18,829, 76,535) = window bits [23,038, 80,744). We splice our
+    /// generated [155b header][57,551b payload] block (see <see cref="StatsStreamEmitter"/>, the
+    /// r90 true-grammar full op tables — bit-exact vs the capture on the wire) into that range —
+    /// keeping the captured pInit region (the component registrations the live runs proved) and
+    /// the other eight blocks verbatim (remapped) — and re-fragment: the captured head size keeps
+    /// the export section whole in the pInit bunch, then 7,616-bit units (the S→C cap), last
+    /// fragment remainder. Roles clone the capture's flag pattern per position (head = pInit +
+    /// pme with the REAL export section still present, middles = PartialCont, last =
+    /// PartialFinal). Provenance is per-bit honest: generated only where the swapped block's bits
+    /// land. r90: the r89 sparse-h3 model FAILED live (client parsed cleanly but no stats became
+    /// visible — the h5/h6 float scopes + full h3 op set are what the stat system renders), so
+    /// the block is now the complete 57,706-bit op-table re-encode: 82,444 captured → 24,738
+    /// captured remain (pInit 4,209 + the eight other blocks), 57,706 retired.
+    /// </summary>
+    /// <summary>v80 client-verified window-absolute bounds inside the ch19 972-983 component
+    /// window (82,444 bits; the 4,209-bit pInit head occupies [0..4,209)).</summary>
+    public const int CombatBlockStart = 8_843, CombatBlockEnd = 9_000;
+    public const int ResourceBlockStart = 82_153, ResourceBlockEnd = 82_444;
+    public const int RootBlockStart = 4_209, RootBlockEnd = 4_704;
+    public const int AlignmentBlockStart = 4_704, AlignmentBlockEnd = 5_828;
+    internal const int StatsStart = 23_038, StatsEnd = 80_744;
+
+    private static void EmitComponentWindowWithStats(List<byte[]> bunches, ref ushort chSeq,
+        AppearanceChainTailProbe.TailFragment[] tailFrags, ref int fi, PlayerNetGuidBlock block,
+        bool genStats, bool genCombat, bool genResource, bool genRoot, bool genAlignment)
+    {
+        List<AppearanceChainTailProbe.TailFragment> win = new();
+        while (fi < tailFrags.Length && tailFrags[fi].ChSeq >= 972)
+        {
+            win.Add(tailFrags[fi]);
+            fi++;
+        }
+        int total = 0;
+        foreach (AppearanceChainTailProbe.TailFragment f in win) total += f.ContentBits;
+        if (win.Count != 12 || total != 82_444)
+        {
+            throw new InvalidOperationException(
+                $"ch19 stats swap: window is {win.Count} frags / {total} bits, expected 12 / 82,444");
+        }
+
+        // Merge the captured window into one bit-contiguous archive (LSB-first, no inter-bunch pad).
+        byte[] merged = new byte[(total + 7) / 8];
+        int dst = 0;
+        foreach (AppearanceChainTailProbe.TailFragment f in win)
+        {
+            for (int b = 0; b < f.ContentBits; b++)
+            {
+                if (((f.Content[b >> 3] >> (b & 7)) & 1) != 0)
+                {
+                    merged[(dst + b) >> 3] |= (byte)(1 << ((dst + b) & 7));
+                }
+            }
+            dst += f.ContentBits;
+        }
+        ApplyGuidRemaps(merged, block);
+
+        // r91 (increment 2a): the swap is a LIST of generated block regions over the merged
+        // archive. Both swaps are BIT-EXACT same-size re-encodes of the capture (r90 Stats,
+        // r91 Combat), so the archive geometry - and the 12-bunch split - stay untouched.
+        // Window-absolute bounds from the v80 client-verified geometry (82,444-bit window,
+        // pInit head [0..4,209) included): CombatInfo [8,843..9,000), Stats [23,038..80,744).
+        List<(int Start, int End, Ue5BitWriter Gen)> regions = new();
+        if (genRoot)
+        {
+            Ue5BitWriter rootGen = new(128);
+            ComponentChainEmitter.WritePawnRootBlock(rootGen, block.Pawn, block.PlayerState,
+                block.PlayerController);
+            if (rootGen.BitPosition != ComponentChainEmitter.RootBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 root swap: generated {rootGen.BitPosition} bits, expected {ComponentChainEmitter.RootBlockBits}");
+            }
+            regions.Add((RootBlockStart, RootBlockEnd, rootGen));
+        }
+        if (genAlignment)
+        {
+            Ue5BitWriter alignGen = new(256);
+            ComponentChainEmitter.WriteAlignmentBlock(alignGen, block.AlignmentComponent, 60,
+                SpawnEmitters.RandomHash(block.AlignmentComponent));
+            if (alignGen.BitPosition != ComponentChainEmitter.AlignmentBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 alignment swap: generated {alignGen.BitPosition} bits, expected {ComponentChainEmitter.AlignmentBlockBits}");
+            }
+            regions.Add((AlignmentBlockStart, AlignmentBlockEnd, alignGen));
+        }
+        if (genCombat)
+        {
+            Ue5BitWriter combatGen = new(64);
+            ComponentChainEmitter.WriteCombatInfoBlock(combatGen, block.CombatComponent, 60,
+                SpawnEmitters.RandomHash(block.CombatComponent));
+            if (combatGen.BitPosition != ComponentChainEmitter.CombatBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 combat swap: generated {combatGen.BitPosition} bits, expected {ComponentChainEmitter.CombatBlockBits}");
+            }
+            regions.Add((CombatBlockStart, CombatBlockEnd, combatGen));
+        }
+        if (genResource)
+        {
+            Ue5BitWriter resGen = new(128);
+            ComponentChainEmitter.WriteResourceBlock(resGen);
+            if (resGen.BitPosition != ComponentChainEmitter.ResourceBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 resource swap: generated {resGen.BitPosition} bits, expected {ComponentChainEmitter.ResourceBlockBits}");
+            }
+            regions.Add((ResourceBlockStart, ResourceBlockEnd, resGen));
+        }
+        if (genStats)
+        {
+            Ue5BitWriter gen = new(8192);
+            StatsStreamEmitter.WriteStatsBlock(gen, block.StatsComponent, 60,
+                SpawnEmitters.RandomHash(block.StatsComponent));
+            regions.Add((StatsStart, StatsEnd, gen));
+        }
+        regions.Sort((a, b) => a.Start.CompareTo(b.Start));
+        for (int i = 1; i < regions.Count; i++)
+        {
+            if (regions[i].Start < regions[i - 1].End)
+            {
+                throw new InvalidOperationException("ch19 window swap: regions overlap");
+            }
+        }
+
+        int extra = 0;
+        foreach ((int s, int e, Ue5BitWriter g) in regions) extra += g.BitPosition - (e - s);
+        byte[] newBits = new byte[(total + extra + 7) / 8];
+        bool[] newGen = new bool[newBits.Length * 8];
+        int inPos = 0, outPos = 0;
+        void CopyCaptured(int from, int to)
+        {
+            for (int b = from; b < to; b++)
+            {
+                if (((merged[b >> 3] >> (b & 7)) & 1) != 0)
+                {
+                    newBits[outPos >> 3] |= (byte)(1 << (outPos & 7));
+                }
+                outPos++;
+            }
+        }
+        foreach ((int s, int e, Ue5BitWriter g) in regions)
+        {
+            CopyCaptured(inPos, s);
+            for (int b = 0; b < g.BitPosition; b++)
+            {
+                if (((g.RawBytes[b >> 3] >> (b & 7)) & 1) != 0)
+                {
+                    newBits[outPos >> 3] |= (byte)(1 << (outPos & 7));
+                }
+                newGen[outPos] = true;
+                outPos++;
+            }
+            inPos = e;
+        }
+        CopyCaptured(inPos, total);
+        int newTotal = outPos;
+
+        // Re-fragment: captured head size (the pInit export section stays whole), then 7,616 units.
+        List<int> sizes = new() { win[0].ContentBits };
+        for (int pos = win[0].ContentBits; pos < newTotal;)
+        {
+            int n = Math.Min(7616, newTotal - pos);
+            sizes.Add(n);
+            pos += n;
+        }
+
+        dst = 0;
+        for (int s = 0; s < sizes.Count; s++)
+        {
+            int len = sizes[s];
+            if (len > 7616)
+            {
+                throw new InvalidOperationException($"ch19 stats swap frag {s}: {len} > the 7616 cap");
+            }
+            byte[] frag = new byte[(len + 7) / 8];
+            int genCount = 0;
+            for (int b = 0; b < len; b++)
+            {
+                int k = dst + b;
+                if (newGen[k]) genCount++;
+                if (((newBits[k >> 3] >> (k & 7)) & 1) != 0) frag[b >> 3] |= (byte)(1 << (b & 7));
+            }
+            AppearanceChainTailProbe.TailFragment role =
+                win[s == sizes.Count - 1 ? win.Count - 1 : Math.Min(s, win.Count - 1)];
+            AppendTailFragment(bunches, chSeq, role, frag,
+                generative: false, bitsOverride: len, genBitsOverride: genCount);
+            dst += len;
+            chSeq++;
+        }
     }
 
     /// <summary>
@@ -673,7 +890,8 @@ public static class AppearanceChainEmitter
     /// duplicating the export section into the payload.
     /// </summary>
     private static void AppendTailFragment(List<byte[]> bunches, ushort chSeq,
-        AppearanceChainTailProbe.TailFragment frag, byte[] content, bool generative = false, int bitsOverride = -1)
+        AppearanceChainTailProbe.TailFragment frag, byte[] content, bool generative = false, int bitsOverride = -1,
+        int genBitsOverride = -1)
     {
         int bits = bitsOverride >= 0 ? bitsOverride : frag.ContentBits;   // r85: law-length emits differ from the capture
         EmitContext context = new()
@@ -708,10 +926,17 @@ public static class AppearanceChainEmitter
         bunches.Add(writer.ToArray());
 
         // The provenance metric: the tail fragments ride captured (r82: EXCEPT the generative
-        // storage-window content); the headers are ours either way.
+        // storage-window content; r89: the stats-swap fragments carry a per-bit split via
+        // genBitsOverride — generated only where the swapped Stats block's bits land); the headers
+        // are ours either way.
         if (generative)
         {
             EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, bits);
+        }
+        else if (genBitsOverride > 0)
+        {
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceTail, genBitsOverride);
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceTail, bits - genBitsOverride);
         }
         else
         {

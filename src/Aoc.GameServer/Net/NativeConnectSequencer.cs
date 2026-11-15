@@ -436,10 +436,37 @@ public sealed class NativeConnectSequencer : IDisposable
                 // (the last tail capture) - see the CommandLineArgs note; the scope answer comes
                 // from this one live A/B, not from more offline walks of the mis-framed capture.
                 bool dropCh19Components = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_DROP_CH19_COMPONENTS, false);
-                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage, dropCh19Components);
+                // r89/r90 P6-c increment 1: AOC_CH19_STATS_GENERATIVE (DEFAULT ON since r90b) =
+                // rebuild the 972-983 window with a generated StatsComponent block (r90: the full
+                // h3/h5/h6/h10 op tables on the true fast-array delta grammar, bit-exact vs the
+                // capture; the rest of the window kept verbatim-remapped). r90's live A/B PASSED
+                // (stats bar + Quick Wit + movement, client read NumChanged 335/96/11). 0 = rollback
+                // to the verbatim replay. Takes precedence over the drop gate.
+                bool genCh19Stats = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_STATS_GENERATIVE, true);
+                // r91 P6-c increment 2a: AOC_CH19_COMBAT_GENERATIVE (DEFAULT ON since r94b, batch
+                // live-proven) = the CombatInfo block (157b walk chain) is GENERATED inside the same
+                // window rebuild. Independent of the stats gate; both share the 972-983 swap
+                // machinery (same-size, bit-exact). 0 = rollback to the verbatim replay.
+                bool genCh19Combat = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_COMBAT_GENERATIVE, true);
+                // r92 P6-c increment 2b: AOC_CH19_RESOURCE_GENERATIVE (DEFAULT ON since r94b, batch
+                // live-proven) = the ResourceStorage block (291b dynamic sub-object, bind-contract
+                // identity) is GENERATED. Same family. 0 = rollback.
+                bool genCh19Resource = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_RESOURCE_GENERATIVE, true);
+                // r93 P6-c increment 2c: AOC_CH19_ROOT_GENERATIVE (DEFAULT ON since r94b, batch
+                // live-proven) = the pawn root-chain block (495b [1][1] actor root: 52b AActor
+                // constant + the pawn/PlayerState/PlayerController reference triple) is GENERATED.
+                // Offline decode consumed 477/477 bits; the three refs are exactly what
+                // ApplyGuidRemaps rewrites, so the swap is bit-exact. 0 = rollback.
+                bool genCh19Root = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_ROOT_GENERATIVE, true);
+                // r94 P6-c increment 2d: AOC_CH19_ALIGNMENT_GENERATIVE (DEFAULT ON since r94b, batch
+                // live-proven) = the AlignmentComponent block (1,124b: walk chain visit 4 = TMap
+                // delta, u32 added + 4 design-key records [key64|u32 flag|FGuid128] + u32 removed)
+                // is GENERATED. Same family. 0 = rollback.
+                bool genCh19Alignment = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_ALIGNMENT_GENERATIVE, true);
+                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage, dropCh19Components, genCh19Stats, genCh19Combat, genCh19Resource, genCh19Root, genCh19Alignment);
                 ch19Chain = open.Select((b, idx) => (b, (ushort)(acSeq + idx))).ToList();
                 ch19Tail = tail.Select((b, idx) => (b, (ushort)(acSeq + open.Count + idx))).ToList();
-                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")}{(dropCh19Components ? "; 972-983 COMPONENT CHUNK DROPPED (triage)" : "")})");
+                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")}{(genCh19Stats ? "; 972-983 STATS BLOCK GENERATIVE (r90 true grammar, full h3/h5/h6/h10 op tables)" : "")}{(genCh19Combat ? "; COMBAT BLOCK GENERATIVE (r91 walk chain)" : "")}{(genCh19Resource ? "; RESOURCE BLOCK GENERATIVE (r92 walk chain)" : "")}{(genCh19Root ? "; ROOT CHAIN GENERATIVE (r93 pawn root)" : "")}{(genCh19Alignment ? "; ALIGNMENT BLOCK GENERATIVE (r94 map delta)" : "")}{(!genCh19Stats && dropCh19Components ? "; 972-983 COMPONENT CHUNK DROPPED (triage)" : "")})");
             }
             bool ch19Sent = false;
 

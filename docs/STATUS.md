@@ -4320,6 +4320,128 @@ ONE instrumented run resolves the framing + per-handle widths, reuse the v45/v55
   gate; v81 (builder-insert fname dump filtered to these components' LIST node pointers) ONLY if the ordinal bases can't be pinned offline
   (r39c law: identity does not verify order - the pin may need the one live run).
 
+### 2026-11-13 - round 89 (P6-c GRAMMAR CRACKED: 7 walk-chain blocks + 2 property streams; the STATS FASTARRAY form decoded offline to the bit - h3 = THE SIX PRIMARY STATS at calibration values):
+- IDA (session 885c0200): sub_3F2DC60 ReadPropertyChangeHeader + sub_3F2F820 APPLY driver fully decompiled. APPLY: bHasRepLayout -> walk-chain sub_44E4A40 over the WHOLE payload, then the LIST loop; else straight to the loop. Header mode B: handle = bounded SerializeInt Max = firstRange.start + 1 + firstRange.count (range nodes: start@+0, next@+8, props@+0x20, count@+0x28 - the v80 LIST BPs were printing r8 = a3 = these nodes), then NumPayloadBits varint (sub_14F5750), SetData window; NO terminator - streams end at exhaustion; unknown-handle records = length-skipped applies.
+- GRAMMAR CLASSIFICATION from the v80 log (per-block LIST/HANDLE/LEAF correlation): 7 of 9 blocks are pure WALK-CHAIN (1 LIST + 0 HANDLE = walk-chain ate everything): root(PlayerPawn_C)/Alignment/BaseChar-prelude/Combat/Ability(231 LEAFs)/Owner/Appearance/Resource. LEAF counts: 6/1/6/1/231/0/3/4/1. Stats = PURE PROPERTY STREAM; BaseChar = 164b walk-chain prelude + ONE record.
+- LIST dword decode = per-component field ranges: root 193/4, Alignment 2/6, BaseChar 17/21, Combat 17/10, Ability 2/30(+28), Stats 2/21(+20), Owner 2/34(+31), Appearance 4/2, Resource 14/1. HANDLE h-values: the high dword is stack garbage (0x2B), the LOW dword is the real handle - Stats = {3,5,6,10}, BaseChar = {28}.
+- STATS STREAM TILES EXACTLY (offline, flush + all four client anchors bit-exact): [SerializeInt(h,24)][SIP(bits)][window]; h3=43,265b h5=12,417b h6=1,537b h10=241b; handles 3/5/6/10 vs range [2,23) = flattened UAoCStatsComponent net space (base UAoCActorComponent contributes 2). SDK: the 9 own Net props = 4x FStatInt32Rep + 4x FStatFloatArrayRep (all FFastArraySerializer) + CurrentEffects(FEffectInstArray, RepNotify) + CrowdControlState(RepNotify).
+- FASTARRAY WINDOW FORMAT (engine = UE5.6 FastArraySerializer.h per binary strings; R69's 161b header form VERIFIED to generalize): window = [u32 alloc][u64 0][u32 changed][1b 0][u32 tail] = 161 bits, then N x 128-bit records [u64 recordGuid][float32 value][u32 instanceId], then a 96-bit trailer [u64 guid][float32]. LAW: changed = 2N + 2 (exact on all four windows). zero64 check passes on all windows.
+- SEMANTIC HIT: h3 r0..r5 = the six primary stats AT CALIBRATION: 30/24/24/30/60/36 (Con/Str/Dex/Men/Int/Wis), instanceIds 4,6,8,10,12,15, recordGuids = instance-family 0x0000634d499c567a-7f (predicted-form ids, NOT design ids); 330 further records mix design ids (0x5429E3-E7 family) + instance ids; h5 (95 recs) / h6 (10 recs, values 80.0/1.0 + design ids) = the secondary rep scopes; h10 = header + trailer only (changed=2, N=0).
+- CONVERSION PLAN (first increment): StatsStreamEmitter behind gate AOC_CH19_STATS_GENERATIVE (ship OFF): emit the Stats block as our own stream = h3 record set built from our state model (the six primary stats at the calibration/creation values + fresh-session-minted instance ids) + sparse-skip h5/h6/h10 (r47 sparse tolerance precedent; XPTracker r70b live-proved sparse chains); header fields from the changed=2N+2 law. A/B = stats appear with the tail capture dropped for that block.
+- Scratch this round (throwaway, not shipped): bit-level window probes vs ch19_tail_fragments.json; fname decode of the LIST names (PlayerPawn_C/BaseCharacterInfo/CombatInfo/ResourceStorageComponent named; the other five component names absent from the sparse dict dump).
+- SHIPPED increment 1 (same day, gate `AOC_CH19_STATS_GENERATIVE` DEFAULT OFF, stamp r89): StatsStreamEmitter.cs - WriteStatsBlock = [0 bHasRepLayout][0 bIsActor][minted StatsComponent 128-bit guid][1 bStablyNamed][SIP(payload)] + sparse payload h3-ONLY ([SerializeInt(3,24)][SIP(windowBits)][161b fastarray header (alloc 16 / changed 2N+2 = 14 / tail 2) + 6 x [u64 recordGuid][f32 value][u32 instanceId] at the r60 calibration values + 96b trailer]); h5/h6/h10 sparse-skipped (r47/r70b precedent). AppearanceChainEmitter.EmitComponentWindowWithStats: merge the 12 captured window fragments (82,444b), ApplyGuidRemaps, splice the generated block into merged bits [23,038..80,744), re-fragment captured-head-first (4,209) then 7,616 units -> 12 bunches -> 4 (~25.9k total; ~77,244 captured bits retired); roles clone the capture's per-position flags (the head keeps its pInit pme export section); AppendTailFragment gains genBitsOverride for the per-bit provenance split. NativeConnectSequencer passes the gate (+ [Sequencer] 'STATS BLOCK GENERATIVE' marker; takes precedence over the drop gate). Tests StatsStreamEmitterTests x6: fastarray grammar flush decode, mode-B block decode to the exact end, no-captured-guids scan, gate-OFF byte-identical, the swap replaces EXACTLY the stats range (head/tail regions bit-identical to the remapped replay), role/seq geometry. Suite 599+154+9 green. TEST-ENGINEERING NOTE: Ue5BitReader is a STRUCT - any helper taking it must use ref or the position advance is lost into the copy (this bit the first test draft).
+
+
+### 2026-11-14 - round 90 (P6-c r89 POST-MORTEM: THE TRUE FAST-ARRAY DELTA GRAMMAR (IDA sub_33CD100 + THE LIVE CLIENT TRACE); STATS BLOCK REBUILT BIT-EXACT - SAME-SIZE SWAP, FULL h3/h5/h6/h10 OP TABLES):
+- LIVE A/B VERDICT (r89 run): entered the world but NO stats visible (empty stat bar, Quick Wit not enabled, broken movement - jump floated away). THE CLIENT LOG WAS DECISIVE: LogNetFastTArray "Received [8/0]." / "Read NumChanged: 7 NumDeletes: 0." / "New. ID: 2/4/6/8/10/12/15. New Element!" - our six stat records PARSED (7th op = the r89 'trailer' read as a dup op); the framing survived, the CONTENT was insufficient: the stat state renders from the captured character's FULL op set (h3's 337 ops + h5 + h6 + h10), all sparse-skipped in r89.
+- GRAMMAR CORRECTION (IDA session 2bb6feea: sub_33BF980 generic FastArrayDeltaSerialize entry -> (a3+256)&4 dispatch -> sub_33C14A0 variant dispatcher; sub_33CD100 header reader = 4 x u32 + N x u32 repid table): TRUE window = [u32 A][u32 0][u32 0][u32 D][1b 0] (129 bits; A/D = advisory server bookkeeping - captured values preserved: h3 835/670, h5 339/192, h6 43/22, h10 5/2) then ops x [u32 NetId][u64 Record][f32 Value] (128 bits each) bounded by WINDOW EXHAUSTION (D is NOT the count bound); NO trailer. The r89 model (161b header + changed=2N+2 law + 96b trailer) was a byte-pattern fiction: the 'stray 33 bits' = op0's NetId (=2) and the 'trailing instanceIds' = the NEXT op's NetId.
+- RECORD SEMANTICS CONFIRMED: Record = opaque int64 design-encoded stat key, session-independent (0x0000634D499C567C -> STR 30.0, resolved BOTH by the r60 calibration and the r89 live client trace). h10 = 112-bit special element [u32 NetId=2][u64 Record=0x5429E401E1D60000][u16 0x0000] (the earlier '0x32a1 tail' was an over-read into the following block's bytes).
+- CONVERSION (canonical pattern = extracted op tables re-encoded through OUR writers, r57 ch77 precedent): BaseCharacterStatOps.cs generated from ch19_tail_fragments.json - H3 337 ops (six primaries at the r60 calibration + sentinel NetId=670 last), H5 96 ops, H6 11 ops (first = the 90.0 bases), H10. Python mirror re-encode = 57,706 bits, ZERO mismatches vs the capture's Stats range [23,038..80,744). StatsStreamEmitter rewritten to the true grammar; WriteStatsBlock no longer takes a records param (the full tables are the content model; per-character stat STATE comes when the stat model lands - the block content is the character's replicated fast-array DELTA, currently the captured default-character set).
+- SAME-SIZE SWAP: gen block size == captured block size (57,706) so the 972-983 window keeps its exact 12-bunch geometry (sizes [4,209, 7,616 x10, 2,075]); the wire is IDENTICAL to the working remapped replay except the block guid triple (written as the MINTED StatsComponent id - the same value ApplyGuidRemaps produced). Debt: 57,706 captured bits retired WHEN LIVE-PROVEN; 24,738 remain in the window (pInit head 4,209 + the eight other blocks = increment 2).
+- TESTS: StatsStreamEmitterTests rewritten x7 - window-grammar flush decode, all four members decode to the exact end (57,706 / payload 57,551 / windows {43265, 12417, 1537, 241}), calibration anchors + table sizes, no-captured-session-ids, gate-OFF byte-identical, FULL swapped window BIT-IDENTICAL to the remapped gate-OFF window (the r90 same-size property; the flagged risk that ApplyGuidRemaps could rewrite inside the capture-identical payload did NOT materialize), capture roles/contiguous seqs. Suites 600+154 green (5 pre-existing skips). Fixups: the generated BaseCharacterStatOps.cs carried 3 cp1252 em-dash bytes (non-ASCII source) + `0x0000u` -> `(ushort)0x0000` (CS0029) - both fixed; sequencer marker + gate comments restated for r90. BUILD STAMP -> r90.
+- A/B HANDOFF: rebuild, verify `[HOST] BUILD STAMP: r90`, run with `AOC_CH19_STATS_GENERATIVE 1`. EXPECT EXACTLY the baseline: in-world, stat bar populated (Con 30/Str 24/Dex 24/Men 30/Int 60/Wis 36), Quick Wit usable, movement normal, identical error profile. Rollback = drop the flag. Do NOT combine with AOC_DROP_CH19_COMPONENTS.
+
+### 2026-11-15 - round 90b (R90 LIVE A/B PASSED -> AOC_CH19_STATS_GENERATIVE FLIPPED DEFAULT ON; THE FIRST ch19 COMPONENT-WINDOW BLOCK IS GENERATIVE):
+- USER VERDICT (r90 run, flag ON): entered the world; STATS PRESENT (bar populated), QUICK WIT ENABLED + USABLE, movement normal, gear renders on the body. The known-OPEN character-window equipment LISTING (no item rows) is UNCHANGED behavior, not an r90 regression: our generative Equipment storage grid is intentionally EMPTY (r85b law-length empty-but-valid) and the per-item rows = the inventory-model decision tracked in the conversion plan (G4/P4b); body gear rides the still-captured Appearance/983 blocks which r90 does not touch.
+- CLIENT LOG CONFIRMATION: the stats window fully consumed by the client's OWN deserializers - "Read NumChanged: 335 / 96 / 11" (the h3/h5/h6 member windows; the 335-vs-337 delta = two ops served via the rep-id-table pass) + "FastArrayDeltaSerialize for StatFloatArrayInstRep. ... Reading" lines = the same decisive-log pattern as the r70b XPTracker proof. Error classes x5 / 16 total: 6x corrupted-packet+IsError pairs (seqs 14980..15015, in-game steady state), 2x unexpected tether message, 2x Wwise node-guid - ALL pre-existing baseline families; CANNOT be swap-introduced (the r90 ON wire is bit-identical to the working remapped replay except the 128-bit minted guid - asserted by BuildChain_StatsSwap_ReplacesExactlyTheStatsBlock).
+- FLIP: NativeConnectSequencer default true (0 = rollback to verbatim replay); enum comment + BUILD STAMP r90b. DEBT BANKED: -57,706 captured bits (~350,996 -> ~293,290); the 972-983 window keeps pInit head 4,209 + the eight other blocks (~20,529) = P6-c INCREMENT 2 (walk-chain construction of root/Alignment/BaseChar/Combat/Ability/Owner/Appearance/Resource per the r88/r89 classification, StatsStreamEmitter as the worked pattern). Tests: stamp-quote fix (double quotes inside the WriteLine string broke the build - caught immediately, single-quoted); suites green.
+### 2026-11-15 - round 91 (P6-c INCREMENT 2a: THE COMBATINFO BLOCK GOES GENERATIVE - first WALK-CHAIN component conversion; THE CHAIN SOLVER + THE SIP BIT-ORDER TRAP):
+- BLOCK MAP (v80 client-verified geometry + the 972 pInit export decode from the r89 tool run): the 82,444-bit window = pInit head [0..4,209) registering 7 named components (AlignmentComponent/BaseCharacterInfo/CombatInfo/AbilityComponent/StatsComponent/OwnerInfo/Character Appearance, outer = the pawn 0x9DCCA2) + the 8-entry marker + nine content blocks: root 495 [4,209), Alignment 1,124, BaseCharInfo 3,015, CombatInfo 157 [8,843), Ability 14,038, Stats 57,706 (r90b DONE), OwnerInfo 613, Appearance 796, Resource 291. All mint ids already exist (block.* fields; the ch4 pawn opens register them - SpawnEmitters.BuildPawnExportEntries).
+- CHAIN SOLVER (Debugging/p6c_chain_solve.py): the walk chain [flag 0][SIP visit][typed value]*[SIP 0] with LEAF-count entry counts, strictly-ascending ordinals, typed value candidates, EXACT consumption. UNIQUE solves: CombatInfo (18b) = visit + 1-bit bool 0; Resource (22b) = visit + 5-bit field 0b01011. The other six: 0 or ambiguous solutions offline - they need the SDK-typed rep layout / v81 live ordinal dump (r39c law: identity does not verify order; the 14k Ability chain 231 LEAFs is the heavyweight).
+- THE SIP BIT-ORDER TRAP (why the python solver said 'visit 10' and the C# test caught '5'): our WriteSip emits byte = (v & 0x7F) << 1 | cont - the CONTINUATION BIT IS FIRST on the wire, value bits follow; reading the 7-bit groups LSB-first (the offline solver's model) DOUBLE-SHIFTS every ordinal. The first C# bit-exact run failed on exactly that one sextet; CombatVisit 10 -> 5 fixed it and the full-window BIT-IDENTITY test passed. LESSON: python mirrors are exploration; the C# bit-exact-vs-capture assert is the arbiter (the r90 workflow, now with the SIP-layout caveat).
+- SHIPPED (gate AOC_CH19_COMBAT_GENERATIVE, DEFAULT OFF, stamp r91): ComponentChainEmitter.cs (WriteCombatInfoBlock = [1][0][minted 128 guid][1 stably][SIP 18][flag 0][SIP 5][bool 0][SIP 0], 157 bits); AppearanceChainEmitter EmitComponentWindowWithStats refactored to a REGION LIST (Combat + Stats swaps compose, overlap-checked, still same-size so the 12-bunch split is untouched); sequencer gate + [Sequencer] 'COMBAT BLOCK GENERATIVE (r91 walk chain)' marker. Tests CombatBlockSwapTests x4: emitter flush-decode (157 bits, all fields), full swapped window BIT-IDENTICAL to the remapped replay (the r90 strongest oracle) + region-vs-independent-rebuild + minted-id scan (captured 10341542 absent), stats+combat BOTH swaps identical, gate-OFF byte-identical. Debt when proven: -157 captured bits (the region becomes our emitter's output).
+- NEXT (increment 2b): Alignment (1,124) / root (495) / BaseChar (3,015) / OwnerInfo (613) / Appearance (796) / Ability (14,038) = ~20,081 bits left in the window + pInit 4,209; per-block = decode the chain to typed entries (SDK-typed rep layout; Appearance shows a repeating 152-bit element rhythm + a constant 0x489F847183A7516A = the equipment records the r52 record structure predicts), then emit + bit-exact + swap. The A/B for r91 = flag ON: expect EXACTLY the baseline (wire is bit-identical to the working replay - any deviation is a swap bug, not a semantics risk).
+### 2026-11-15 - round 92 (P6-c INCREMENT 2b: THE RESOURCESTORAGE BLOCK GOES GENERATIVE - dynamic sub-object header + the bind-contract identity; class-guid identity PROVEN on the wire):
+- THE BLOCK: the ch19 972-983 window's LAST content block, window bits [82,153..82,444) (291 bits).
+  Header = the DYNAMIC sub-object form [1 bHasRepLayout][0 bIsActor][obj 10341556|60|1860730596]
+  [0 bStablyNamed][0 bDeleted][class guid][1 bOuterIsActor][SIP 22]; chain (r92 offline-unique
+  solve with the corrected cont-first SIP reader): [flag 0][SIP 3][5-bit 0b01011][SIP 0].
+- THE IDENTITY CONTRACT: the object triple = ResourceStorageBind.CapturedObjId/ServerId/Randomizer -
+  the value the ch3 bind CREATES, the TargetStorage of the ch3 storage windows, referenced by the
+  971 push and the OwnerInfo chain (window bit 81,213); renaming it is a family task, NOT this
+  block's. The class guid = ResourceStorageBind.ClassGuid() = the CLIENT'S deterministic
+  RegisterNetGUIDFromPath mint for /Script/GameSystemsPlugin.ResourceStorageComponent
+  (0x9AA9372C55719A2D|0|0 = 11144499416456600109) - the resource tests went GREEN FIRST RUN,
+  independently proving captured header == client mint == our constant (and the
+  AOC_RESOURCE_CLASS_GUID override keeps this block + the fragA export entry consistent by
+  construction, the r42/r46 laws intact).
+- SHIPPED: ComponentChainEmitter.WriteResourceBlock + region list in EmitComponentWindowWithStats
+  (r91 refactor pays off: regions sorted + overlap-checked, generic assembly); gate
+  AOC_CH19_RESOURCE_GENERATIVE DEFAULT OFF (batched live A/B - see the process note); stamp r92.
+  ResourceBlockSwapTests 4/4: field-by-field flush-decode to the exact 291-bit end; full-window
+  BIT-IDENTITY vs the remapped replay + region-vs-independent-rebuild cross-check; stats+combat+
+  resource all-on identity; gate-off byte identity vs the untouched default path.
+
+### 2026-11-15 - round 93 (P6-c INCREMENT 2c: THE PAWN ROOT CHAIN GOES GENERATIVE - the window's FIRST content block; the r52 structure re-derived bit-exactly, 477/477; BATCHED-A/B PROCESS IN EFFECT):
+- THE BLOCK: window bits [4,209..4,704) (495 bits) = the [1][1] actor-root block right after the
+  pInit head. Offline decode with the corrected cont-first SIP model consumed the payload EXACTLY:
+  [flag 0][SIP 1][52-bit AActor state constant 0x4210600000000 - five one-bits at offsets
+  33/34/40/45/50, NO session-dependent bits (scanned)][SIP 18][pawn triple][SIP 21][PlayerState
+  triple][SIP 22][PlayerController triple][SIP 0]. Same epistemic status as the Combat bool /
+  Resource 5-bit field: capture-constant, conservatively re-asserted.
+- WHY THE SWAP IS BIT-EXACT: the three guid fields are EXACTLY what ApplyGuidRemaps rewrites
+  (0x9DCCA2->block.Pawn, 0x9DCC98->block.PlayerState, 0x9DCC9A->block.PlayerController) with the
+  standard sid-60 + RandomHash construction, so WritePawnRootBlock(minted trio) reproduces the
+  remapped capture bit-for-bit - confirmed by the window-identity test (all four swaps together
+  still bit-identical). This block is the r52-era pawn->PlayerState link (the fix for the
+  no-body state); a wrong ordinal would have shown as a window mismatch, not a clean pass.
+- TRAPS RESOLVED (test-side, not wire-side): (1) Ue5BitReader is a STRUCT - helper decode fns
+  must take `ref` or the caller's Position freezes (the first run's 'expected 21 got 1' = the
+  frozen reader re-reading a minted lo-word byte); (2) ReadSip CONFIRMED the exact inverse of
+  WriteSip (cont bit at group bit 0) - the r91 solver note stands.
+- SHIPPED: ComponentChainEmitter.WritePawnRootBlock + RootBlockStart/End region + gate
+  AOC_CH19_ROOT_GENERATIVE DEFAULT OFF; stamp r93. RootBlockSwapTests 4/4. FULL SUITES GREEN:
+  GameServer 612/617 (5 skipped pre-existing) + Protocol 154/154.
+- PROCESS (user directive 2026-11-14): live tests are GROUPED - increments bank behind
+  independent gates; ONE consolidated run sheet at a milestone. This batch =
+  COMBAT + RESOURCE + ROOT (each independently rollback-able by omitting its flag; all three are
+  same-size bit-exact swaps so the expectation is EXACTLY baseline in-world behavior).
+  Debt on PASS: 82,444 - 57,706 (r90) - 157 - 291 - 495 = 23,795 captured bits remain in the
+  window (pInit 4,209 + Alignment 1,124 + BaseCharInfo 3,015 + Ability 14,038 + OwnerInfo 613 +
+  Appearance 796); repo ledger ~293,290 -> ~292,347.
+
+### 2026-11-15 - round 94 (P6-c INCREMENT 2d: THE ALIGNMENT BLOCK GOES GENERATIVE - the map-delta solver CRACKS the 977-bit payload; BATCH = 4 GATES SHIPPED, consolidated run sheet delivered):
+- THE CRACK: the Alignment block (window bits [4,704..5,828)) = stably-named header + walk chain
+  visit 4 carrying a TMap DELTA, not a struct: [u32 added=4] + 4 x [design key 64][u32 flag=1]
+  [FGuid 128] (stride 224, keys at value bits 32/256/480/704 - design-id scan verified) +
+  [u32 removed=0]; 32+896+32+8(sip0) = 968 = payload-flag-ordinal exactly. The keys are the
+  session-independent 0x5429E4xx design family (r60/r89 record law); rec2 carries a nonzero
+  128-bit instance guid (conservative re-assert). SDK note: FAlignmentContainer's members are
+  RepSkip-TAGGED yet the map clearly rides the wire - cooked rep layouts, not Dumper tags
+  (the r89 lesson again). The minted block.AlignmentComponent is registered by the ch4 pawn
+  opens, so the header resolves exactly as the remapped capture does.
+- SHIPPED: ComponentChainEmitter.WriteAlignmentBlock + DefaultAlignmentRecords table + region
+  [AlignmentBlockStart..End); gate AOC_CH19_ALIGNMENT_GENERATIVE DEFAULT OFF; stamp r94.
+  AlignmentBlockSwapTests 4/4 (field flush-decode to the exact 1,124-bit end; full-window
+  bit-identity vs the remapped replay + region cross-check; ALL FIVE swaps compose; gate-off
+  byte identity). FULL SUITES GREEN: GameServer 616/621 (5 skipped) + Protocol 154/154 + DocTests 9/9.
+- OWNERINFO SOLVER CLOSED NEGATIVE (this round): the 466-bit chain does NOT tile under the
+  walk-chain grammar with any typed candidate set (bool/u8/16/32/64/guid128/triple192/FString/
+  arrays+map-deltas; ascending or free; sip-0-terminated or exhaustion) - 0 solutions; first
+  ordinal 63 reads clean but no value width continues to the end. Its ordinals/encodings need
+  the v81 live builder-insert dump (x64dbg, same instrument family as v80). Owner (613) /
+  Appearance (796) / BaseChar (3,015, walk-chain prelude + h28 record) / Ability (14,038, 231
+  LEAFs) + pInit 4,209 = 22,671 captured bits stay in the window; on batch PASS the debt
+  ~293,290 -> ~291,223 (root 495 + combat 157 + resource 291 + alignment 1,124 = 2,067 banked).
+
+### 2026-11-15 - round 94b (THE BATCH RUN PASSED -> COMBAT+RESOURCE+ROOT+ALIGNMENT FLIPPED DEFAULT ON; THE FIRST GROUPED-TEST MILESTONE, ONE RUN FOR FOUR GATES):
+- THE RUN (user, 2026-11-15, stamp r94, four flags ON): client entered the world, consistent with previous
+  runs in every observed respect (stats bar, gear render, Quick Wit, movement).
+- CLIENT-LOG CONFIRMATIONS: ch19 'Completed Partial Bunch ... NumBits Total: 78,235' = the apply archive
+  containing all four generated blocks completed at the EXACT v80-verified total; ZERO bIncompatible; ZERO
+  dependency queues; error profile = the known benign families only (6 corrupted-packet + 6 IsError pairs =
+  the pInit BitsLeft residual, 2 tether, 2 Wwise node-guid; the 2 'Mismatch' hits = the pre-existing benign
+  SanityCheckExport pair on PlayerPawn/BP_AOCHUD package types).
+- BONUS DATUM for the next dig: the client's OwnerInfoComponent replicator build logged AddPropertyCmd
+  'Falling back to default type' lines naming Int64Property MayorNode / CitizenNodeGuid /
+  PlayerKnownRecipeIds / StructProperty NodeStabledVehicleStorageCache / CitizenCooldownEndDate - concrete
+  rep-layout member evidence feeding the v81 ordinal dig (the r94 solver's 0-tilings on that block).
+- FLIPPED: the four gates default ON in the sequencer; stamp r94b; suites re-run green 616/621 + 154 + 9.
+  DEBT BANKED -2,067 (root 495 + combat 157 + resource 291 + alignment 1,124): ~293,290 -> ~291,223.
+  The ch19 component window now emits 59,773 generated bits of 82,444 (Stats 57,706 + the batch
+  2,067); 22,671 captured remain (pInit 4,209 + BaseChar 3,015 + Ability 14,038 + Owner 613 +
+  Appearance 796) = the increment-3 program (v81 capture first).
+
 ## End-to-end state
 
 Current default-path picture (r63, 2026-11-08 - supersedes the 2026-08-09 P5 framing;
@@ -4847,6 +4969,12 @@ Verified on this box:
 | `AOC_FNAME_DICTIONARY` | auto | path to fname_dictionary.json (FName index<->name; exe dir -> docs/reference fallbacks) |
 | ~~`AOC_SEND_STAT_ARRAY` / `AOC_STAT_HANDLE`~~ | — | **REMOVED r63 G1a** (the r36b-dead route; stats land via ch77) |
 | ~~`AOC_SEND_APPEARANCE_GENUINE`~~ | — | **REMOVED r63 G1a** (v31/v32 trace probe route; AppearanceGenuinePayloadProbe deleted) |
+| `AOC_DROP_CH19_COMPONENTS` | **off** (r86) | P6-c triage: skip the whole ch19 972-983 component chunk (12 bunches, 82,444 captured bits). The r87 A/B PROVED the window carries the base stat values (drop = no Str/Dex bar); at its core superseded by the r89 stats swap - kept as the triage rollback. Takes a back seat to AOC_CH19_STATS_GENERATIVE when both are set. |
+| `AOC_CH19_STATS_GENERATIVE` | **ON** (r90b) | P6-c increment 1 LIVE-PROVEN + DEFAULT ON: the 972-983 window StatsComponent block is GENERATED (full h3/h5/h6/h10 op tables on the true fast-array delta grammar, bit-exact vs the capture; same-size swap, 12-bunch geometry untouched, wire identical to the remapped replay except the minted block guid). r90 run: stats bar populated, Quick Wit usable, movement normal, client read NumChanged 335/96/11. 57,706 captured bits retired; the window keeps pInit 4,209 + the eight other blocks (~20,529) = increment 2. Rollback = `AOC_CH19_STATS_GENERATIVE 0` (byte-identical replay). |
+| `AOC_CH19_COMBAT_GENERATIVE` | **ON** (r94b) | P6-c increment 2a: the CombatInfo block (157b) inside the 972-983 window is GENERATED (ComponentChainEmitter walk chain [flag 0][SIP 5][bool 0][SIP 0], the r91 offline-unique solve; same-size BIT-EXACT swap - tests assert full-window bit-identity vs the remapped replay). Composes with the stats swap; shares its 12-bunch rebuild. A/B = expect exactly the baseline; then flip ON with the next increment. |
+| `AOC_CH19_RESOURCE_GENERATIVE` | **ON** (r94b) | P6-c increment 2b: the ResourceStorage block (291b) inside the 972-983 window is GENERATED (dynamic sub-object header: bind-contract object 10341556|60|1860730596 + the client's deterministic class guid via ResourceStorageBind.ClassGuid(); walk chain [flag 0][SIP 3][5-bit 0b01011][SIP 0], the r92 offline-unique solve). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r93). |
+| `AOC_CH19_ROOT_GENERATIVE` | **ON** (r94b) | P6-c increment 2c: the pawn root-chain block (495b, the window's first content block) is GENERATED ([1][1] actor-root; chain [flag 0][SIP 1][52-bit AActor constant 0x4210600000000][SIP 18 pawn][SIP 21 PS][SIP 22 PC][SIP 0]; offline decode consumes 477/477; the three refs = what ApplyGuidRemaps rewrites). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r92). |
+| `AOC_CH19_ALIGNMENT_GENERATIVE` | **ON** (r94b) | P6-c increment 2d: the AlignmentComponent block (1,124b) inside the 972-983 window is GENERATED (stably header + walk chain visit 4 = TMap delta [u32 added=4] + 4 x [design key 64][u32 flag=1][FGuid 128] + [u32 removed=0], the r94 stride-224 solve). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r92/r93). |
 
 `AOC_SPAWN_SOURCE` is **retired** (2026-08-09): the generated path is the only spawn source;
 captured-replay paths exist for diagnostics only.

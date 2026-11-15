@@ -76,6 +76,52 @@ namespace Aoc.GameServer
         // the r74 h69 playbook. OFF = today's behavior (verbatim replay). ON = zero bunches for
         // 972-983; everything else (open, storage windows, 971, pawn deltas) unchanged.
         AOC_DROP_CH19_COMPONENTS,
+        // r89 (2026-11-13) / r90 (2026-11-14): P6-c increment 1 - GENERATIVE StatsComponent block
+        // inside the ch19 972-983 component window (StatsStreamEmitter + BaseCharacterStatOps).
+        // r89's sparse-h3 model FAILED live (client parsed cleanly, zero stats applied - the r89
+        // client trace proved the true fast-array grammar: 129-bit header + 128-bit ops; the h5/h6
+        // float scopes are what the stat system renders). r90 emits the COMPLETE default-character
+        // op tables {h3,h5,h6,h10} = a bit-exact re-encode of the capture's 57,706-bit block.
+        // OFF = verbatim replay; ON = the window rebuilt (captured pInit + eight verbatim blocks
+        // kept; block replaced at merged bits [23,038..80,744), re-fragmented to the same 12).
+        // r90b (2026-11-15): LIVE-PROVEN (stats bar populated, Quick Wit usable, movement normal,
+        // error profile = baseline; client read NumChanged 335/96/11 + its own StatFloatArrayInstRep
+        // deserializer consumed our writes) -> DEFAULT ON. Rollback = AOC_CH19_STATS_GENERATIVE 0.
+        AOC_CH19_STATS_GENERATIVE,
+        // r91 (2026-11-15): P6-c increment 2a - GENERATIVE CombatInfo component block inside the
+        // ch19 972-983 window (ComponentChainEmitter: stably-named header + walk chain
+        // [flag 0][SIP 5][bool false][SIP 0], the r91 offline-unique solve - visit 5; the
+        // phantom '10' was the offline SIP double-shift, see the round-91 STATUS note).
+        // Same-size bit-exact swap of the 157-bit captured block (captured 10341542 ->
+        // block.CombatComponent, the minted id the ch4 pawn opens already register). Shares the
+        // stats window's rebuild + 12-bunch split; independent of AOC_CH19_STATS_GENERATIVE. DEFAULT ON since r94b (batch live-proven); 0 = verbatim rollback.
+        AOC_CH19_COMBAT_GENERATIVE,
+        // r92 (2026-11-15): P6-c increment 2b - GENERATIVE ResourceStorage component block inside
+        // the ch19 972-983 window (ComponentChainEmitter: dynamic-sub-object header [bind-contract
+        // object 10341556|60|1860730596 + the client's deterministic class guid via
+        // ResourceStorageBind.ClassGuid()] + walk chain [flag 0][SIP 3][5-bit 0b01011][SIP 0],
+        // the r92 offline-unique solve). Same-size bit-exact swap (291 bits); composes with the
+        // stats/combat swaps. DEFAULT ON since r94b (2026-11-15 batch run LIVE-PROVEN: ch19 apply archive Completed at 78,235 bits, error profile = baseline); 0 = verbatim rollback.
+        AOC_CH19_RESOURCE_GENERATIVE,
+        // r93 (2026-11-15): P6-c increment 2c - GENERATIVE pawn ROOT-CHAIN block inside the
+        // ch19 972-983 window (ComponentChainEmitter.WritePawnRootBlock: the window's FIRST
+        // content block, [1][1] actor-root header + walk chain
+        // [flag 0][SIP 1][52-bit AActor constant 0x4210600000000][SIP 18][pawn triple]
+        // [SIP 21][PlayerState triple][SIP 22][PlayerController triple][SIP 0] - the r52
+        // structure re-derived bit-exactly offline, 477/477 bits consumed; the 52-bit value
+        // has five one-bits, no session-dependent content). The three references are exactly
+        // what ApplyGuidRemaps rewrites to the minted block.Pawn/PlayerState/PlayerController,
+        // so the swap is same-size and BIT-EXACT (495 bits). DEFAULT ON since r94b (2026-11-15 batch run LIVE-PROVEN: ch19 apply archive Completed at 78,235 bits, error profile = baseline); 0 = verbatim rollback.
+        AOC_CH19_ROOT_GENERATIVE,
+        // r94 (2026-11-15): P6-c increment 2d - GENERATIVE AlignmentComponent block inside the
+        // ch19 972-983 window (ComponentChainEmitter.WriteAlignmentBlock: stably-named header
+        // + walk chain visit 4 = a TMap delta [u32 added=4] + 4 x [design key 64][u32 flag 1]
+        // [FGuid 128] + [u32 removed=0]; the r94 solver: keys at value bits 32/256/480/704 =
+        // exact stride 224, 32+4x224+32+8 terminates the 977-bit payload EXACTLY). The default
+        // character's four alignment instances = a named constant table (the r90 BaseCharacterStat
+        // Ops pattern; keys = the session-independent 0x5429E4xx design family per the r60/r89
+        // record law). Same-size bit-exact swap (1,124 bits). DEFAULT ON since r94b (2026-11-15 batch run LIVE-PROVEN: ch19 apply archive Completed at 78,235 bits, error profile = baseline); 0 = verbatim rollback.
+        AOC_CH19_ALIGNMENT_GENERATIVE,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -129,7 +175,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r86b (P6-c TRIAGE GATE - AOC_DROP_CH19_COMPONENTS ships DEFAULT OFF. Context: r85 live-confirmed (zero Mismatch/bIncompatible, storage chunk FULLY generative, debt ~350,996; the ONLY remaining tail capture = the ch19 972-983 component chunk, 82,444b). IDA pass on the client's content-block machinery (sub_3F2A2A0 iterator / sub_3F2DA40 payload / sub_3F2C340 header): payload = SIP(NumPayloadBits) via archive vtable+408 for sub-object blocks; an ACTOR-tagged block TERMINATES the block loop (and is an error-78 connection error outside the actor-open path); the component guid triples (0x9DCCxx|60|1860730596) exist ONLY in the 972 pInit export region - content refs are NOT the full-128 form our reader assumes there. Offline walk unresolved BY DESIGN - the scope question (what does 972-983 deliver beyond ch4 spawn state + ch77 stats + pawn deltas) goes to ONE live A/B (r74 h69 playbook): run with AOC_DROP_CH19_COMPONENTS 1 -> expect in-world + model + bar + stats + Quick Wit; ANY regression names the exact block (root-chain/Alignment/BaseCharInfo/CombatInfo/Ability 13,891/Stats 57,551/OwnerInfo/Appearance 649/Resource 22). Rollback = drop the flag. Tail emits 24 -> 12 with the gate ON; pdSeq continues from the last EMITTED chSeq (r76c seed law intact).)");
+            Console.WriteLine("[HOST] BUILD STAMP: r94b (P6-c INCREMENT 2 BATCH LIVE-PROVEN -> ALL FOUR SWAP GATES FLIPPED DEFAULT ON: AOC_CH19_COMBAT/RESOURCE/ROOT/ALIGNMENT_GENERATIVE (each 0 = verbatim rollback). THE RUN: in-world exactly per baseline (stats bar, gear render, Quick Wit, movement); client COMPLETED the ch19 apply window at 78,235 bits (the decisive v80-geometry total), zero bIncompatible, zero dependency queues, error profile = the known benign families (6 corrupted-packet/IsError pairs = the pInit BitsLeft residual, 2 tether, 2 Wwise). (1) AOC_CH19_ALIGNMENT_GENERATIVE (r94): 1,124-bit Alignment block - walk chain visit 4 = TMap delta [u32 added=4] + 4 x [design key 64][u32 flag=1][FGuid 128] + [u32 removed=0] (solver: keys at value bits 32/256/480/704, exact stride 224; constant table = the default character's alignment instances). The r90b STATS swap stays DEFAULT ON -  Gate AOC_CH19_STATS_GENERATIVE ships DEFAULT ON (0 = byte-identical verbatim replay of the ch19 972-983 window). r90 LIVE VERDICT: stats bar populated, Quick Wit enabled+usable, movement normal, gear renders, error profile = baseline; the client log confirms full consumption - 'Read NumChanged: 335/96/11' + its own 'StatFloatArrayInstRep ... Reading' deserializer lines. r89 FAILED live (stats NOT applied): the client parsed our window cleanly and logged 'Read NumChanged: 7 / New. ID: 2,4,6,8,10,12,15' - proving the REAL grammar via IDA (sub_33BF980 delta serializer + sub_33CD100 header reader) AND the log: window = [u32 A][u32 0][u32 0][u32 D][1b 0] (129 bits - the r89 'alloc/u64-0/changed/tail' model was fiction; the stray 33 bits were op0's NetId=2) + ops x [u32 NetId][u64 Record][f32 Value] (128-bit ops, window-exhaustion bounded). The r89 sparse h3-only payload parsed but never rendered: the client needs the FULL default-character stat state = members h3 (337 ops incl. the six primaries 30/24/24/30/60/36 = Con/Str/Dex/Men/Int/Wis + sentinel op NetId=670) + h5 (96 ops float scopes) + h6 (11 ops 90.0 resources) + h10 (112-bit special element). r90: BaseCharacterStatOps carries the extracted op tables; StatsStreamEmitter re-encodes the COMPLETE Stats block = BIT-EXACT vs the capture across all 57,706 bits (offline-verified; tests assert it) - a same-size swap: merged bits [23,038..80,744) replaced, re-fragmented to the SAME 12 bunches at chSeq 972..983 (head keeps its pInit pme export section, roles flag-cloned), 57,706 captured bits retired to generative tables (r57 ch77 pattern). Debt: 57,706 captured bits BANKED; the window keeps pInit 4,209 + the eight other blocks (~20,529) = increment 2. Rollback = AOC_CH19_STATS_GENERATIVE 0. Do NOT combine with AOC_DROP_CH19_COMPONENTS (stats swap takes precedence if both set).)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
