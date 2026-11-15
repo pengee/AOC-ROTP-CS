@@ -186,7 +186,7 @@ public static class AppearanceChainEmitter
     public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase,
         bool generativeCh19Storage = false, bool dropCh19Components = false, bool generativeCh19Stats = false,
         bool generativeCh19Combat = false, bool generativeCh19Resource = false, bool generativeCh19Root = false,
-        bool generativeCh19Alignment = false)
+        bool generativeCh19Alignment = false, bool generativeCh19PInit = false)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -511,7 +511,7 @@ public static class AppearanceChainEmitter
             if (win < 0)
             {
                 if ((generativeCh19Stats || generativeCh19Combat || generativeCh19Resource || generativeCh19Root
-                     || generativeCh19Alignment) && tail.ChSeq == 972)
+                     || generativeCh19Alignment || generativeCh19PInit) && tail.ChSeq == 972)
                 {
                     // r89 (P6-c increment 1): the 972-983 component window is REBUILT with the
                     // StatsComponent block generated (sparse h3 = the six primary stat records);
@@ -521,11 +521,14 @@ public static class AppearanceChainEmitter
                     // block too (291 bits, bind-contract identity - see ComponentChainEmitter).
                     // r93 increment 2c: the pawn root chain too (495 bits, the self/PS/PC refs).
                     // r94 increment 2d: the Alignment block too (1,124 bits, map delta of the
-                    // four default-character alignment instances).
+                    // four default-character alignment instances). r95 increment 3a: the pInit
+                    // export head too (4,209 bits - the 8 recursive entries re-encoded through
+                    // PackageMapExporter; the whole 82,444-bit window is then generative except
+                    // BaseChar/Ability/OwnerInfo/Appearance blocks).
                     // Consumes the whole chunk - takes precedence over the r86 drop gate.
                     EmitComponentWindowWithStats(tailBunches, ref chSeq, tailFrags, ref fi, block,
                         generativeCh19Stats, generativeCh19Combat, generativeCh19Resource, generativeCh19Root,
-                        generativeCh19Alignment);
+                        generativeCh19Alignment, generativeCh19PInit);
                     continue;
                 }
                 if (dropCh19Components && tail.ChSeq >= 972)
@@ -615,10 +618,11 @@ public static class AppearanceChainEmitter
     public const int RootBlockStart = 4_209, RootBlockEnd = 4_704;
     public const int AlignmentBlockStart = 4_704, AlignmentBlockEnd = 5_828;
     internal const int StatsStart = 23_038, StatsEnd = 80_744;
+    public const int PInitHeadStart = 0, PInitHeadEnd = 4_209;
 
     private static void EmitComponentWindowWithStats(List<byte[]> bunches, ref ushort chSeq,
         AppearanceChainTailProbe.TailFragment[] tailFrags, ref int fi, PlayerNetGuidBlock block,
-        bool genStats, bool genCombat, bool genResource, bool genRoot, bool genAlignment)
+        bool genStats, bool genCombat, bool genResource, bool genRoot, bool genAlignment, bool genPInit)
     {
         List<AppearanceChainTailProbe.TailFragment> win = new();
         while (fi < tailFrags.Length && tailFrags[fi].ChSeq >= 972)
@@ -656,6 +660,17 @@ public static class AppearanceChainEmitter
         // Window-absolute bounds from the v80 client-verified geometry (82,444-bit window,
         // pInit head [0..4,209) included): CombatInfo [8,843..9,000), Stats [23,038..80,744).
         List<(int Start, int End, Ue5BitWriter Gen)> regions = new();
+        if (genPInit)
+        {
+            Ue5BitWriter pinitGen = new(1024);
+            ComponentChainEmitter.WritePInitExportHead(pinitGen, block);
+            if (pinitGen.BitPosition != ComponentChainEmitter.PInitHeadBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 pInit swap: generated {pinitGen.BitPosition} bits, expected {ComponentChainEmitter.PInitHeadBits}");
+            }
+            regions.Add((PInitHeadStart, PInitHeadEnd, pinitGen));
+        }
         if (genRoot)
         {
             Ue5BitWriter rootGen = new(128);

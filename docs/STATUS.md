@@ -4975,6 +4975,7 @@ Verified on this box:
 | `AOC_CH19_RESOURCE_GENERATIVE` | **ON** (r94b) | P6-c increment 2b: the ResourceStorage block (291b) inside the 972-983 window is GENERATED (dynamic sub-object header: bind-contract object 10341556|60|1860730596 + the client's deterministic class guid via ResourceStorageBind.ClassGuid(); walk chain [flag 0][SIP 3][5-bit 0b01011][SIP 0], the r92 offline-unique solve). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r93). |
 | `AOC_CH19_ROOT_GENERATIVE` | **ON** (r94b) | P6-c increment 2c: the pawn root-chain block (495b, the window's first content block) is GENERATED ([1][1] actor-root; chain [flag 0][SIP 1][52-bit AActor constant 0x4210600000000][SIP 18 pawn][SIP 21 PS][SIP 22 PC][SIP 0]; offline decode consumes 477/477; the three refs = what ApplyGuidRemaps rewrites). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r92). |
 | `AOC_CH19_ALIGNMENT_GENERATIVE` | **ON** (r94b) | P6-c increment 2d: the AlignmentComponent block (1,124b) inside the 972-983 window is GENERATED (stably header + walk chain visit 4 = TMap delta [u32 added=4] + 4 x [design key 64][u32 flag=1][FGuid 128] + [u32 removed=0], the r94 stride-224 solve). Same-size bit-exact swap; tests assert full-window bit-identity. OFF (batched A/B with r91/r92/r93). |
+| `AOC_CH19_PINIT_GENERATIVE` | **ON** (r95b) | P6-c increment 3a: the 972 pInit export head (window [0..4,209)) is GENERATED (ComponentChainEmitter.WritePInitExportHead: 8 recursive entries via PackageMapExporter - minted component triples + the static OwnerInfo triple + the two-level class registration under the client's path-mint guids). Bit-exact vs the remapped replay offline (tests); ships gate-OFF, flip after the live run. 1 = generative head. | LIVE-PROVEN (r95 batch: window Completed 78,235 bits, error profile = baseline) + DEFAULT ON; 0 = verbatim rollback.
 
 `AOC_SPAWN_SOURCE` is **retired** (2026-08-09): the generated path is the only spawn source;
 captured-replay paths exist for diagnostics only.
@@ -5019,6 +5020,102 @@ captured-replay paths exist for diagnostics only.
   path → class GUID mapping. Flagged as a follow-on (Layer 1.5 or rolled into M7 ActorUpdate
   work). Owner doc: `wire/ReplicationGrammar.md` §5 (extended).
 
+
+### 2026-11-15 - round 95 (P6-c INCREMENT 3a: THE 972 PINIT EXPORT HEAD GOES GENERATIVE - full head decode closes the 1,440-bit question; PackageMapExporter re-encodes the remapped bytes bit-exactly; v81 INSTRUMENT DELIVERED):
+- v81 x64dbg instrument COMPLETE (banked live-ask for later): Debugging/x64_bp_setup_v81_walk_ordinals.dd64
+  (10 log-only BPs on the walk-chain machinery: walker sub_44E6570, leaf sub_44E6B90 + the 26-case
+  type switch at 0x44E6F1A, descent sub_44E0900, the two wire count reads via archive vtable +0x198,
+  plus the v80 HDR/PAY/APPLY framing) + v81_parse.py (blocks from HDR positions = the v80 geometry,
+  fname_dictionary resolution, self-check vs the five PROVEN blocks) + output/v81_README.md.
+  Synthetic smoke test: all five self-checks OK (root 4 / Combat 1 / Alignment 1 / Resource 1 /
+  Stats 0 leaves), nine ranges tile exactly (495/1,124/3,015/157/14,038/57,706/613/796/291).
+- PINIT HEAD FULL DECODE (r95): reusing the IDA-confirmed sub_42740F0 grammar (s2_decode_export_full.py
+  Dec), the merged-window head [0..4,209) decodes to [bit0=0][NumGUIDs=8 u32][8 recursive entries]
+  consuming EXACTLY 4,209 bits - the "mystery 1,440 bits after the exports" do not exist: entry 7's
+  two-level outer chain (ResourceStorageComponent -> /Script/GameSystemsPlugin -> NULL-outer) runs
+  to the boundary. Entries 0-6 = the pawn's components: minted triples [obj|60|RandomHash] (exactly
+  what ApplyGuidRemaps produces), flags 0x07, outer = the pawn triple flags 0x06 (no path), ANSI
+  path, per-class checksum constants (AlignmentComponent 0x3fbd829c / BaseCharacterInfo 0xaff9746f /
+  CombatInfo 0xb9f1a7bc / AbilityComponent 0x9e63ae5c / StatsComponent 0xf04938d2 / OwnerInfo
+  0xf05c630d / Character Appearance 0x864dde37). OwnerInfo rides its STATIC triple [10341544|60|
+  1860730596] (ApplyGuidRemaps deliberately never rewrote it - the ch19 upfront registration owns
+  that id). Entry 7: class guids = the client's deterministic path-mint values (0x9AA9372C55719A2D|
+  0|0 = ResourceStorageBind.ClassGuid(); outer 0x234B75B855D3F39|0|0 = AssetStrings.GmCommandOuter),
+  flags 0x05 (loadable, checksum-present; /Script ck = 0), ResourceStorageComponent ck 0xf3927ccd.
+- SHIPPED: ComponentChainEmitter.WritePInitExportHead (8 ExportEntry models + PackageMapExporter.
+  WriteExportSection - the ch4-proven writer of this very grammar, zero new wire code) + region
+  [PInitHeadStart..PInitHeadEnd) in the window rebuild + gate AOC_CH19_PINIT_GENERATIVE (ships
+  DEFAULT OFF per the r70 flip policy - live-prove then ON; sequencer marker "PINIT HEAD GENERATIVE").
+  PInitHeadSwapTests 4/4 (recursive-reader flush-decode to the exact 4,209-bit end with per-entry
+  field asserts; full-window bit-identity vs the remapped replay + head region cross-check; ALL
+  SIX swaps bit-identical; gate-off byte-identity). Suites re-green: GameServer.Tests 620/625 (5
+  pre-existing skips) + Protocol.Tests 154/154. Stamp r95.
+- LEDGER: on live-prove the window debt drops 22,671 -> 18,462 (pInit 4,209 banked); total debt
+  ~291,223 -> ~287,014. Remaining captured in-window after 3a: BaseChar 3,015 + Ability 14,038 +
+  OwnerInfo 613 + Appearance 796 = 18,462 (increment 3b+ - v81 ordinals for OwnerInfo/Appearance;
+  BaseChar/Ability need the typed chain construction the v81 tables feed).
+- INCREMENT 3b PROBE CLOSED NEGATIVE (same round): the r91 phantom-SIP reader in p6c_chain_solve.py
+  was the reason its ordinals printed double (Combat 10 vs true 5); p6c_chain_solve2.py fixes the
+  reader (cont=bit0 FIRST) and re-derives the four proven payloads UNIQUELY with a wider type set
+  (bool/u5/u8/16/32/52/64/f32/f64/guid128/fstr/map-delta): Combat visit 5 bool=0, Resource visit 3
+  u5=0b01011, Alignment visit 4 mapdelta added=4 stride=224, root contains the true 1/18/21/22 chain
+  (ambiguous extra tilings - the candidate set under-constrains, as expected for a known block).
+  OwnerInfo (466b, first true ordinal 63) and Appearance (649b, first true ordinal 3): ZERO tiling
+  across the set + u13 property-stream hypotheses + a full-region UTF-16 string scan (NONE - the
+  payloads are pure numeric records). Marginal offline value now < cost; the v81 capture logs each
+  leaf's FName + type case + position directly -> 3b rides v81.
+
+### 2026-11-15 - round 95b (THE r95 BATCH RUN PASSED -> PINIT HEAD FLIPPED DEFAULT ON; THE v81 WALKER BPs DIAGNOSED -> v81b REBUILT FROM VERIFIED REGISTER STATE):
+- THE r95 RUN (user, stamp r95 + AOC_CH19_PINIT_GENERATIVE 1): in-world per baseline; the client COMPLETED the ch19
+  apply window at EXACTLY 78,235 bits (Channel 19 ChSequence 162); zero bIncompatible, zero dependency queues, zero
+  ContentBlockFail; Error lines = baseline families (6 UChannel + 6 corrupted-packet pairs, 2 tether, 2 NodeAudio);
+  the 2 SanityCheckExport 'Mismatch' warnings = the known benign PlayerPawn + BP_AOCHUD package-checksum lines.
+  => AOC_CH19_PINIT_GENERATIVE FLIPPED DEFAULT ON (0 = verbatim rollback); stamp r95b. LEDGER: debt ~291,223 ->
+  ~287,014; window captured 22,671 -> 18,462 (BaseChar 3,015 + Ability 14,038 + OwnerInfo 613 + Appearance 796).
+- v81 CAPTURE DIAGNOSIS (30s log review): framing WORKED (HDR/PAY tot=78235; the 9 HDR lines bracket the blocks;
+  WTYPE cases fired) - a per-segment salvage count over the HDR brackets reproduced the v80 LEAF table EXACTLY
+  (root 6 / Alignment 1 / BaseChar 6 / Combat 1 / Ability 231 / Stats 0 / Owner 3 / Appearance 4 / Resource 1) and
+  the type-case streams (Alignment [0], Combat [1], Owner [0,5,6], BaseChar [3,19], root [6,6,6]). The walker-internal
+  lines were garbage for THREE reasons: (1) x64dbg {d:} reads are POINTER-SIZED - the .4/.2 suffixes are silently
+  ignored (the qwords pulled heap pointers); (2) the WLEAF/WDESC entry BPs used IDA POST-PROLOGUE stack offsets
+  (entry-ABI args live at [rsp+0x20+8k]); (3) the CNT lines had no tot field -> silent cross-archive attribution.
+- v81b SHIPPED: Debugging/x64_bp_setup_v81b_walk_ordinals.dd64 (8 BPs ALL at compiler-verified register sites from
+  a fresh IDA pass: LEAF @0x44E6C47 with rdi = cmdBase+48*cmdIdx -> FName [rdi+8] + node links via r14 (+8 next /
+  +16 cmdIdx / +1C flag) + pA/pB archive-form experiment; WALK entry frame +18 idx / +1C max / walkCtx+90 exp /
+  [walkCtx+8] archive; CNT slot = [rbp+7F] (frame arg_18, derived: rbp = frameBase-0x57) WITH tot; APPLY + WDESC
+  DROPPED (rcx there is a manager, and block identity is already fixed by the HDR geometry + the pInit entry table)).
+  v81b_parse.py: qword masking per field, HDR-bracket attribution, tot=78235 filters, WTYPE pairing, self-check vs
+  the v80 counts + name-plausibility. SYNTHETIC SMOKE ALL-OK (9/9 counts, masking proven). README rewritten with the
+  five x64dbg log-BP rules the failure encoded. The v81b capture is the next live ask (alone or batched; NO host flags).
+
+### 2026-11-15 - round 96 (v81b CAPTURE SUCCEEDED - ALL NINE BLOCKS RESOLVED WITH PROPERTY NAMES; TWO INSTRUMENT BUGS FIXED (payload-local tot + SIGNED qword decimals); THE FOUR UNKNOWN BLOCKS ARE NOW CONSTRAINED):
+- Run: stamp r95b, no flags (the default path = generative pInit head PROVEN healthy: window Completed 78,235 bits,
+  6 corrupted-packet pairs = baseline). ClientLogs/x64dbg_TraceExecLogger_v81b_walk_ordinals.txt.
+- Parser fixes this round (v81b_parse.py): (1) the walker reads a BLOCK-LOCAL sub-archive - the CNT/WALK tot is the
+  block PAYLOAD size (2868 BaseChar / 13891 Ability / 649 Appearance / 466 Owner ...), not 78235 - filter = per-block
+  expected payload (+-8); (2) x64dbg prints qwords as SIGNED decimals - every field with the sign bit set (esp. the
+  LEAF fl qword) failed the (\d+) regex and the line was DROPPED (root showed 0 leaves); all patterns now (-?\d+) +
+  mask. With both fixes: LEAF counts match v80 EXACTLY 9/9 (root 6, Alignment 1, BaseChar 6, Combat 1, Ability 231,
+  Stats 0, Owner 3, Appearance 4, Resource 1) and names resolve (output/v81b_walk_table.md).
+- THE TABLES (the construction input for increment 3c):
+    root        AuthServerIDReplicated, bHidden, RemoteRole, +3 numbered-FName refs (idx>dict - optional: refresh
+                fname_dictionary.json; the block is already bit-exact, this is confirmation only)
+    Alignment   Alignments                                  (confirms r94 visit 4 = the Alignments map)
+    BaseChar    Frames, bIsPhasedOut, bClientIsReadyToPhaseIn, bHasBeenPossessed, bShouldSendOrgsAtWarWithToast,
+                WorldAttunements                            (6 leaves; cases incl. 3, 19)
+    Combat      bIsDead                                     (confirms r91 visit 5 = bIsDead bool false)
+    Ability     KnownAbilities x231                         (the whole block = ONE array property, FastArray grammar)
+    OwnerInfo   WeaponSkillLineId (x2, i64 leaves at payload 9..81 and 81..298), then a NESTED walk (exp 1..0) whose
+                leaf ResourceContainers sits at 322; first true visit ordinal = 63 (the phantom-126 solver value
+                confirmed), chain ends 458+8 = 466 EXACT
+    Appearance  AppearanceIDs x4                            (payload: ordinal at 9, CNTA c=1 idx=2 @33, FOUR 152-bit
+                elements at 33/185/337/489 (client FastArrayDeltaSerialize lines fire alongside), chain
+                185/337/489/641 idx3, terminator CNTA idx=4 @649 = payload end EXACT)
+    Resource    ItemLocationType                            (confirms r92 visit 3 = the 5-bit enum)
+- The three PROVEN small blocks re-confirmed by NAME (bIsDead / Alignments / ItemLocationType) - the instrument and
+  the r91/r92/r94 construction agree. Next: increment 3c = OwnerInfo 466b + Appearance 649b typed construction
+  (element layout 152b decode from fixture bytes now bounded by the live geometry), then BaseChar (Frames + the
+  WorldAttunements structure) and Ability (231 KnownAbilities FastArray elements - the r89 fast-array op grammar).
 
 ### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
 

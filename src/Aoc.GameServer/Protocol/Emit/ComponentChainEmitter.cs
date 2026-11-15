@@ -204,4 +204,113 @@ public static class ComponentChainEmitter
         w.WriteUInt32(0);                                // removed count
         w.WriteSip(0);                                   // walk terminator
     }
+
+    // ---- P6-c increment 3a: the 972 pInit export head (window bits [0..4,209)) ----------------
+
+    /// <summary>Export path checksums (per path, per class - the client verifies them at
+    /// first guid resolution, 2026-10-10i CHECKSUM LAW; captured values ride the replay and
+    /// are live-proven, so the emitter re-asserts them verbatim as named grammar constants).
+    /// Full head decode r95: [bit0=0][NumGUIDs=8 u32][8 recursive entries], consuming
+    /// EXACTLY 4,209 bits (entry 7's two-level outer chain runs to the boundary - no other
+    /// content lives in the head).</summary>
+    public const int PInitHeadBits = 4_209;
+
+    /// <summary>The capture's shared sid/randomizer for the STATIC registration family
+    /// (ApplyGuidRemaps keeps OwnerInfo on this triple - it is NOT session-minted; the ch19
+    /// open's upfront Ch19StorageExports registration uses the same value).</summary>
+    public const uint Ch19StaticServerId = 60;
+    public const uint Ch19StaticRandomizer = 1_860_730_596;
+    public const ulong OwnerInfoStaticObj = 10_341_544;
+
+    /// <summary>The client's deterministic path-mint guid for /Script/GameSystemsPlugin
+    /// (AssetStrings.GmCommandOuter - the same package object the GmCommands chain carries).</summary>
+    public const ulong GameSystemsPluginObj = 158_953_490_572_197_689UL;
+
+    private static ExportEntry StaticPluginEntry() => new()
+    {
+        Guid = FIntrepidNetworkGUID.FromU64(GameSystemsPluginObj),
+        HasPath = true,
+        NoLoad = false,
+        HasChecksum = true, // wire flags byte 0x05 - checksum bit set, value 0
+        Path = "/Script/GameSystemsPlugin",
+        Checksum = 0,
+        Outer = null, // explicit 128-bit null terminator
+    };
+
+    /// <summary>The pawn-as-outer entry: guid triple only, flags byte 0x06 (noLoad +
+    /// checksum bits set, hasPath = 0 - nothing follows the flags byte). The triple is the
+    /// MINTED pawn self-reference [block.Pawn | 60 | RandomHash(pawn)] - exactly the value
+    /// ApplyGuidRemaps produces for the captured 10341538 family.</summary>
+    public static ExportEntry PawnOuterEntry(ulong pawnObjId) => new()
+    {
+        Guid = new FIntrepidNetworkGUID
+        {
+            ObjectId = pawnObjId, ServerId = 60,
+            Randomizer = SpawnEmitters.RandomHash(pawnObjId),
+        },
+        HasPath = false,
+        NoLoad = true,
+        HasChecksum = true,
+    };
+
+    private static ExportEntry ComponentPathEntry(ulong objId, uint randomizer,
+        string path, uint checksum, ExportEntry pawnOuter)
+        => new()
+        {
+            Guid = new FIntrepidNetworkGUID
+            {
+                ObjectId = objId, ServerId = 60, Randomizer = randomizer,
+            },
+            HasPath = true,
+            NoLoad = true,
+            HasChecksum = true,
+            Path = path,
+            Checksum = checksum,
+            Outer = pawnOuter,
+        };
+
+    /// <summary>
+    /// Write the complete ch19 972 pInit export head (P6-c increment 3a): the eight recursive
+    /// export entries registering the pawn's components under the MINTED session ids (sid 60,
+    /// RandomHash randomizers - the exact values ApplyGuidRemaps writes into the replay), the
+    /// static OwnerInfo triple (un-remapped by design), and entry 7's two-level class
+    /// registration ResourceStorageComponent -> /Script/GameSystemsPlugin under the client's
+    /// deterministic path-mint guids (sid/rnd 0). Same-size BIT-EXACT swap (4,209 bits): the
+    /// replay's remapped head bytes are reproduced entry-for-entry by PackageMapExporter, the
+    /// ch4-proven writer of this very grammar (IDA sub_42740F0).
+    /// </summary>
+    public static void WritePInitExportHead(Ue5BitWriter w, PlayerNetGuidBlock block)
+    {
+        ExportEntry pawn = PawnOuterEntry(block.Pawn);
+        ExportEntry[] entries =
+        {
+            ComponentPathEntry(block.AlignmentComponent, SpawnEmitters.RandomHash(block.AlignmentComponent),
+                "AlignmentComponent", 0x3FBD829C, pawn),
+            ComponentPathEntry(block.BaseCharacterInfo, SpawnEmitters.RandomHash(block.BaseCharacterInfo),
+                "BaseCharacterInfo", 0xAFF9746F, pawn),
+            ComponentPathEntry(block.CombatComponent, SpawnEmitters.RandomHash(block.CombatComponent),
+                "CombatInfo", 0xB9F1A7BC, pawn),
+            ComponentPathEntry(block.AbilityComponent, SpawnEmitters.RandomHash(block.AbilityComponent),
+                "AbilityComponent", 0x9E63AE5C, pawn),
+            ComponentPathEntry(block.StatsComponent, SpawnEmitters.RandomHash(block.StatsComponent),
+                "StatsComponent", 0xF04938D2, pawn),
+            // OwnerInfo stays on the capture's static triple - ApplyGuidRemaps deliberately
+            // does NOT rewrite it (the ch19 upfront registration owns this id).
+            ComponentPathEntry(OwnerInfoStaticObj, Ch19StaticRandomizer,
+                "OwnerInfo", 0xF05C630D, pawn),
+            ComponentPathEntry(block.Appearance, SpawnEmitters.RandomHash(block.Appearance),
+                "Character Appearance", 0x864DDE37, pawn),
+            new()
+            {
+                Guid = ResourceStorageBind.ClassGuid(), // 0x9AA9372C55719A2D | 0 | 0
+                HasPath = true,
+                NoLoad = false,
+                HasChecksum = true,
+                Path = "ResourceStorageComponent",
+                Checksum = 0xF3927CCD,
+                Outer = StaticPluginEntry(),
+            },
+        };
+        PackageMapExporter.WriteExportSection(w, entries);
+    }
 }

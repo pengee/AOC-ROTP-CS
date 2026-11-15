@@ -50,6 +50,7 @@
 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE (2026-11-08)** — the de-splice program (G0–G5): replaces every captured payload on the live path with generative emission; owns the debt ledger + flip policy + conversion oracle; enforcement = `src/Aoc.GameServer/Protocol/Emit/ConversionLedger.cs` + `ConversionLedgerTests` |
 | Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 | Client-trace re-capture runbook (Stage 6 v3) | `docs/RUNBOOK-trace-capture.md` (2026-09-06: 14-BP identity set from `Debugging/x64_breakpoints.csv`, `Tools/x64dbg/gen_bp_setup.py` → `scriptcmd`, per-bunch join oracles + verify steps) |
+| r95 batch runbook (pInit-head A/B + v81 capture, one session) | `docs/RUNBOOK-batch-r95.md` (2026-11-15: stamp r95, ONE gate `AOC_CH19_PINIT_GENERATIVE 1`, x64dbg dd64 import + log save, verdict rules for the r95b flip + v81-fed increment 3c) |
 
 ## Evidence (cited by canonical docs / AGENTS.md)
 
