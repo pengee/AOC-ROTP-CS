@@ -35,12 +35,12 @@ These were reverse-engineered from real AOCClient.exe behavior. **Do not simplif
    always sets `bControl = 1` on the opening bunch (C++ `actor_builder.cpp`: "channel-open bunches carry
    bControl=1"; confirmed `pc_emitter.cpp:247`, `player_pawn_emitter.cpp:690`, `player_state_emitter.cpp:221`).
    Do NOT "fix" these to `bControl = 0`.
-9. **`NativeConnectSequencer` reads `captured_pc_tail_bytes.bin` from `Resources\` under
-   `AppContext.BaseDirectory`** (i.e. `src\Aoc.Server\Resources\`, copied out by `CopyToOutputDirectory`).
-   If the fixture is missing at runtime it throws **`DirectoryNotFoundException`** (the directory, not just the
-   file, is absent in `Aoc.Server`'s output because the fixture lives in the *test* project). That exception was
-   silently swallowed by the `Task.Run` in `OnHandshakeComplete`, so the spawn NEVER fired and the client hung
-   at `Channels:3`. **Deploy `captured_*.bin` into `src\Aoc.Server\Resources\`.**
+9. **HISTORICAL (P1-era): `NativeConnectSequencer` once read `captured_pc_tail_bytes.bin` at runtime.**
+   The PC tail is GENERATIVE today (`PcV3BlockGenerator` walk chains); no production code reads
+   `captured_*.bin` fixtures - the .bin survives test-only (`SpawnTailSubstitutionInspectTests`).
+   The RULE still stands: the spawn path must never swallow an exception - the original bug hid a
+   `DirectoryNotFoundException` inside a `Task.Run` and the client silently hung at `Channels:3`.
+   Log every spawn-path failure loudly.
 10. **Channel-3 reliable ordering is load-bearing.** `PlayerPawnSplicer.AllBunches` emits Possession
     (seq 955) BEFORE NameUpdate (seq 956) ⇒ monotonic `954 → 955 → 956`. Out-of-order Possession makes the
     client drop the channel.

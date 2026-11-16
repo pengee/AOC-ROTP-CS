@@ -32,6 +32,13 @@ pawn emitter's 7-block rework — the A1 property set is derived and banked; the
 sub-objects' payload sets = the remaining derivation, user-dependent), P6.3 (the v4 re-capture,
 user x64dbg session), P6.4 sessions 1–3 (the live gates), P6.5 (certification).
 
+> **NOTE (2026-11-15):** since r63 the P6 work has been DRIVEN by the Generative Emission
+> Conversion program - the P1-P7 debt ledger in `plans/PLAN - Generative Emission Conversion.md`
+> + the round log in `docs/STATUS.md` (r63-r97). The P6.1c/d/e + P6.2/P6.3 items above predate
+> that re-organization; the conversion plan + STATUS rounds are the live state (as of r97: in-world
+> baseline stable, ch19 component window fully modeled, four flips + the ch6/ch3/window-A-registry
+> regions remaining).
+
 ## Unified milestone model
 
 One model, M0–M8. The "Legacy" column reconciles the old Phase/M labels (see

@@ -1,6 +1,6 @@
 # Plan: Generative Emission Conversion (the de-splice program)
 
-> **Status:** ACTIVE (2026-11-08) · **Owner:** the captured-bytes → 100% generative conversion program
+> **Status:** ACTIVE (opened 2026-11-08; refreshed 2026-11-15 at r97) · **Owner:** the captured-bytes → 100% generative conversion program
 > **Mandate:** the server emits ZERO captured payload bytes on the default live path.
 > **Enforcement:** `ConversionLedger` + `ConversionLedgerTests` (the ratchet), `EmissionProvenance` v2 (per-region scoreboard).
 > **Supersedes for execution purposes:** `docs/GRAMMAR_PARITY_PLAN.md` Phase E-C/E-D (same program, extended to the r53-r62 regions; the parity plan keeps the grammar facts and links here).
@@ -75,7 +75,7 @@ archetype (r59) → class registration (r61) → map resize-gate (r62) → compo
 **~489,354** (r71 LIVE-PROVEN 2026-11-10: ch3-config 50,113 → kept 2,722 = the two PC-root walk-chains
 2,393 + the FTUE payload 329). The table's State column reflects r63; per-round deltas live in the
 phase narratives + `docs/STATUS.md`. Current region split: tail 151,108 + storage 168,668 + ch6
-127,314 + ch19-region 29,350 + pawn-delta 6,725 + login 3,467 + config 2,722 = 489,354.
+127,314 + ch19-region 29,350 + pawn-delta 6,725 + login 3,467 + config 2,722 = 489,354. ARC CONTINUES (r72b→r97): ~486,632 (r72b config region CLOSED) → ~483,183 (r74 P2 CLOSED) → ~419,660 (r77 P4a CLOSED) → ~350,996 (r85b P6-b CLOSED - the ch19 tail = the 972-983 component chunk ONLY) → ~293,290 (r90b Stats) → ~291,223 (r94b the increment-2 batch) → ~287,014 (r95b pInit head) → **~268,552** (r97b 2026-11-16: the r97 batch run PASSED - the last four window blocks flipped DEFAULT ON; THE ch19 COMPONENT WINDOW IS CLOSED, 0 captured bits). These are EMITTED-captured figures; the ratchet constant (536,745) measures PROBE bytes and only moves when probes/fields are deleted (G5).
 
 **Deleted at r63 G1a:** StatArrayWriteEmitter+Probe (1,298, gate-off since r36b; stats land via ch77),
 AppearanceGenuinePayloadProbe (7,442, v31/v32 trace route), NameUpdateBunch V1+KPrefix (128, the r50-law
@@ -205,6 +205,7 @@ PARSED + APPLIED). G2 reuses that machinery and swaps the content:
    the 985×4/986 re-push). The Ability 13,891b / Stats 57,551b flag-1 payloads = open decode (may stay
    ledger-listed with a named dig). Exit: `AppearanceChainRegionProbe`/`TailProbe`/`ApplyGuidRemaps` +
    `AppearanceMorphTable` (P2-v1 legacy, test-only since r63) deleted.
+   **STATUS r97:** the 972-983 component window CLOSED offline - ALL ELEVEN regions (pInit head + root + eight blocks) have ZERO-bit-DIFF generative writers; 7 gates DEFAULT ON (Stats r90b; Combat/Resource/Root/Alignment r94b; pInit r95b), the last four (Owner/Appearance/Ability/BaseChar, 18,462b) FLIPPED DEFAULT ON at r97b (batch run PASSED 2026-11-16). The §G3 line "Ability 13,891b / Stats 57,551b = open decode" is WITHDRAWN (both decoded: Stats r90 on the true fast-array grammar; Ability r97 on the counted-walk ANCHOR METHOD). STILL OPEN on G3: the 29,350b region + G3a (ord-7 morph-interior IDA job) + G3b wiring; the probe deletions wait for G5.
 
 ### G4 — the ch3 windows + ch6 gamestate (the big byte counts)
 
@@ -456,6 +457,7 @@ capture therefore closes ALL config remainders, not just the roots.
   actor-root / BaseCharInfo / CombatInfo chains; the 5 marker blocks trivial; the 972 component-state
   window + 983 equip delta + 985×4/986 re-push reuse P4's model). Policy allowance: any flag-1 payload
   whose decode doesn't close stays LEDGER-LISTED with a named dig rather than faked.
+- **P6-c — THE 972-983 COMPONENT WINDOW: CLOSED + FLIPPED (r97 model; r97b batch run PASSED 2026-11-16 -> all four gates DEFAULT ON).** The arc: r86 triage gate (AOC_DROP_CH19_COMPONENTS) → r87 PROVED the chunk load-bearing (stats/equip/locomotion/ability) → r88 the 78,235b apply archive tiles at the v80 geometry → r89/r90b Stats on the TRUE fast-array delta grammar (the r89 161b header model was fiction; the client's own log proved [129b hdr][128b ops]) DEFAULT ON → r91-r94b the walk-chain batch (Combat 157 / Resource 291 / Root 495 / Alignment 1,124; ONE grouped run certified four gates) → r95/r95b the pInit export head (4,209b via PackageMapExporter) → r96 the v81b x64dbg instrument resolved ALL NINE blocks with property NAMES → r97 the last four blocks ZERO-bit-diff (Owner 613 / Appearance 796 / Ability 14,038 / BaseChar 3,015) + the ELEVEN-SWAP identity = the whole 82,444-bit window base64-identical to the remapped replay with every gate ON. Window captured 82,444 → 18,462 → **0** - the r97 batch run PASSED (Completed 78,235 bits exact, zero Mismatch/ConnectionLost) and the four flipped DEFAULT ON at r97b (docs/RUNBOOK-batch-r97.md). Method banked: THE ANCHOR METHOD (every CNT read ENDS at its logged pos; sip width by value-match; element data = the bits between boundaries) + THE NON-MINIMAL SIP LAW (0x03 0x00 = 1; 0x39 0x00 = 28 - minimal widths desync). OPEN residue on the tail row: none in this chunk - the TailProbe fields delete at G5 with the rollback obligation.
 - **P7 — G5 certification.** Ratchet asserts the EMPTY capture set in non-test sources; `[Provenance]`
   reads GENERATED 100%; no-captured-guid scan green on a live session; multi-archetype smoke (first
   time possible — real state model); probes deleted per the flip-policy final step; docs closed.

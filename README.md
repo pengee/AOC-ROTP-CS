@@ -30,7 +30,7 @@ code was intentionally **not** ported.)
 | Actor spawn emitters (PC/Pawn/PlayerState + NameUpdate) | ✅ done | `Aoc.GameServer` |
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
-| Possession / HUD (`ClientRestart` RPC) | ⚠️ partial | `Aoc.GameServer` — Possession double-wrap fixed (raw-replay of captured tail); pending live verification, see `docs/STATUS.md` |
+| Possession / HUD (`ClientRestart` RPC) | ✅ done | `Aoc.GameServer` — generative PossessionEmitter + ClientRestart; landed on every world-entry run since r49 (the old raw-replay-of-captured-tail route is retired); see `docs/STATUS.md` |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
 | Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |
@@ -195,9 +195,10 @@ token lookup, concurrent store access).
   built after the handshake and wrapped as game packets (AoC sentinel bit **then** UE5
   termination, jitter = 1023). See `AGENTS.md` → "Game-packet wire-format fidelity" for
   the non-obvious byte-level rules that keep the real client from dropping packets.
-- The PC RepLayout property tail is **spliced verbatim** from captured fixtures
-  (`captured_pc_tail_bytes.bin`) because the client's PC property layout is not yet
-  reverse-engineered — a `// TODO` for live-client iteration.
+- The PC / Pawn / PlayerState property blocks are **generative** (`PcV3BlockGenerator` /
+  `PawnV3BlockGenerator` / `PlayerStateV3BlockGenerator` + the walk-chain writers). The historical
+  `captured_pc_tail_bytes.bin` splice is RETIRED - the fixture survives test-only
+  (`SpawnTailSubstitutionInspectTests`).
 - Null cipher: no AES-GCM / NMT encryption is implemented (matches the C++ emulator).
 - **TLS / cert requirement.** The game client verifies the server cert (`bVerifyPeer=true`)
   and connects its gRPC ICS channel to the tether `auth_endpoint` (5001). The server cert
