@@ -51,6 +51,7 @@
 | Live-client proof-of-loop runbook | `docs/RUNBOOK-live-client.md` (consolidated 2026-08-14: SMOKE M7 + README TLS note + `STATUS.md` gates) |
 | Client-trace re-capture runbook (Stage 6 v3) | `docs/RUNBOOK-trace-capture.md` (2026-09-06: 14-BP identity set from `Debugging/x64_breakpoints.csv`, `Tools/x64dbg/gen_bp_setup.py` → `scriptcmd`, per-bunch join oracles + verify steps) |
 | r95 batch runbook (pInit-head A/B + v81 capture, one session) | `docs/RUNBOOK-batch-r95.md` (2026-11-15: stamp r95, ONE gate `AOC_CH19_PINIT_GENERATIVE 1`, x64dbg dd64 import + log save, verdict rules for the r95b flip + v81-fed increment 3c) |
+| r97 batch runbook (the four window-closing block flips, one session) | `docs/RUNBOOK-batch-r97.md` (2026-11-15: stamp r97, gates `AOC_CH19_{OWNER,APPEARANCE,ABILITY,BASECHAR}_GENERATIVE 1` - all zero-bit-diff re-encodes, eleven-swap identity = window captured 18,462 -> 0 on pass; verdict rules + post-flip pointer to the ch6/ch3 debt program) |
 
 ## Evidence (cited by canonical docs / AGENTS.md)
 

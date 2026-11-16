@@ -186,7 +186,9 @@ public static class AppearanceChainEmitter
     public static (List<byte[]> Open, List<byte[]> Tail) BuildChain(PlayerNetGuidBlock block, SpawnProfile profile, ushort chSeqBase,
         bool generativeCh19Storage = false, bool dropCh19Components = false, bool generativeCh19Stats = false,
         bool generativeCh19Combat = false, bool generativeCh19Resource = false, bool generativeCh19Root = false,
-        bool generativeCh19Alignment = false, bool generativeCh19PInit = false)
+        bool generativeCh19Alignment = false, bool generativeCh19PInit = false,
+        bool generativeCh19Owner = false, bool generativeCh19Appearance = false,
+        bool generativeCh19Ability = false, bool generativeCh19BaseChar = false)
     {
         // The ch19 content = region 955 verbatim (the probe): the SNA (the actor
         // 0x9DCCA2|60 + the archetype 0x817231B97E0AE84B + the level 0xE42F6AFE6AC5E219 +
@@ -511,7 +513,8 @@ public static class AppearanceChainEmitter
             if (win < 0)
             {
                 if ((generativeCh19Stats || generativeCh19Combat || generativeCh19Resource || generativeCh19Root
-                     || generativeCh19Alignment || generativeCh19PInit) && tail.ChSeq == 972)
+                     || generativeCh19Alignment || generativeCh19PInit || generativeCh19Owner
+                     || generativeCh19Appearance || generativeCh19Ability || generativeCh19BaseChar) && tail.ChSeq == 972)
                 {
                     // r89 (P6-c increment 1): the 972-983 component window is REBUILT with the
                     // StatsComponent block generated (sparse h3 = the six primary stat records);
@@ -528,7 +531,9 @@ public static class AppearanceChainEmitter
                     // Consumes the whole chunk - takes precedence over the r86 drop gate.
                     EmitComponentWindowWithStats(tailBunches, ref chSeq, tailFrags, ref fi, block,
                         generativeCh19Stats, generativeCh19Combat, generativeCh19Resource, generativeCh19Root,
-                        generativeCh19Alignment, generativeCh19PInit);
+                        generativeCh19Alignment, generativeCh19PInit,
+                        generativeCh19Owner, generativeCh19Appearance,
+                        generativeCh19Ability, generativeCh19BaseChar);
                     continue;
                 }
                 if (dropCh19Components && tail.ChSeq >= 972)
@@ -619,10 +624,15 @@ public static class AppearanceChainEmitter
     public const int AlignmentBlockStart = 4_704, AlignmentBlockEnd = 5_828;
     internal const int StatsStart = 23_038, StatsEnd = 80_744;
     public const int PInitHeadStart = 0, PInitHeadEnd = 4_209;
+    public const int OwnerBlockStart = 80_744, OwnerBlockEnd = 81_357;
+    public const int AppearanceBlockStart = 81_357, AppearanceBlockEnd = 82_153;
+    public const int AbilityBlockStart = 9_000, AbilityBlockEnd = 23_038;
+    public const int BaseCharBlockStart = 5_828, BaseCharBlockEnd = 8_843;
 
     private static void EmitComponentWindowWithStats(List<byte[]> bunches, ref ushort chSeq,
         AppearanceChainTailProbe.TailFragment[] tailFrags, ref int fi, PlayerNetGuidBlock block,
-        bool genStats, bool genCombat, bool genResource, bool genRoot, bool genAlignment, bool genPInit)
+        bool genStats, bool genCombat, bool genResource, bool genRoot, bool genAlignment, bool genPInit,
+        bool genOwner, bool genAppearance, bool genAbility, bool genBaseChar)
     {
         List<AppearanceChainTailProbe.TailFragment> win = new();
         while (fi < tailFrags.Length && tailFrags[fi].ChSeq >= 972)
@@ -694,6 +704,53 @@ public static class AppearanceChainEmitter
                     $"ch19 alignment swap: generated {alignGen.BitPosition} bits, expected {ComponentChainEmitter.AlignmentBlockBits}");
             }
             regions.Add((AlignmentBlockStart, AlignmentBlockEnd, alignGen));
+        }
+        if (genOwner)
+        {
+            Ue5BitWriter ownerGen = new(128);
+            ComponentChainEmitter.WriteOwnerInfoBlock(ownerGen);
+            if (ownerGen.BitPosition != ComponentChainEmitter.OwnerBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 owner swap: generated {ownerGen.BitPosition} bits, expected {ComponentChainEmitter.OwnerBlockBits}");
+            }
+            regions.Add((OwnerBlockStart, OwnerBlockEnd, ownerGen));
+        }
+        if (genAppearance)
+        {
+            Ue5BitWriter apprGen = new(256);
+            ComponentChainEmitter.WriteAppearanceBlock(apprGen, block.Appearance, 60,
+                SpawnEmitters.RandomHash(block.Appearance));
+            if (apprGen.BitPosition != ComponentChainEmitter.AppearanceBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 appearance swap: generated {apprGen.BitPosition} bits, expected {ComponentChainEmitter.AppearanceBlockBits}");
+            }
+            regions.Add((AppearanceBlockStart, AppearanceBlockEnd, apprGen));
+        }
+        if (genAbility)
+        {
+            Ue5BitWriter abilGen = new(4096);
+            ComponentChainEmitter.WriteAbilityBlock(abilGen, block.AbilityComponent, 60,
+                SpawnEmitters.RandomHash(block.AbilityComponent));
+            if (abilGen.BitPosition != ComponentChainEmitter.AbilityBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 ability swap: generated {abilGen.BitPosition} bits, expected {ComponentChainEmitter.AbilityBlockBits}");
+            }
+            regions.Add((AbilityBlockStart, AbilityBlockEnd, abilGen));
+        }
+        if (genBaseChar)
+        {
+            Ue5BitWriter bcGen = new(1024);
+            ComponentChainEmitter.WriteBaseCharBlock(bcGen, block.BaseCharacterInfo, 60,
+                SpawnEmitters.RandomHash(block.BaseCharacterInfo));
+            if (bcGen.BitPosition != ComponentChainEmitter.BaseCharBlockBits)
+            {
+                throw new InvalidOperationException(
+                    $"ch19 basechar swap: generated {bcGen.BitPosition} bits, expected {ComponentChainEmitter.BaseCharBlockBits}");
+            }
+            regions.Add((BaseCharBlockStart, BaseCharBlockEnd, bcGen));
         }
         if (genCombat)
         {

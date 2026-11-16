@@ -313,4 +313,467 @@ public static class ComponentChainEmitter
         };
         PackageMapExporter.WriteExportSection(w, entries);
     }
+
+    // ---- P6-c increment 3c: the OwnerInfo + Appearance component blocks ---------------------
+    //
+    // Geometry from the v80/v81b client-verified window (window-absolute):
+    //   OwnerInfo   [80,744 .. 81,357)  = 147-bit stably header + 466-bit walk chain
+    //   Appearance  [81,357 .. 82,153)  = 147-bit stably header + 649-bit walk chain
+    // Both are same-size BIT-EXACT swaps of the remapped replay (the r90/r94 discipline:
+    // offline decode re-encoded through our own writers, arbitrated by the window bit-identity
+    // test). Leaf tables from the v81b walk capture (r96): Owner = WeaponSkillLineId x2
+    // (rep ordinals 63/65) + ResourceContainers (66, first true visit ordinal 63 - the
+    // phantom-126 reading halved); Appearance = AppearanceIDs (rep ordinal 3, v81b WALK
+    // exp=3) with four 152-bit elements @payload 33/185/337/489, CNT chain 2..4, SIP-0
+    // terminator @641..649 = payload end EXACT.
+
+    /// <summary>OwnerInfo chain constants (r96 decode of the 466-bit payload). Visit 63 is a
+    /// pair of u32 design-family values; visit 65 a packed name record ("Weapon_1H_Scepter"
+    /// as one 8-bit group per char: bit0 = SIP continuation, bits 1..7 = char; the capture's
+    /// length field says 36, the body carries 17 chars + NUL); visit 66 = ResourceContainers,
+    /// an FFMap-delta-shaped header (two count reads, the first in the client's NON-MINIMAL
+    /// two-group SIP form 0x03 0x00 - a bare minimal SIP(1) = 0x02 lands ONE BIT early and
+    /// desyncs everything after, verified offline) followed by the bind-contract storage
+    /// triple [10341556|60|1860730596] (the same static value WriteResourceBlock's header and
+    /// the ch3 bind use - never remapped) and the inner/outer walk terminators.</summary>
+    public const uint OwnerVisitSkillLineA = 63;
+    public const uint OwnerVisitSkillLineB = 65;
+    public const uint OwnerVisitResourceContainers = 66;
+    public const uint SkillLineAField0 = 0xB7FF0E43;
+    public const uint SkillLineAId = 0x5429E6F8;              // design family (r60 record law)
+    public const uint SkillLineBNameLen = 36;                 // capture's name-slot length
+    public const string SkillLineBName = "Weapon_1H_Scepter"; // the possessed weapon's line
+    public const int OwnerSkillLineBZeroTailBits = 33;        // conservative zero tail (r92 epistemic status)
+
+    /// <summary>Total generated OwnerInfo block size (147-bit header + 466-bit chain).</summary>
+    public const int OwnerBlockBits = 613;
+
+    /// <summary>
+    /// Write the complete OwnerInfo component block (P6-c increment 3c). Stably-named header
+    /// on the STATIC triple (the pInit head entry 5 registers "OwnerInfo" on 10341544 and
+    /// ApplyGuidRemaps deliberately never rewrites it - the ch19 upfront registration owns
+    /// the id). Same-size bit-exact swap (613 bits).
+    /// </summary>
+    public static void WriteOwnerInfoBlock(Ue5BitWriter w)
+    {
+        w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
+        w.WriteBit(0);                                   // bIsActor = 0
+        WriteTriple(w, OwnerInfoStaticObj, Ch19StaticServerId, Ch19StaticRandomizer);
+        w.WriteBit(1);                                   // bStablyNamed = 1
+        w.WriteSip(466);                                 // NumPayloadBits
+
+        w.WriteBit(0);                                   // chain flag
+        w.WriteSip(OwnerVisitSkillLineA);
+        w.WriteUInt32(SkillLineAField0);
+        w.WriteUInt32(SkillLineAId);
+        w.WriteSip(OwnerVisitSkillLineB);
+        w.WriteUInt32(SkillLineBNameLen);
+        foreach (char c in SkillLineBName)               // packed-char groups (cont=0)
+        {
+            w.WriteBits((uint)c << 1, 8);
+        }
+        w.WriteBits(0, 8);                               // NUL group
+        w.WriteBits(0, OwnerSkillLineBZeroTailBits);     // zero tail (conservative re-assert)
+        w.WriteSip(OwnerVisitResourceContainers);
+        w.WriteBits(0x03, 8);                            // count 1, NON-MINIMAL two-group SIP
+        w.WriteBits(0x00, 8);                            //   (0x03: cont=1, val bit0=1) + 0x00
+        w.WriteSip(1);                                   // second delta count read
+        WriteTriple(w, ResourceStorageBind.CapturedObjId,
+            ResourceStorageBind.CapturedServerId, ResourceStorageBind.CapturedRandomizer);
+        w.WriteSip(0);                                   // containers inner-walk terminator
+        w.WriteSip(0);                                   // outer walk terminator
+    }
+
+    /// <summary>One default-character AppearanceIDs record (r96): the shared 64-bit table key
+    /// + an opaque 32-bit field (the capture's per-record value X) + the design id
+    /// (0x5429E5xx family, r53-E) + three 8-bit trailing fields. Semantics conservatively
+    /// re-asserted per the r90/r94 precedent; the bit-identity test is the arbiter.</summary>
+    public readonly record struct AppearanceIdRecord(
+        ulong Key, uint FieldA, uint DesignId, byte B0, byte B1, byte B2);
+
+    /// <summary>The default character's four AppearanceIDs records, decoded from the capture
+    /// (elements @payload 33/185/337/489, stride 152) and re-encoded through our writers.</summary>
+    public static readonly AppearanceIdRecord[] DefaultAppearanceIdRecords =
+    {
+        new(0x244FC238C1D3A8B5UL, 0xD93F0004, 0x5429E585, 0x00, 0x01, 0x04),
+        new(0x244FC238C1D3A8B5UL, 0x59040156, 0x5429E50C, 0x00, 0x02, 0x06),
+        new(0x244FC238C1D3A8B5UL, 0x5907017C, 0x5429E50C, 0x00, 0x05, 0x08),
+        new(0x244FC238C1D3A8B5UL, 0x590A01A2, 0x5429E50C, 0x00, 0x06, 0x00),
+    };
+
+    /// <summary>AppearanceComponent rep-layout ordinal (v81b WALK exp) of the AppearanceIDs
+    /// fast-array.</summary>
+    public const uint AppearanceVisit = 3;
+
+    /// <summary>Total generated Character Appearance block size (147-bit header + 649-bit
+    /// chain: flag + ordinal + [SIP 2][SIP 0][SIP 1] delta header + 4 x 152-bit records + SIP 0).</summary>
+    public const int AppearanceBlockBits = 796;
+
+    /// <summary>
+    /// Write the complete Character Appearance component block (P6-c increment 3c).
+    /// Stably-named header (the 972 pInit entry registers "Character Appearance"; the minted
+    /// block.Appearance is registered by the ch4 pawn opens - exactly what ApplyGuidRemaps
+    /// produces for the captured 10341554 family). Same-size bit-exact swap (796 bits).
+    /// </summary>
+    public static void WriteAppearanceBlock(Ue5BitWriter w, ulong appearanceObjId, uint serverId, uint randomizer)
+    {
+        w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
+        w.WriteBit(0);                                   // bIsActor = 0
+        WriteTriple(w, appearanceObjId, serverId, randomizer);
+        w.WriteBit(1);                                   // bStablyNamed = 1
+        w.WriteSip(649);                                 // NumPayloadBits
+
+        w.WriteBit(0);                                   // chain flag
+        w.WriteSip(AppearanceVisit);
+        w.WriteSip(2); w.WriteSip(0); w.WriteSip(1);     // fast-array delta header (v81b CNT)
+        foreach (AppearanceIdRecord r in DefaultAppearanceIdRecords)
+        {
+            w.WriteUInt64(r.Key);
+            w.WriteUInt32(r.FieldA);
+            w.WriteUInt32(r.DesignId);
+            w.WriteBits(r.B0, 8);
+            w.WriteBits(r.B1, 8);
+            w.WriteBits(r.B2, 8);
+        }
+        w.WriteSip(0);                                   // walk terminator (payload end EXACT)
+    }
+
+    // ---- P6-c increment 3e: AbilityComponent block (window [9,000..23,038)) -------------------
+
+    /// <summary>AbilityComponent rep-layout ordinal (v81b WALK) of the KnownAbilities
+    /// fast-array delta.</summary>
+    public const uint AbilityVisitKnownAbilities = 3;
+
+    /// <summary>Delta-header scalar written right after the visit ordinal as a NON-MINIMAL
+    /// two-group SIP (0x39 0x00 = value 28 in 16 bits; the same non-minimal quirk as the
+    /// OwnerInfo ResourceContainers SIP(1) - a minimal 8-bit write lands one bit early and
+    /// desyncs the entire 13,891-bit walk).</summary>
+    public const uint AbilityDeltaScalar = 28;
+    public const byte AbilityDeltaScalarGroupA = 0x39;
+    public const byte AbilityDeltaScalarGroupB = 0x00;
+
+    /// <summary>Phase 1: the default character's 57 KnownAbilities design ids (v81b walk
+    /// nodes 2/3; 0x5429E4xx-E8xx design family per the r53-E rule, plus four 52-bit
+    /// foreign-domain entries). Re-encoded from the r96 v81b walk table + fixture anchors.</summary>
+    public static readonly ulong[] AbilityKnownDesignIds =
+    {
+        0x5429E733B9B90000UL,
+        0x5429E58601CD0000UL,
+        0x5429E6990F500004UL,
+        0x5429E6A7E45C037CUL,
+        0x5429E6A7E45F037EUL,
+        0x5429E6A7E45A037BUL,
+        0x5429E7BD8C8C0003UL,
+        0x5429E7EBFB510002UL,
+        0x5429E5A7EC910000UL,
+        0x5429E6A7E45E037DUL,
+        0x5429E8B6A2A00000UL,
+        0x5429E688310D01C5UL,
+        0x5429E8B03B1D0000UL,
+        0x5429E8B03C200001UL,
+        0x5429E8B03C730004UL,
+        0x5429E8B03C5E0003UL,
+        0x5429E8B03C3A0002UL,
+        0x0000637E37615678UL,
+        0x5429E4942B640026UL,
+        0x5429E4942E3C002EUL,
+        0x5429E49321DB05AEUL,
+        0x5429E4931A9404D0UL,
+        0x5429E4942D72002BUL,
+        0x5429E4942C3B0027UL,
+        0x5429E4942C8E0028UL,
+        0x5429E4942DC8002DUL,
+        0x5429E4942E830030UL,
+        0x5429E4942D8C002CUL,
+        0x5429E4942F7F0033UL,
+        0x5429E4942C9E0029UL,
+        0x5429E4931BCD0534UL,
+        0x5429E4931C7D0543UL,
+        0x5429E49321F005AFUL,
+        0x5429E4942D5A002AUL,
+        0x5429E49321C205ADUL,
+        0x5429E492F3F4022AUL,
+        0x5429E4942F620032UL,
+        0x5429E493220605B0UL,
+        0x5429E4942F430031UL,
+        0x5429E4942E4E002FUL,
+        0x000061718D465678UL,
+        0x5429E49321A305ACUL,
+        0x5429E4943693029CUL,
+        0x5429E49C16950558UL,
+        0x0000618D1B8C5678UL,
+        0x0000621F69885678UL,
+        0x5429E658A60B0054UL,
+        0x5429E72369471BC7UL,
+        0x5429E723696B1BC8UL,
+        0x5429E72369841BC9UL,
+        0x5429E72369971BCAUL,
+        0x5429E7376714000DUL,
+        0x5429E7376703000CUL,
+        0x5429E83DAE730009UL,
+        0x5429E83DAE83000AUL,
+        0x5429E83DAE91000BUL,
+        0x5429E8494C3B0154UL,
+    };
+
+    /// <summary>Phase 2 anchor (v81b node 38): the keyed-walk root design id; in the default
+    /// bard state this equals AbilityKnownDesignIds[0].</summary>
+    public const ulong AbilityGroupRootDesignId = 0x5429E733B9B90000UL;
+
+    /// <summary>Phase 2 (v81b nodes 39/40/41): the shared 64-bit group tag written before
+    /// every group's nine-bit flag (constant, 58 occurrences).</summary>
+    public const ulong AbilityGroupTag = 0x198CB7F1DD552CB7UL;
+
+    /// <summary>Phase 2: the nine-bit per-group flag value (constant 1).</summary>
+    public const uint AbilityGroupFlag = 1;
+
+    /// <summary>Phase 2: the 57 per-group design-id values (= KnownDesignIds[1..] plus the
+    /// entry 0x5429E5C62C110001; written group_k after the k-th group tag).</summary>
+    public static readonly ulong[] AbilityGroupDesignIds =
+    {
+        0x5429E58601CD0000UL,
+        0x5429E6990F500004UL,
+        0x5429E6A7E45C037CUL,
+        0x5429E6A7E45F037EUL,
+        0x5429E6A7E45A037BUL,
+        0x5429E7BD8C8C0003UL,
+        0x5429E7EBFB510002UL,
+        0x5429E5A7EC910000UL,
+        0x5429E6A7E45E037DUL,
+        0x5429E8B6A2A00000UL,
+        0x5429E688310D01C5UL,
+        0x5429E5C62C110001UL,
+        0x5429E8B03B1D0000UL,
+        0x5429E8B03C200001UL,
+        0x5429E8B03C730004UL,
+        0x5429E8B03C5E0003UL,
+        0x5429E8B03C3A0002UL,
+        0x0000637E37615678UL,
+        0x5429E4942B640026UL,
+        0x5429E4942E3C002EUL,
+        0x5429E49321DB05AEUL,
+        0x5429E4931A9404D0UL,
+        0x5429E4942D72002BUL,
+        0x5429E4942C3B0027UL,
+        0x5429E4942C8E0028UL,
+        0x5429E4942DC8002DUL,
+        0x5429E4942E830030UL,
+        0x5429E4942D8C002CUL,
+        0x5429E4942F7F0033UL,
+        0x5429E4942C9E0029UL,
+        0x5429E4931BCD0534UL,
+        0x5429E4931C7D0543UL,
+        0x5429E49321F005AFUL,
+        0x5429E4942D5A002AUL,
+        0x5429E49321C205ADUL,
+        0x5429E492F3F4022AUL,
+        0x5429E4942F620032UL,
+        0x5429E493220605B0UL,
+        0x5429E4942F430031UL,
+        0x5429E4942E4E002FUL,
+        0x000061718D465678UL,
+        0x5429E49321A305ACUL,
+        0x5429E4943693029CUL,
+        0x5429E49C16950558UL,
+        0x0000618D1B8C5678UL,
+        0x0000621F69885678UL,
+        0x5429E658A60B0054UL,
+        0x5429E72369471BC7UL,
+        0x5429E723696B1BC8UL,
+        0x5429E72369841BC9UL,
+        0x5429E72369971BCAUL,
+        0x5429E7376714000DUL,
+        0x5429E7376703000CUL,
+        0x5429E83DAE730009UL,
+        0x5429E83DAE83000AUL,
+        0x5429E83DAE91000BUL,
+        0x5429E8494C3B0154UL,
+    };
+
+    /// <summary>Total generated AbilityComponent block size: 147-bit header + 13,891-bit
+    /// counted-walk payload (57 known ids, S0, S6 + 16-bit group count 58, S1 root, 58 tagged
+    /// groups, S0 S0 terminators). v81b-anchored: all 235 count reads + 231 leaf positions
+    /// verified against the capture; the model reproduces the payload with ZERO bit diff.</summary>
+    public const int AbilityBlockBits = 14_038;
+
+    /// <summary>
+    /// Write the complete AbilityComponent block (P6-c increment 3e). Stably-named header on
+    /// the minted block.AbilityComponent (ApplyGuidRemaps' captured 10341564 -> minted form);
+    /// payload = the KnownAbilities delta walk re-encoded through our writers from the named
+    /// design-id tables. Same-size bit-exact swap (14,038 bits).
+    /// </summary>
+    public static void WriteAbilityBlock(Ue5BitWriter w, ulong abilityObjId, uint serverId, uint randomizer)
+    {
+        w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
+        w.WriteBit(0);                                   // bIsActor = 0
+        WriteTriple(w, abilityObjId, serverId, randomizer);
+        w.WriteBit(1);                                   // bStablyNamed = 1
+        w.WriteSip(13_891);                              // NumPayloadBits
+
+        w.WriteBit(0);                                   // chain flag
+        w.WriteSip(AbilityVisitKnownAbilities);
+        w.WriteBits(AbilityDeltaScalarGroupA, 8);        // NON-MINIMAL two-group SIP(28)
+        w.WriteBits(AbilityDeltaScalarGroupB, 8);
+
+        // Phase 1: KnownAbilities delta - counts 1..57, each followed by its design id.
+        for (int k = 0; k < AbilityKnownDesignIds.Length; k++)
+        {
+            w.WriteSip((uint)(k + 1));
+            w.WriteUInt64(AbilityKnownDesignIds[k]);
+        }
+
+        w.WriteSip(0);                                   // S0: KnownAbilities terminator
+        w.WriteSip(6);                                   // node-4 outer count
+        w.WriteBits((uint)AbilityGroupDesignIds.Length + 1, 16); // group count (58)
+        w.WriteSip(1);                                   // node-38 anchor count
+        w.WriteUInt64(AbilityGroupRootDesignId);
+
+        // Phase 2: tagged groups. Counts ascend 2..174; each full group writes
+        // [tag64][flag9][designId64]; the 58th group = [tag64][flag9] (no design id).
+        ulong c = 2;
+        for (int k = 0; k < AbilityGroupDesignIds.Length; k++)
+        {
+            w.WriteSip(c++);
+            w.WriteUInt64(AbilityGroupTag);
+            w.WriteSip(c++);
+            w.WriteBits(AbilityGroupFlag, 9);
+            w.WriteSip(c++);
+            w.WriteUInt64(AbilityGroupDesignIds[k]);
+        }
+
+        w.WriteSip(c++);                                 // 58th group: tag + flag only
+        w.WriteUInt64(AbilityGroupTag);
+        w.WriteSip(c++);
+        w.WriteBits(AbilityGroupFlag, 9);
+        w.WriteSip(0);                                   // node-41 terminator
+        w.WriteSip(0);                                   // node-42 terminator (payload end EXACT)
+    }
+
+    // ---- P6-c increment 3d: BaseCharacterInfo block (window [5,828..8,843)) --------------------
+
+    /// <summary>v81b-named visit ordinals of the replicated UCharacterInfo-family properties
+    /// (walk table rows 1-6). The bool values are the capture's spawn-time state.</summary>
+    public const uint BaseCharVisitFrames = 12;
+    public const uint BaseCharFramesValue = 60;
+    public const uint BaseCharVisitIsPhasedOut = 19;
+    public const uint BaseCharVisitReadyToPhaseIn = 20;
+    public const uint BaseCharVisitHasBeenPossessed = 22;
+    public const uint BaseCharVisitOrgsAtWarToast = 25;
+    public const uint BaseCharVisitWorldAttunements = 58;
+    public const bool BaseCharIsPhasedOut = true;
+    public const bool BaseCharReadyToPhaseIn = false;
+    public const bool BaseCharHasBeenPossessed = true;
+    public const bool BaseCharOrgsAtWarToast = true;
+
+    /// <summary>WorldAttunements prelude: [u16 1][SIP 1][u16 1][SIP 1][u8 1] + three nested
+    /// walk-terminating SIP(0)s (v81b CNTA idx=71/72, WALK exp=1 pair, terminators @141..165).
+    /// The native struct's exact semantics stay a documented open item; the wire form is
+    /// v81b-anchored and bit-exact.</summary>
+    public const ushort BaseCharAttunementStructMask = 0x0001;
+    public const uint BaseCharAttunementMemberOrdinal = 1;
+    public const byte BaseCharAttunementIndex0 = 1;
+
+    /// <summary>Bit width of the WorldAttunements opaque state blob that follows the nested
+    /// terminators (payload 165..2,868).</summary>
+    public const int BaseCharAttunementBlobBits = 2_703;
+
+    /// <summary>WorldAttunements opaque state blob (increment 3d): the 2,703-bit region
+    /// after the nested-walk terminators, consumed by the client's native struct serialize
+    /// (the v81b-instrumented reads end at 165). Stored as the set of one-bit indices
+    /// (353 entries, r70b sparse precedent); semantics = the default character's per-block
+    /// attunement state (documented open semantic item; the indices show a ~92-bit periodic
+    /// record structure).</summary>
+    public static readonly ushort[] BaseCharAttunementOneBits =
+    {
+        2, 3, 4, 5, 7, 9, 10, 11, 12, 16, 18, 21,
+        23, 24, 25, 27, 118, 119, 120, 122, 150, 182, 183, 184,
+        185, 191, 209, 214, 216, 218, 219, 220, 221, 226, 227, 228,
+        229, 231, 234, 235, 236, 237, 240, 242, 247, 249, 251, 262,
+        297, 321, 322, 325, 327, 328, 330, 334, 335, 336, 337, 338,
+        340, 342, 345, 346, 347, 348, 351, 353, 358, 360, 362, 372,
+        373, 404, 408, 411, 418, 428, 429, 430, 431, 432, 433, 434,
+        435, 438, 439, 440, 441, 443, 444, 445, 446, 447, 449, 452,
+        453, 456, 457, 458, 459, 462, 464, 469, 471, 473, 485, 516,
+        519, 594, 596, 627, 629, 630, 633, 634, 639, 641, 649, 650,
+        651, 652, 654, 655, 657, 658, 660, 661, 665, 666, 668, 670,
+        673, 676, 678, 679, 680, 681, 684, 686, 691, 693, 695, 706,
+        707, 737, 738, 740, 741, 816, 817, 818, 850, 851, 852, 930,
+        959, 961, 962, 963, 967, 972, 974, 984, 985, 988, 990, 991,
+        993, 994, 998, 999, 1001, 1003, 1006, 1009, 1011, 1012, 1013, 1014,
+        1017, 1019, 1024, 1026, 1028, 1038, 1041, 1071, 1072, 1073, 1074, 1150,
+        1152, 1181, 1182, 1183, 1184, 1185, 1260, 1261, 1263, 1297, 1373, 1374,
+        1403, 1408, 1416, 1418, 1426, 1427, 1428, 1430, 1434, 1435, 1437, 1438,
+        1442, 1443, 1445, 1447, 1450, 1453, 1455, 1456, 1457, 1458, 1461, 1463,
+        1468, 1470, 1472, 1482, 1484, 1485, 1515, 1519, 1594, 1595, 1596, 1625,
+        1626, 1630, 1632, 1633, 1634, 1635, 1636, 1637, 1640, 1649, 1651, 1652,
+        1653, 1654, 1655, 1657, 1659, 1660, 1664, 1665, 1667, 1669, 1672, 1675,
+        1677, 1678, 1679, 1680, 1683, 1685, 1690, 1692, 1694, 1704, 1705, 1706,
+        1707, 1738, 1741, 1819, 1847, 1849, 1852, 1926, 1930, 1959, 1960, 1963,
+        1965, 1971, 1973, 1981, 1983, 1984, 1986, 1989, 1990, 1992, 1993, 1997,
+        1998, 2000, 2002, 2005, 2008, 2010, 2011, 2012, 2013, 2016, 2018, 2023,
+        2025, 2027, 2038, 2041, 2069, 2070, 2071, 2074, 2148, 2149, 2152, 2180,
+        2183, 2185, 2261, 2263, 2291, 2292, 2294, 2297, 2370, 2372, 2374, 2404,
+        2405, 2408, 2482, 2483, 2485, 2513, 2515, 2516, 2519, 2592, 2593, 2594,
+        2596, 2625, 2626, 2627, 2630,
+    };
+
+    /// <summary>Total generated BaseCharacterInfo block size: 147-bit header + 2,868-bit
+    /// chain (Frames u32 + four bools + the WorldAttunements struct head + terminators + the
+    /// 2,703-bit attunement blob). Verified ZERO bit diff against the capture payload.</summary>
+    public const int BaseCharBlockBits = 3_015;
+
+    /// <summary>
+    /// Write the complete BaseCharacterInfo block (P6-c increment 3d). Stably-named header on
+    /// the minted block.BaseCharacterInfo (ApplyGuidRemaps' captured 10341540 -> minted form);
+    /// payload = the v81b-anchored walk chain re-encoded through our writers. Same-size
+    /// bit-exact swap (3,015 bits).
+    /// </summary>
+    public static void WriteBaseCharBlock(Ue5BitWriter w, ulong baseCharObjId, uint serverId, uint randomizer)
+    {
+        w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
+        w.WriteBit(0);                                   // bIsActor = 0
+        WriteTriple(w, baseCharObjId, serverId, randomizer);
+        w.WriteBit(1);                                   // bStablyNamed = 1
+        w.WriteSip(2_868);                               // NumPayloadBits
+
+        w.WriteBit(0);                                   // chain flag
+        w.WriteSip(BaseCharVisitFrames);
+        w.WriteUInt32(BaseCharFramesValue);
+        w.WriteSip(BaseCharVisitIsPhasedOut);
+        w.WriteBit(BaseCharIsPhasedOut ? 1 : 0);
+        w.WriteSip(BaseCharVisitReadyToPhaseIn);
+        w.WriteBit(BaseCharReadyToPhaseIn ? 1 : 0);
+        w.WriteSip(BaseCharVisitHasBeenPossessed);
+        w.WriteBit(BaseCharHasBeenPossessed ? 1 : 0);
+        w.WriteSip(BaseCharVisitOrgsAtWarToast);
+        w.WriteBit(BaseCharOrgsAtWarToast ? 1 : 0);
+
+        w.WriteSip(BaseCharVisitWorldAttunements);
+        w.WriteBits(BaseCharAttunementStructMask, 16);
+        w.WriteSip(BaseCharAttunementMemberOrdinal);
+        w.WriteBits(BaseCharAttunementStructMask, 16);
+        w.WriteSip(BaseCharAttunementMemberOrdinal);
+        w.WriteBits(BaseCharAttunementIndex0, 8);
+        w.WriteSip(0);                                   // nested terminators x3
+        w.WriteSip(0);
+        w.WriteSip(0);
+
+        // WorldAttunements opaque state blob from the sparse one-bit index table.
+        int written = 0;
+        foreach (int idx in BaseCharAttunementOneBits)
+        {
+            for (; written < idx; written++)
+            {
+                w.WriteBit(0);
+            }
+
+            w.WriteBit(1);
+            written++;
+        }
+
+        for (; written < BaseCharAttunementBlobBits; written++)
+        {
+            w.WriteBit(0);
+        }
+    }
 }

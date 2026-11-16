@@ -76,7 +76,7 @@ public static class ConversionLedger
             + "functional trio is the ch19 one, ch3 pushes ride post-race by design). r85 FIX SHIPPED: the GRID LAW "
             + "(valueBits = 837 + 89 x SlotCount, one 89-bit empty FItemStorageNode per slot) - W2 now emits at its own "
             + "law length (ch3 processed 15,655 / ch19 15,652, f1==f2==count; the r75 41 was a read artifact) + the 971 "
-            + "push generative (bind-contract 10341556, 48 slots). r85 CONFIRMATION RUN PENDING: pass = ZERO "
+            + "push generative (bind-contract 10341556, 48 slots). r85b CONFIRMATION RUN PASSED (no-flags live run): ZERO "
             + "Mismatch/bIncompatible anywhere + ch3 W3 lands + completions 13,341/15,655/18,697 and 13,338/15,652/18,694."),
         new(
             EmissionProvenance.Regions.Ch3Config,
@@ -102,9 +102,15 @@ public static class ConversionLedger
             + "r82-r85b (P6-a + P6-b) CLOSED LIVE: the storage chunk 959-971 (68,664b) is FULLY GENERATIVE behind "
             + "AOC_STORAGE_CH19_GENERATIVE (DEFAULT ON since r84/r85; pawn-space h108/128, minted trio + the bind "
             + "10341556) at the GRID-LAW geometry (valueBits = 837 + 89 x SlotCount; one 89-bit empty node per slot). "
-            + "Still replayed: ONLY the 972-983 component chunk (82,444b - the 25-export re-registration pInit + the "
-            + "Ability/Stats component-state changelists + the 983 AppearanceIDs equip delta; the decode is the open "
-            + "task). r85b live evidence: pawn completions 13,338/15,652/18,694 law-exact, ZERO Mismatch/bIncompatible."),
+            + "r86-r97 (P6-c) CLOSED the 972-983 component chunk (82,444b) DECODE + generative WRITERS: all 11 regions "
+            + "(pInit head + 9 blocks) now have ZERO-BIT-DIFF generative emitters. 7 are DEFAULT ON (Stats r90b; "
+            + "Combat/Resource/Root/Alignment r94b; pInit head r95b) - only 18,462b (Owner 613 + Appearance 796 + "
+            + "Ability 14,038 + BaseChar 3,015) still ride the replay, each behind a gate-OFF generative twin "
+            + "(AOC_CH19_{OWNER,APPEARANCE,ABILITY,BASECHAR}_GENERATIVE); the ELEVEN-SWAP test = whole-window "
+            + "base64-identical with every gate ON. THE FOUR FLIPPED DEFAULT ON AT r97b (batch run PASSED 2026-11-16: "
+            + "Completed 78,235 bits exact, zero Mismatch/bIncompatible/ConnectionLost) - 0 replayed bits remain. The "
+            + "probe's 151,108 stays the ratchet measure until the fields delete at G5 (Ch3Config precedent). r85b "
+            + "live evidence (storage): pawn completions 13,338/15,652/18,694 law-exact, ZERO Mismatch/bIncompatible."),
         new(
             EmissionProvenance.Regions.Ch19PawnDelta,
             nameof(PawnPostInitDeltaProbe),
