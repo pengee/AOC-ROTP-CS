@@ -142,7 +142,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// + [handle via the h<<1 write][SIP(len)][value bits]. The block SIP's final
         /// chunk shares its last bit with the handle write's bit 0 (the r36 bit-sharing law).
         /// </summary>
-        private static void WriteRpcBlock(Ue5BitWriter w, uint handle, Action<Ue5BitWriter>? writeValue, int valueBits)
+        internal static void WriteRpcBlock(Ue5BitWriter w, uint handle, Action<Ue5BitWriter>? writeValue, int valueBits)
         {
             // The block's payload = the 10-bit handle read + the len SIP + the value.
             int lenSipBits = valueBits >= 128 ? 16 : 8;
@@ -211,6 +211,11 @@ namespace Aoc.GameServer.Protocol.Emit
         // login to conflict with).
 
         private static readonly System.Diagnostics.Stopwatch _sessionClock = System.Diagnostics.Stopwatch.StartNew();
+
+        /// <summary>The session world clock (r99, P5-i5): the same uptime seconds ClientSetTime
+        /// sends in its sync domain; the ch6 GameState ReplicatedWorldTimeSecondsDouble head
+        /// entry (GameStateRootBlockEmitter) reads this so the two clock deliveries agree.</summary>
+        public static double SessionUptimeSeconds => _sessionClock.Elapsed.TotalSeconds;
 
         /// <summary>The UWorldService config GameTimeScalar (repo-root AGENTS.md: game time
         /// passes 6x faster).</summary>

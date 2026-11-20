@@ -17,9 +17,23 @@ public static class PawnPostInitDeltaEmitter
     public const uint Channel = PawnPostInitDeltaProbe.Channel;
 
     /// <summary>Build the three deltas as plain reliable bunches on ch19, sequenced
-    /// from <paramref name="baseSeq"/> (one chSeq per bunch), verbatim.</summary>
-    public static List<byte[]> Build(ushort baseSeq)
+    /// from <paramref name="baseSeq"/> (one chSeq per bunch), verbatim.
+    /// <paramref name="generative"/> (r101, AOC_PAWN_DELTAS_GENERATIVE) OMITS all three -
+    /// each is an omit-class stream (v81c live decode, Debugging/output/v81c_ch3_registry_tables.md):
+    /// 984 = the ReliableClientMoveResponsePacked RPC (not the h12 NetDormancy the r29 note
+    /// guessed; pre-r29 sessions ran without it); 985 = a BYTE-EXACT DUPLICATE of the
+    /// ch19-tail chSeq-971 storage push (zero byte diff vs AppearanceChainTailProbe 971 -
+    /// the genuine re-pushed the same empty ResourceStorage payload, and our 971 has been
+    /// generative since r85, so the content already ships); 986 = ClientReceiveRequestedActiveWars +
+    /// ClientReceiveOrgWarStats = per-session war display (the P4b sparse-omit law).
+    /// Omission is chSeq-clean: pdSeq continues from the tail range and nothing downstream
+    /// consumes the skipped numbers. The proof test pins the 985/971 duplicate.</summary>
+    public static List<byte[]> Build(ushort baseSeq, bool generative = false)
     {
+        if (generative)
+        {
+            return new List<byte[]>(0);   // r101: omit-class trio, see the doc comment
+        }
         var bunches = new List<byte[]>(3);
         int offset = 0;
         for (int i = 0; i < PawnPostInitDeltaProbe.Bits.Length; i++)
@@ -40,8 +54,8 @@ public static class PawnPostInitDeltaEmitter
         {
             throw new InvalidOperationException($"the deltas must cover the probe stream: {offset} != {PawnPostInitDeltaProbe.TotalBits}");
         }
-        // G1c conversion target: this replay tags captured until the deltas are
-        // rebuilt from our own state by the generative emitter.
+        // G1c conversion target (CLOSED at r101 by omission - see Build's doc comment):
+        // the replay path tags captured; the generative path ships zero bunches and tags none.
         EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19PawnDelta, PawnPostInitDeltaProbe.TotalBits);
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19PawnDelta, 3 * 46);
         return bunches;

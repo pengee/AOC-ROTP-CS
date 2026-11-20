@@ -4952,6 +4952,7 @@ Verified on this box:
 | `AOC_SEND_PC_ROOT_STATE` | **on** | the ch3 open's actor-root block carries the synthetic 345-bit root state (Phase A) |
 | `AOC_SEND_PC_LOGIN_RESPONSES` | **on** | the Phase-D login-response cluster (h70/h27/h69 + SetTime + Restart/Camera). r63: SetTime generative (session clock x GameTimeScalar); h69 blob + camera FName = declared captured debt (G1b/G4) |
 | `AOC_SEND_GAMESTATE_CHAIN` | **on** | the ch6 GameState join window (the r23 begin-play fix) - 127,314 captured bits, ledger G4 |
+| `AOC_GAMESTATE_GENERATIVE` | **ON (r99b)** | the ch6 GameState window GENERATIVE (P5) - engine-head walk chain (v81b wire ords 1..30) + bit-identical export head/SNA, containers sparse; LIVE-PROVEN 2026-11-17 (ch6 Completed 774 bits, world alive); 0 = verbatim replay rollback (docs/RUNBOOK-batch-r99.md) |
 | `AOC_SEND_PC_POSTINIT` | **on** | the ch3 post-init storage windows + plains + wrapped (round 28c) - 168,668 captured bits, ledger G4 |
 | `AOC_SEND_PAWN_POSTINIT` | **on** | the ch19 984-986 pawn post-init deltas (round 29/33) - 6,725 captured bits, ledger G4 (re-timed from G1c at r63: the 985 RPC needs the storage model) |
 | `AOC_SEND_PLAYER_CONFIG` | **on** | the two ch3 config windows (round 34) - 50,113 captured bits, ledger G4 |
@@ -4981,6 +4982,8 @@ Verified on this box:
 | `AOC_CH19_APPEARANCE_GENERATIVE` | **ON** (r97b) | P6-c increment 3c: the Character Appearance block (796b, [81,357..82,153)) is GENERATED (minted block.Appearance + visit 3 = AppearanceIDs fast-array: delta header SIP 2/0/1 + four 152-bit records [shared key 0x244FC238C1D3A8B5][X32][design 0x5429E5xx][3 u8] + SIP 0 at the payload end EXACT, v81b elements @33/185/337/489). ZERO-bit-diff (offline); same batch policy as the OWNER row. |
 | `AOC_CH19_ABILITY_GENERATIVE` | **ON** (r97b) | P6-c increment 3e: the AbilityComponent block (14,038b, [9,000..23,038)) is GENERATED (KnownAbilities delta walk: [S3][NON-MINIMAL SIP(28) = 0x39 0x00] + counts 1..57 x 57 design ids + S0 + [S6][u16 58] + [S1][root = Known[0]] + 58 tagged groups (tag 0x198CB7F1DD552CB7 + 9-bit flag 1 + design id x57, 58th = tag+flag) + S0 S0; ALL 235 v81b count reads + 231 leaf positions matched - ZERO bit diff). The ELEVEN-SWAP test = the whole 82,444-bit window base64-identical with every generative gate ON. Same batch policy. |
 | `AOC_CH19_BASECHAR_GENERATIVE` | **ON** (r97b) | P6-c increment 3d: the BaseCharacterInfo block (3,015b, [5,828..8,843)) is GENERATED (Frames(12)=60 + bools 19/20/22/25 = 1/0/1/1 + WorldAttunements(58) head [u16 1][S1][u16 1][S1][u8 1] + three SIP(0) terminators @141..165 + the 2,703-bit attunement blob as the sparse 353-one-bit-index table; ZERO bit diff). The blob semantics stay a documented open item (native case-19 struct serialize - v81b sees NO reads inside; ~92-bit periodic structure). Same batch policy. |
+| `AOC_CH3_REGISTRY_GENERATIVE` | **ON** (r102b) | P4b CLOSED: default path omits the registry continuation (105,145b captured) and ships the storage trio + ONE GENERATIVE law-form bunch - ClientReceiveActionbarSlotPayload (RPC handle 213) rebuilt from World/ActionbarSlotTable (v81d law: [has][u16][5x495b][ReturnValue]). LIVE-PROVEN 2026-11-19 (stamp r102): Quick Wit present + castable from the generative push, trio completions 13341/15655/18697, error profile = baseline, siege/node request loops = expected benign (volume 100). 0 = captured-replay rollback |
+| `AOC_PAWN_DELTAS_GENERATIVE` | **ON** (r101b) | P3: ON omits ch19 984/985/986 (6,725b) - 984 = ReliableClientMoveResponsePacked (movement unaffected in the live run), 985 = BYTE-EXACT duplicate of the generative 971 storage push (test-pinned), 986 = the two war-display RPCs. FLIPPED DEFAULT ON at r101b (live-verified 2026-11-18 batch: error profile identical to baseline - the IsError/corrupted-seq pair proven genuine-session-side by the v81c trace too); 0 = verbatim replay rollback |
 
 `AOC_SPAWN_SOURCE` is **retired** (2026-08-09): the generated path is the only spawn source;
 captured-replay paths exist for diagnostics only.
@@ -5169,6 +5172,200 @@ captured-replay paths exist for diagnostics only.
 - BUILD STAMP SHORTENED (user ask): 5,808 -> 435 bytes. The accumulated history it carried lives in these STATUS rounds + BaseCharacterStatOps.cs
   (the r89/r90 stats grammar incl. the sentinel op 670) + the v81b instrument docs; the stamp is now a one-line version check again.
 - Tests after the flip: full suite re-run (counts unchanged - the swap tests pass the flags explicitly); DocTests 9/9.
+
+### 2026-11-16 - round 98 (P5 SHIPPED GATE-OFF: the ch6 GameState window generative twin behind AOC_GAMESTATE_GENERATIVE)
+
+The last big captured region on the live path (ConversionLedger ch6-gamestate 127,314b, the r23 begin-play blob) gets a GENERATIVE twin, default OFF pending the live A/B (docs/RUNBOOK-batch-r98.md). The r98 offline decode (Debugging/p5_ch6_decode.py; the merged archive extracted from the probe = Debugging/output/p5_ch6_archive.bin CRC 0xA941AE81) CONFIRMED the r78/r79b geometry: [0,3473) export trio + [3473,3861) SNA (actor 4608|60|1860730596, archetype 0x72516BAC9471F0E3 = the CDO, level 0xE42F6AFE6AC5E219 = PersistentLevel, four zero transform has-bits) + ONE ActorRootRepLayout block [3861,127314) = [1 bHasRepLayout][1 bIsActor] SIP(123427) + the FRepLayout WALK CHAIN (flag 0, [SIP visit-ordinal][typed value]..., [SIP 0] ending EXACTLY at 127,314) - the same family as the ch19 actor root (ComponentChainEmitter.WritePawnRootBlock), NOT the [handle][SIP] changelist the r78 tiler tried. The block payload is dominated by the NodeIDToClientNodeData VERRA registry (~264 city-node records at 224-bit stride, key family 0x3CEBBD..., found by the r98 zero-run/alloc-header scan) = per-session world state the no-splice directive forbids.
+
+BuildGenerative (GameStateChainEmitter) + GameStateRootBlockEmitter: the export trio re-encoded through PackageMapExporter + the SNA from the pinned triples, BOTH asserted base64-IDENTICAL to the capture (GameStateCh6GenerativeTests), and a SPARSE walk chain carrying ONLY GameTimeScalar=6.0 (the registry/war-rewards/quest-cache/EstateID maps OMITTED -> CDO defaults). The visit-1 AActor state field measures 52b in the pawn capture and lands differently here (57b), so its width is unresolved and it is OMITTED too (open doc item; the v81b ch6 anchor run - a single HDR, tot=123841 - is the fidelity-pass/failure-diagnosis contingency, documented in the runbook; v81b_parse.py is left ch19-only until a real ch6 log exists to validate a ch6 mode against). The window collapses 18 bunches -> 2 (the pInit export head + a 447-bit partial-final). THE discriminating live question: does world entry (BeginPlay -> SetActorsInitialized) ride window COMPLETION (the r24 proof) or CONTENT? Expected deltas if PASS: world map shows no city markers, quest cache empty - not blockers. GameServer.Tests 638 pass / 5 skip / 0 fail (6 new), ConversionLedgerTests + DocTests green. Default flips ON at r98b after the run; 0 = verbatim replay rollback.
+
+
+### 2026-11-16 - round 98b (r98 LIVE A/B FAILED - CONTENT MATTERS: the sparse ch6 twin entered a BROKEN world; root cause = the omitted ENGINE-STATE HEAD; the v81b ch6 table decoded offline)
+
+User run (stamp r98, AOC_GAMESTATE_GENERATIVE 1): the client REACHED the gameworld but BROKEN -
+environment mostly missing, pawn present with a nametag but NO physical appearance, UI completely
+disabled, clean Alt-F4 exit. ClientLogs/AOC.log is decisive: ch6 `Completed Partial Bunch ...
+NumBits Total: 447` + `Channel now fully open` + `SetChannelActor AoCGameStateBP_C` (checksum
+21241939) - framing/completion PERFECT; ch3/ch19 all baseline-exact (ch19 78,235 + the storage
+trio); error profile = the known-benign set PLUS two new lines (`Failed to find effect record to
+display PVP opt-in protection` / `GetInjectedUIEffects(): ... PVP force flag` - GlobalPvpState
+riding its CDO default, minor). THE r24 discriminating question is ANSWERED: world entry rides
+the GameState's replicated CONTENT, not just window completion. Gate stays OFF (replay default).
+
+ROOT CAUSE (from the v81b trace ALREADY on disk - the Nov-15 run replayed ch6, so NO new
+instrument run was needed): new Debugging/v81b_parse_ch6.py (fork of the ch19 nine-block tool)
+bracketed the ch6 archive (HDR tot=123841, WALK/CNT tot=123427, 575 LEAFs) ->
+Debugging/output/v81b_ch6_walk_table.md. The chain head is the ENGINE-STATE property family the
+sparse block omitted: AuthServerIDReplicated, RemoteRole, Role, a 128-bit GameMode static ref,
+bReplicatedHasBegunPlay, ReplicatedWorldTimeSecondsDouble (f64 = the capture session's world
+clock 1,593,462.46), GameTimeScalar 6.0, GameTimeNightAccelerationScalar 6.0, then the
+CombatSettings interior + containers. A client GameState left at Role/RemoteRole unset +
+begunPlay=false + no clock never completes the BeginPlay-gated activation (HUD, character mesh
+finalization, environment streaming). The pawn root block's 52-bit "AActor state constant"
+(r93) = the same head family packed - the r93 mystery resolves the same way.
+
+### 2026-11-17 - round 99 (P5-i5 SHIPPED GATE-OFF: the ch6 walk chain's ENGINE HEAD goes generative - v81b-anchored wire ordinals + round-trip bit-exact proof; r98's GameTimeScalar ordinal bug FIXED)
+
+- THE ch6 WIRE ORDINAL LAW: wire ord = v81b CNTB `idx + 1`, NOT the LEAF cmd low-16 (garbage
+  register reads in this archive - it misled two offline solvers; the masked CNTB `c` sequence
+  8,16,19,21,23,28,30,33 matches the SIP reads EXACTLY at the LEAF-value-start boundaries:
+  Debugging/p5_ch6_head_verify.py + _verify2.py, all slots OK). Entry framing = [SIP ord][value]
+  with the flag ONLY at chain start - the bit-exact pawn-root emitter is the grammar ground
+  truth (flag@0, SIP1, value52, SIP18, triple... = 477 bits exact, settling the old 480-vs-477
+  arithmetic: one flag, not four).
+- HEAD ROUND-TRIP PROOF: Debugging/p5_ch6_head_roundtrip.py re-encodes the capture chain head
+  through a python mirror of Ue5BitWriter.WriteBits/WriteSip using the capture's own field
+  values: ZERO diff through bit 360; the only two diff bits (361/366) are our SIP(0) terminator
+  vs the capture's continuing SIP(33) - by design. Head map: ord1 AuthServerID u32 = 0;
+  ord8 RemoteRole 3b = 1; ord16 Role 3b = 4 (AOC's cooked ERole value - NOT the stock
+  ROLE_Authority=3; engine-constant re-assert like RootVisit1Value52); ord19 GameMode ObjectPtr
+  = the FIntrepidNetworkGUID static triple 0xF417B1429E1749E1|0|0 - the SAME id our export trio
+  registers (generative-legal, session-independent); ord21 bReplicatedHasBegunPlay 1b = 1;
+  ord23 ReplicatedWorldTimeSecondsDouble f64 = OUR session uptime clock (new
+  PcPostOpenPropertyEmitter.SessionUptimeSeconds - the same clock ClientSetTime's sync domain
+  uses); ord28 GameTimeScalar f32 = 6.0; ord30 GameTimeNightAccelerationScalar f32 = 6.0
+  (v79 trace FName h23, capture parity at the anchor).
+- EMITTER: GameStateRootBlockEmitter rewritten - WriteGameStateRootBlock(w, worldTimeSeconds),
+  ordinals 1/8/16/19/21/23/28/30, PayloadBits 368, BlockBits 386; GenerativeContentBits
+  3,920 -> 4,247 (pInit 3,473 + partial-final 774; still 2 bunches). THE r98 BUG: the sparse
+  twin emitted GameTimeScalar as WriteSip(22) - wire 22 is NOT GameTimeScalar (28 is); the v78
+  field-space handles are NOT the wire ordinals (walk space interleaves engine props). The
+  CombatSettings interior (from ord 33) and all FFMap containers STAY omitted (sparse decision;
+  CDO defaults).
+- WIRING: BuildGenerative/BuildGenerativeContent gained an explicit-clock overload (tests pin
+  123.5s); the production path reads SessionUptimeSeconds. Sequencer marker -> "r99 engine-head
+  walk chain, 0 captured bits"; BUILD STAMP r99; ConversionLedger ch6 note updated (FAILED
+  verdict + head map).
+- THE SUITE: Aoc.GameServer.Tests 639 passed / 5 skipped / 0 failed - GameStateCh6GenerativeTests
+  now 7 facts incl. the NEW CaptureHead_DecodesThroughTheDocumentedWireMap (the capture's own head
+  through our reader grammar: ordinals + widths + values + the ord-33 continuation) and
+  GenerativeRootBlock_DecodesFieldByField_ToTheExactEnd (386/386 consumed exactly). Full solution
+  green except the known environmental ClearTextGrpcTests.XClient_GetWorlds (connection-refused).
+- NEXT: ONE live run - docs/RUNBOOK-batch-r99.md (stamp r99 + AOC_GAMESTATE_GENERATIVE 1).
+  PASS = in-world BASELINE (environment loaded, pawn mesh + HUD + UI alive, error profile =
+  baseline) -> flip default ON (r99b). FAIL ladder (if still broken): +CombatSettings interior
+  (ords 32/33) via the anchor table, then GlobalPvpState-style scalars - never a blob re-ship;
+  gate OFF = instant rollback to replay.
+
+
+### 2026-11-17 - round 99b (r99 LIVE A/B PASSED - the ch6 GameState window FLIPPED DEFAULT ON; the last big begin-play splice is off the default path)
+
+User run (stamp r99, AOC_GAMESTATE_GENERATIVE 1, docs/RUNBOOK-batch-r99.md): the client entered the gameworld FULLY ALIVE - environment loads, the pawn has its mesh, HUD/UI correct (the r98 failure signature GONE). Log vetting: ch6 `Completed Partial Bunch ... NumBits Total: 774` (EXACTLY the predicted r99 geometry; r98's sparse final was 447) + `Channel now fully open. ChIndex: 6` + `SetChannelActor AoCGameStateBP_C` (4608|60|1860730596) + `Default__AoCGameStateBP_C has network checksum 21241939` (the export trio landed bit-identically) + CreateReplicator + benign baked-seq outdated resends. ch3 1,140 + ch19 completions baseline-exact (final 78,235). ZERO Mismatch/bIncompatible (the two 'Package type mismatch' hits = the known benign SanityCheckExport pair). Error profile = baseline + THREE `UNodeAudioComponent` "couldn't find/get client node data from game state" lines = the audio-side of the omitted NodeIDToClientNodeData registry (the documented sparse delta - same class as the missing map markers; not a world-entry blocker) + the 1 expected PVP-effect line. THE DISCRIMINATING QUESTION IS FULLY ANSWERED: the ENGINE-STATE HEAD (roles + bReplicatedHasBegunPlay + GameMode ref + world clock + time scalars at wire ords 1..30) is the load-bearing content of the window - completion alone (r98) and content without the head both fail; head + sparse containers passes.
+
+DISPOSITION: AOC_GAMESTATE_GENERATIVE default FLIPPED true in the sequencer (marker '... GAMESTATE WINDOW GENERATIVE (r99b engine-head walk chain, default ON, 0 captured bits)'); stamp r99b; ledger ch6 row rewritten DEFAULT-GENERATIVE (the probe's 127,314 stays the ratchet measure until the G5 field delete - Ch3Config precedent). EMITTED captured bits (EmissionProvenance) ~268,552 -> **~141,238**: remaining live-path debt = ch3 post-init registry 105,145 + ch19 appearance region 29,350 + pawn deltas 6,725 + camera 18. Rollbacks intact: `AOC_GAMESTATE_GENERATIVE 0` = byte-exact replay; `AOC_SEND_GAMESTATE_CHAIN 0` = the pre-r23 kill-switch.
+
+NEXT (own kickoffs): the ch3 post-init war/name-registry track, the ch19 appearance region (G3a morph-interior IDA), the pawn deltas, the camera 18b; the ch6 FIDELITY pass (seed OUR node/quest/war state - a gameplay milestone that would also clear the map-marker + NodeAudio deltas).
+
+
+### 2026-11-18 - rounds 100+101 (P4b i3-i4 + P3 SHIPPED GATE-OFF: the ch3 registry sparse-omit twin + the pawn-deltas sparse-omit twin; batched live A/B)
+
+- ROUND 100 (gate AOC_CH3_REGISTRY_GENERATIVE, default OFF): PcPostInitWindowEmitter skips the 17 registry
+  plains + 2 wrapped windows (105,145b) when ON - the generative storage trio (r77) becomes the ONLY ch3
+  post-init emission. chSeq continuity is natural (ReliableDelivery allocates from the live counter; the
+  omission consumes nothing - twin test GateOn_ChSeqs_Are_Contiguous_From_BaseSeq); provenance: the region's
+  EMITTED captured drops to 0 with the gate ON. The v81c decode named all 21 content blocks as per-session
+  display RPC pushes (siege x38, node x5, group/actionbar/storage pushes, the EAC nudge, wars x2).
+- ROUND 101 (gate AOC_PAWN_DELTAS_GENERATIVE, default OFF): PawnPostInitDeltaEmitter omits 984/985/986
+  (6,725b) when ON. v81c identities: 984 = ReliableClientMoveResponsePacked (the NetDormancy guess
+  overturned), 986 = ClientReceiveRequestedActiveWars + ClientReceiveOrgWarStats, 985 = a BYTE-EXACT
+  DUPLICATE of the ch19-tail 971 storage push (test Delta985_Is_A_ByteExact_Duplicate_Of_TailFragment_971 -
+  5,150 bits zero-diff; that content is generative since r85, so the omission loses nothing).
+- Tests: PcPostInitRegistryTwinTests + PawnPostInitDeltaTests r101 additions (gate-OFF byte-identity,
+  gate-ON omit, chSeq accounting, no-captured-guid scan). Suite: Aoc.GameServer.Tests 647/5/0.
+
+### 2026-11-18 - round 101 batch LIVE A/B = PARTIAL + r101b (pawn-deltas FLIPPED DEFAULT ON; the registry gate held for the r102 actionbar LAW-FORM; the v81d instrument built)
+
+User run (stamp r101, BOTH gates 1, docs/RUNBOOK-batch-r100.md): the WORLD IS HEALTHY - the storage trio
+completed 13,341/15,655/18,697 on ch3, ZERO Mismatch/ReadContentBlockPayload/ConnectionLost, the BitsLeft
+513/521/545 partial-bunch family unchanged, movement CLEAN (the 984 move-ack omission is a non-issue), and
+NO EAC reaction (dropping the RequestRegisterWithEACServer nudge is safe). The `Bunch.IsError() after
+ReceivedNextBunch` x6 / `corrupted data with SequenceId` x6 pair = the client-side counterpart of the
+BitsLeft family and PROVEN baseline by the v81c genuine-session trace (BitsLeft=521 + IsError + corrupted
+seq 7018 in the genuine run too).
+THE REGRESSION: the spell bar was DEAD (Quick Wit unavailable). ROOT CAUSE: plain1's
+ClientReceiveActionbarSlotPayload (RPC handle 213, fn FName 119250) IS load-bearing (the runbook's
+"the bar is fed by Equipment + ch77" assumption was WRONG): the client's ServerSetActionbarSlotUseData x4
+uplinks wait for the server echo, and the payload carries the authoritative 5-slot
+TArray<FActionbarSlotRuntimeData>. Offline decode of plain1 block2 (bit 527, SIP 2519 -> h_raw 426, value
+region from abs bit 571): header [1b has][SerializeInt_128(5)], element 0 = Instigator 4 + AbilityId
+0x5429E58601CD0000 @88 + SkillRankId 0x5429E58602DA0000 @152 (64 apart); elements 1-4 lead EXACTLY 495 bits
+apart with +0/+30/+62 spikes and a 355-bit zero gap after e0 - EVERY offline framing model refuted (raw u32
+Num, has+raw u32, terminator-SerializeInt count, recursive presence-bit walks, fixed 448/512 strides). The
+element stream needs the client's own narration.
+DISPOSITION: (1) r101b - AOC_PAWN_DELTAS_GENERATIVE FLIPPED DEFAULT ON (EMITTED captured ~141,238 ->
+~134,513). (2) The registry gate STAYS DEFAULT OFF (the captured replay keeps the bar working) until
+r102 = LAW-FORM: a generative emit via PcPostOpenPropertyEmitter.WriteRpcBlock(213, ...) with the SetTime
+write as the template and Quick Wit's design ids as server-side defaults. (3) THE V81D INSTRUMENT BUILT:
+Debugging/x64_bp_setup_v81d_prop_narration.dd64 = the v81c set + four pins on the RPC param deserializer
+(ARRBEG 0x44E514A container-param start / SIMP 0x44E5223 scalar SerializeItem / ARRCNT 0x44EF3CB array
+count / ELEM 0x44EF700 element-field SerializeItem; per-field FProperty FName idx @+0x18 + reader bitpos
+@+0xA8 -> exact wire widths from pos deltas; IDA session 2026-11-19). ONE default-gate run decodes the
+actionbar element framing + the camera FName width, and narrates the morph interior IF the appearance
+struct rides the same cache-walk (G3 otherwise unchanged). Runbook: docs/RUNBOOK-trace-v81d.md.
+
+### 2026-11-19 - round 102 (the v81d run PASSED - the actionbar TArray framing CRACKED; the generative RPC-213 LAW-FORM shipped gate-OFF)
+
+THE V81D RUN (user, stamp r101b, no flags, docs/RUNBOOK-trace-v81d.md): all four narration pins fired
+(ARRBEG 347 / SIMP 1640 / ARRCNT 1098 / ELEM 5655 over 61 RPC dispatches, BEGINPLAY anchored); the spell bar
+worked on the default path. THE DECODER (Debugging/v81d_parse_params.py, pinned as a tool + exit-code gate):
+- THE ACTIONBAR LAW (fn 119250, block2, tot=2493 narrated): value = [1b has][u16 LE Num=5][5 x 495-bit
+  FActionbarSlotRuntimeData][1b ReturnValue(0)]. Element fixed-width fields (constant across all five rows -
+  the presence-bit/terminator models all refuted, the truth was FIXED-WIDTH enums): Bank 32 | Slot 32 |
+  Use 4 | Instigator 3 | AbilityId 64 | SkillRankId 64 | **PetCommandId 64 (wire-real; the Dumper-7 struct
+  dump is stale)** | ItemRecordId 64 | FGuid 4x32 | Rarity 4 | Quality 32 | Combo 4 = 495. The slot table:
+  e0 = Quick Wit (ab 0x5429E58601CD0000, rank 0x5429E58602DA0005 - note the 0x...05, the earlier offline
+  0x...0000 was the mis-aligned read); e1/e3 0x621F69885678/0x618D1B8C5678 (use=1), e2 0x5429E658A60B0054
+  (use=1), e4 = e3's id with use=7. Re-encode from the decoded table = capture region BIT-EXACT (2493/2493).
+- THE ENVELOPE RE-CONFIRMED: no extra fields - the handle field is the fixed CeilLog2(1032)=11-bit h<<1 carry
+  (top bit 0 for 213); v81c's handle 213 STANDS (an intermediate 11-bit misread briefly suggested 725 - the
+  sip cont-bit read was wrong, the 2537-bit tiling settled it). Tiling: block1 2+8+7+11+16+483 = 527, block2
+  2+8+7+11+16+2493 = 2537, 527+2537 = 3064 = plain1 EXACT; plain2 = 5153 EXACT. WriteRpcBlock (login-cluster,
+  r63-live-proven) = THE SAME FORM reused verbatim.
+- FREE CONFIRMATIONS: the ELEM burst fires on ALL content-block RPC param paths (storage trio tots
+  13297/15611/18637 + wrapped 18953/17537 + sieges) = the whole registry track's params are now narratable for
+  the future fidelity pass; the CAMERA stream pinned: fn 49104 valueBits = 18 = [has 1][FName 17] (the h50
+  law-form material); NO ELEM on the ch19 walk-chain streams = the morph interior stays walker-only, the G3
+  IDA pass unaffected.
+
+R102 SHIPPED (gate stays default OFF pending one live A/B):
+- World/ActionbarSlotTable.cs - the bard bar as server-side design data (the five decoded rows; e0 = the Quick
+  Wit grant, same standing as LevelingDesignMaps.cs) + the 495-bit WriteSlot/WriteValue law writer.
+- Protocol/Emit/ActionbarRpcEmitter.cs - the whole replacement block (delegates to PcPostOpenPropertyEmitter.
+  WriteRpcBlock, now internal - ONE canonical RPC-block law; FunctionIndex 213, BlockBitsFor 2537).
+- PcPostInitWindowEmitter: registryGenerative ON now emits the storage trio + ONE plain reliable ch3 trailer
+  (the 2537-bit law-form bunch, zero captured bits); the gate-OFF default path is byte-unchanged.
+- Tests: ActionbarLawFormTests x3 (value-region + whole-block BIT-EXACT vs the probe, table content) +
+  PcPostInitRegistryTwinTests updated (gate-ON = trio + trailer; the trailer's post-header content identical
+  across the two window corners - the raw bytes differ only by the legitimate corner seq). The 11-vs-12
+  trio/replay fragment-count difference verified internally contiguous in both corners (no chSeq collision).
+- Suite: Aoc.GameServer.Tests 650/5/0 (3 new), DocTests 9/9. Stamp r102.
+
+NEXT: one live A/B (docs/RUNBOOK-batch-r102.md: stamp r102 + AOC_CH3_REGISTRY_GENERATIVE=1): PASS (in-world,
+QUICK WIT CASTABLE from the generative push, error profile = baseline) -> FLIP r102b: EMITTED-captured
+~134,513 -> ~29,368 (only morph 29,350 + camera 18 remain). The camera 18b law-form now has its narrated
+shape (has+17b FName) as a fast follow-up.
+
+### 2026-11-19 - round 102b (the r102 A/B run PASSED - registry gate FLIPPED DEFAULT ON, ch3 registry track CLOSED, debt ~29,368)
+
+THE LIVE A/B (user, stamp r102, `AOC_CH3_REGISTRY_GENERATIVE=1`, docs/RUNBOOK-batch-r102.md) = **PASS**:
+- THE DISCRIMINATING CHECK: **Quick Wit PRESENT on the spell bar and CASTABLE** off the generative
+  law-form push (the exact thing that died in the r101 PARTIAL) - user-confirmed.
+- Ch3 storage trio completed 13341/15655/18697 (seq 57/61/65) = baseline; ch19 windows incl. 29603 +
+  the 78235 component window all completed. ZERO `ReadContentBlockPayload FAILED` / ConnectionLost /
+  bIncompatible = the 2,537-bit generative trailer read clean (per the bunch-content law, silence IS
+  proof). Bonus client-side confirmation: the AddPropertyCmd fallback NAMES `ActionbarSlotUseData:
+  PetCommandId` - the wire-real field v81d discovered, named by the client's own resolver.
+- Error profile = EXACT baseline: 6x Bunch.IsError + 6x corrupted-Seq pair (the known window-completion
+  family), 3x NodeAudio (omitted node registry side, pre-existing), 1x PVP, 2x tether-login, 2x long-
+  standing SanityCheckExport warnings. Zero new families. Zero "Ability Not Loaded"; GetSkillPurchased
+  (Bard_Passive_QuickWit_Jest) evaluated during gameplay; ~60 s live play (Goblin/Guard channels stream
+  + clean up). Expected benign omission deltas present: siege/node request loops, volume 100 (recorded).
+- Note: aoc_spawn_dump.txt for this run was stale (the 13:42 v81d copy); not needed for the verdict.
+
+FLIP r102b: sequencer default ON + stamp r102b. EMITTED-captured debt ~134,513 -> **~29,368**. The probe's
+105,145b stays LISTED until field deletion at G5 (Ch3Config precedent). REMAINING LIVE-PATH DEBT: the ch19
+appearance/morph region 29,350 (G3 IDA job: FStructProperty SerializeItem interior) + the camera RPC 18b
+(shape pinned `[has][17b FName]` idx 759 Default - a two-liner behind its own gate).
 
 ### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
 

@@ -61,7 +61,26 @@ public static class ConversionLedger
             nameof(GameStateChainRegionProbe),
             () => GameStateChainRegionProbe.ContentBits,               // 127,314
             LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
-            "the r23 begin-play window, verbatim, no remaps; blocks = FastArray deltas over the changelist grammar"),
+            "the r23 begin-play window, verbatim, no remaps. Geometry (r78 sweep): 3,473b export trio "
+            + "388b SNA (actor 4608|60|1860730596) + ONE ActorRootRepLayout block [3861..127,314) = the "
+            + "FRepLayout walk chain (same family as the ch19 actor root, NOT the [handle][SIP] changelist; "
+            + "r78 'No Max in [2..1200]' was the pre-r89 tiling). Handle map v79/v78: GameState node 18..33 "
+            + "(GameTimeScalar=6.0, CombatSettings, the NodeIDToClientNodeData VERRA registry, war rewards, "
+            + "quest cache). r98 (P5) GENERATIVE TWIN behind AOC_GAMESTATE_GENERATIVE: export head re-encoded "
+            + "through PackageMapExporter + SNA from the pinned triples, BOTH bit-identical to the capture "
+            + "(swap test). The r98 SPARSE block LOST the live A/B (2026-11-16: world entered BROKEN - no "
+            + "environment, no mesh, no UI - world entry rides CONTENT, not just COMPLETION). r99 adds the "
+            + "ENGINE-STATE HEAD to the walk chain (GameStateRootBlockEmitter: v81b-anchored wire ordinals "
+            + "1,8,16,19,21,23,28,30 = AuthServerID=0, RemoteRole=1, Role=4, GameMode static ref "
+            + "0xF417B1429E1749E1, begunPlay=1, ReplicatedWorldTimeSecondsDouble = session clock, "
+            + "GameTimeScalar=6.0, GameTimeNightAccelerationScalar=6.0; round-trip bit-exact through bit 360, "
+            + "Debugging/p5_ch6_head_roundtrip.py). The per-session registry/war/quest containers stay omitted "
+            + "(no-splice directive). FLIPPED DEFAULT ON AT r99b (r99 live run PASSED 2026-11-17: ch6 Completed "
+            + "at exactly 774 bits, Channel 6 fully open + SetChannelActor AoCGameStateBP_C + checksum 21241939, "
+            + "zero Mismatch/bIncompatible, world alive - environment, pawn mesh, HUD/UI; known benign deltas "
+            + "only: 1 PVP-effect line + 3 UNodeAudioComponent lines = the omitted node-registry's audio side). "
+            + "EMITTED-captured (EmissionProvenance) ~268,552 -> ~141,238; the probe's 127,314 stays "
+            + "the ratchet measure until the field deletes at G5 (Ch3Config precedent)."),
         new(
             EmissionProvenance.Regions.Ch3PostInit,
             nameof(PcPostInitWindowProbe),
@@ -70,6 +89,30 @@ public static class ConversionLedger
                 + PcPostInitWindowProbe.Wrapped1Bits + PcPostInitWindowProbe.Wrapped2Bits,   // 168,668
             LedgerState.Splicing, LedgerPhase.G4_Ch3WindowsAndCh6,
             "3 storage windows + 17 plains + 2 wrapped; 1 pawn-guid remap; FItemStorageData head pinned, node array = the G4 sweep | r77: THE THREE STORAGE WINDOWS (63,523) GENERATIVE and DEFAULT ON (AOC_STORAGE_GENERATIVE, live-proven r76c: three completions 13,341/29,906/18,697 + minted trio resolved + spell bar back). Live emission from this region = 105,145b ONLY; the 63,523 stays listed until the PcPostInitWindowProbe Window1/2/3 fields are deleted (G5, after the replay-quarantine retire window). Remaining 105,145 = the war/name-registry plains+wrapped (separate track, P4b). "
+            + "r100 GATE SHIPPED: AOC_CH3_REGISTRY_GENERATIVE (default OFF = the captured continuation still ships; ON = "
+            + "sparse-omit, storage trio only). v81c live decode 2026-11-18 named EVERY content block: "
+            + "ClientReceiveSiegeSummary x38 + ClientReceiveNodeSummary x5 + ClientUpdateGroup + "
+            + "ClientReceiveActionbarSlotPayload + ClientReceiveStoragePayload + RequestRegisterWithEACServer "
+            + "(Debugging/output/v81c_ch3_registry_tables.md) = 100% per-session display RPC pushes, zero bootstrap. "
+            + "r101 LIVE A/B VERDICT 2026-11-18 (docs/RUNBOOK-batch-r100.md): gate ON = spell bar DEAD (Quick Wit uncastable) - "
+            + "plain1's ClientReceiveActionbarSlotPayload (handle 213) is LOAD-BEARING after all: the client's own "
+            + "ServerSetActionbarSlotUseData uplinks wait for this server push; its TArray<FActionbarSlotRuntimeData> carries the "
+            + "authoritative slots (e0 = Quick Wit AbilityId 0x5429E58601CD0000 / SkillRankId 0x5429E58602DA0000, decoded offline). "
+            + "Elements 1-4 framing resisted offline decode -> v81d property-narration run (docs/RUNBOOK-trace-v81d.md) then "
+            + "r102 LAW-FORM (WriteRpcBlock(213) from server state, same gate); the other 20 blocks stay sparse-omit. "
+            + "r102 SHIPPED 2026-11-19: the v81d run PASSED and the client narrated the whole value region - "
+            + "[1b has][u16 Num=5][5 x FIXED-495-bit element (Bank32|Slot32|Use4|Inst3|Ability64|Rank64|PetCommand64 "
+            + "(wire-real, not in the SDK dump)|ItemRecord64|FGuid 4x32|Rarity4|Quality32|Combo4)][1b ReturnValue]; "
+            + "rank id corrected 0x5429E58602DA0005; handle 213 re-verified bit-exact (fixed 11-bit h<<1 field, "
+            + "canonical WriteRpcBlock unchanged). World/ActionbarSlotTable + ActionbarRpcEmitter ship the generative "
+            + "2,537-bit trailer bunch when the gate is ON (re-encode BIT-EXACT vs the capture, ActionbarLawFormTests); "
+            + "the gate-OFF default path is byte-unchanged; live A/B = docs/RUNBOOK-batch-r102.md. "
+            + "r102b FLIPPED DEFAULT ON 2026-11-19 (live PASS, stamp r102: Quick Wit present + CASTABLE off the "
+            + "generative push, trio 13341/15655/18697, zero framing errors, profile = baseline; the client's "
+            + "AddPropertyCmd fallback names ActionbarSlotUseData:PetCommandId independently; siege/node request "
+            + "loops volume 100 = expected benign). THE REGISTRY TRACK IS CLOSED on the default path - 0 = replay "
+            + "rollback; gate-ON drops the region's EMITTED-captured "
+            + "to 0, the probe's 105,145 stays listed until field deletion at G5 (Ch3Config precedent). "
             + "r83 KNOWN DEFECT: W2 (Equipment, 30,427b) zero-fill Mismatch-reads since r76b (its value length is "
             + "content-shaped - item records; the client read comes up short -> the PC's ClientReceiveStoragePayload "
             + "field cache goes bIncompatible and W3 is then SKIPPED (r82 timeline); no functional loss observed - the "
@@ -116,13 +159,21 @@ public static class ConversionLedger
             nameof(PawnPostInitDeltaProbe),
             () => PawnPostInitDeltaProbe.TotalBits,                                           // 6,725
             LedgerState.Splicing, LedgerPhase.G1c_PawnDeltas,
-            "984/985/986 post-init deltas; 985 = the granted-ability state (action bar); BackwardsCompatible_r grammar"),
+            "984/985/986 post-init deltas; 985 = the granted-ability state (action bar); BackwardsCompatible_r grammar | "
+            + "r101 GATE SHIPPED: AOC_PAWN_DELTAS_GENERATIVE (default OFF = replay; ON = omit all three). v81c decode 2026-11-18: "
+            + "984 = ReliableClientMoveResponsePacked (the NetDormancy guess overturned), 986 = ClientReceiveRequestedActiveWars + "
+            + "ClientReceiveOrgWarStats (war display, the P4b law), and 985 is a BYTE-EXACT DUPLICATE of the ch19-tail 971 storage "
+            + "push (zero byte diff vs AppearanceChainTailProbe; that content generative since r85) - the trio carries NOTHING our "
+            + "session does not already emit. FLIPPED DEFAULT ON AT r101b (batch run 2026-11-18: world alive, movement clean, "
+            + "error profile IDENTICAL to baseline - the IsError/corrupted-seq pair proven genuine-session-side by the v81c trace "
+            + "too; the r101 batch PARTIAL verdict belongs to the registry gate, not this one). The 6,725 stays listed "
+            + "until probe deletion at G5 (Ch3Config precedent)."),
         new(
             EmissionProvenance.Regions.Ch3LoginConstants,
             nameof(PcPostOpenPropertyEmitter),
             () => PcPostOpenPropertyEmitter.CapturedValueBitsTotal,                           // 3,467 (was 3,597)
             LedgerState.Splicing, LedgerPhase.G1b_LoginConstants,
-            "RETIRED r74 (LIVE-PROVEN r73 A/B 2026-11-10: environment activates identically WITHOUT the h69 push - the default route now carries ONLY the camera 18b; default path 3,467 -> 18). h69 blob 3,449 = SDK-pinned (r63) ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&); decode did not close (shift-1-ASCII streaming-region path list + state tables = capture-session region state); blob kept ONLY behind AOC_SEND_H69_STATUS=1 until G5 deletion. Camera h50 18 (FName per the engine signature; packed-index candidate 1331 unresolved - fname dict has no entry at 665/1331/2663; unpacker sub_1637EE0 = the named dig). CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from the session clock)."),
+            "RETIRED r74 (LIVE-PROVEN r73 A/B 2026-11-10: environment activates identically WITHOUT the h69 push - the default route now carries ONLY the camera 18b; default path 3,467 -> 18). h69 blob 3,449 = SDK-pinned (r63) ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&); decode did not close (shift-1-ASCII streaming-region path list + state tables = capture-session region state); blob kept ONLY behind AOC_SEND_H69_STATUS=1 until G5 deletion. Camera h50 18 RESOLVED at v81c 2026-11-18 (RPCRET param read: FName wire index 759 = \"Default\"; the 665/1331/2663 guesses were wrong; sub_1637EE0 misattribution also overturned - it is FField::GetFName). Remaining = the law-form re-encode of the RPC-call block. CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from the session clock)."),
     ];
 
     /// <summary>Captured paths NOT on the default route: dead replays + diagnostics kept

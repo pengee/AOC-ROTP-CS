@@ -3,12 +3,17 @@
 // 959-983 appearance TAIL (which we already replay - the tail's LAST fragment IS chSeq
 // 983, the 2075b partial-final carrying the pawn's stat arrays + the held-item map, so
 // the stats ALREADY RIDE in the tail replay; the round-33 attempt to prepend a 2080b
-// seq-983 bunch here was a DUPLICATE and was reverted). THREE PLAIN reliable bunches:
-//   chSeq 984 (67b; decodes as the h12 NetDormancy movement update),
+// seq-983 bunch here was a DUPLICATE and was reverted). THREE PLAIN reliable bunches
+// (identities PINNED by the v81c RPC dispatch BPs, 2026-11-18):
+//   chSeq 984 (67b; the ReliableClientMoveResponsePacked RPC - the r29 "h12 NetDormancy"
+//     guess is OVERTURNED),
 //   chSeq 985 (5150b - the ClientReceiveStoragePayload(TargetStorage, NewStorageData)
 //     RPC record for the pawn's ResourceStorage, r31/r32: its guid resolves NULL live
-//     and the payload DROPS - the round-32 smoking gun),
-//   chSeq 986 (1508b).
+//     and the payload DROPS - the round-32 smoking gun). r101 proof: BYTE-EXACT EQUAL to
+//     the ch19-tail chSeq-971 fragment (AppearanceChainTailProbe) - the genuine pushed the
+//     same empty-container payload twice; our 971 has been generative since r85,
+//   chSeq 986 (1508b; two blocks = ClientReceiveRequestedActiveWars + ClientReceiveOrgWarStats,
+//     per-session war display).
 // The r32 proof: the fully-configured player state = the tail (983) + the ch3 windows
 // + the ch3 config pair + the ch4/ch5 stat sets (PlayerConfigEmitter, round 33).
 // Gated AOC_SEND_PAWN_POSTINIT (default on), sent after the ch3 post-init windows.

@@ -164,6 +164,37 @@ namespace Aoc.GameServer
         // struct semantics stay an open doc item). ZERO bit diff vs the capture payload (r97
         // offline). Same-size bit-exact swap. FLIPPED DEFAULT ON at r97b (live-proven 2026-11-16); 0 = verbatim rollback.
         AOC_CH19_BASECHAR_GENERATIVE,
+        // r98/r99 (2026-11-16): P5 ch6 GameState join-window generative (G4). The captured window
+        // is the r23 begin-play blob (GameStateChainRegionProbe, 127,314b). Generative path =
+        // PackageMapExporter export trio (bit-identical head) + the pinned SNA (actor
+        // 4608|60|1860730596 + archetype 0x72516BAC9471F0E3 + level 0xE42F6AFE6AC5E219 + zero
+        // transform) + an ActorRootRepLayout walk chain (GameStateRootBlockEmitter). The r98
+        // SPARSE twin LOST the live A/B (world entered BROKEN - content drives activation, not
+        // completion). r99 adds the ENGINE-STATE HEAD (v81b-anchored wire ordinals 1..30:
+        // AuthServerID/RemoteRole/Role/GameMode-ref/bReplicatedHasBegunPlay/world-clock/scalars,
+        // round-trip proven bit-exact through bit 360); the registry / war / quest containers
+        // stay omitted (per-session world state). FLIPPED DEFAULT ON at r99b (the r99 live run
+        // PASSED 2026-11-17: ch6 Completed at 774 bits, world alive - environment/mesh/UI intact);
+        // 0 = verbatim replay rollback.
+        AOC_GAMESTATE_GENERATIVE,
+        // r100 (2026-11-18): P4b - SPARSE-OMIT the ch3 post-init registry continuation
+        // (17 plains 68,535b + 2 wrapped windows 36,610b = 105,145 captured bits). The v81c
+        // live decode names all 21 content blocks as S->C RPC DISPLAY pushes -
+        // ClientReceiveSiegeSummary x38, ClientReceiveNodeSummary x5, ClientUpdateGroup,
+        // ClientReceiveActionbarSlotPayload, ClientReceiveStoragePayload,
+        // RequestRegisterWithEACServer (Debugging/output/v81c_ch3_registry_tables.md) -
+        // per-session world state a fresh character has none of (ch6 containers precedent).
+        // OFF (default) = the captured continuation ships; ON = only the generative storage
+        // trio remains post-init. Live A/B owed (docs/RUNBOOK-batch-r100.md); flip = r100b.
+        AOC_CH3_REGISTRY_GENERATIVE,
+        // r101 (2026-11-18): P3 - SPARSE-OMIT the pawn channel's three post-init deltas
+        // (ch19 984/985/986 = 6,725 captured bits). v81c decode: 984 = ReliableClientMoveResponsePacked
+        // (pre-r29 sessions ran without it); 985 = BYTE-EXACT DUPLICATE of the ch19-tail 971
+        // storage push (zero byte diff vs AppearanceChainTailProbe - that content has been
+        // generative since r85, so omitting re-ships nothing); 986 = ClientReceiveRequestedActiveWars +
+        // ClientReceiveOrgWarStats war display (the P4b law). OFF (default) = the replay;
+        // ON = zero delta bunches. Batched A/B with r100; flip = r101b.
+        AOC_PAWN_DELTAS_GENERATIVE,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -217,7 +248,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r97b (ch19 972-983 COMPONENT WINDOW CLOSED - all eleven regions generative; Owner/Appearance/Ability/BaseChar flipped DEFAULT ON after the LIVE-PROVEN 2026-11-16 run: Completed 78,235 bits, zero Mismatch/bIncompatible/ConnectionLost. Per-gate rollback = AOC_CH19_{OWNER,APPEARANCE,ABILITY,BASECHAR}_GENERATIVE 0. Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r102b (registry gate FLIPPED DEFAULT ON - live-proven 2026-11-19: Quick Wit castable from the generative actionbar law-form; ch3 registry track CLOSED, emitted debt ~29,368). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

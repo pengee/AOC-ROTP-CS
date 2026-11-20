@@ -93,5 +93,48 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(PawnPostInitDeltaProbe.Content, merged);
             output.WriteLine($"{bunches.Count} bunches OK, {mpos} bits round-trip bit-exact");
         }
+
+        // ---- r101 (P3): the sparse-omit twin (flipped default-ON at r101b; the emitter's
+        // optional parameter stays false = explicit rollback path, the SEQUENCER supplies true) ----
+
+        [Fact]
+        public void GateOff_ByteIdentical_To_Replay_Path()
+        {
+            List<byte[]> legacy = PawnPostInitDeltaEmitter.Build(984);
+            List<byte[]> twinOff = PawnPostInitDeltaEmitter.Build(984, generative: false);
+            Assert.Equal(3, legacy.Count);
+            Assert.Equal(legacy.Count, twinOff.Count);
+            for (int i = 0; i < legacy.Count; i++)
+            {
+                Assert.Equal(legacy[i], twinOff[i]);
+            }
+        }
+
+        [Fact]
+        public void GateOn_Omits_All_Three_Deltas()
+        {
+            Assert.Empty(PawnPostInitDeltaEmitter.Build(984, generative: true));
+        }
+
+        [Fact]
+        public void Delta985_Is_A_ByteExact_Duplicate_Of_TailFragment_971()
+        {
+            // The r101 omission proof for 985: the captured 5,150-bit delta equals the ch19
+            // tail's 971 fragment (which ships GENERATIVE since r85) byte-for-byte, so the
+            // client receives this exact payload already - the replayed 985 is redundant.
+            var tail971 = AppearanceChainTailProbe.Fragments.Single(f => f.ChSeq == 971);
+            Assert.Equal(5150, tail971.ContentBits);
+
+            byte[] slice = new byte[(5150 + 7) / 8];
+            int bitOffset = PawnPostInitDeltaProbe.Bits[0];   // 985 starts after the 67b of 984
+            for (int q = 0; q < 5150; q++)
+            {
+                if ((PawnPostInitDeltaProbe.Content[(bitOffset + q) >> 3] >> ((bitOffset + q) & 7) & 1) != 0)
+                {
+                    slice[q >> 3] |= (byte)(1 << (q & 7));
+                }
+            }
+            Assert.Equal(tail971.Content, slice);
+        }
     }
 }

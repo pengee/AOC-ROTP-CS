@@ -548,8 +548,14 @@ public sealed class NativeConnectSequencer : IDisposable
                 // behavior (instant rollback without a rebuild).
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_GAMESTATE_CHAIN, true))
                 {
+                    // r99b (2026-11-17): the zero-captured-bit window (engine-head walk chain) is the
+                    // DEFAULT — LIVE-PROVEN (stamp r99 run: ch6 Completed at 774 bits, world alive).
+                    // AOC_GAMESTATE_GENERATIVE 0 = the captured replay (verbatim rollback).
+                    bool genGameState = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_GAMESTATE_GENERATIVE, true);
                     ushort gsSeq = session.NextReliableChSeq(GameStateChainEmitter.GameStateChannel);
-                    List<byte[]> gsBunches = GameStateChainEmitter.Build(gsSeq);
+                    List<byte[]> gsBunches = genGameState
+                        ? GameStateChainEmitter.BuildGenerative(gsSeq)
+                        : GameStateChainEmitter.Build(gsSeq);
                     for (int gi = 0; gi < gsBunches.Count; gi++)
                     {
                         ushort seq = (ushort)((gsSeq + gi) & 0x3FF);
@@ -557,7 +563,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             GameStateChainEmitter.GameStateChannel, seq, gsBunches[gi], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch6 GameState window ({gsBunches.Count} bunches, chSeq {gsSeq}..{(gsSeq + gsBunches.Count - 1) & 0x3FF}, {gsBunches.Sum(b => b.Length)}B total) sent after the spawn route -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch6 GameState window ({gsBunches.Count} bunches, chSeq {gsSeq}..{(gsSeq + gsBunches.Count - 1) & 0x3FF}, {gsBunches.Sum(b => b.Length)}B total) sent after the spawn route{(genGameState ? "; GAMESTATE WINDOW GENERATIVE (r99b engine-head walk chain, default ON, 0 captured bits)" : "")} -> {session.ClientKey}");
                 }
 
                 // PHASE D-2 (2026-10-12): the ch19 appearance TAIL rides LATE — after the full
@@ -635,8 +641,9 @@ public sealed class NativeConnectSequencer : IDisposable
                 {
                     ushort piSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
                     bool storageGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true);   // r77 FLIPPED default ON (live-proven: three completions 13,341/29,906/18,697, minted ids resolved, spell bar back)
-                    Console.Error.WriteLine($"[Sequencer] AOC_STORAGE_GENERATIVE -> {storageGen}");
-                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq, storageGen);
+                    bool registryGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH3_REGISTRY_GENERATIVE, true);   // r102b FLIPPED DEFAULT ON (live-proven 2026-11-19, stamp r102: Quick Wit present + CASTABLE from the generative law-form push; trio completions 13341/15655/18697 + error profile = baseline, zero framing errors). ON = sparse-omit the 20 display pushes + the r102 actionbar law-form trailer (v81d cracked the fixed-495-bit framing). 0 = captured-replay rollback.
+                    Console.Error.WriteLine($"[Sequencer] AOC_STORAGE_GENERATIVE -> {storageGen}; AOC_CH3_REGISTRY_GENERATIVE -> {registryGen}");
+                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq, storageGen, registryGen);
                     for (int pi = 0; pi < piBunches.Count; pi++)
                     {
                         ushort seq = (ushort)((piSeq + pi) & 0x3FF);
@@ -644,7 +651,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             PcPostInitWindowEmitter.Channel, seq, piBunches[pi], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total) sent after the appearance tail -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total, registry={(registryGen ? "SPARSE-OMIT + ACTIONBAR LAW-FORM (r100/r102)" : "captured replay")}) sent after the appearance tail -> {session.ClientKey}");
                     session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, (ushort)((piSeq + piBunches.Count - 1) & 0x3FF));   // r76b hygiene (r76c: LAST-used semantics)
                 }
 
@@ -663,10 +670,11 @@ public sealed class NativeConnectSequencer : IDisposable
                     // interleave on the wire (the 2026-10-21 23:11 run: the client merged a
                     // mangled 78,235-bit window from the collision). Continue from the tail's
                     // LAST chSeq instead; fall back to the counter only when no tail exists.
+                    bool pdGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PAWN_DELTAS_GENERATIVE, true);    // r101 P3, FLIPPED DEFAULT ON at r101b (live-verified 2026-11-18 batch run: world alive, movement clean, zero new error families). ON omits the trio (984 move-ack RPC / 985 BYTE-EXACT dup of the generative 971 / 986 war display). Rollback: AOC_PAWN_DELTAS_GENERATIVE=0 (docs/RUNBOOK-batch-r100.md).
                     ushort pdSeq = ch19Tail is { Count: > 0 }
                         ? (ushort)((ch19Tail[^1].chSeq + 1) & 0x3FF)
                         : session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
-                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq);
+                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq, pdGen);
                     for (int pd = 0; pd < pdBunches.Count; pd++)
                     {
                         ushort seq = (ushort)((pdSeq + pd) & 0x3FF);
@@ -674,7 +682,9 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             PawnPostInitDeltaEmitter.Channel, seq, pdBunches[pd], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch19 pawn post-init deltas ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B) sent after the ch3 windows -> {session.ClientKey}");
+                    Console.Error.WriteLine(pdBunches.Count == 0
+                        ? $"[Sequencer] >> ch19 pawn post-init deltas SPARSE-OMIT (r101) - 0 bunches (next ch19 seq would be {pdSeq}) -> {session.ClientKey}"
+                        : $"[Sequencer] >> ch19 pawn post-init deltas ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B) sent after the ch3 windows -> {session.ClientKey}");
                 }
 
                 // r63 G1a: the ch4 stat-array write (StatArrayWriteEmitter + probe) is
