@@ -259,8 +259,12 @@ and the walk skips forward until the counter equals the expected value. Per proc
   for actor channels (pawn: Instigator=18, PlayerState=21, Controller=22; PC: PlayerState=19,
   SpawnLocation(Vector)=22; CombatInfo ord5 = bIsDead 1-bit, payload 18/18 EXACT;
   ResourceStorage ord3 = ItemLocationType 5-bit, 22/22 EXACT).
-* Serializer widths: bool=1b; i32/u32=32b raw; **f32 = 64b raw (8 bytes — see the dispatch
-  chain below; the morph-block chain 1 closes EXACTLY on it)**; i64=64b raw; FVector=3×f64 (192b);
+* Serializer widths: bool=1b; i32/u32=32b raw; **f32 has TWO FORMS (CORRECTED 2026-11-20 by
+  the M1 law): the CHAIN-form leaf reads 64b (the vtable+200 8-byte reader), while INSIDE a
+  0x202 struct-bulk value the native serializer writes f32 as 32b raw LE — the morph scalar
+  header + array elements tile member-for-member at 32 bits. The old "chain 1 closes exactly
+  on the 64b float" clause belonged to the superseded [s26 @137] misparse; chain-1's closure
+  is pinned by the 64-bit guid landing the next ord @73)**; i64=64b raw; FVector=3×f64 (192b);
   objref = raw 128-bit FIntrepidNetworkGUID; FGuid net-form = 32b (CharacterGuid case);
   FString = `[i32 count: negative⇒UTF-16 (2B/char) | positive⇒ANSI, count incl NUL][raw chars]`
   (sub_1340770, IDA-pinned — matches the TMap-key decode); enums = ceil(log2(CCount)) bits
@@ -313,11 +317,48 @@ Int64 at the 8-byte reader — verify at the next live session).
 * The morph block (955 blk[8], 26,950b): chain 1 = `[flag 0][ord 4][64b guid][ord 7 @73]` + the
   ord-7 record's bits (the 2026-10-18c live correction — see the chain paragraph above; the
   old "[128-bit id][status 26 @137][64b float][status 0 @217]" reading is superseded); the
-  FaceMorphWeightMaps TMap pairs (the 83-pair region ~[8204..26943), count varint @8170 = 83)
-  are real (sane names/weights). Each pair = `[i32 len][ANSI chars][u8 0][i32
-  FNameNumber][f32 weight][1 zero pad]` (weights decode as clean floats: -0.7, 0.74, 1.0...;
-  the 'Racial' keys carry FName Numbers 2/3/4 = Racial_2/3/4 body-section variants).
-  ALL ARRAY COUNTS in the struct stream are slot-51 varints (raw-u32 count scans fail).
+  FaceMorphWeightMaps TMap pairs (the 83-pair region ~[8204..26943), count @8171 = 83)
+  are real (sane names/weights). Pair frame CORRECTED 2026-11-20 by the M1 law below:
+  `[1b leading 0][i32 len incl NUL][ANSI chars NUL][i32 FNameNumber][f32 weight]` — the old
+  "[1 zero pad] per pair" was the NEXT pair's leading 0 bit (weights decode as clean floats:
+  -0.7, 0.74, 1.0...; the 'Racial' keys carry FName Numbers 2/3/4 = Racial_2/3/4 body-section
+  variants). The old "ALL ARRAY COUNTS are slot-51 varints" claim is REFUTED for the struct
+  interior: inside the 0x202 bulk value every array/map count is a RAW u32 (decal count @1058
+  = 2, blend @1941 = 2, sections @2138 = 30, map @8171 = 83 all read clean); the varint form
+  belongs to the chain/changelist HEADERS, never to the struct's native interior.
+
+**THE MORPH ORD-7 STRUCT INTERIOR = LAW M1 (CLOSED 2026-11-20, round 104 — no IDA job was
+needed).** Oracles: the fresh Dumper-7 `FCharacterCustomizationSaveData` declaration order +
+the v31 in-memory dump of the FIXTURE character = its live values; solvers
+`Debugging/g3_header_walk.py`/`g3_header_dp.py`/`g3_header_tail.py`; full record + per-bit
+table `Debugging/output/G3-header-law-2026-11-19.txt`. Over the window [81..26942):
+
+* **scalars** (32, declaration order; the live struct has the RacialHorns pair @0xB0/0xB8 the
+  stale dump lacks, between FacialHairGradient and NailColor) =
+  `[1b presence][raw value if present]` — u64 64b, f32 32b raw LE, i32 32b; **RandomSeed the
+  one width exception = [1b][48 bits]** (@83..130; the "16 mystery zeros" before SkinColorHue
+  were the seed's high bits).
+* **presence = "the value OVERRIDES the client template default", NOT non-zeroness.** The
+  fixture skips (pres 0) PresetGuid/ScleraShape/Eyebrows/HeadHair/FacialHairChin/EyelashLength/
+  RacialHorns/NailColor/NailOpacity and rides PRESENT-ZERO (pres 1 + 32 zero bits)
+  HeadHairContrast/FacialHairChinLength/FacialHairCheekLength/FacialHairContrast/RacialHornsLength.
+* **arrays** = `[1b pres][u32 count][per element [1b element-presence][native element bits]]`;
+  an element rides pres 0 iff ALL its fields are zero (fixture blend[0] = {0,0,0} @1973 — the
+  rule's proof; the "@1516 one-bit-off" mystery was the decal el1 presence bit @1515). Element
+  forms: decal 424b (E-B round 9 verbatim), blend 160b {guid64, color64, f32 intensity}.
+* after the blends: **bIsHelmetVisible/bIsCapeVisible presence bits** (@2135/@2136; fixture
+  memory TRUE/TRUE = template default = pres 0; the present-form value bit never observed).
+* **SectionsValues** = `[1b pres][u32 count][count x ([u8 section key][f64 X][f64 Y][f64 Z])]`
+  — 200b/entry, NO per-entry flag; fixture 30 entries keys 0..29, last ends EXACTLY @8170.
+* **FaceMorphWeightMaps** = `[1b pres][u32 count][count x ([1b leading 0][u32 len incl NUL]
+  [chars NUL][i32 FName number][f32 weight])]`; fixture 83 wire entries (memory 84 — one
+  default entry omitted), entries end EXACTLY @26942 = the struct window end; the window +
+  the chain's 8-bit ord-0 = the payload.
+* **Gender/Race/Class are RepSkip = NEVER on the wire** (memory-only); bForceHideHeldItems is
+  the ord-8 cmd, never inside the initial struct value.
+* PROOF OF THE LAW: `MorphStructLawTests` — the genuine window decodes and RE-ENCODES
+  BIT-IDENTICAL (26,861 bits, zero slack) and a `GenerativeStruct` model built through
+  `MorphBlockSynthesizer.Build` reproduces the whole genuine 26,950-bit payload bit-for-bit.
 
 ### 2.8 The property CHANGELOG — `[ordinal][len][bits]` (IDA-pinned 2026-10-16; 100% verified)
 
@@ -482,11 +523,13 @@ ord stores) captures the full visit-by-visit walk + the ground-truth cmd table i
 login. The round-11b "i32 leaf width" desync hypothesis is SUPERSEDED — the desync began
 at the ord-4 record itself (the 64-bit read), not at any scalar.
 
-**Still open (do not treat as verified):** the ord-7 record's identity + value form (the
-v46 trace); the re-derivation of the member/array ords under the corrected counter model;
-the joint end-to-end frame of the genuine block (the [8186..8204) map-head gap; the float
-VALUE interpretation inside its 64 wire bits — the array elements use 32-bit native
-floats per the round-9 decals, so the two float forms are distinct). Also open: some
+**Still open (do not treat as verified):** ~~the ord-7 record's identity + value form~~
+CLOSED (the v46 trace pinned cmd 8/record 4/0x202 struct-bulk; the interior = LAW M1,
+2026-11-20 — see the §2.7 entry); ~~the re-derivation of the member/array ords~~ MOOT (the
+members ride NO ords — they are the struct bulk's native serialization); ~~the map-head gap
+[8186..8204)~~ CLOSED by M1 (sections-pres through the map count u32 @8171..8202 + the entry-0
+leading bit @8203); ~~the float VALUE interpretation inside its 64 wire bits~~ CLOSED (the
+two-form law: 64b chain-form vs 32b raw inside the struct bulk). Also open: some
 varints are 2-chunk with a trailing zero chunk (83, 15) while the validated ord varints
 are 1-chunk — unexplained; the changelog entry interiors (sub_44E4620); the actor-channel
 prelude command-1 value; the AlignmentContainer schema; WHICH blocks take the chain form

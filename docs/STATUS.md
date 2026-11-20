@@ -4444,29 +4444,35 @@ ONE instrumented run resolves the framing + per-handle widths, reuse the v45/v55
 
 ## End-to-end state
 
-Current default-path picture (r97, 2026-11-15 - supersedes the r63 framing;
-the round log above carries the full arc to r97):
+Current default-path picture (r104, 2026-11-20 - supersedes the r97 framing;
+the round log below carries the full arc):
 
 - Full flow reaches in-game and STAYS there: launcher REST login (5000) -> tether UDP (19021) ->
   gRPC (5001) -> `GetWorlds`/`GetCharacters`/`Play` -> UDP handshake (7229) -> spawn route
-  (PC ch3 + pawn ch4 + PS ch5 + possession, all synthetic) -> the ch19 chain (the storage windows + the 972-983 component window are GENERATIVE on the default path except the four blocks behind the gate-OFF r97 twins - 18,462b replayed today, -> 0 on the r97 flips) + the
-  ch3 windows + the ch6 GameState window (spliced - the conversion program's debt, see
-  `plans/PLAN - Generative Emission Conversion.md`) -> in-world: correct model, live stats,
-  the configured UI nametag, the action bar. r49-r51 milestone, re-confirmed r59/r60.
-- Ability presses: ServerTriggerAbility arrives and is detected; the ch77 server REPLY is
-  DEFAULT OFF since r63 (the captured replay FATALs on component checksums - the 2026-11-08
-  calibration; G2 replaces it with the generative design-channel emitter). STABLE-PATH
-  CONFIRMED LIVE 2026-11-08 run #2 (stamp r63): clean session, in-world, zero net failures.
-- Characters persist across reloads (SQLite store); the per-archetype appearance rides the
-  store's CustomizationJson (rung-3 wiring gated OFF pending the G3a struct-interior decode).
+  (PC ch3 + pawn ch4 + PS ch5 + possession, all synthetic) -> the ch19 chain + the ch3 windows +
+  the ch6 GameState window -> in-world: correct model, live stats, the configured UI nametag,
+  the action bar. EVERY tracked region is generative on the default path EXCEPT the ch19
+  appearance REGION (29,350b, rung-2 captured struct slice): the ch6 GameState window flipped
+  engine-head generative r99b; the ch3 post-init registry continuation ships as the sparse-omit
+  + generative actionbar law-form trailer r102b; the pawn deltas sparse-omit r101b; the ch19
+  972-983 component window closed all eleven regions r97b; the camera h50 law-form converted
+  bit-identically r103. The morph region's generative M1 struct (the ord-7 value law) SHIPPED
+  at r104 behind AOC_SYNTH_MORPH + AOC_APPEARANCE_FROM_STORE (default OFF) - the r104 live A/B
+  is the program's last gate (PASS -> 0 emitted-captured).
+- Ability presses: the ch77/server reply = the GENERATIVE actionbar law-form (RPC handle 213,
+  [has][u16 5][5x495b][ReturnValue]) live-proven castable and DEFAULT ON since r102b (the r63
+  era's captured-reply DEFAULT OFF is retired).
+- Characters persist across reloads (SQLite store); the per-character appearance rides the
+  store's CustomizationJson through the rung-3 mapper + the M1 generative struct writer (gated
+  behind AOC_SYNTH_MORPH + AOC_APPEARANCE_FROM_STORE pending the r104 A/B).
 - The generated-vs-captured scoreboard prints per session: `[Provenance] <region>: ...` lines
-  + the ratchet (`ConversionLedger.BaselineDefaultPathDebtBits` = 536,745, may only shrink).
+  + the ratchet (`ConversionLedger.BaselineDefaultPathDebtBits` = 536,727 since r103, may only shrink).
 
 ## Open items (dated)
 
 | Item | Since | Owner doc | Status |
 |------|-------|-----------|--------|
-| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745). Post-r71 ORDERING = plan section `Remaining-program plan P1-P7` (2026-11-10): P1 v56 walk-chain capture -> config 100% generative (kept 2,722 = roots 2,393 + FTUE 329; rule: bHasRepLayout=1 payloads are walk-chains - roots AND FTUE, MAP-H silent); P2 login leftovers CLOSED r74 (h69 retired default-OFF live-proven; camera 18b declared debt pending the FName unpacker); P3 pawn deltas 6,725 (rides P4); P4 storage windows 168,668 (KICKOFF DECISION: inventory model, recommended bard-gear table + empty containers); P5 ch6 127,314; P6 appearance 180,458 (tail TRIAGE first, then the struct-serializer dig); P7 certification. Debt 489,354 (measured r71 split in plan ledger). P1 EXECUTED r72: v56 captured (walker-entry confirms ord 9; per-entry table unavailable offline - static tiling PROVEN impossible), minimal generative root chains LIVE-PROVEN + FLIPPED DEFAULT ON (r72b) - ch3-config region CLOSED (0 captured bits on the default path; measured total debt ~486,632; r74: login h69 retired default-OFF live-proven -> debt ~483,183, P2 CLOSED). NEXT = P4 storage windows (needs the inventory-model decision). PROGRESS SINCE: P4a CLOSED r77 (storage windows generative live-proven); P6-a/P6-b CLOSED r84b/r85b (ch19 storage chunk + the GRID LAW; the ch19 tail = the 972-983 component chunk only); P6-c r89-r97: 7 of the window's 11 regions DEFAULT ON (Stats r90b, Combat/Resource/Root/Alignment r94b, pInit head r95b) and the LAST FOUR (Owner 613 + Appearance 796 + Ability 14,038 + BaseChar 3,015) shipped ZERO-BIT-DIFF gate-OFF at r97 (ELEVEN-SWAP window identity) - THE r97 BATCH RUN PASSED 2026-11-16 (stamp r97, all four flags: in-world per baseline, ch19 Completed 78,235 bits, ZERO Mismatch/bIncompatible/ConnectionLost) -> ALL FOUR FLIPPED DEFAULT ON at r97b = THE COMPONENT WINDOW IS CLOSED ON THE DEFAULT PATH (0 captured bits; emitted debt ~287,014 -> ~268,552); remaining regions = ch6 127,314 + ch3 post-init 105,145 (registry track) + ch19 region 29,350 (G3a morph interior) + pawn deltas 6,725 + camera 18b. |
+| **Generative Emission Conversion program** (G2 ch77 generative reply; G3a the morph-interior IDA job; G3c the ch19 wrapper; G4 the ch3/ch6 windows + storage model + skill-id extraction; G5 certification) | 2026-11-08 | `plans/PLAN - Generative Emission Conversion.md` | **ACTIVE** - enforced by `ConversionLedgerTests` (ratchet: default-path captured debt may only shrink; baseline 536,745). Post-r71 ORDERING = plan section `Remaining-program plan P1-P7` (2026-11-10): P1 v56 walk-chain capture -> config 100% generative (kept 2,722 = roots 2,393 + FTUE 329; rule: bHasRepLayout=1 payloads are walk-chains - roots AND FTUE, MAP-H silent); P2 login leftovers CLOSED r74 (h69 retired default-OFF live-proven; camera 18b declared debt pending the FName unpacker); P3 pawn deltas 6,725 (rides P4); P4 storage windows 168,668 (KICKOFF DECISION: inventory model, recommended bard-gear table + empty containers); P5 ch6 127,314; P6 appearance 180,458 (tail TRIAGE first, then the struct-serializer dig); P7 certification. Debt 489,354 (measured r71 split in plan ledger). P1 EXECUTED r72: v56 captured (walker-entry confirms ord 9; per-entry table unavailable offline - static tiling PROVEN impossible), minimal generative root chains LIVE-PROVEN + FLIPPED DEFAULT ON (r72b) - ch3-config region CLOSED (0 captured bits on the default path; measured total debt ~486,632; r74: login h69 retired default-OFF live-proven -> debt ~483,183, P2 CLOSED). NEXT = P4 storage windows (needs the inventory-model decision). PROGRESS SINCE: P4a CLOSED r77 (storage windows generative live-proven); P6-a/P6-b CLOSED r84b/r85b (ch19 storage chunk + the GRID LAW; the ch19 tail = the 972-983 component chunk only); P6-c r89-r97: 7 of the window's 11 regions DEFAULT ON (Stats r90b, Combat/Resource/Root/Alignment r94b, pInit head r95b) and the LAST FOUR (Owner 613 + Appearance 796 + Ability 14,038 + BaseChar 3,015) shipped ZERO-BIT-DIFF gate-OFF at r97 (ELEVEN-SWAP window identity) - THE r97 BATCH RUN PASSED 2026-11-16 (stamp r97, all four flags: in-world per baseline, ch19 Completed 78,235 bits, ZERO Mismatch/bIncompatible/ConnectionLost) -> ALL FOUR FLIPPED DEFAULT ON at r97b = THE COMPONENT WINDOW IS CLOSED ON THE DEFAULT PATH (0 captured bits; emitted debt ~287,014 -> ~268,552); then the r99b-r103 arc: ch6 GameState engine-head CLOSED r99b; pawn deltas sparse-omit CLOSED r101b; ch3 registry CLOSED r102b via the generative actionbar law-form (RPC 213); camera h50 law-form converted bit-identically r103 -> debt ~29,350 = the ch19 morph region ALONE. G3a CLOSED WITHOUT IDA 2026-11-20 (the M1 struct law decoded from the Dumper-7 order + the v31 memory dump; record Debugging/output/G3-header-law-2026-11-19.txt); G3b SHIPPED r104 (WriteStructValue/ReadStructValue + the store mapper, bit-exact vs the genuine payload offline, MorphStructLawTests) behind AOC_SYNTH_MORPH + AOC_APPEARANCE_FROM_STORE (default OFF). REMAINING = the r104 LIVE A/B (docs/RUNBOOK-batch-r104.md, face verdict) -> r104b flip = program CLOSED at 0 emitted-captured; G5 (probe deletions + certification) follows. |
 | **ch77 ability reply** | r58/r63 | same plan, §G2 | **REPLAY DEAD + default OFF** (2026-11-08 calibration: the 4805 truncation framing held and the stat FastArrays APPLIED, but captured component checksums -> NetChecksumMismatch FATAL); generative replacement = G2 |
 | Live-client re-test after P5 writer parity (pawn spawn location + render) | 2026-08-09 | `wire/V3_Spawn_Wire_Format.md` §1 | **CLOSED** - superseded by M6 (runs 5/6, 2026-09-30: in-world at the exact SpawnProfile coordinates + render) and the r49-r51 in-world milestones |
 | Chat novel-message emission + live render gate (M3 follow-on): mapping `field0`/`field1`/`field2` + 3/11-bit gap + 26-bit `0x32` tail for an arbitrary message (vs the GameSystemsPlugin SDK header `FClientSendChatData`), and the real-client chat render gate | 2026-08-15 | `wire/Chat_Wire_Format.md` §7 | **DEFERRED** — M3 closed on byte-fidelity only; writer is reader-inverse (round-trips decoded capture values), not a from-scratch encoder |
@@ -4842,6 +4848,7 @@ the round log above carries the full arc to r97):
 
 Verified on this box:
 
+- **2026-11-20 (r104, the rung-3 generative morph struct):** `Aoc.GameServer.Tests` **655 passed / 5 skipped / 0 failed (660 total)** + `Aoc.Protocol.Tests` **154/154** + `Aoc.Services.Tests` 37 + `Aoc.Store.Tests` 6 + `Aoc.Tether.Tests` 19 + `Aoc.DocTests` **9/9**. Adds `MorphStructLawTests` 4/4 (the M1 window re-encode BIT-IDENTICAL + memory-dump value oracle + the generative Build == the genuine 26,950b payload bit-exact + the sparse store shape); baseline was 651/5/0 at r103 (camera law-form identity tests). `ConversionLedgerTests` green (ratchet 536,727, no probe changes); emitted-captured ~29,350 = the ch19 morph region ALONE, rung-2 on the default path until the r104 live A/B flips the store path.
 - **2026-11-15 (r97, the window-closing batch):** `Aoc.GameServer.Tests` **632 passed / 5 skipped / 0 failed (637 total)** + `Aoc.Protocol.Tests` **154/154** + `Aoc.DocTests` **9/9**. Adds `OwnerAppearanceSwapTests` 6/6 + `AbilityBaseCharSwapTests` 6/6 (incl. THE ELEVEN-SWAP whole-window identity + per-field flush EXACT decodes). `ConversionLedgerTests` 7/7 after the named-constants fix (the ratchet heuristic counts two-hex literals file-wide - keep them named in ComponentChainEmitter). Ledger ratchet steady (536,745 probe-byte basis); emitted-captured debt ~287,014 -> ~268,552 pending the four r97 flips.
 - **2026-11-08 (r66, G4 step 1):** `Aoc.GameServer.Tests` **511 passed / 5 skipped / 0 failed (516 total)** - adds `PlayerConfigWindowWalkTests` 3/3 (the ch3 config window A+B block-level walk oracle) + `TmpWindowBGeometry` (the window-B topology: 3 blocks, the XPTracker/ULevelingComponent map host) + `MapEntryWriterTests.TrailingKeyOnly_TheRegionEndLaw` (the boundary fix, entry 16 key-only, chain 2,448b flush at 11199); `Aoc.DocTests` 9/9; ledger debt steady at 536,745.
 - **2026-11-08 (r65, G2 step 2a):** `Aoc.GameServer.Tests` **506 passed / 5 skipped / 0 failed (511 total)** — adds the scratch diagnostic `TmpCh77CloserDecode` (the ch77 window topology + the verified 602/958 tail-block anchors); `ConversionLedgerTests` 7/7 re-confirmed (no emitter change, debt steady at 536,745). `Aoc.DocTests` 9/9.
@@ -4966,8 +4973,8 @@ Verified on this box:
 | `AOC_SEND_ARCHETYPE_WARMUP` | **on** | the r46 exports-only ch3 warm-up bunch (the WARM-UP LAW: first eager static-asset reference rides a recoverable plain reliable) |
 | `AOC_SEND_ABILITY_REPLY` | **OFF (r63)** | the ch77 ability-reply replay. **DEAD** per the 2026-11-08 calibration (captured component checksums 594/596/598 -> NetChecksumMismatch FATAL) - forensic re-arm ONLY; the replacement is the G2 generative emitter (`plans/PLAN - Generative Emission Conversion.md`) |
 | `AOC_CH77_FULL_CLOSER` | off | =1 restores the verbatim 6,905-bit ch77 closer (r62 diagnostics; direct env read, not a CommandLineArgs entry). Dies with the replay at G2 |
-| `AOC_SYNTH_MORPH` | off | replaces the captured morph payload with the synthesizer (rung-2 = still-captured struct bits; true generative = rung-3 after the G3a IDA job) |
-| `AOC_APPEARANCE_FROM_STORE` | off | feeds the morph synthesis from the store's CustomizationJson (rung-3 data path, default flips ON with G3b) |
+| `AOC_SYNTH_MORPH` | off | splices the MorphBlockSynthesizer payload over the captured morph block. RUNG-3 LANDED r104: with a store-JSON model (see AOC_APPEARANCE_FROM_STORE) the ord-7 struct value is the GENERATIVE M1-law emission (zero captured bits, bit-exact vs the genuine payload offline); without store json it falls back to the rung-2 captured struct slice (only the 89-bit chain head generated). r104 live A/B pending = the program's last gate |
+| `AOC_APPEARANCE_FROM_STORE` | off | feeds the morph synthesis from the store's CustomizationJson via AppearanceStoreMapper (sets GenerativeStruct since r104 - the per-character M1-law face; needs AOC_SYNTH_MORPH too; console marker GENERATIVE M1 struct; defaults flip with the r104 A/B -> r104b) |
 | `AOC_FNAME_DICTIONARY` | auto | path to fname_dictionary.json (FName index<->name; exe dir -> docs/reference fallbacks) |
 | ~~`AOC_SEND_STAT_ARRAY` / `AOC_STAT_HANDLE`~~ | — | **REMOVED r63 G1a** (the r36b-dead route; stats land via ch77) |
 | ~~`AOC_SEND_APPEARANCE_GENUINE`~~ | — | **REMOVED r63 G1a** (v31/v32 trace probe route; AppearanceGenuinePayloadProbe deleted) |
@@ -5366,6 +5373,35 @@ FLIP r102b: sequencer default ON + stamp r102b. EMITTED-captured debt ~134,513 -
 105,145b stays LISTED until field deletion at G5 (Ch3Config precedent). REMAINING LIVE-PATH DEBT: the ch19
 appearance/morph region 29,350 (G3 IDA job: FStructProperty SerializeItem interior) + the camera RPC 18b
 (shape pinned `[has][17b FName]` idx 759 Default - a two-liner behind its own gate).
+
+### 2026-11-19 - round 103 (camera h50 LAW-FORM CONVERTED - bit-identical, no live run needed; committed tree r99b-r102b = 6f7091e)
+
+COMMIT: the r99b-r102b batch landed on main as one sweep (ratchet untouched at 536,745 then).
+
+THE CAMERA 18b (the last non-morph live-path bit): v81d narrated the ClientSetCameraMode (fn 49104)
+param read - SIMP pos=1 tot=18 => value = [1b param-has][17b compact-FName field]; v81c AND v81d RPCRET
+p0=759 = the in-memory FName "Default" (double-verified). The captured window 0x0A67 decomposes EXACTLY:
+has=1, field=1331. SHIPPED r103: PcPostOpenPropertyEmitter.WriteCameraModeValue writes has + the mode
+CONSTANT Default's compact field (CameraDefaultModeWireField=1331), SetCameraModeHex DELETED, provenance
+AddCaptured -> AddGenerated. The output is BIT-IDENTICAL (new decomposition identity test + the untouched
+r45-era golden test LoginResponse_RestartCamera_MatchesGenuineChSeq992ExceptThePawnGuid) - NO live run and
+NO gate needed for a zero-wire-diff conversion. HONEST GAP (banked): the 759 -> 1331 index composition is
+IntrepidNet's compact-FName codec - finding it is a small IDA sub-job for FULL semantic closure; the
+conversion itself only needs the narrated frame + the mode constant. The Ch3LoginConstants region's
+DEFAULT-PATH captured bits are now 0 (the h69 blob survives only behind the retired-by-default
+AOC_SEND_H69_STATUS until G5). Ratchet 536,745 -> 536,727 (-18, the probe-field deletion - the test-pinned
+sanctioned move-together). EMITTED-captured debt ~29,368 -> **~29,350 = the ch19 MORPH REGION ONLY.**
+
+NEXT: the morph G3 IDA kickoff (the FStructProperty::SerializeItem interior of the 26,950b morph block,
+ch19 chSeq 955..958) - the FINAL captured region on the live path.
+
+### 2026-11-20 - round 104 (RUNG-3: the GENERATIVE M1 morph struct SHIPPED behind the gates - offline PROVEN BIT-EXACT vs the genuine 26,950b payload; the program's LAST live gate awaits)
+
+(1) SECOND-CAPTURE SEARCH CLOSED NEGATIVE: a shift-aware bit-level scan (Debugging/g3_second_witness_scan.py - LSB-first partial-byte pattern, whole-corpus: replay_data.bin 7.7MB + ClientLogs block_*.bin + all output/*.bin) found exactly ONE FaceMorphWeight instance = the fixture's. The search that looked like a dead end led to the real oracle: the fresh Dumper-7 dump (FCharacterCustomizationSaveData member order) + the v31 in-memory dump of the FIXTURE character (Debugging/output/Appearance/) = its live values.
+(2) THE M1 STRUCT LAW DECODED END-TO-END (record: Debugging/output/G3-header-law-2026-11-19.txt; solvers g3_header_{walk,dp,tail}.py): the ord-7 0x202 struct-bulk value = [81..26942) of the morph payload. Scalars in declaration order (32 incl. the RacialHorns pair the stale dump lacks) = [1b presence][raw u64/f32/i32]; RandomSeed the one exception = [1b][48 bits]; PRESENCE = "OVERRIDES the client template default", NOT non-zeroness (fixture skips Sclera/Eyebrows/HeadHair/FH-Chin/Eyelash/RacialHorns/NailColor+NailOpacity and rides PRESENT-ZERO HeadHairContrast/FHChinLen/FHCheekLen/FHContrast/RHLens). Arrays = [1b pres][u32 count][per element [1b element-presence][native 424b decal/160b blend]]; the all-zero element rides pres 0 (fixture blend[0] @1973). Then helmet/cape pres bits @2135/2136; SectionsValues [pres][u32 30][30x([u8 key][3 f64])] ending @8170 EXACTLY; FaceMorphWeightMaps [pres @8170][u32 83 @8171][83x([1b leading 0][u32 len][chars NUL][i32 number][f32 weight])] ending @26942 EXACTLY (the old "trailing 1b per entry" = the NEXT entry's leading bit); the trailing 8 bits = the chain's ord-0. Gender/Race/Class = RepSkip, NEVER on the wire.
+(3) RUNG-3 SHIPPED (gate-off): MorphBlockSynthesizer.WriteStructValue/ReadStructValue = the law's writer/reader (exact-consumption + count-guard asserts); AppearanceCustomization += RacialHorns/RacialHornsLength/HelmetVisible/CapeVisible + the GenerativeStruct flag; Build branches [flag0][ord4][guid][SIP7][M1 struct][SIP0]. AppearanceStoreMapper maps the four new json keys and sets GenerativeStruct - the store path now carries ZERO captured bits; AppearanceChainEmitter provenance counts the whole synth payload generated on that path (rung-2 fallback still counts only the 89-bit head). The REFUTED per-member ord scaffolding (the 43-slot table, WriteDecals/WriteBlends/WriteFaceMorphs/WriteSections drafts, Parse arms 6..43, the old readers) DELETED; ReadF32 unchecked (a negative float's raw bits threw under checked - the fixture's -0.30656 FHGradient).
+(4) OFFLINE PROOF: MorphStructLawTests 4/4 - (a) the fixture window decodes and RE-ENCODES BIT-IDENTICAL (26,861b, zero slack), (b) the decode matches the v31 memory-dump oracle value-for-value (seed 1454, ids, the skip/present-zero sets, decals 2, blends 2 with [0] all-zero, sections 30 keys 0..29, morphs 83 first Nose_Bridge_Hooked num 1), (c) a GenerativeStruct model built through Build() = the genuine 26,950b payload BIT-EXACT (the rung-2 gate re-run with zero captured fields), (d) the sparse store shape = the 70-bit pres-0 window + walkable chain. Full suite GREEN: 655 passed/5 skipped (baseline 651 + the 4 new), DocTests 9/9.
+(5) THE LAST LIVE GATE: docs/RUNBOOK-batch-r104.md - stamp r104, gates AOC_SYNTH_MORPH=1 AOC_APPEARANCE_FROM_STORE=1, face correctness = the user's verdict (watch: FName number on morph names, the helmet/cape present-form bits, present-vs-template-diffed presence). PASS -> r104b flip = ch19 morph region CLOSED, emitted-captured ~29,350 -> 0, the Generative Emission Conversion program CLOSED.
 
 ### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
 

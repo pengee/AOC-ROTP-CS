@@ -170,6 +170,15 @@ are the edit contract for `Aoc.GameServer` code — they are mirrored in
     level-streaming).
 12. **`FNetBunch.DataStartBit` must be set AFTER reading BunchDataBits** — the SIP read
     advances the position; setting it before captures a stale offset.
+13. **Floats have TWO wire forms; struct-bulk interiors are NATIVE.** Chain-form leaves
+    read f32 as 64 bits (the vtable+200 8-byte reader), but inside a `0x202` struct-bulk
+    value (e.g. the ch19 morph block's `FCharacterCustomizationSaveData`) the native
+    serializer writes f32 as 32-bit raw LE, array counts are RAW u32 (never slot-51
+    varints), and scalars ride `[1b presence][value]` where presence means "overrides the
+    client template default", NOT non-zeroness. Law M1, fixture-proven — writer/reader =
+    `MorphBlockSynthesizer.WriteStructValue`/`ReadStructValue`, spec in
+    `docs/wire/ReplicationGrammar.md` §2.7 + `Debugging/output/G3-header-law-2026-11-19.txt`.
+    Element presence in the arrays is separate: an all-zero element rides pres 0.
 
 ## Where to start new work
 
