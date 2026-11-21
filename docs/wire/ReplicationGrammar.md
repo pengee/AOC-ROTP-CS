@@ -347,13 +347,23 @@ table `Debugging/output/G3-header-law-2026-11-19.txt`. Over the window [81..2694
   rule's proof; the "@1516 one-bit-off" mystery was the decal el1 presence bit @1515). Element
   forms: decal 424b (E-B round 9 verbatim), blend 160b {guid64, color64, f32 intensity}.
 * after the blends: **bIsHelmetVisible/bIsCapeVisible presence bits** (@2135/@2136; fixture
-  memory TRUE/TRUE = template default = pres 0; the present-form value bit never observed).
+  memory TRUE/TRUE = template default = pres 0). THE PRESENT FORM IS UNOBSERVED AND MUST NOT
+  BE EMITTED - the r104 LIVE A/B fabricated `[1][1b]` for a store character and the client's
+  reader desynced mid-struct: `ReceiveProperties_r: Failed to receive property, BunchIsError
+  - Property=CharacterCustomization, Cmd=8, ReadHandle=7` -> ReceivedBunch FAILED ->
+  ConnectionLost. (Pres-0 is all the genuine wire has ever carried for these two; every
+  creator payload says TRUE/TRUE = the default.) A writer that may ride them waits for a
+  v81e struct-interior pin.
 * **SectionsValues** = `[1b pres][u32 count][count x ([u8 section key][f64 X][f64 Y][f64 Z])]`
   — 200b/entry, NO per-entry flag; fixture 30 entries keys 0..29, last ends EXACTLY @8170.
 * **FaceMorphWeightMaps** = `[1b pres][u32 count][count x ([1b leading 0][u32 len incl NUL]
   [chars NUL][i32 FName number][f32 weight])]`; fixture 83 wire entries (memory 84 — one
   default entry omitted), entries end EXACTLY @26942 = the struct window end; the window +
-  the chain's 8-bit ord-0 = the payload.
+  the chain's 8-bit ord-0 = the payload. THE CREATOR-JSON KEY -> WIRE FName MAPPING (r104,
+  fixture-pairing exact on 78/79 shared keys): trailing `"_N"` suffix rides the FName NUMBER
+  **N+1** with the suffix stripped and the first letter CAPITALIZED — `temples_Sharp_0` ->
+  (Temples_Sharp, 1), `racial_1` -> (Racial, 2), `eyebrows_Shape1_0` -> (Eyebrows_Shape1, 1);
+  keys without a numeric suffix ride number 0 (`temples_Width` -> (Temples_Width, 0)).
 * **Gender/Race/Class are RepSkip = NEVER on the wire** (memory-only); bForceHideHeldItems is
   the ord-8 cmd, never inside the initial struct value.
 * PROOF OF THE LAW: `MorphStructLawTests` — the genuine window decodes and RE-ENCODES

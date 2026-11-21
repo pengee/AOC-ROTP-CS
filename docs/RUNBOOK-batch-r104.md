@@ -1,6 +1,43 @@
 # RUNBOOK — batch r104: the generative M1 morph struct (the de-splice program's LAST live gate)
 
-> **Status:** PENDING RUN. TWO gates, both default OFF: `AOC_SYNTH_MORPH=1` +
+> **Status:** **r104c RERUN 2026-11-20 = PASS** (stamp r104c, both gates ON, boonthug): ch19
+> chSeq 632 COMPLETED at 29,638b with the GENERATIVE M1 struct, ZERO BunchIsError /
+> ReceiveProperties failures / connection closes; the three storage windows (13,338/15,652/
+> 18,694) and the component window (78,235) completed exactly as in baseline; user verdict
+> "working as it was before". **r104d: BOTH GATES FLIPPED DEFAULT ON** - the morph struct
+> value emitted on the live path is 100% generated (17/17 offline + live ch19 clean). The
+> emitted-debt arc (~536,875 -> 29,350 at r103) now stands at **~2.3Kb**: what still replays
+> in the ch19 region is its STRUCTURAL WRAPPER only - the 487b SNA + the 8 small blocks
+> (actor/RandomChar-head/90b/5 markers, the G3c item); EVERY content block on the live path
+> is now emitted from state. Wrapper + probe deletion = the G3c/G5 remainders, not content
+> conversion. Rollback: `AOC_SYNTH_MORPH=0` (the whole morph block replays) - see the ladder
+> below.
+> The earlier history: r104c fixed the r104 fatal (fabricated helmet/cape present-form)
+> plus the FName number mapping + presetGuid-0 skip.
+>
+> ---- original r104 run notes (historical) ----
+> **r104 RUN 2026-11-20 FAILED (stamp r104, both gates ON, boonthug)** - the client
+> died at the morph block: `ReceiveProperties_r: Failed to receive property, BunchIsError -
+> Property=CharacterCustomization, Parent=4, Cmd=8, ReadHandle=7` -> `ReceivedBunch failed,
+> Closing connection` -> character select. DIAGNOSIS (offline, same day): the struct re-encode
+> itself is sound (the fixture gate still passes); the mapper FABRICATED a present-form the
+> genuine wire never carried - `bIsHelmetVisible`/`bIsCapeVisible` `[1][1b]`. The fixture rode
+> both pres bits 0 precisely BECAUSE TRUE is the client template default (boonthug shares it),
+> so the present value-width is unobserved; the wrong width desynced the reader mid-struct.
+> Secondary finding: the creator json keys map to the wire FName as CAPITALIZED base + number
+> N+1 of a trailing "_N" suffix (fixture pairing: 78/79 shared keys exact - `temples_Sharp_0`
+> -> (Temples_Sharp, 1), `racial_1` -> (Racial, 2)) - the pre-r104 "number always 0, key as-is"
+> reading would have silently missed every morph lookup even after the fatal was fixed.
+> **r104c SHIPPED THE FIXES: helmet/cape NEVER emitted; the FName mapping; presetGuid "0"
+> skipped** (store zero = template default = pres 0, the genuine server writes a DIFF, not the
+> full state). Offline: 17/17 morph+mapper tests incl. all fixture bit-exactness gates.
+> **RERUN below with stamp r104c.** If the rerun dies the SAME way, the remaining suspect is
+> the empty-blends `[0]` emission (unobserved state) - roll it to `[1][u32 0]` as the next
+> increment; the decisive pin for all unobserved forms is the v81e struct-interior trace.
+>
+> ---- original r104 plan (superseded in part by the above) ----
+>
+> TWO gates, both default OFF: `AOC_SYNTH_MORPH=1` +
 > `AOC_APPEARANCE_FROM_STORE=1`. Together they put the ch19 morph block's 26,950-bit payload
 > on the RUNG-3 path: the ord-7 `FCharacterCustomizationSaveData` struct value written by the
 > **M1 law** (`MorphBlockSynthesizer.WriteStructValue`) from the store's per-character
@@ -18,7 +55,8 @@
 ## Run
 
 1. `dotnet build AOC-ROTP-CS.sln`, restart the host, verify
-   `[HOST] BUILD STAMP: r104 ...` before login (standing rebuild law).
+   `[HOST] BUILD STAMP: r104c ...` before login (standing rebuild law - the r104 run's binary
+   is the one that died; r104c carries the mapper fixes).
 2. Start the host with BOTH flags: `AOC_SYNTH_MORPH=1 AOC_APPEARANCE_FROM_STORE=1`.
    Everything else default (the r99b/r101b/r102b generative defaults unchanged).
 3. **The character matters**: the store row must carry `CustomizationJson` — that is written
