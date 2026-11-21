@@ -78,6 +78,24 @@ public sealed class AppearanceCustomization
     public ulong? NailColor;                // ord 34
     public float? NailOpacity;              // ord 35
 
+    // RUNG-3 (2026-11-20, the M1 struct law): the live struct carries two more scalars
+    // the stale Dumper-7 dump lacks - the v31 in-memory dump shows them between
+    // FacialHairGradient and NailColor (memory 0xB0/0xB8), and the wire walk tiles the
+    // pres-slots @1021 (skipped) / @1022 (present-zero f32). The creator json's
+    // racialHorns / racialHornsLength keys land here.
+    public ulong? RacialHorns;
+    public float? RacialHornsLength;
+
+    /// <summary>bIsHelmetVisible / bIsCapeVisible (the M1 law: two bare presence bits
+    /// after the blend array, @2135/@2136 in the fixture - memory TRUE/TRUE = the
+    /// template default = pres 0). THE PRESENT FORM IS UNOBSERVED AND MUST NOT BE EMITTED
+    /// (r104 LIVE): the fabricated [1][1b] desynced the client's struct reader mid-value
+    /// (BunchIsError at Cmd=8 ReadHandle=7 -> ConnectionLost). The store mapper therefore
+    /// leaves these null (the creator's TRUE/TRUE = the default = pres 0 anyway); a writer
+    /// that may ride them waits for a v81e/IDA pin.</summary>
+    public bool? HelmetVisible;
+    public bool? CapeVisible;
+
     public List<DecalData> Decals = [];              // ord 36 (array-as-leaf, [u32 count])
     public List<DecalBlendGroup> DecalBlendGroups = [];  // ord 37 (array-as-leaf, [u32 count])
     public int? Gender;                     // ord 38, 1 bit
@@ -95,6 +113,11 @@ public sealed class AppearanceCustomization
     /// target; until then these bits come from the genuine fixture slice [81..26942).</summary>
     public byte[]? GenuineStructBits;
     public int GenuineStructBitsLen;
+
+    /// <summary>RUNG-3 (2026-11-20): when true, Build writes the ord-7 struct value with
+    /// <see cref="WriteStructValue"/> (the M1 law - the store mapper sets this) instead
+    /// of slicing <see cref="GenuineStructBits"/>. Takes precedence when both are set.</summary>
+    public bool GenerativeStruct;
 }
 
 /// <summary>
@@ -123,41 +146,6 @@ public sealed class AppearanceCustomization
 /// </summary>
 public static class MorphBlockSynthesizer
 {
-    // The ords of the scalar members in declaration order, with their wire kinds.
-    private static readonly (int Ord, string Name, string Kind)[] Scalars =
-    [
-        (6,  nameof(AppearanceCustomization.PresetGuid), "i64"),
-        (7,  nameof(AppearanceCustomization.RandomSeed), "i32"),
-        (8,  nameof(AppearanceCustomization.SkinColorHue), "f"),
-        (9,  nameof(AppearanceCustomization.SkinColorPigmentation), "f"),
-        (10, nameof(AppearanceCustomization.NormalDetailStrength01), "f"),
-        (11, nameof(AppearanceCustomization.NormalDetailStrength02), "f"),
-        (12, nameof(AppearanceCustomization.SkinSet), "i32"),
-        (13, nameof(AppearanceCustomization.EyeColor), "i64"),
-        (14, nameof(AppearanceCustomization.EyeShape), "i64"),
-        (15, nameof(AppearanceCustomization.ScleraShape), "i64"),
-        (16, nameof(AppearanceCustomization.Eyebrows), "i64"),
-        (17, nameof(AppearanceCustomization.HeadHair), "i64"),
-        (18, nameof(AppearanceCustomization.HeadHairRootColor), "i64"),
-        (19, nameof(AppearanceCustomization.HeadHairTipColor), "i64"),
-        (20, nameof(AppearanceCustomization.HeadHairLength), "f"),
-        (21, nameof(AppearanceCustomization.HeadHairContrast), "f"),
-        (22, nameof(AppearanceCustomization.HeadHairGradient), "f"),
-        (23, nameof(AppearanceCustomization.FacialHairLip), "i64"),
-        (24, nameof(AppearanceCustomization.FacialHairChin), "i64"),
-        (25, nameof(AppearanceCustomization.FacialHairCheek), "i64"),
-        (26, nameof(AppearanceCustomization.FacialHairLipLength), "f"),
-        (27, nameof(AppearanceCustomization.FacialHairChinLength), "f"),
-        (28, nameof(AppearanceCustomization.FacialHairCheekLength), "f"),
-        (29, nameof(AppearanceCustomization.EyelashLength), "f"),
-        (30, nameof(AppearanceCustomization.FacialHairRootColor), "i64"),
-        (31, nameof(AppearanceCustomization.FacialHairTipColor), "i64"),
-        (32, nameof(AppearanceCustomization.FacialHairContrast), "f"),
-        (33, nameof(AppearanceCustomization.FacialHairGradient), "f"),
-        (34, nameof(AppearanceCustomization.NailColor), "i64"),
-        (35, nameof(AppearanceCustomization.NailOpacity), "f"),
-    ];
-
     /// <summary>Build the content-block payload bits for the semantic appearance.</summary>
     public static byte[] Build(AppearanceCustomization c, out int bits)
     {
@@ -175,7 +163,15 @@ public static class MorphBlockSynthesizer
         // Without struct bits the chain = the 81-bit minimum (the guid record alone).
         WriteChainHead(w, 4);
         w.WriteUInt64(c.SharedAppearanceInfoGuid);
-        if (c.GenuineStructBits is { } structBits)
+        if (c.GenerativeStruct)
+        {
+            // RUNG-3 (2026-11-20): the ord-7 struct value written by the M1 law (see
+            // WriteStructValue) from the semantic model - no captured window involved.
+            w.WriteSip(7);
+            WriteStructValue(w, c);
+            w.WriteSip(0);
+        }
+        else if (c.GenuineStructBits is { } structBits)
         {
             w.WriteSip(7);
             w.WriteBitWindow(structBits, 0, c.GenuineStructBitsLen);
@@ -188,8 +184,7 @@ public static class MorphBlockSynthesizer
 
         // The changelist-record emitters (the [slot-50 handle][slot-51 NumPayloadBits]
         // [payload] form) = the DELTA-bunch channel per the v46 trace (the INITIAL chain
-        // consumes the whole payload); the tail writers (WriteDecals/WriteBlends/
-        // WriteFaceMorphs/WriteSections) stay for the rung-3 struct synth.
+        // consumes the whole payload).
 
         bits = w.BitPosition;
         return w.ToArray();
@@ -201,35 +196,144 @@ public static class MorphBlockSynthesizer
         w.WriteSip((ulong)firstOrd);
     }
 
-    private static void WriteScalarValue(Ue5BitWriter w, string kind, object value)
+    private static void WriteF32(Ue5BitWriter w, float v) =>
+        w.WriteBits(unchecked((ulong)BitConverter.SingleToInt32Bits(v)), 32);
+
+    // ==================== RUNG-3: THE M1 STRUCT LAW (2026-11-19/20) ====================
+    // The ord-7 0x202 struct-bulk value of FCharacterCustomizationSaveData, decoded
+    // end-to-end against the fresh Dumper-7 member order + the v31 in-memory dump of the
+    // fixture character (authoritative record: Debugging/output/G3-header-law-2026-11-19.txt;
+    // solvers Debugging/g3_header_{walk,dp,tail}.py). THE LAW, over the struct window
+    // (fixture bits [81..26942), i.e. the window written here starts at member 1):
+    //
+    //   scalar      [1b presence][raw value if present]   u64 = 64b, f32 = 32b raw LE,
+    //                                                     i32 = 32b
+    //   RandomSeed  [1b presence][48 raw bits]            the one width exception
+    //   array       [1b presence][u32 count][per element [1b element presence][native bits]]
+    //   vis bools   [1b presence][1b value]               present form never observed
+    //   sections    [1b presence][u32 count][count x ([u8 key][f64 X][f64 Y][f64 Z])]
+    //                                                     200b/entry, NO per-entry flag
+    //   morph map   [1b presence][u32 count][count x ([1b leading][u32 len incl NUL]
+    //                                                     [chars NUL][i32 number][f32 weight])]
+    //
+    // PRESENCE = "the value OVERRIDES the client's template default" — NOT non-zeroness.
+    // Fixture evidence: HeadHairContrast / FacialHairChinLength / FacialHairCheekLength /
+    // FacialHairContrast / RacialHornsLength ride PRESENT-ZERO (pres 1 + 32 zero bits,
+    // @529/@759/@792/@956/@1023) while ScleraShape/Eyebrows/HeadHair/FacialHairChin/
+    // EyelashLength/RacialHorns/NailColor/NailOpacity ride PRESENCE 0 (@362-364/@659/@824/
+    // @1021/@1055/@1056) — values identical (zero), presence decided by the template. In
+    // the model: null = skip (client keeps its default), non-null (even 0.0/0) = override.
+    // Array elements are the exception: element-presence = "element differs from all-zero"
+    // (fixture blend[0] = {0,0,0} rides pres 0 @1973 while el1 @1974 rides pres 1).
+    // Empty list -> array pres 0 (unobserved, documented assumption). The struct value
+    // ends EXACTLY with the last member bit — the fixture's map entries end @26942 = the
+    // window end; the trailing 8 bits [26942..26950) are the chain's ord-0, written by
+    // Build, NOT part of this window. Gender/Race/Class are RepSkip: NEVER on the wire.
+    // The 424b decal / 160b blend element forms keep the E-B round-9 native layout
+    // (vtable+176 leaf serializer, 32-bit LE floats; decal[0] @1091 value-verbatim).
+
+    /// <summary>Write the ord-7 struct value (the M1 law) for a semantic appearance.
+    /// Field order = the FCharacterCustomizationSaveData declaration order of the LIVE
+    /// struct (v31 dump; the stale Dumper-7 lacks the RacialHorns pair).</summary>
+    public static void WriteStructValue(Ue5BitWriter w, AppearanceCustomization c)
     {
-        switch (kind)
-        {
-            case "i64":
-                // The nullable members box as ulong?/int?/float? — Convert handles any of them.
-                w.WriteUInt64(Convert.ToUInt64(value, System.Globalization.CultureInfo.InvariantCulture));
-                break;
-            case "i32":
-                w.WriteBits(unchecked((ulong)Convert.ToInt32(value, System.Globalization.CultureInfo.InvariantCulture)), 32);
-                break;
-            // The chain-form float = 64 raw bits: the double reinterpreted (the vtable+200
-            // 8-byte reader; fixture-confirmed by the sane scalar doubles).
-            case "f":
-                w.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits((double)(float)value)));
-                break;
-            default:
-                throw new NotSupportedException(kind);
-        }
+        WritePresU64(w, c.PresetGuid);
+        w.WriteBit(c.RandomSeed is not null ? 1 : 0);
+        if (c.RandomSeed is { } seed) w.WriteBits((ulong)(uint)seed, 48);   // u48 (u32 + u16 = 0)
+        WritePresF32(w, c.SkinColorHue);
+        WritePresF32(w, c.SkinColorPigmentation);
+        WritePresF32(w, c.NormalDetailStrength01);
+        WritePresF32(w, c.NormalDetailStrength02);
+        WritePresI32(w, c.SkinSet);
+        WritePresU64(w, c.EyeColor);
+        WritePresU64(w, c.EyeShape);
+        WritePresU64(w, c.ScleraShape);
+        WritePresU64(w, c.Eyebrows);
+        WritePresU64(w, c.HeadHair);
+        WritePresU64(w, c.HeadHairRootColor);
+        WritePresU64(w, c.HeadHairTipColor);
+        WritePresF32(w, c.HeadHairLength);
+        WritePresF32(w, c.HeadHairContrast);
+        WritePresF32(w, c.HeadHairGradient);
+        WritePresU64(w, c.FacialHairLip);
+        WritePresU64(w, c.FacialHairChin);
+        WritePresU64(w, c.FacialHairCheek);
+        WritePresF32(w, c.FacialHairLipLength);
+        WritePresF32(w, c.FacialHairChinLength);
+        WritePresF32(w, c.FacialHairCheekLength);
+        WritePresF32(w, c.EyelashLength);
+        WritePresU64(w, c.FacialHairRootColor);
+        WritePresU64(w, c.FacialHairTipColor);
+        WritePresF32(w, c.FacialHairContrast);
+        WritePresF32(w, c.FacialHairGradient);
+        WritePresU64(w, c.RacialHorns);
+        WritePresF32(w, c.RacialHornsLength);
+        WritePresU64(w, c.NailColor);
+        WritePresF32(w, c.NailOpacity);
+
+        // TArray<FCharacterCustomizationDecalData> (pres @1057, count @1058, elements @1091/@1516).
+        WriteDecalArray(w, c.Decals);
+        // TArray<FCharacterDecalBlendGroup> (pres @1940, count @1941, elements @1973-pres/@1975).
+        WriteBlendArray(w, c.DecalBlendGroups);
+
+        // bIsHelmetVisible @2135 / bIsCapeVisible @2136: fixture both pres 0 (memory TRUE/
+        // TRUE = the template default). The present-form value bit was never observed.
+        w.WriteBit(c.HelmetVisible is not null ? 1 : 0);
+        if (c.HelmetVisible is { } helmet) w.WriteBit(helmet ? 1 : 0);
+        w.WriteBit(c.CapeVisible is not null ? 1 : 0);
+        if (c.CapeVisible is { } cape) w.WriteBit(cape ? 1 : 0);
+
+        // TMap<EFCharacterCustomizationBodySections, FVector> (pres @2137, count @2138 = 30,
+        // entries @2170+200i, end @8170 exactly).
+        WriteSectionsMap(w, c.SectionsValues);
+
+        // TMap<FName, float> FaceMorphWeightMaps (pres @8170, count @8171 = 83, first
+        // entry's leading bit @8203, entries end @26942 exactly).
+        WriteMorphMap(w, c.FaceMorphWeightMaps);
     }
 
-    /// <summary>The ord-36 value: sub_16D55F0 = [raw u32 count] then per element the
-    /// inner FStructProperty's vtable+176 native serializer — the 424-bit flat decal
-    /// with 32-bit LE floats (E-B round 9, value-confirmed).</summary>
-    private static void WriteDecals(Ue5BitWriter w, List<DecalData> decals)
+    private static void WritePresU64(Ue5BitWriter w, ulong? v)
     {
-        w.WriteUInt32((uint)decals.Count);
+        if (v is null) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteUInt64(v.Value);
+    }
+
+    private static void WritePresF32(Ue5BitWriter w, float? v)
+    {
+        if (v is null) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        WriteF32(w, v.Value);
+    }
+
+    private static void WritePresI32(Ue5BitWriter w, int? v)
+    {
+        if (v is null) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteBits(unchecked((ulong)(uint)v.Value), 32);
+    }
+
+    // The M1 element-presence rule: an element rides pres 0 iff EVERY field is zero
+    // (fixture blend[0] = {0,0,0} @1973). Records are reference types, so "the all-zero
+    // element" is this constant, never `default` (null).
+    private static readonly DecalData ZeroDecal = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    private static readonly DecalBlendGroup ZeroBlend = new(0, 0, 0);
+    private static bool IsZero(DecalData d) => d.Equals(ZeroDecal);
+    private static bool IsZero(DecalBlendGroup b) => b.Equals(ZeroBlend);
+
+    /// <summary>sub_16D55F0 = [1b pres][u32 count] then per element [1b element-presence]
+    /// + the inner FStructProperty's vtable+176 native serializer (424-bit flat decal,
+    /// 32-bit LE floats; E-B round 9 + the M1 fixture tiling @1090..1515).</summary>
+    private static void WriteDecalArray(Ue5BitWriter w, List<DecalData> decals)
+    {
+        if (decals.Count == 0) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteBits((uint)decals.Count, 32);
         foreach (DecalData d in decals)
         {
+            bool present = !IsZero(d);                   // all-zero element rides pres 0
+            w.WriteBit(present ? 1 : 0);
+            if (!present) continue;
             w.WriteUInt64(d.Guid);
             WriteF32(w, d.Strength);
             WriteF32(w, d.ScaleU);
@@ -244,48 +348,58 @@ public static class MorphBlockSynthesizer
         }
     }
 
-    /// <summary>The ord-37 value: [u32 count][160-bit native blends].</summary>
-    private static void WriteBlends(Ue5BitWriter w, List<DecalBlendGroup> blends)
+    /// <summary>The blends array under the same M1 array form (160-bit native elements;
+    /// the fixture's all-zero blend[0] rides pres 0 — the rule this encodes).</summary>
+    private static void WriteBlendArray(Ue5BitWriter w, List<DecalBlendGroup> blends)
     {
-        w.WriteUInt32((uint)blends.Count);
+        if (blends.Count == 0) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteBits((uint)blends.Count, 32);
         foreach (DecalBlendGroup b in blends)
         {
+            bool present = !IsZero(b);
+            w.WriteBit(present ? 1 : 0);
+            if (!present) continue;
             w.WriteUInt64(b.DecalAppearanceGuid);
             w.WriteUInt64(b.ColorGuid);
             WriteF32(w, b.Intensity);
         }
     }
 
-    private static void WriteF32(Ue5BitWriter w, float v) =>
-        w.WriteBits(unchecked((ulong)BitConverter.SingleToInt32Bits(v)), 32);
-
-    /// <summary>The ord-41 value: the fixture-extent-validated TMap<FName, float>
-    /// form: [SIP count][per pair [i32 len incl. NUL][chars][NUL][i32 number][i32 weight][1 pad]].</summary>
-    private static void WriteFaceMorphs(Ue5BitWriter w, List<FaceMorphWeight> morphs)
+    /// <summary>SectionsValues: [1b pres][u32 count][count x ([u8 section key][f64 X]
+    /// [f64 Y][f64 Z])] — 200b/entry, NO per-entry presence flag (keys 0..29 verified
+    /// one-by-one against the fixture; entry 29 ends the region @8170 exactly).</summary>
+    private static void WriteSectionsMap(Ue5BitWriter w, List<SectionValue> sections)
     {
-        w.WriteSip((ulong)morphs.Count);
-        foreach (FaceMorphWeight m in morphs)
-        {
-            byte[] chars = [.. System.Text.Encoding.ASCII.GetBytes(m.Name), 0];
-            w.WriteBits((ulong)chars.Length, 32);
-            foreach (byte ch in chars) w.WriteBits(ch, 8);
-            w.WriteBits((ulong)(uint)m.Number, 32);
-            WriteF32(w, m.Weight);
-            w.WriteBit(0);
-        }
-    }
-
-    /// <summary>The ord-42 value: [SIP count][per pair [5-bit section enum][three 64-bit
-    /// doubles]] — the FVector = the three-double data-kind (sub_44E6B90 case 0xA..0x12).</summary>
-    private static void WriteSections(Ue5BitWriter w, List<SectionValue> sections)
-    {
-        w.WriteSip((ulong)sections.Count);
+        if (sections.Count == 0) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteBits((uint)sections.Count, 32);
         foreach (SectionValue s in sections)
         {
-            w.WriteBits((ulong)s.Section, 5);
+            w.WriteBits((ulong)s.Section, 8);
             w.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits(s.X)));
             w.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits(s.Y)));
             w.WriteUInt64(unchecked((ulong)BitConverter.DoubleToInt64Bits(s.Z)));
+        }
+    }
+
+    /// <summary>FaceMorphWeightMaps: [1b pres][u32 count][count x ([1b leading][u32 len
+    /// incl NUL][chars NUL][i32 number][f32 weight])]. The leading bit is 0 for all 83
+    /// fixture entries (meaning unobserved — the writer emits 0, the reader asserts 0).
+    /// NO trailing per-entry bit: the old "trailing 1b" was the NEXT entry's leading bit.</summary>
+    private static void WriteMorphMap(Ue5BitWriter w, List<FaceMorphWeight> morphs)
+    {
+        if (morphs.Count == 0) { w.WriteBit(0); return; }
+        w.WriteBit(1);
+        w.WriteBits((uint)morphs.Count, 32);
+        foreach (FaceMorphWeight m in morphs)
+        {
+            w.WriteBit(0);
+            byte[] chars = [.. System.Text.Encoding.ASCII.GetBytes(m.Name), 0];
+            w.WriteBits((uint)chars.Length, 32);
+            foreach (byte ch in chars) w.WriteBits(ch, 8);
+            w.WriteBits(unchecked((ulong)(uint)m.Number), 32);
+            WriteF32(w, m.Weight);
         }
     }
 
@@ -589,16 +703,10 @@ public static class MorphBlockSynthesizer
                         c.GenuineStructBits = blob;
                         c.GenuineStructBitsLen = ord7Len;
                         break;
-                    case 36: ReadDecals(ref r, c); break;
-                    case 37: ReadBlends(ref r, c); break;
-                    case 38: c.Gender = (int)r.ReadBits(1); break;
-                    case 39: c.Race = (int)r.ReadBits(4); break;
-                    case 40: c.Class = (int)r.ReadBits(5); break;
-                    case 41: ReadFaceMorphs(ref r, c); break;
-                    case 42: ReadSections(ref r, c); break;
-                    case 43: c.ForceHideHeldItems = r.ReadBit() != 0; break;
-                    case >= 6 and <= 35 and not 7: ReadScalar(ref r, c, ord); break;
                     default:
+                        // The retired per-member ord arms (6..43, one ord per struct member)
+                        // were part of the REFUTED 43-slot model — the members live INSIDE
+                        // the ord-7 struct value (the M1 law: WriteStructValue/ReadStructValue).
                         throw new FormatException($"unexpected ord {ord} @{r.Position} (the ords 1/2/3/5/8 are never emitted by Build)");
                 }
                 ord = ReadSip32(ref r);
@@ -617,76 +725,157 @@ public static class MorphBlockSynthesizer
         return checked((int)v.Value);
     }
 
-    private static void ReadScalar(ref Ue5BitReader r, AppearanceCustomization c, int ord)
+    /// <summary>The reader twin of <see cref="WriteStructValue"/> (the M1 law): parses a
+    /// struct window (the ord-7 value bits, e.g. the fixture's [81..26942)) into the
+    /// semantic model. Throws FormatException on any structural surprise and on any
+    /// under/over-consumption, so a law regression fails loudly. An element that rides
+    /// pres 0 comes back as the all-zero record (the writer's element rule re-skips it),
+    /// and a skipped scalar comes back null (= "client keeps the template default").</summary>
+    public static AppearanceCustomization ReadStructValue(byte[] data, int bits)
     {
-        var (_, Name, Kind) = Scalars[ord - 6];
-        // The arms must be explicitly object: with bare nullable numeric arms C# infers
-        // float? as the best common type (ulong→float and int→float are implicit numeric
-        // conversions) and silently converts every value to a float.
-        object v = Kind switch
+        Ue5BitReader r = new(data, bits);
+        AppearanceCustomization c = new();
+
+        c.PresetGuid = ReadPresU64(ref r);
+        if (r.ReadBit() != 0) c.RandomSeed = unchecked((int)(uint)r.ReadBits(48));
+        c.SkinColorHue = ReadPresF32(ref r);
+        c.SkinColorPigmentation = ReadPresF32(ref r);
+        c.NormalDetailStrength01 = ReadPresF32(ref r);
+        c.NormalDetailStrength02 = ReadPresF32(ref r);
+        c.SkinSet = ReadPresI32(ref r);
+        c.EyeColor = ReadPresU64(ref r);
+        c.EyeShape = ReadPresU64(ref r);
+        c.ScleraShape = ReadPresU64(ref r);
+        c.Eyebrows = ReadPresU64(ref r);
+        c.HeadHair = ReadPresU64(ref r);
+        c.HeadHairRootColor = ReadPresU64(ref r);
+        c.HeadHairTipColor = ReadPresU64(ref r);
+        c.HeadHairLength = ReadPresF32(ref r);
+        c.HeadHairContrast = ReadPresF32(ref r);
+        c.HeadHairGradient = ReadPresF32(ref r);
+        c.FacialHairLip = ReadPresU64(ref r);
+        c.FacialHairChin = ReadPresU64(ref r);
+        c.FacialHairCheek = ReadPresU64(ref r);
+        c.FacialHairLipLength = ReadPresF32(ref r);
+        c.FacialHairChinLength = ReadPresF32(ref r);
+        c.FacialHairCheekLength = ReadPresF32(ref r);
+        c.EyelashLength = ReadPresF32(ref r);
+        c.FacialHairRootColor = ReadPresU64(ref r);
+        c.FacialHairTipColor = ReadPresU64(ref r);
+        c.FacialHairContrast = ReadPresF32(ref r);
+        c.FacialHairGradient = ReadPresF32(ref r);
+        c.RacialHorns = ReadPresU64(ref r);
+        c.RacialHornsLength = ReadPresF32(ref r);
+        c.NailColor = ReadPresU64(ref r);
+        c.NailOpacity = ReadPresF32(ref r);
+
+        ReadDecalArray(ref r, c, bits);
+        ReadBlendArray(ref r, c, bits);
+
+        if (r.ReadBit() != 0) c.HelmetVisible = r.ReadBit() != 0;
+        if (r.ReadBit() != 0) c.CapeVisible = r.ReadBit() != 0;
+
+        // TMap sections: [pres][u32 count][count x 200b].
+        if (r.ReadBit() != 0)
         {
-            "i64" => (object)r.ReadUInt64(),
-            "i32" => (object)unchecked((int)r.ReadBits(32)),
-            "f" => (object)(float)BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64())),
-            _ => throw new NotSupportedException(Kind),
-        };
-        typeof(AppearanceCustomization).GetField(Name)!.SetValue(c, v);
+            int count = ReadCheckedCount(ref r, bits, 200, "SectionsValues");
+            for (int i = 0; i < count; i++)
+            {
+                int section = (int)r.ReadBits(8);
+                c.SectionsValues.Add(new SectionValue(section,
+                    BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64())),
+                    BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64())),
+                    BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64()))));
+            }
+        }
+
+        // TMap<FName, float> FaceMorphWeightMaps: [pres][u32 count][count x ([1b leading]
+        // [u32 len incl NUL][chars NUL][i32 number][f32 weight])]. Min per entry =
+        // 1 + 32 + 8 + 32 + 32 = 105 bits.
+        if (r.ReadBit() != 0)
+        {
+            int count = ReadCheckedCount(ref r, bits, 105, "FaceMorphWeightMaps");
+            for (int i = 0; i < count; i++)
+            {
+                int leading = (int)r.ReadBit();
+                if (leading != 0)
+                {
+                    throw new FormatException($"morph map entry {i} leading bit = 1 @{r.Position - 1} (unobserved; the 83 fixture entries are all 0)");
+                }
+                int len = checked((int)r.ReadBits(32));
+                if (len < 1 || (bits - r.Position) / 8 < len)
+                {
+                    throw new FormatException($"morph map entry {i} string length {len} out of range @{r.Position}");
+                }
+                var name = new System.Text.StringBuilder();
+                for (int k = 0; k < len; k++)
+                {
+                    byte ch = (byte)r.ReadBits(8);
+                    if (ch != 0) name.Append((char)ch);
+                    else if (k != len - 1) throw new FormatException($"embedded NUL in morph name pair {i}");
+                }
+                int number = unchecked((int)r.ReadBits(32));
+                float weight = ReadF32(ref r);
+                c.FaceMorphWeightMaps.Add(new FaceMorphWeight(name.ToString(), number, weight));
+            }
+        }
+
+        if (r.Position != bits)
+        {
+            throw new FormatException($"struct window under-consumed: reader at {r.Position}, window is {bits} bits");
+        }
+        return c;
     }
 
-    private static void ReadDecals(ref Ue5BitReader r, AppearanceCustomization c)
+    private static int ReadCheckedCount(ref Ue5BitReader r, int bits, int minEntryBits, string what)
     {
-        int count = checked((int)r.ReadBits(32));
+        long count = (long)r.ReadBits(32);
+        long remaining = bits - r.Position;
+        if (count < 0 || count * minEntryBits > remaining)
+        {
+            throw new FormatException($"{what} count {count} impossible with {remaining} bits left @{r.Position}");
+        }
+        return (int)count;
+    }
+
+    private static ulong? ReadPresU64(ref Ue5BitReader r) => r.ReadBit() != 0 ? r.ReadUInt64() : null;
+    private static float? ReadPresF32(ref Ue5BitReader r) => r.ReadBit() != 0 ? ReadF32(ref r) : null;
+    private static int? ReadPresI32(ref Ue5BitReader r) => r.ReadBit() != 0 ? unchecked((int)r.ReadBits(32)) : null;
+
+    private static void ReadDecalArray(ref Ue5BitReader r, AppearanceCustomization c, int bits)
+    {
+        if (r.ReadBit() == 0) return;
+        int count = ReadCheckedCount(ref r, bits, 425, "Decals");
         for (int i = 0; i < count; i++)
         {
+            if (r.ReadBit() == 0)
+            {
+                c.Decals.Add(ZeroDecal);                  // skipped element = all-zero
+                continue;
+            }
             c.Decals.Add(new DecalData(
                 r.ReadUInt64(), ReadF32(ref r), ReadF32(ref r), ReadF32(ref r), (byte)r.ReadBits(8),
                 r.ReadUInt64(), ReadF32(ref r), ReadF32(ref r), ReadF32(ref r), r.ReadUInt64(), ReadF32(ref r)));
         }
     }
 
-    private static void ReadBlends(ref Ue5BitReader r, AppearanceCustomization c)
+    private static void ReadBlendArray(ref Ue5BitReader r, AppearanceCustomization c, int bits)
     {
-        int count = checked((int)r.ReadBits(32));
+        if (r.ReadBit() == 0) return;
+        int count = ReadCheckedCount(ref r, bits, 161, "DecalBlendGroups");
         for (int i = 0; i < count; i++)
         {
+            if (r.ReadBit() == 0)
+            {
+                c.DecalBlendGroups.Add(ZeroBlend);
+                continue;
+            }
             c.DecalBlendGroups.Add(new DecalBlendGroup(r.ReadUInt64(), r.ReadUInt64(), ReadF32(ref r)));
         }
     }
 
+    // unchecked: a negative float's raw bits (e.g. the fixture's -0.30656 gradient =
+    // 0xBE9CEFBB) exceed int.MaxValue and would throw under `checked`.
     private static float ReadF32(ref Ue5BitReader r) =>
-        BitConverter.Int32BitsToSingle(checked((int)r.ReadBits(32)));
-
-    private static void ReadFaceMorphs(ref Ue5BitReader r, AppearanceCustomization c)
-    {
-        int count = ReadSip32(ref r);
-        for (int i = 0; i < count; i++)
-        {
-            int len = checked((int)r.ReadBits(32));
-            var name = new System.Text.StringBuilder();
-            for (int k = 0; k < len; k++)
-            {
-                byte ch = (byte)r.ReadBits(8);
-                if (ch != 0) name.Append((char)ch);
-                else if (k != len - 1) throw new FormatException($"embedded NUL in morph name pair {i}");
-            }
-            int number = checked((int)r.ReadBits(32));
-            float weight = ReadF32(ref r);
-            int pad = (int)r.ReadBit();
-            if (pad != 0) throw new FormatException($"nonzero pad bit in morph pair {i}");
-            c.FaceMorphWeightMaps.Add(new FaceMorphWeight(name.ToString(), number, weight));
-        }
-    }
-
-    private static void ReadSections(ref Ue5BitReader r, AppearanceCustomization c)
-    {
-        int count = ReadSip32(ref r);
-        for (int i = 0; i < count; i++)
-        {
-            int section = (int)r.ReadBits(5);
-            c.SectionsValues.Add(new SectionValue(section,
-                BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64())),
-                BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64())),
-                BitConverter.Int64BitsToDouble(unchecked((long)r.ReadUInt64()))));
-        }
-    }
+        BitConverter.Int32BitsToSingle(unchecked((int)r.ReadBits(32)));
 }

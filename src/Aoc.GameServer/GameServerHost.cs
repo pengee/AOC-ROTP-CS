@@ -248,7 +248,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r102b (registry gate FLIPPED DEFAULT ON - live-proven 2026-11-19: Quick Wit castable from the generative actionbar law-form; ch3 registry track CLOSED, emitted debt ~29,368). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r104d (rung-3 generative M1 morph struct FLIPPED DEFAULT ON - r104c run LIVE-PROVEN, ch19 clean; the ch19 region replay = its ~2.3K structural wrapper only). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

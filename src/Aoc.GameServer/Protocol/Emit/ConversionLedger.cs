@@ -135,7 +135,13 @@ public static class ConversionLedger
             nameof(AppearanceChainRegionProbe),
             () => AppearanceChainRegionProbe.ContentBits,                                     // 29,350
             LedgerState.Splicing, LedgerPhase.G3_AppearanceRung3AndWrapper,
-            "incl. the 26,950b morph block (G3a IDA = the ord-7 struct interior); name patch + bind splice are the generated carve-outs"),
+            "incl. the 26,950b morph block. RUNG-3 CLOSED 2026-11-20: the ord-7 struct interior = the M1 law "
+            + "(MorphBlockSynthesizer.WriteStructValue/ReadStructValue; record Debugging/output/G3-header-law-2026-11-19.txt), "
+            + "generative end-to-end bit-exact vs the genuine payload (MorphStructLawTests) - r104c LIVE PASSED "
+            + "(ch19 29,638b completed, zero errors, per-character store face) and the gates "
+            + "AOC_SYNTH_MORPH + AOC_APPEARANCE_FROM_STORE are DEFAULT ON since r104d: the morph struct value "
+            + "emitted on the live path is 100% GENERATED. Remaining region captured bits = the SNA + the 8 small "
+            + "blocks + the name-patch/bind carve-outs (probe deletion = G5)."),
         new(
             EmissionProvenance.Regions.Ch19AppearanceTail,
             nameof(AppearanceChainTailProbe),
@@ -171,9 +177,9 @@ public static class ConversionLedger
         new(
             EmissionProvenance.Regions.Ch3LoginConstants,
             nameof(PcPostOpenPropertyEmitter),
-            () => PcPostOpenPropertyEmitter.CapturedValueBitsTotal,                           // 3,467 (was 3,597)
+            () => PcPostOpenPropertyEmitter.CapturedValueBitsTotal,                           // 3,449 (h69 behind the retired gate only - camera law-formed at r103)
             LedgerState.Splicing, LedgerPhase.G1b_LoginConstants,
-            "RETIRED r74 (LIVE-PROVEN r73 A/B 2026-11-10: environment activates identically WITHOUT the h69 push - the default route now carries ONLY the camera 18b; default path 3,467 -> 18). h69 blob 3,449 = SDK-pinned (r63) ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&); decode did not close (shift-1-ASCII streaming-region path list + state tables = capture-session region state); blob kept ONLY behind AOC_SEND_H69_STATUS=1 until G5 deletion. Camera h50 18 RESOLVED at v81c 2026-11-18 (RPCRET param read: FName wire index 759 = \"Default\"; the 665/1331/2663 guesses were wrong; sub_1637EE0 misattribution also overturned - it is FField::GetFName). Remaining = the law-form re-encode of the RPC-call block. CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from the session clock)."),
+            "RETIRED r74 (LIVE-PROVEN r73 A/B 2026-11-10: environment activates identically WITHOUT the h69 push - the default route now carries ONLY the camera 18b; default path 3,467 -> 18). h69 blob 3,449 = SDK-pinned (r63) ClientUpdateMultipleLevelsStreamingStatusCompressed(const TArray<uint8>&); decode did not close (shift-1-ASCII streaming-region path list + state tables = capture-session region state); blob kept ONLY behind AOC_SEND_H69_STATUS=1 until G5 deletion. Camera h50 RESOLVED at v81c 2026-11-18 (RPCRET p0 = FName index 759 = \"Default\") + width-pinned at v81d (SIMP pos 1 tot 18 = [has][17b compact FName]); **CAMERA CONVERTED AT r103** - decomposed law-form (WriteCameraModeValue: has + compact-field 1331), BIT-IDENTICAL to the captured 0x0A67 window (identity test + the chSeq-992 golden test), SetCameraModeHex DELETED (ratchet -18). The 759->1331 index composition = IntrepidNet's compact-FName codec, BANKED as an IDA sub-job for full semantic closure (does not block the conversion - the mode constant Default is written on the narrated frame). DEFAULT-PATH CAPTURED FOR THIS REGION NOW 0. CONVERTED at r63: ClientSetTime 130b (two raw-flagged doubles from the session clock)."),
     ];
 
     /// <summary>Captured paths NOT on the default route: dead replays + diagnostics kept
@@ -213,10 +219,11 @@ public static class ConversionLedger
 
     /// <summary>The RATCHET. Set at r63 from the measured default-path debt
     /// (536,875 bits at the r63 audit; 536,745 after the G1b ClientSetTime conversion -
-    /// 2026-11-08). Lowering it is the conversion program's progress bar; raising it
+    /// 2026-11-08; 536,727 after the r103 camera law-form - SetCameraModeHex DELETED).
+    /// Lowering it is the conversion program's progress bar; raising it
     /// requires an explicit user decision - ConversionLedgerTests fails the build on any
     /// other growth. At G5 this reads 0 and the DefaultPath list is empty.</summary>
-    public const long BaselineDefaultPathDebtBits = 536_745;
+    public const long BaselineDefaultPathDebtBits = 536_727;
 
     /// <summary>Live measurement of the default-path debt, from the sources themselves.</summary>
     public static long DefaultPathDebtBits() => DefaultPath.Sum(e => e.CapturedBits());

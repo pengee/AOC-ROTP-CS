@@ -202,26 +202,34 @@ public static class AppearanceChainEmitter
         byte[] content = (byte[])AppearanceChainRegionProbe.Content.Clone();
         int contentBits = AppearanceChainRegionProbe.ContentBits;
 
-        // 2026-10-12 (E-C, round 10): AOC_SYNTH_MORPH = true replaces the region's captured
-        // morph-block payload with the grammar-synthesized one (MorphBlockSynthesizer —
-        // the IDA-decoded chain form; the head chain and the FaceMorph pair form are
-        // byte-exact against the fixture per MorphBlockSynthesizerTests). The rest of the
-        // region (the SNA + the other 8 blocks) stays verbatim until their emitters land;
-        // the default-off flag keeps the live-proven verbatim path the default.
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, false))
+        // 2026-10-12 (E-C, round 10); RUNG-3 GENERATIVE FLIPPED DEFAULT ON r104d
+        // (2026-11-20): replaces the region's captured morph-block payload with the
+        // synthesized one - the r104c live run completed ch19 (29,638b) with ZERO errors
+        // on the M1-law store emission (MorphBlockSynthesizer; MorphStructLawTests pin the
+        // bit-exactness). AOC_SYNTH_MORPH=0 is the rollback; a store row without json
+        // falls back to the rung-2 captured slice (warning, never a throw). The rest of
+        // the region (SNA + the other 8 blocks) stays verbatim until those emitters land.
+        // Rung bookkeeping for the provenance block below (2026-11-20): which model the
+        // morph splice actually shipped = whether the struct value was M1-generated.
+        bool morphFromStore = false;
+        int synthBits = 0;
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))   // FLIPPED DEFAULT ON r104d (2026-11-20 live PROOF)
         {
-            // RUNG-3 (2026-10-20i): when the sequencer loaded the selected character's
-            // CustomizationJson (AOC_APPEARANCE_FROM_STORE armed), the morph payload is
-            // synthesized from THAT - the per-character generated form - instead of the
-            // rung-2 captured struct slice (DefaultCustomization). Any json parse
-            // failure falls back to the rung-2 default (a warning, never a throw - the
-            // live-proven appearance must not die on a bad store row).
+            // RUNG-3 (2026-10-20i; the generative struct 2026-11-20): when the sequencer
+            // loaded the selected character's CustomizationJson (AOC_APPEARANCE_FROM_STORE
+            // armed), the mapper model carries GenerativeStruct = true and Build writes
+            // the ord-7 struct value with the M1 law (WriteStructValue) - NO captured bits
+            // anywhere in the morph block on this path. Without store json (or on a parse
+            // failure) the rung-2 DefaultCustomization rides the captured struct slice
+            // (a warning, never a throw - the live-proven appearance must not die on a
+            // bad store row).
             AppearanceCustomization synth;
             if (!string.IsNullOrEmpty(profile.AppearanceJson))
             {
                 try
                 {
                     synth = AppearanceStoreMapper.FromJson(profile.AppearanceJson);
+                    morphFromStore = synth.GenerativeStruct;
                     Console.WriteLine($"[Sequencer] AOC_APPEARANCE_FROM_STORE: the morph block synthesized from the store's CustomizationJson " +
                                       $"(race={synth.Race} gender={synth.Gender} class={synth.Class} morphs={synth.FaceMorphWeightMaps.Count} decals={synth.Decals.Count})");
                 }
@@ -235,11 +243,12 @@ public static class AppearanceChainEmitter
             {
                 synth = DefaultCustomization();
             }
-            byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out int synthBits);
+            byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out synthBits);
             content = MorphBlockSynthesizer.ReplaceMorphBlockPayload(content, contentBits, synthPayload, synthBits, out contentBits);
             // The rung marker: proves which form went out (the fixture-validated
             // chain-1 leaves only — see DefaultCustomization).
-            Console.WriteLine($"[Sequencer] AOC_SYNTH_MORPH: the synthetic morph block ({synthBits}b) spliced into the ch19 region ({contentBits}b)");
+            Console.WriteLine($"[Sequencer] AOC_SYNTH_MORPH: the synthetic morph block ({synthBits}b, " +
+                              $"{(morphFromStore ? "GENERATIVE M1 struct" : "rung-2 captured struct slice")}) spliced into the ch19 region ({contentBits}b)");
         }
 
         // 2026-10-20 (round 24): patch the BaseCharacterInfo block's name field (the
@@ -281,19 +290,21 @@ public static class AppearanceChainEmitter
             Console.WriteLine($"[Sequencer] AOC_BIND_RESOURCE_STORAGE: the ResourceStorage creation block ({resourceStorageBindBits}b) spliced into the ch19 region ({contentBits - resourceStorageBindBits} -> {contentBits}b)");
         }
 
-        // The provenance metric (2026-10-20i): the region rides captured from the probe,
-        // with two generated carve-outs - the name field the patch rewrote, and (when the
-        // morph splice ran) the morph-block chain head. The rung-2 GenuineStructBits are
-        // themselves a fixture slice, so they count as captured until the store-model
-        // interior lands.
+        // The provenance metric (2026-10-20i; rung-3 2026-11-20): the region rides captured
+        // from the probe, with generated carve-outs - the name field the patch rewrote,
+        // and the morph block. Rung-2 counts only the 89-bit chain head (its struct window
+        // is a fixture slice); on the store path the WHOLE synthesized payload counts —
+        // the ord-7 struct value is the M1-law WriteStructValue emission, zero captured bits
+        // (proven bit-exact against the genuine payload by MorphStructLawTests). The
+        // DEFAULT path (no AOC_SYNTH_MORPH) still rides rung-2 until the live A/B flips it.
         int regionGeneratedBits = 0;
         if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
         {
             regionGeneratedBits += System.Text.Encoding.ASCII.GetByteCount(profile.CharacterName) * 8 + 32 + 8;
         }
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, false))
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))
         {
-            regionGeneratedBits += 89;   // the splice's chain head ([flag][SIP4][guid][SIP7]...[SIP0] frame)
+            regionGeneratedBits += morphFromStore ? synthBits : 89;   // rung-3 full vs the rung-2 chain-head frame only
         }
         if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
         {

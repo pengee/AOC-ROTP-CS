@@ -124,8 +124,9 @@ public class ConversionLedgerTests
                 || current < ConversionLedger.BaselineDefaultPathDebtBits,
             $"debt ({current}) vs baseline ({ConversionLedger.BaselineDefaultPathDebtBits}): only a conversion commit may lower this, and it lowers both.");
         // And the r63 baseline value itself is locked to the measured sum:
-        // 536,875 at the audit - 130 (ClientSetTime converted at r63 G1b) = 536,745.
-        Assert.Equal(536_745, ConversionLedger.DefaultPathDebtBits());
+        // 536,875 at the audit - 130 (ClientSetTime converted at r63 G1b) = 536,745
+        // - 18 (camera h50 law-form at r103 - the SetCameraModeHex field DELETED).
+        Assert.Equal(536_727, ConversionLedger.DefaultPathDebtBits());
     }
 
     [Fact]

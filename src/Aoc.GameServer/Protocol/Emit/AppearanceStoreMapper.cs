@@ -1,12 +1,17 @@
-// RUNG-3 (2026-10-20i): the per-character appearance source. The XClient CreateCharacter
-// flow stores the client's own creator payload as Character.CustomizationJson - 41 keys
-// (camelCase) that map FIELD-FOR-FIELD onto AppearanceCustomization, the synthesizer's
-// semantic model: the ord-6..35 scalars (the color/design GUIDs as DECIMAL STRINGS), the
-// ord-36/37 decal arrays, the ord-38/39/40 gender/race/class (as the game's NAME STRINGS
-// -> the SDK enum indices), the ord-41 morph map (name -> weight), and the ord-42 body
-// sections. This mapper translates that json into the model MorphBlockSynthesizer.Build
-// consumes, so the ch19 morph block becomes per-character GENERATED emission instead of
-// the rung-2 captured struct slice.
+// RUNG-3 (2026-10-20i; the wire law = M1, 2026-11-20): the per-character appearance
+// source. The XClient CreateCharacter flow stores the client's own creator payload as
+// Character.CustomizationJson - keys (camelCase) that map FIELD-FOR-FIELD onto
+// AppearanceCustomization, the synthesizer's semantic model: the scalars (the color/design
+// GUIDs as DECIMAL STRINGS), the racialHorns/racialHornsLength pair (live struct members
+// the stale Dumper-7 dump lacks), the decal arrays, the gender/race/class (as the game's
+// NAME STRINGS -> the SDK enum indices - RepSkip, memory-only, never emitted), the morph
+// map (display key -> wire FName + number, see ToWireFaceMorph), and the body sections.
+// bIsHelmetVisible/bIsCapeVisible are READ but NEVER EMITTED (r104 live: the present form
+// is unobserved and a fabricated one desynced the client; TRUE/TRUE = template default).
+// This mapper translates that json into the model
+// MorphBlockSynthesizer.Build consumes and sets GenerativeStruct, so the ch19 morph
+// block's ord-7 struct value = the M1-law emission (WriteStructValue) instead of the
+// rung-2 captured struct slice.
 //
 // The SDK enum indices (Dumper-7 GameSystemsPlugin_structs.hpp):
 //   ECharacterGender:  Male=0, Female=1
@@ -70,7 +75,11 @@ public static class AppearanceStoreMapper
         AppearanceCustomization c = new()
         {
             SharedAppearanceInfoGuid = CapturedSharedAppearanceInfoGuid,
-            PresetGuid = GetGuid(root, "presetGuid"),
+            // The r104 LIVE lesson: presence = "OVERRIDES the client template" (the genuine
+            // server writes a DIFF, not the full state). presetGuid "0" = no preset = the
+            // template default - the genuine wire never rode it present; emit only a real
+            // (nonzero) preset guid.
+            PresetGuid = GetGuid(root, "presetGuid") is { } preset && preset != 0 ? preset : null,
             RandomSeed = GetInt(root, "randomSeed"),
             SkinColorHue = GetFloat(root, "skinColorHue"),
             SkinColorPigmentation = GetFloat(root, "skinColorPigmentation"),
@@ -98,9 +107,24 @@ public static class AppearanceStoreMapper
             FacialHairTipColor = GetGuid(root, "facialHairTipColor"),
             FacialHairContrast = GetFloat(root, "facialHairContrast"),
             FacialHairGradient = GetFloat(root, "facialHairGradient"),
+            RacialHorns = GetGuid(root, "racialHorns"),
+            RacialHornsLength = GetFloat(root, "racialHornsLength"),
             NailColor = GetGuid(root, "nailColor"),
             NailOpacity = GetFloat(root, "nailOpacity"),
+            // bIsHelmetVisible/bIsCapeVisible are DELIBERATELY NEVER EMITTED (the r104 live
+            // A/B proved why): the fixture rode both presence bits 0 because TRUE is the
+            // client template default - the PRESENT form (the value bits after the presence
+            // bit) was never observed, and the fabricated [1][1b] desynced the client's
+            // struct reader mid-value (ch19 ReceiveProperties_r BunchIsError, Cmd=8
+            // ReadHandle=7 -> ReceivedBunch FAILED -> ConnectionLost). Every observed
+            // creator payload carries TRUE/TRUE = the default = pres 0, so omitting is
+            // semantically exact too. Re-enable only after a v81e/IDA pin of the present
+            // form; the model fields + writer support stay for that day.
             ForceHideHeldItems = GetBool(root, "bForceHideHeldItems"),
+            // RUNG-3 (2026-11-20): the store path rides the generative M1 struct writer —
+            // no captured window. The rung-2 replay path survives only in the default
+            // model (AppearanceChainEmitter.DefaultCustomization) until the live A/B.
+            GenerativeStruct = true,
         };
 
         c.Gender = GetEnum(root, "gender", GenderByName);
@@ -141,10 +165,7 @@ public static class AppearanceStoreMapper
         {
             foreach (JsonProperty p in morphs.EnumerateObject())
             {
-                // The creator serializes the slider's full FName as the key (the "_0"
-                // suffixes are part of the morph name, not the FName disambiguation
-                // number) and only the weight as the value; the wire's number = 0.
-                c.FaceMorphWeightMaps.Add(new FaceMorphWeight(p.Name, 0, (float)p.Value.GetDouble()));
+                c.FaceMorphWeightMaps.Add(ToWireFaceMorph(p.Name, (float)p.Value.GetDouble()));
             }
         }
 
@@ -153,7 +174,7 @@ public static class AppearanceStoreMapper
             foreach (JsonProperty p in sections.EnumerateObject())
             {
                 if (!SectionByName.TryGetValue(p.Name, out int section)) { continue; }
-                // The ord-42 wire form = three 64-bit DOUBLES per section (the SDK's
+                // The M1 sections entry = [u8 key][three 64-bit DOUBLES] (the SDK's
                 // TMap<..., FVector> native form) - keep full double precision.
                 c.SectionsValues.Add(new SectionValue(
                     section,
@@ -164,6 +185,32 @@ public static class AppearanceStoreMapper
         }
 
         return c;
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex FNameNumberSuffix =
+        new(@"^(.+)_(\d+)$", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>Creator json key -> the wire FName (the r104 fixture pairing, replacing the
+    /// pre-r104 "number is always 0" reading). The json keys are the creator's display
+    /// strings; the wire carries the asset FName: first letter capitalized, and a trailing
+    /// "_N" suffix rides the FName NUMBER N+1. Fixture-proven across 78/79 shared keys:
+    /// temples_Sharp_0 -> (Temples_Sharp, 1), eyebrows_Shape1_0 -> (Eyebrows_Shape1, 1),
+    /// racial_1 -> (Racial, 2), temples_Width -> (Temples_Width, 0).</summary>
+    public static FaceMorphWeight ToWireFaceMorph(string key, float weight)
+    {
+        string name = key;
+        int number = 0;
+        System.Text.RegularExpressions.Match m = FNameNumberSuffix.Match(key);
+        if (m.Success)
+        {
+            name = m.Groups[1].Value;
+            number = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture) + 1;
+        }
+        if (name.Length > 0 && char.IsAscii(name[0]) && char.IsLower(name[0]))
+        {
+            name = char.ToUpperInvariant(name[0]) + name[1..];
+        }
+        return new FaceMorphWeight(name, number, weight);
     }
 
     private static ulong? GetGuid(JsonElement root, string name)

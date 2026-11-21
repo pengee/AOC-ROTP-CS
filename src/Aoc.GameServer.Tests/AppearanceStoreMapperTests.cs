@@ -83,7 +83,8 @@ namespace Aoc.GameServer.Tests
             AppearanceCustomization c = AppearanceStoreMapper.FromJson(SampleJson);
 
             // The scalars: floats, ints, and the decimal-string design GUIDs -> ulong.
-            Assert.Equal(0UL, c.PresetGuid);
+            // r104 LIVE fix: presetGuid "0" = the template default = NEVER emitted.
+            Assert.Null(c.PresetGuid);
             Assert.Equal(1454, c.RandomSeed);
             Assert.Equal(0.26217636f, c.SkinColorHue!.Value, 5);
             Assert.Equal(1, c.SkinSet);
@@ -105,10 +106,13 @@ namespace Aoc.GameServer.Tests
             Assert.Single(c.DecalBlendGroups);
             Assert.Equal(0.5228f, c.DecalBlendGroups[0].Intensity, 4);
 
-            // The morph map: name -> FaceMorphWeight(name, number 0, weight).
+            // The morph map: display key -> the WIRE FName (r104 fixture pairing: trailing
+            // "_N" rides the FName number N+1, first letter capitalized).
             Assert.Equal(4, c.FaceMorphWeightMaps.Count);
-            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "nose_Bridge_Hooked_0" && m.Number == 0 && m.Weight == 0f);
-            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "forehead_Round" && m.Weight == 0.41999999f);
+            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "Nose_Bridge_Hooked" && m.Number == 1 && m.Weight == 0f);
+            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "Temples_Sharp" && m.Number == 1 && m.Weight == 1f);
+            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "Temples_Width" && m.Number == 0 && Math.Abs(m.Weight - 0.7) < 1e-6);
+            Assert.Contains(c.FaceMorphWeightMaps, m => m.Name == "Forehead_Round" && m.Number == 0 && m.Weight == 0.41999999f);
 
             // The body sections: name -> enum index (none=0, thigh=4, cCount=29).
             Assert.Equal(3, c.SectionsValues.Count);
@@ -119,6 +123,31 @@ namespace Aoc.GameServer.Tests
             // The SharedAppearanceInfoGuid seeds from the captured value until the
             // per-race dig replaces it (see the mapper's class doc).
             Assert.Equal(AppearanceStoreMapper.CapturedSharedAppearanceInfoGuid, c.SharedAppearanceInfoGuid);
+        }
+
+        [Fact]
+        public void Helmet_Cape_Never_Ride_Presence()
+        {
+            // r104 LIVE: the fixture rode both presence bits 0 (TRUE = template default) and
+            // the present form is unobserved - the fabricated [1][1b] desynced the client's
+            // struct reader (BunchIsError Cmd=8). The mapper must leave them NULL even when
+            // the json says true (the SampleJson carries bIsHelmetVisible/bIsCapeVisible true).
+            AppearanceCustomization c = AppearanceStoreMapper.FromJson(SampleJson);
+            Assert.Null(c.HelmetVisible);
+            Assert.Null(c.CapeVisible);
+        }
+
+        [Fact]
+        public void FName_Key_Mapping_Matches_The_Fixture_Pairing()
+        {
+            // The r104 fixture pairing (78/79 shared keys exact): "_N" suffix -> number N+1,
+            // first letter capitalized, suffix stripped; no suffix -> number 0.
+            Assert.Equal(("Temples_Sharp", 1), (AppearanceStoreMapper.ToWireFaceMorph("temples_Sharp_0", 1).Name, AppearanceStoreMapper.ToWireFaceMorph("temples_Sharp_0", 1).Number));
+            Assert.Equal(("Racial", 2), (AppearanceStoreMapper.ToWireFaceMorph("racial_1", 0).Name, AppearanceStoreMapper.ToWireFaceMorph("racial_1", 0).Number));
+            Assert.Equal(("Racial", 3), (AppearanceStoreMapper.ToWireFaceMorph("racial_2", 0).Name, AppearanceStoreMapper.ToWireFaceMorph("racial_2", 0).Number));
+            Assert.Equal(("Eyebrows_Shape1", 1), (AppearanceStoreMapper.ToWireFaceMorph("eyebrows_Shape1_0", 0).Name, AppearanceStoreMapper.ToWireFaceMorph("eyebrows_Shape1_0", 0).Number));
+            Assert.Equal(("Temples_Width", 0), (AppearanceStoreMapper.ToWireFaceMorph("temples_Width", 0).Name, AppearanceStoreMapper.ToWireFaceMorph("temples_Width", 0).Number));
+            Assert.Equal(("Jowls", 1), (AppearanceStoreMapper.ToWireFaceMorph("jowls_0", 0).Name, AppearanceStoreMapper.ToWireFaceMorph("jowls_0", 0).Number));
         }
 
         [Fact]

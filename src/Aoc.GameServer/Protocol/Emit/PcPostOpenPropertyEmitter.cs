@@ -128,14 +128,27 @@ namespace Aoc.GameServer.Protocol.Emit
         private const int SetTimeBits = 130;
 
         // r63 G1b: SetTimeHex DELETED - ClientSetTime is generative now (BuildSetTimeContent).
-        private const string SetCameraModeHex = "670A00";
+        // r103: SetCameraModeHex DELETED - the camera ships as the decomposed law-form below.
         private const int SetCameraModeBits = 18;
+
+        /// <summary>The Default camera mode's compact-FName wire field (17 bits, v81c/v81d-verified
+        /// to resolve in-client to FName index 759 = "Default"; index->field composition = the
+        /// banked IntrepidNet compact-FName-codec IDA sub-job).</summary>
+        internal const ulong CameraDefaultModeWireField = 1331;
+
+        /// <summary>r103: the ClientSetCameraMode value region = [1b has][17b compact FName].</summary>
+        internal static void WriteCameraModeValue(Ue5BitWriter x)
+        {
+            x.WriteBit(1);                                // the FName param presence bit (v81d SIMP at pos 1)
+            x.WriteBits(CameraDefaultModeWireField, 17);  // the compact FName field ("Default")
+        }
 
         /// <summary>The captured-value debt this emitter ships per login (the r63
         /// ConversionLedger measurement point). SetTime (130b) converted at r63 G1b;
-        /// remaining: h69 (3,449 - compressed TArray&lt;uint8&gt; codec, SDK-pinned r63)
-        /// + the camera FName (18 - form candidates banked, see BuildRestartCameraContent).</summary>
-        internal static long CapturedValueBitsTotal => StreamingStatusBits + SetCameraModeBits;
+        /// the camera FName (18b) converted at r103 (decomposed law-form, bit-identical).
+        /// Remaining listed: h69 (3,449 - compressed TArray&lt;uint8&gt; codec, SDK-pinned r63)
+        /// behind the retired-by-default AOC_SEND_H69_STATUS gate, until G5 field deletion.</summary>
+        internal static long CapturedValueBitsTotal => StreamingStatusBits;
 
         /// <summary>
         /// Write one [0][1] delta block carrying a single RPC entry: the shared-SIP envelope
@@ -255,21 +268,17 @@ namespace Aoc.GameServer.Protocol.Emit
                 x.WriteBit(1);                        // the export flag (the ClientSetHUD-proven form)
                 IntrepidNetGuid.Write(x, pawnGuid);   // the 128-bit pawn guid
             }, 129);
-            WriteRpcBlock(w, SetCameraModeHandle, x => WriteHexValue(x, SetCameraModeHex, SetCameraModeBits), SetCameraModeBits);
-            // r63 G1b decode pass: the signature is the ENGINE APlayerController::
-            // ClientSetCameraMode(class FName NewCamMode) (Engine_classes.hpp:29968) - so
-            // the 18 bits are a packed FName, NOT an enum id as first assumed. Leading bit
-            // = 1; the remaining 17 bits read LSB-first as 1331 = 2*665+1 (the h<<1
-            // handle-style packing candidate) - but index 1331 has no entry in the sparse
-            // fname_dictionary and the generic FName wire form (FNameResolver.ReadFName:
-            // [1][SIP]) cannot parse an 18-bit window (the byte-aligned SIP overflows), so
-            // the exact form needs the client-side FName unpacker (compare the ReceivedRPC
-            // FName read sub_1637EE0) or the pawn's registered camera-mode FName list.
-            // r73 investigation: the CURRENT on-disk fname_dictionary.json (851,279 entries,
-            // max index 14,984,256) has NO entry at any candidate index (665 / 1331 / 2663) -
-            // the dictionary is a sparse subset, so name resolution stays offline-blocked.
-            // Until decoded it stays declared captured debt (18 bits) in the ledger.
-            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3LoginConstants, SetCameraModeBits);
+            WriteRpcBlock(w, SetCameraModeHandle, WriteCameraModeValue, SetCameraModeBits);
+            // r103 LAW-FORM (v81d-narrated + v81c/v81d RPCRET double-pinned): the value region is
+            // [1b param-has][17b compact-FName field] - the SIMP line read at pos 1 with tot 18
+            // (width straight from the trace) and RPCRET p0 = 759 = the in-memory FName "Default"
+            // in BOTH instrument runs. The 759 -> 1331 index composition is IntrepidNet's compact
+            // FName codec (the r63/r73 dictionary hunt stayed offline-blocked: sparse dictionary,
+            // no entry at 665/1331/2663; sub_1637EE0 was FField::GetFName, not the unpacker) - the
+            // composition rule is a banked IDA sub-job for FULL semantic closure. We encode the
+            // mode CONSTANT Default on the narrated frame - bit-identical to the captured 0x0A67
+            // window (identity test + the r45-era golden test LoginResponse_RestartCamera_...).
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3LoginConstants, SetCameraModeBits);
             return (w.ToArray(), w.BitPosition);
         }
 

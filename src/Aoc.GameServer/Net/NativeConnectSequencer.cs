@@ -239,11 +239,11 @@ public sealed class NativeConnectSequencer : IDisposable
             CharacterName = selected?.Name ?? "StevenSharif",
             PcChSequence = (ushort) ((session.InReliableBase + 1) & 0x3FF),
             IsGm = session.IsGm,
-            // RUNG-3 (2026-10-20i): the store's creator payload drives the ch19 morph
-            // block when AOC_APPEARANCE_FROM_STORE is armed (default OFF - the rung-2
-            // captured struct slice stays the default until the live test proves the
-            // synthesized per-character form).
-            AppearanceJson = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_APPEARANCE_FROM_STORE, false)
+            // RUNG-3 (2026-10-20i; FLIPPED DEFAULT ON r104d 2026-11-20): the store's creator
+            // payload drives the ch19 morph block - the r104c live run proved the per-
+            // character M1 emission (ch19 completed, zero errors). A row without json falls
+            // back to the rung-2 slice in the emitter (warning, never a throw).
+            AppearanceJson = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_APPEARANCE_FROM_STORE, true)
                 ? selected?.CustomizationJson
                 : null,
         };

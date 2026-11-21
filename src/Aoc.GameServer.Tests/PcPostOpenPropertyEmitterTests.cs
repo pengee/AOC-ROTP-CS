@@ -325,6 +325,27 @@ public class PcPostOpenPropertyEmitterTests
         Assert.Equal(Block().Pawn, obj);
         Assert.Equal(60u, srv);
         Assert.Equal(Aoc.GameServer.Protocol.Emit.SpawnEmitters.RandomHash(Block().Pawn), rnd);
-        AssertBitsEqual(genuine, 173, content, 173, 46);  // the ClientSetCameraMode block (the genuine's value verbatim)
+        AssertBitsEqual(genuine, 173, content, 173, 46);  // the ClientSetCameraMode block (bit-identical since the r103 law-form)
+    }
+
+    [Fact]
+    public void CameraValue_LawForm_Decomposes_To_The_Captured_Window()
+    {
+        // r103 (v81d SIMP pos=1 tot=18; RPCRET p0=759 "Default" in v81c AND v81d): the value
+        // region = [1b param-has][17b compact-FName field]. The captured window (SetCameraModeHex
+        // "670A00" = LE bit-stream 0x0A67) decomposes EXACTLY: has = 1, field = 0x0A67>>1 = 1331.
+        Ue5BitWriter w = new(4);
+        PcPostOpenPropertyEmitter.WriteCameraModeValue(w);
+        Assert.Equal(18, w.BitPosition);
+        byte[] v = w.ToArray();
+        for (int i = 0; i < 18; i++)
+        {
+            int mine = (v[i >> 3] >> (i & 7)) & 1;
+            int capture = (0x0A67 >> i) & 1;
+            Assert.True(mine == capture, $"camera value bit {i}: law-form {mine} capture {capture}");
+        }
+        // The structural pieces under the narrated law:
+        Assert.Equal(1, (v[0] >> 0) & 1);                                   // the presence bit
+        Assert.Equal(1331UL, PcPostOpenPropertyEmitter.CameraDefaultModeWireField);   // "Default" (in-memory idx 759)
     }
 }
