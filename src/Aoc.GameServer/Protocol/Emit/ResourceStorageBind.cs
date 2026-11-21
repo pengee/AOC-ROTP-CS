@@ -137,14 +137,21 @@ public static class ResourceStorageBind
         Ue5BitWriter w = new(content.Length + 64);
         for (int i = 0; i < insertAt; i++) { w.WriteBit((content[i >> 3] >> (i & 7)) & 1); }
         int blockStart = w.BitPosition;
-        PcV3BlockGenerator.WriteSubObjectDynamic(w, new FIntrepidNetworkGUID
-        {
-            ObjectId = CapturedObjId,
-            ServerId = CapturedServerId,
-            Randomizer = CapturedRandomizer,
-        }, ClassGuid());
+        WriteCreationBlock(w);
         addedBits = w.BitPosition - blockStart;
         for (int i = insertAt; i < contentBits; i++) { w.WriteBit((content[i >> 3] >> (i & 7)) & 1); }
         return w.ToArray();
     }
+
+    /// <summary>Write the creation block standalone (G3c r105: the generative wrapper emits it
+    /// inline right after its own marker blocks - same bits, no content walk).</summary>
+    public static void WriteCreationBlock(Ue5BitWriter w) => PcV3BlockGenerator.WriteSubObjectDynamic(
+        w,
+        new FIntrepidNetworkGUID
+        {
+            ObjectId = CapturedObjId,
+            ServerId = CapturedServerId,
+            Randomizer = CapturedRandomizer,
+        },
+        ClassGuid());
 }

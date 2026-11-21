@@ -172,6 +172,31 @@ public static class AppearanceChainEmitter
         return _rung2Default;
     }
 
+    /// <summary>The morph model for this spawn (G3c r105: extracted from the splice block so
+    /// the wrapper path and the legacy splice path share it). Store json (armed by
+    /// AOC_APPEARANCE_FROM_STORE) -> the M1-law model (fromStore = true); absent json or a
+    /// parse failure -> the rung-2 DefaultCustomization (fromStore = false, warning only).</summary>
+    private static AppearanceCustomization BuildMorphModel(SpawnProfile profile, out bool fromStore)
+    {
+        fromStore = false;
+        if (!string.IsNullOrEmpty(profile.AppearanceJson))
+        {
+            try
+            {
+                AppearanceCustomization synth = AppearanceStoreMapper.FromJson(profile.AppearanceJson);
+                fromStore = synth.GenerativeStruct;
+                Console.WriteLine($"[Sequencer] AOC_APPEARANCE_FROM_STORE: the morph block synthesized from the store's CustomizationJson " +
+                                  $"(race={synth.Race} gender={synth.Gender} class={synth.Class} morphs={synth.FaceMorphWeightMaps.Count} decals={synth.Decals.Count})");
+                return synth;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE json parse failed ({ex.Message}); falling back to the rung-2 captured struct");
+            }
+        }
+        return DefaultCustomization();
+    }
+
     /// <summary>
     /// Build the ch19 chain: fragA = the exports-only partial-initial open (the appearance
     /// leaf, the ch4 7th-entry form), then the content fragments carrying
@@ -199,21 +224,51 @@ public static class AppearanceChainEmitter
         // archetype/level are STATIC guids (sid=0, rnd=0) the client resolves from its own
         // asset data (the same form the level was resolved by). The genuine ch19 = this
         // content in 4 fragments at exactly the 7616-bit boundaries (7616*3 + 6502).
-        byte[] content = (byte[])AppearanceChainRegionProbe.Content.Clone();
-        int contentBits = AppearanceChainRegionProbe.ContentBits;
+        // G3c (r105, 2026-11-20): THE GENERATIVE WRAPPER (docs/plans G3c) - the last captured
+        // emission on the live path. When armed, the region-955 content is built END-TO-END
+        // from OUR session state by Ch19WrapperEmitter (the SNA + all 9 blocks; law:
+        // G3cWrapperLawTests + Debugging/output/v81b_walk_table_ch19_region.md + the tile in
+        // Debugging/output/g3c_wrapper_tile.md); the probe is never read and ApplyGuidRemaps
+        // is skipped (the wrapper writes the session triples directly). The morph splice,
+        // the name patch and the bind splice below are all skipped - the wrapper emits the
+        // profile name and includes the bind block. FLIPPED DEFAULT ON r105b (the live A/B
+        // PASSED 2026-11-21: in-world on-par with the r104d baseline, zero BunchIsError /
+        // ReceiveProperties / ConnectionLost hits in ClientLogs/AOC.log). 0 = the r104d replay.
+        bool wrapper = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_WRAPPER_GENERATIVE, true);
+        byte[] content;
+        int contentBits;
+        bool morphFromStore = false;
+        int synthBits = 0;
+        if (wrapper)
+        {
+            AppearanceCustomization wSynth = BuildMorphModel(profile, out morphFromStore);
+            byte[] wPayload = MorphBlockSynthesizer.Build(wSynth, out synthBits);
+            content = Ch19WrapperEmitter.Build(
+                Ch19WrapperEmitter.ForSession(block, GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true)),
+                profile.CharacterName, wPayload, synthBits,
+                GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true), out contentBits);
+            // Provenance: everything the wrapper wrote is generated EXCEPT the rung-2 struct
+            // window when the store json was absent (the chain head's 89 bits are ours).
+            int wrapperCaptured = morphFromStore ? 0 : Math.Max(0, synthBits - 89);
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceRegion, wrapperCaptured);
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits - wrapperCaptured);
+            Console.WriteLine($"[Sequencer] AOC_CH19_WRAPPER_GENERATIVE: the ch19 region-955 wrapper emitted GENERATIVE end-to-end " +
+                              $"({contentBits}b; morph {synthBits}b {(morphFromStore ? "M1-STORE" : "rung-2 struct window")}; name '{profile.CharacterName}')");
+        }
+        else
+        {
+            content = (byte[])AppearanceChainRegionProbe.Content.Clone();
+            contentBits = AppearanceChainRegionProbe.ContentBits;
+        }
 
         // 2026-10-12 (E-C, round 10); RUNG-3 GENERATIVE FLIPPED DEFAULT ON r104d
         // (2026-11-20): replaces the region's captured morph-block payload with the
         // synthesized one - the r104c live run completed ch19 (29,638b) with ZERO errors
         // on the M1-law store emission (MorphBlockSynthesizer; MorphStructLawTests pin the
         // bit-exactness). AOC_SYNTH_MORPH=0 is the rollback; a store row without json
-        // falls back to the rung-2 captured slice (warning, never a throw). The rest of
-        // the region (SNA + the other 8 blocks) stays verbatim until those emitters land.
-        // Rung bookkeeping for the provenance block below (2026-11-20): which model the
-        // morph splice actually shipped = whether the struct value was M1-generated.
-        bool morphFromStore = false;
-        int synthBits = 0;
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))   // FLIPPED DEFAULT ON r104d (2026-11-20 live PROOF)
+        // falls back to the rung-2 captured slice (warning, never a throw). Skipped in
+        // wrapper mode (the wrapper carries the same morph payload in its own block 8).
+        if (!wrapper && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))   // FLIPPED DEFAULT ON r104d (2026-11-20 live PROOF)
         {
             // RUNG-3 (2026-10-20i; the generative struct 2026-11-20): when the sequencer
             // loaded the selected character's CustomizationJson (AOC_APPEARANCE_FROM_STORE
@@ -223,26 +278,7 @@ public static class AppearanceChainEmitter
             // failure) the rung-2 DefaultCustomization rides the captured struct slice
             // (a warning, never a throw - the live-proven appearance must not die on a
             // bad store row).
-            AppearanceCustomization synth;
-            if (!string.IsNullOrEmpty(profile.AppearanceJson))
-            {
-                try
-                {
-                    synth = AppearanceStoreMapper.FromJson(profile.AppearanceJson);
-                    morphFromStore = synth.GenerativeStruct;
-                    Console.WriteLine($"[Sequencer] AOC_APPEARANCE_FROM_STORE: the morph block synthesized from the store's CustomizationJson " +
-                                      $"(race={synth.Race} gender={synth.Gender} class={synth.Class} morphs={synth.FaceMorphWeightMaps.Count} decals={synth.Decals.Count})");
-                }
-                catch (Exception ex)
-                {
-                    Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE json parse failed ({ex.Message}); falling back to the rung-2 captured struct");
-                    synth = DefaultCustomization();
-                }
-            }
-            else
-            {
-                synth = DefaultCustomization();
-            }
+            AppearanceCustomization synth = BuildMorphModel(profile, out morphFromStore);
             byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out synthBits);
             content = MorphBlockSynthesizer.ReplaceMorphBlockPayload(content, contentBits, synthPayload, synthBits, out contentBits);
             // The rung marker: proves which form went out (the fixture-validated
@@ -258,7 +294,7 @@ public static class AppearanceChainEmitter
         // on the capture-form guid 0x9DCCA4. Gated AOC_PATCH_CHAR_NAME (default on);
         // an anchor mismatch inside returns the content verbatim (a warning, never a
         // throw - the spawn must not die on a moved anchor).
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
+        if (!wrapper && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
         {
             content = MorphBlockSynthesizer.ReplaceCharacterName(content, contentBits, profile.CharacterName, out contentBits, out bool namePatched);
             Console.WriteLine(namePatched
@@ -276,7 +312,7 @@ public static class AppearanceChainEmitter
         // TargetStorage references), and the walk anchor is content-based, so the
         // upstream name/morph splices cannot desync it.
         int resourceStorageBindBits = 0;
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
+        if (!wrapper && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
         {
             content = ResourceStorageBind.Splice(content, contentBits, out resourceStorageBindBits);
             // r48 FIX (2026-10-24g): contentBits MUST follow - the r40 edit updated `content`
@@ -297,21 +333,25 @@ public static class AppearanceChainEmitter
         // the ord-7 struct value is the M1-law WriteStructValue emission, zero captured bits
         // (proven bit-exact against the genuine payload by MorphStructLawTests). The
         // DEFAULT path (no AOC_SYNTH_MORPH) still rides rung-2 until the live A/B flips it.
-        int regionGeneratedBits = 0;
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
+        // (Wrapper mode tagged its provenance at build time above - skip this entirely.)
+        if (!wrapper)
         {
-            regionGeneratedBits += System.Text.Encoding.ASCII.GetByteCount(profile.CharacterName) * 8 + 32 + 8;
+            int regionGeneratedBits = 0;
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PATCH_CHAR_NAME, true))
+            {
+                regionGeneratedBits += System.Text.Encoding.ASCII.GetByteCount(profile.CharacterName) * 8 + 32 + 8;
+            }
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))
+            {
+                regionGeneratedBits += morphFromStore ? synthBits : 89;   // rung-3 full vs the rung-2 chain-head frame only
+            }
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
+            {
+                regionGeneratedBits += resourceStorageBindBits;   // the creation block (ours, not captured)
+            }
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits - regionGeneratedBits);
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, regionGeneratedBits);
         }
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SYNTH_MORPH, true))
-        {
-            regionGeneratedBits += morphFromStore ? synthBits : 89;   // rung-3 full vs the rung-2 chain-head frame only
-        }
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BIND_RESOURCE_STORAGE, true))
-        {
-            regionGeneratedBits += resourceStorageBindBits;   // the creation block (ours, not captured)
-        }
-        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits - regionGeneratedBits);
-        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, regionGeneratedBits);
 
         // The guid remaps. The 2026-10-09f discovery: the genuine ch19 chain = THE POSSESSED
         // PAWN's chain, not a separate appearance actor - the genuine session's log shows
@@ -322,8 +362,9 @@ public static class AppearanceChainEmitter
         // onto the possessed pawn's components - the morphs then land where the camera looks.
         // The 5 empty storage blocks have no ch4 counterparts and stay on the ch19 pawn.
         // Applied to BOTH the region-955 content and every tail fragment (the deltas
-        // reference the same guid families).
-        ApplyGuidRemaps(content, block);
+        // reference the same guid families. (Skipped in wrapper mode - Ch19WrapperEmitter
+        // wrote the session triples directly, so there is nothing to rewrite.)
+        if (!wrapper) ApplyGuidRemaps(content, block);
 
         var bunches = new List<byte[]>(5);
 

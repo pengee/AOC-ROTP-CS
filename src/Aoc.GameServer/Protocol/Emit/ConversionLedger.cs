@@ -140,8 +140,11 @@ public static class ConversionLedger
             + "generative end-to-end bit-exact vs the genuine payload (MorphStructLawTests) - r104c LIVE PASSED "
             + "(ch19 29,638b completed, zero errors, per-character store face) and the gates "
             + "AOC_SYNTH_MORPH + AOC_APPEARANCE_FROM_STORE are DEFAULT ON since r104d: the morph struct value "
-            + "emitted on the live path is 100% GENERATED. Remaining region captured bits = the SNA + the 8 small "
-            + "blocks + the name-patch/bind carve-outs (probe deletion = G5)."),
+            + "emitted on the live path is 100% GENERATED. WRAPPER CLOSED r105b 2026-11-21: the SNA + all blocks are "
+            + "emitted END-TO-END by Ch19WrapperEmitter (AOC_CH19_WRAPPER_GENERATIVE DEFAULT ON; live A/B PASSED - "
+            + "ch19 29,638b completed on-par with baseline, zero property-receive errors). The region's EMITTED-captured "
+            + "reads ZERO; the probe bytes remain ONLY as the gate-0 rollback replay + the W1 swap/law oracles "
+            + "(state stays Splicing per NoConvertedEntry_RidesTheDefaultPathList; entry leaves with the probe at G5)."),
         new(
             EmissionProvenance.Regions.Ch19AppearanceTail,
             nameof(AppearanceChainTailProbe),

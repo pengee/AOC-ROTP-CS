@@ -195,6 +195,12 @@ namespace Aoc.GameServer
         // ClientReceiveOrgWarStats war display (the P4b law). OFF (default) = the replay;
         // ON = zero delta bunches. Batched A/B with r100; flip = r101b.
         AOC_PAWN_DELTAS_GENERATIVE,
+        // r105 (2026-11-20): G3c - the GENERATIVE ch19 region-955 structural wrapper (the SNA +
+        // the 8 small blocks - the last captured emission on the live path; law:
+        // G3cWrapperLawTests + Debugging/output/v81b_walk_table_ch19_region.md). OFF (default)
+        // = the probe replay + splices; ON = Ch19WrapperEmitter end-to-end, zero probe bytes.
+        // Live A/B = docs/RUNBOOK-batch-r105.md; flip = r105b.
+        AOC_CH19_WRAPPER_GENERATIVE,
         // r63 G1a: AOC_SEND_STAT_ARRAY / AOC_STAT_HANDLE removed (the r36b dead route -
         // the RPC-CALL header fatal; stats land via ch77, see the 2026-11-08 calibration).
         AOC_BIND_RESOURCE_STORAGE,
@@ -248,7 +254,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r104d (rung-3 generative M1 morph struct FLIPPED DEFAULT ON - r104c run LIVE-PROVEN, ch19 clean; the ch19 region replay = its ~2.3K structural wrapper only). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r105b (G3c CLOSED - the generative ch19 region wrapper is LIVE-PROVEN and DEFAULT ON; default-path emitted-captured = ZERO. AOC_CH19_WRAPPER_GENERATIVE=0 = the r104d replay). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
