@@ -31,7 +31,7 @@ code was intentionally **not** ported.)
 | World sim (WorldClock, ActorRegistry, BroadcastManager @ 20 Hz) | ✅ done | `Aoc.GameServer` |
 | Session-G spawn delivery after handshake | ✅ done | `Aoc.GameServer` |
 | Possession / HUD (`ClientRestart` RPC) | ✅ done | `Aoc.GameServer` — generative PossessionEmitter + ClientRestart; landed on every world-entry run since r49 (the old raw-replay-of-captured-tail route is retired); see `docs/STATUS.md` |
-| ch19 appearance chain + character customization | 🟡 conversion at the last gate | `Aoc.GameServer` — the 972-983 component window + storage chunk are fully generative on the default path (r85b/r97b); the region's morph block is the LAST live-path captured region: the generative M1 struct writer shipped at r104 (offline bit-exact vs the genuine payload) behind `AOC_SYNTH_MORPH` + `AOC_APPEARANCE_FROM_STORE`, pending the r104 live A/B — PASS closes the Generative Emission Conversion program at 0 emitted-captured; see `docs/RUNBOOK-batch-r104.md` |
+| ch19 appearance chain + character customization | ✅ CLOSED (r105b) | `Aoc.GameServer` — the whole ch19 chain is generative on the default path: the 972-983 component window + storage chunk (r85b/r97b), the morph block via the M1 struct writer (r104d) and the region-955 structural wrapper via `Ch19WrapperEmitter` (r105b, live-proven 2026-11-21). The default path emits ZERO captured content bits; captures live only in gate-0 rollback replays + test oracles until the G5 deletions |
 | Persistent character/world store (EF Core + SQLite) | ✅ done | `Aoc.Store` |
 | Game launcher — console CLI (login, launch, list) | ✅ done | `Aoc.Launcher` |
 | Game launcher — WinForms GUI (dark theme, auth, launch) | ✅ done | `Aoc.Launcher.Gui` |
