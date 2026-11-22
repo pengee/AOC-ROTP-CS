@@ -243,14 +243,4 @@ public class GameStateCh6GenerativeTests
         Assert.Equal(1, matches); // and nothing else carries the family
     }
 
-    [Fact]
-    public void VerbatimBuild_PathRemainsThe18BunchReplay_WhenGateOff()
-    {
-        // The default (capturedContent=true) route is UNCHANGED by the r98/r99 addition.
-        var bunches = GameStateChainEmitter.Build(954);
-        Assert.Equal(18, bunches.Count);
-        Assert.Equal((uint)HeadBits, Parse(bunches[0]).Bits);
-        Assert.Equal(7616u, Parse(bunches[1]).Bits);
-        Assert.Equal(1985u, Parse(bunches[17]).Bits);
-    }
 }

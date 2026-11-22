@@ -78,144 +78,6 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(PcPostInitWindowProbe.Window1Bits, w1.Length * 8 >= PcPostInitWindowProbe.Window1Bits ? PcPostInitWindowProbe.Window1Bits : 0);
         }
 
-        [Fact]
-        public void Build_Produces_The_12_Bunches_With_The_Genuine_Split_And_The_Pawn_Remapping()
-        {
-            (_, PlayerNetGuidBlock block) = MakeBlock();
-            const ushort baseSeq = 999;
-
-            List<byte[]> bunches = PcPostInitWindowEmitter.Build(block, baseSeq);
-            // 3 storage windows (12 fragments) + 17 plains + 2 wrapped windows (6 fragments).
-            Assert.Equal(35, bunches.Count);
-
-            // Parse every bunch header back; verify the channel, the sequential chSeq,
-            // the partial-window flags, and the sizes = the genuine splits.
-            int[][] splits =
-            [
-                PcPostInitWindowProbe.Window1Split,
-                PcPostInitWindowProbe.Window2Split,
-                PcPostInitWindowProbe.Window3Split,
-            ];
-            int bi = 0;
-            var merged = new List<byte[]>();
-            for (int w = 0; w < 3; w++)
-            {
-                int bits = splits[w].Sum();
-                byte[] window = new byte[(bits + 7) / 8];
-                int wpos = 0;
-                for (int i = 0; i < splits[w].Length; i++)
-                {
-                    Ue5BitReader r = new(bunches[bi], bunches[bi].Length * 8);
-                    ParsedBunch? b = PacketParser.ParseBunchHeader(ref r, bunches[bi].Length * 8, enforceChannelCap: false);
-                    Assert.NotNull(b);
-                    Assert.Equal(3u, b!.Channel);
-                    Assert.True(b.IsReliable);
-                    Assert.True(b.IsPartial);
-                    Assert.False(b.IsOpen);
-                    Assert.Equal(i == 0, b.PartialInitial);
-                    Assert.Equal(i == splits[w].Length - 1, b.PartialFinal);
-                    Assert.Equal((uint)((baseSeq + bi) & 0x3FF), b.CheckSequence);
-                    Assert.Equal((uint)splits[w][i], b.BunchDataBits);
-                    int dataStart = (int)b.DataStartBit;
-                    for (int q = 0; q < splits[w][i]; q++)
-                    {
-                        if ((bunches[bi][(dataStart + q) >> 3] >> ((dataStart + q) & 7) & 1) != 0)
-                        {
-                            window[(wpos + q) >> 3] |= (byte)(1 << ((wpos + q) & 7));
-                        }
-                    }
-                    wpos += splits[w][i];
-                    bi++;
-                }
-                merged.Add(window);
-            }
-
-            // The re-concatenated windows must equal the REMAPPED probe content: the
-            // captured pawn guid absent, the session's pawn guid present.
-            byte[] expected1 = (byte[])PcPostInitWindowProbe.Window1Content.Clone();
-            Assert.NotEqual(expected1, merged[0]);   // the remap changed it
-            Assert.True(!ContainsGuid(merged[0], 10341538, 60, 1860730596), "the captured pawn guid must be remapped away");
-            Assert.True(ContainsGuid(merged[0], block.Pawn, 60, SpawnEmitters.RandomHash(block.Pawn)), "the session pawn guid must be present");
-            Assert.True(!ContainsGuid(merged[1], 10341538, 60, 1860730596), "W2: the captured pawn guid must be remapped away");
-            Assert.True(ContainsGuid(merged[1], block.Pawn, 60, SpawnEmitters.RandomHash(block.Pawn)), "W2: the session pawn guid must be present");
-            Assert.True(!ContainsGuid(merged[2], 10341538, 60, 1860730596), "W3: the captured pawn guid must be remapped away");
-            Assert.True(ContainsGuid(merged[2], block.Pawn, 60, SpawnEmitters.RandomHash(block.Pawn)), "W3: the session pawn guid must be present");
-
-            // The storage component guids ride VERBATIM (they resolve through our own
-            // ch19 export registrations).
-            Assert.True(ContainsGuid(merged[0], 10341546, 60, 1860730596), "W1 must still reference the BackpackComponent guid");
-            Assert.True(ContainsGuid(merged[1], 10341548, 60, 1860730596), "W2 must still reference the EquipmentComponent guid");
-            Assert.True(ContainsGuid(merged[2], 10341550, 60, 1860730596), "W3 must still reference the QuestStorageComponent guid");
-
-            // The 17 plains: plain (non-partial) reliable bunches, the sizes in order, the
-            // fragments re-concatenate bit-exact to the probe's plain stream.
-            byte[] plains = new byte[(PcPostInitWindowProbe.PlainTotalBits + 7) / 8];
-            int ppos = 0;
-            foreach (int wantBits in PcPostInitWindowProbe.PlainBits)
-            {
-                Ue5BitReader r = new(bunches[bi], bunches[bi].Length * 8);
-                ParsedBunch? b = PacketParser.ParseBunchHeader(ref r, bunches[bi].Length * 8, enforceChannelCap: false);
-                Assert.NotNull(b);
-                Assert.Equal(3u, b!.Channel);
-                Assert.True(b.IsReliable);
-                Assert.False(b.IsPartial);
-                Assert.Equal((uint)((baseSeq + bi) & 0x3FF), b.CheckSequence);
-                Assert.Equal((uint)wantBits, b.BunchDataBits);
-                int dataStart = (int)b.DataStartBit;
-                for (int q = 0; q < wantBits; q++)
-                {
-                    if ((bunches[bi][(dataStart + q) >> 3] >> ((dataStart + q) & 7) & 1) != 0)
-                    {
-                        plains[(ppos + q) >> 3] |= (byte)(1 << ((ppos + q) & 7));
-                    }
-                }
-                ppos += wantBits;
-                bi++;
-            }
-            Assert.Equal(PcPostInitWindowProbe.PlainTotalBits, ppos);
-            // The plain stream = the probe bytes (no remaps touch the plains).
-            for (int q = 0; q < plains.Length; q++)
-            {
-                Assert.Equal(PcPostInitWindowProbe.PlainContent[q], plains[q]);
-            }
-
-            // The two wrapped windows: partial bunches with the genuine splits; their
-            // pInit fragments are byte-aligned (7616 % 8 == 0) so ALL content merges.
-            foreach ((byte[] content, int bits, int[] split) in new[]
-                     {
-                         (PcPostInitWindowProbe.Wrapped1Content, PcPostInitWindowProbe.Wrapped1Bits, PcPostInitWindowProbe.Wrapped1Split),
-                         (PcPostInitWindowProbe.Wrapped2Content, PcPostInitWindowProbe.Wrapped2Bits, PcPostInitWindowProbe.Wrapped2Split),
-                     })
-            {
-                byte[] win = new byte[(bits + 7) / 8];
-                int wpos = 0;
-                for (int i = 0; i < split.Length; i++)
-                {
-                    Ue5BitReader r = new(bunches[bi], bunches[bi].Length * 8);
-                    ParsedBunch? b = PacketParser.ParseBunchHeader(ref r, bunches[bi].Length * 8, enforceChannelCap: false);
-                    Assert.NotNull(b);
-                    Assert.True(b!.IsPartial);
-                    Assert.Equal(i == 0, b.PartialInitial);
-                    Assert.Equal(i == split.Length - 1, b.PartialFinal);
-                    Assert.Equal((uint)split[i], b.BunchDataBits);
-                    int dataStart = (int)b.DataStartBit;
-                    for (int q = 0; q < split[i]; q++)
-                    {
-                        if ((bunches[bi][(dataStart + q) >> 3] >> ((dataStart + q) & 7) & 1) != 0)
-                        {
-                            win[(wpos + q) >> 3] |= (byte)(1 << ((wpos + q) & 7));
-                        }
-                    }
-                    wpos += split[i];
-                    bi++;
-                }
-                Assert.Equal(bits, wpos);
-                Assert.Equal(content, win);
-            }
-            Assert.Equal(bunches.Count, bi);
-
-            output.WriteLine($"35 bunches OK; window bits: {merged[0].Length * 8} {merged[1].Length * 8} {merged[2].Length * 8} + plains {ppos}b");
-        }
 
         private static bool ContainsGuid(byte[] content, ulong obj, uint sid, uint rnd)
         {
@@ -232,5 +94,33 @@ namespace Aoc.GameServer.Tests
             }
             return false;
         }
+    [Fact]
+    public void Build_Ships_The_Generative_Trio_Plus_The_Actionbar_LawForm()
+    {
+        // G5 (r106): the replay continuation (17 plains + 2 wrapped windows) and the captured
+        // storage windows are DELETED. The stream = the r77 generative storage trio + the r102
+        // ClientReceiveActionbarSlotPayload law-form trailer (the one load-bearing push).
+        (_, PlayerNetGuidBlock block) = MakeBlock();
+        const ushort baseSeq = 999;
+        List<byte[]> bunches = PcPostInitWindowEmitter.Build(block, baseSeq);
+
+        ushort probeSeq = baseSeq;
+        List<byte[]> trio = StoragePayloadEmitter.BuildWindows(block, ref probeSeq);
+        Assert.Equal(trio.Count + 1, bunches.Count);
+        for (int i = 0; i < trio.Count; i++)
+        {
+            Assert.Equal(trio[i], bunches[i]);
+        }
+
+        Ue5BitReader r = new(bunches[^1], bunches[^1].Length * 8);
+        ParsedBunch? last = PacketParser.ParseBunchHeader(ref r, bunches[^1].Length * 8, enforceChannelCap: false);
+        Assert.NotNull(last);
+        Assert.Equal(3u, last!.Channel);
+        Assert.True(last.IsReliable);
+        Assert.False(last.IsPartial);
+        Assert.Equal((uint)ActionbarRpcEmitter.BlockBitsFor(ActionbarRpcEmitter.ValueBits), last.BunchDataBits);
+        Assert.Equal((ushort)((baseSeq + bunches.Count - 1) & 0x3FF), last.CheckSequence);
+    }
+
     }
 }

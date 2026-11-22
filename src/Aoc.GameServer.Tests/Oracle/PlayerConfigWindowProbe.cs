@@ -1,3 +1,7 @@
+// G5 (2026-11-21): CAPTURE ORACLES - moved verbatim out of the production assembly
+// (src/Aoc.GameServer/Protocol/Emit/*Probe.cs). Reader-side test oracles only: the default live
+// path no longer holds or reads any of these bytes (PLAN G5). Same namespace + type names so the
+// oracle tests compile unchanged.
 // CAPTURED BYTES (round 34, 2026-10-23b) - the genuine's ch3 CONFIG WINDOWS, whole.
 // Round 33 shipped only the FINALS and the client disconnected (the window-final-
 // without-its-window law, 2026-10-23a); round 34 ships each window COMPLETE:

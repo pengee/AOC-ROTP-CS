@@ -143,26 +143,24 @@ public class MorphBlockSynthesizerTests(ITestOutputHelper output)
         // v46 trace proved ords 4..8 = id.Guid/id.TypeId/id.Name/THE WHOLE CC STRUCT/
         // bForceHide — the members live INSIDE the ord-7 struct value, grammar = rung-3).
         // The round-trip = the guid + the ord-7 struct blob.
-        byte[] structBits = MorphBlockSynthesizer.ExtractGenuineStructBits(out int structLen);
+        byte[] structBits = OracleMorph.ExtractGenuineStructBits(out int structLen);
         output.WriteLine($"genuine struct window: {structLen} bits");
-        AppearanceCustomization src = new()
-        {
-            SharedAppearanceInfoGuid = 0x5429E4D51CE60000,
-            GenuineStructBits = structBits,
-            GenuineStructBitsLen = structLen,
-        };
+        // G5 (r106): the raw-passthrough rung-2 fields are retired - the round-trip runs the
+        // M1 pipeline (law reader -> model -> law writer).
+        AppearanceCustomization src = MorphBlockSynthesizer.ReadStructValue(structBits, structLen);
+        src.SharedAppearanceInfoGuid = 0x5429E4D51CE60000;
+        src.GenerativeStruct = true;
         byte[] payload = MorphBlockSynthesizer.Build(src, out int bits);
         output.WriteLine($"built {bits} bits ({(bits + 7) / 8} bytes)");
 
         AppearanceCustomization dst = MorphBlockSynthesizer.Parse(payload, bits);
 
         Assert.Equal(src.SharedAppearanceInfoGuid, dst.SharedAppearanceInfoGuid);
-        Assert.Equal(structLen, dst.GenuineStructBitsLen);
-        Assert.Equal(structBits, dst.GenuineStructBits);
-        // The semantic member fields are never emitted in rung-2.
-        Assert.Null(dst.PresetGuid);
-        Assert.Empty(dst.Decals);
-        Assert.Null(dst.Gender);
+        // The window survives the model round-trip: re-extract it from the built chain and
+        // demand bit-identity with the genuine fixture window (the M1 law's crux).
+        (byte[] win2, int win2Bits) = OracleMorph.StructWindowOfChain(payload, bits);
+        Assert.Equal(structLen, win2Bits);
+        Assert.Equal(structBits, win2);
     }
 
     [Fact]
@@ -205,33 +203,6 @@ public class MorphBlockSynthesizerTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Rung2ReconstructsTheGenuinePayloadBitExact()
-    {
-        // RUNG-2: [flag0][ord4][guid 64b][ord7][the genuine struct window][ord0] must be
-        // a BIT-EXACT reconstruction of the fixture's whole 26950-bit payload — the same
-        // bytes the genuine client parsed (the r12-era verbatim runs walked this payload
-        // with 2 matches = the ord-4 guid + the ord-7 struct, and the r12 scrape showed
-        // the customization fully applied). Any bit divergence = an emitter bug.
-        byte[] structBits = MorphBlockSynthesizer.ExtractGenuineStructBits(out int structLen);
-        Assert.Equal(26950 - 81 - 8, structLen);   // [81..26942)
-        AppearanceCustomization c = new()
-        {
-            SharedAppearanceInfoGuid = 0x5429E4D51CE60000,
-            GenuineStructBits = structBits,
-            GenuineStructBitsLen = structLen,
-        };
-        byte[] payload = MorphBlockSynthesizer.Build(c, out int bits);
-
-        (byte[] fx, int fxBits) = FixtureMorphBlock();
-        Assert.Equal(fxBits, bits);
-        for (int i = 0; i < bits; i++)
-        {
-            int a = (payload[i >> 3] >> (i & 7)) & 1;
-            int b = (fx[i >> 3] >> (i & 7)) & 1;
-            Assert.True(a == b, $"bit {i}: synthetic {a} vs fixture {b}");
-        }
-    }
 
     private static int SipLen(byte[] d, int p)
     {
@@ -277,7 +248,7 @@ public class MorphBlockSynthesizerTests(ITestOutputHelper output)
             SharedAppearanceInfoGuid = 0x5429E4D51CE60000,
         };
         byte[] synthPayload = MorphBlockSynthesizer.Build(synth, out int synthBits);
-        byte[] spliced = MorphBlockSynthesizer.ReplaceMorphBlockPayload(
+        byte[] spliced = OracleMorph.ReplaceMorphBlockPayload(
             AppearanceChainRegionProbe.Content, AppearanceChainRegionProbe.ContentBits,
             synthPayload, synthBits, out int splicedBits);
         output.WriteLine($"region {AppearanceChainRegionProbe.ContentBits}b -> spliced {splicedBits}b (the morph payload {origBits}b -> {synthBits}b)");
@@ -326,7 +297,6 @@ public class MorphBlockSynthesizerTests(ITestOutputHelper output)
         Assert.Equal(synthPayload, morph.Value.PayloadBytes);
         AppearanceCustomization back = MorphBlockSynthesizer.Parse(morph.Value.PayloadBytes!, morph.Value.PayloadBits);
         Assert.Equal(0x5429E4D51CE60000UL, back.SharedAppearanceInfoGuid);
-        Assert.Null(back.GenuineStructBits);
         Assert.Empty(back.Decals);
         Assert.Empty(back.SectionsValues);
     }

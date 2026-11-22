@@ -242,7 +242,8 @@ public sealed class NativeConnectSequencer : IDisposable
             // RUNG-3 (2026-10-20i; FLIPPED DEFAULT ON r104d 2026-11-20): the store's creator
             // payload drives the ch19 morph block - the r104c live run proved the per-
             // character M1 emission (ch19 completed, zero errors). A row without json falls
-            // back to the rung-2 slice in the emitter (warning, never a throw).
+            // back to the SPARSE generative default model (warning, never a throw; the rung-2
+            // captured slice retired at G5 - MorphStructLawTests pins Build(default) bit-exact).
             AppearanceJson = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_APPEARANCE_FROM_STORE, true)
                 ? selected?.CustomizationJson
                 : null,
@@ -335,22 +336,18 @@ public sealed class NativeConnectSequencer : IDisposable
 
             // PHASE D (2026-10-12): the genuine's LOGIN-RESPONSE cluster — the ch3 [0][1] RPC
             // bunches the real server sends right after the open (bit-exact decodes,
-            // TmpPhaseDResponsesDecode): voice+streaming-status (h70/h27/h69), ClientSetTime
+            // TmpPhaseDResponsesDecode): voice pair (h70/h27), ClientSetTime
             // (h260), ClientRestart+ClientSetCameraMode (h45 = [1][our pawn guid] / h50).
             // The r48 live run proved the client completes its login semantic chain
             // (ServerRequestStorageData -> ... -> ServerClientIsReadyToPhaseIn) and waits;
             // NO phase-in RPC exists in the capture — the client self-completes once the
             // server data arrives. The h69 streaming-status push rode this cluster since
-            // Phase-D; RETIRED at r74 (the live A/B proves environment activation without it).
+            // Phase-D; RETIRED live-proven at r74 and DELETED at G5 (the blob was the capture
+            // session's streaming-region state - see PcPostOpenPropertyEmitter).
             if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_LOGIN_RESPONSES, true))
             {
-                // r74: h69 streaming-status RETIRED - the r73 A/B run (2026-11-10, stamp r73) proved
-                // the environment activates identically WITHOUT the push (config windows/XPTracker/
-                // storage all identical, zero new error classes). Default OFF = voice pair only;
-                // 1 = the captured blob (rollback path until the blob is deleted at G5).
-                bool sendH69 = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_H69_STATUS, false);
                 ushort loginSeq = (ushort)((baseSeq + 2) & 0x3FF);
-                foreach ((byte[] bunch, ushort seq, string label) in PcPostOpenPropertyEmitter.BuildLoginResponseBunches(profile, block, loginSeq, sendH69))
+                foreach ((byte[] bunch, ushort seq, string label) in PcPostOpenPropertyEmitter.BuildLoginResponseBunches(profile, block, loginSeq))
                 {
                     spawnRouted.Add((bunch, profile.PcChannel, seq, label));
                     Console.Error.WriteLine($"[Sequencer] >> login-response bunch '{label}' (ch3 chSeq={seq}, {bunch.Length}B) appended to the spawn route");
@@ -422,70 +419,14 @@ public sealed class NativeConnectSequencer : IDisposable
             if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_APPEARANCE_CHAIN, true))
             {
                 ushort acSeq = session.NextReliableChSeq(AppearanceChainEmitter.AppearanceChannel);
-                // r82 (P6-a) / r84 FLIP: the tail's Backpack + QuestStorage windows generative
-                // (pawn-space h108 + the minted trio). Evidence: r82 live run - W1/W3 generative
-                // parsed CLEAN (completions 13,338/18,694, zero errors on them); Equipment (962)
-                // verbatim again since r83 (its zero-fill Mismatch-reads - pending P6-b). Default
-                // ON = component-wise proof; the r84 confirmation run is PENDING (see stamp).
-                // 0 = the captured replay (instant rollback). The window content rides BEFORE the
-                // ch3 post-init windows (the tail is sent at the route's end, the ch3 windows after
-                // it), so the Ch19StorageExports registration on the chain's open bunch is already
-                // in for both consumers.
-                bool genCh19Storage = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_CH19_GENERATIVE, true);
-                // r86 TRIAGE: AOC_DROP_CH19_COMPONENTS 1 = skip the whole 972-983 component chunk
-                // (the last tail capture) - see the CommandLineArgs note; the scope answer comes
-                // from this one live A/B, not from more offline walks of the mis-framed capture.
-                bool dropCh19Components = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_DROP_CH19_COMPONENTS, false);
-                // r89/r90 P6-c increment 1: AOC_CH19_STATS_GENERATIVE (DEFAULT ON since r90b) =
-                // rebuild the 972-983 window with a generated StatsComponent block (r90: the full
-                // h3/h5/h6/h10 op tables on the true fast-array delta grammar, bit-exact vs the
-                // capture; the rest of the window kept verbatim-remapped). r90's live A/B PASSED
-                // (stats bar + Quick Wit + movement, client read NumChanged 335/96/11). 0 = rollback
-                // to the verbatim replay. Takes precedence over the drop gate.
-                bool genCh19Stats = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_STATS_GENERATIVE, true);
-                // r91 P6-c increment 2a: AOC_CH19_COMBAT_GENERATIVE (DEFAULT ON since r94b, batch
-                // live-proven) = the CombatInfo block (157b walk chain) is GENERATED inside the same
-                // window rebuild. Independent of the stats gate; both share the 972-983 swap
-                // machinery (same-size, bit-exact). 0 = rollback to the verbatim replay.
-                bool genCh19Combat = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_COMBAT_GENERATIVE, true);
-                // r92 P6-c increment 2b: AOC_CH19_RESOURCE_GENERATIVE (DEFAULT ON since r94b, batch
-                // live-proven) = the ResourceStorage block (291b dynamic sub-object, bind-contract
-                // identity) is GENERATED. Same family. 0 = rollback.
-                bool genCh19Resource = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_RESOURCE_GENERATIVE, true);
-                // r93 P6-c increment 2c: AOC_CH19_ROOT_GENERATIVE (DEFAULT ON since r94b, batch
-                // live-proven) = the pawn root-chain block (495b [1][1] actor root: 52b AActor
-                // constant + the pawn/PlayerState/PlayerController reference triple) is GENERATED.
-                // Offline decode consumed 477/477 bits; the three refs are exactly what
-                // ApplyGuidRemaps rewrites, so the swap is bit-exact. 0 = rollback.
-                bool genCh19Root = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_ROOT_GENERATIVE, true);
-                // r94 P6-c increment 2d: AOC_CH19_ALIGNMENT_GENERATIVE (DEFAULT ON since r94b, batch
-                // live-proven) = the AlignmentComponent block (1,124b: walk chain visit 4 = TMap
-                // delta, u32 added + 4 design-key records [key64|u32 flag|FGuid128] + u32 removed)
-                // is GENERATED. Same family. 0 = rollback.
-                bool genCh19Alignment = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_ALIGNMENT_GENERATIVE, true);
-                // r95 P6-c increment 3a: AOC_CH19_PINIT_GENERATIVE (DEFAULT ON since r95b - r95 batch
-                // run LIVE-PROVEN: ch19 window Completed at exact 78,235 bits, error profile = baseline)
-                // = the 972 pInit export head (4,209b, the 8 recursive registrations on the
-                // minted/static triples) is GENERATED via PackageMapExporter - the bytes ApplyGuidRemaps
-                // produces anyway, so the swap is bit-exact. 0 = verbatim rollback.
-                bool genCh19PInit = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_PINIT_GENERATIVE, true);
-                // r97 P6-c increment 3c -> FLIPPED DEFAULT ON at r97b (the 2026-11-16 batch run with
-                // all four flags: in-world per baseline, ch19 window Completed at 78,235 bits, zero
-                // Mismatch/bIncompatible/ConnectionLost). OwnerInfo 613b (v81b visits 63/65/66: skill
-                // lines + ResourceContainers -> storage bind triple) and Character Appearance 796b
-                // (visit 3: AppearanceIDs fast-array, four 152-bit design records). 0 = verbatim rollback.
-                bool genCh19Owner = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_OWNER_GENERATIVE, true);
-                bool genCh19Appearance = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_APPEARANCE_GENERATIVE, true);
-                // r97 P6-c increments 3e/3d -> FLIPPED DEFAULT ON at r97b (same run). The
-                // AbilityComponent (14,038b KnownAbilities delta walk) and BaseCharacterInfo
-                // (3,015b Frames + phase bools + WorldAttunements) blocks - zero-bit-diff models.
-                // 0 = verbatim rollback per gate.
-                bool genCh19Ability = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_ABILITY_GENERATIVE, true);
-                bool genCh19BaseChar = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH19_BASECHAR_GENERATIVE, true);
-                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq, genCh19Storage, dropCh19Components, genCh19Stats, genCh19Combat, genCh19Resource, genCh19Root, genCh19Alignment, genCh19PInit, genCh19Owner, genCh19Appearance, genCh19Ability, genCh19BaseChar);
+                // G5 (2026-11-21): every ch19 chain/segment is generative end-to-end (r77/r82-
+                // r97b/r101b/r104d/r105b all LIVE-PROVEN) - the per-region replay gates and their
+                // captured rollback branches are DELETED. AOC_SEND_APPEARANCE_CHAIN stays as the
+                // route kill switch (suppresses the whole chain).
+                (List<byte[]> open, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, acSeq);
                 ch19Chain = open.Select((b, idx) => (b, (ushort)(acSeq + idx))).ToList();
                 ch19Tail = tail.Select((b, idx) => (b, (ushort)(acSeq + open.Count + idx))).ToList();
-                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; storage windows {(genCh19Storage ? "GENERATIVE (h108, minted trio)" : "captured replay")}{(genCh19Stats ? "; 972-983 STATS BLOCK GENERATIVE (r90 true grammar, full h3/h5/h6/h10 op tables)" : "")}{(genCh19Combat ? "; COMBAT BLOCK GENERATIVE (r91 walk chain)" : "")}{(genCh19Resource ? "; RESOURCE BLOCK GENERATIVE (r92 walk chain)" : "")}{(genCh19Root ? "; ROOT CHAIN GENERATIVE (r93 pawn root)" : "")}{(genCh19Alignment ? "; ALIGNMENT BLOCK GENERATIVE (r94 map delta)" : "")}{(genCh19PInit ? "; PINIT HEAD GENERATIVE (r95 export section)" : "")}{(genCh19Owner ? "; OWNER BLOCK GENERATIVE (r97 skill lines + storage containers)" : "")}{(genCh19Appearance ? "; APPEARANCE BLOCK GENERATIVE (r97 AppearanceIDs)" : "")}{(genCh19Ability ? "; ABILITY BLOCK GENERATIVE (r97 KnownAbilities walk)" : "")}{(genCh19BaseChar ? "; BASECHAR BLOCK GENERATIVE (r97 Frames/phase/attunements)" : "")}{(!genCh19Stats && dropCh19Components ? "; 972-983 COMPONENT CHUNK DROPPED (triage)" : "")})");
+                Console.Error.WriteLine($"[Sequencer] >> ch19 appearance chain pre-built (open {ch19Chain.Count} bunches chSeq {acSeq}.., tail {ch19Tail.Count} bunches LATE after the spawn route -> the Phase D-2 race fix; GENERATIVE end-to-end: r105b wrapper + r89-r97b component window + r85 storage windows - G5 made every swap unconditional)");
             }
             bool ch19Sent = false;
 
@@ -549,13 +490,11 @@ public sealed class NativeConnectSequencer : IDisposable
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_GAMESTATE_CHAIN, true))
                 {
                     // r99b (2026-11-17): the zero-captured-bit window (engine-head walk chain) is the
-                    // DEFAULT — LIVE-PROVEN (stamp r99 run: ch6 Completed at 774 bits, world alive).
-                    // AOC_GAMESTATE_GENERATIVE 0 = the captured replay (verbatim rollback).
-                    bool genGameState = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_GAMESTATE_GENERATIVE, true);
+                    // DEFAULT - LIVE-PROVEN (stamp r99 run: ch6 Completed at 774 bits, world alive).
+                    // G5 (2026-11-21): the captured replay is DELETED (bytes moved to the test oracle);
+                    // the rollback obligation was released with the r105b verdict.
                     ushort gsSeq = session.NextReliableChSeq(GameStateChainEmitter.GameStateChannel);
-                    List<byte[]> gsBunches = genGameState
-                        ? GameStateChainEmitter.BuildGenerative(gsSeq)
-                        : GameStateChainEmitter.Build(gsSeq);
+                    List<byte[]> gsBunches = GameStateChainEmitter.BuildGenerative(gsSeq);
                     for (int gi = 0; gi < gsBunches.Count; gi++)
                     {
                         ushort seq = (ushort)((gsSeq + gi) & 0x3FF);
@@ -563,7 +502,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             GameStateChainEmitter.GameStateChannel, seq, gsBunches[gi], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch6 GameState window ({gsBunches.Count} bunches, chSeq {gsSeq}..{(gsSeq + gsBunches.Count - 1) & 0x3FF}, {gsBunches.Sum(b => b.Length)}B total) sent after the spawn route{(genGameState ? "; GAMESTATE WINDOW GENERATIVE (r99b engine-head walk chain, default ON, 0 captured bits)" : "")} -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch6 GameState window ({gsBunches.Count} bunches, chSeq {gsSeq}..{(gsSeq + gsBunches.Count - 1) & 0x3FF}, {gsBunches.Sum(b => b.Length)}B total, GENERATIVE engine-head walk chain r99b - G5 unconditional) sent after the spawn route -> {session.ClientKey}");
                 }
 
                 // PHASE D-2 (2026-10-12): the ch19 appearance TAIL rides LATE — after the full
@@ -606,17 +545,15 @@ public sealed class NativeConnectSequencer : IDisposable
                 // AOC_SEND_PLAYER_CONFIG 0 = rollback.
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PLAYER_CONFIG, true))
                 {
-                    ushort pcSeq = session.NextReliableChSeq(PlayerConfigWindowProbe.Channel);
-                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName, GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true),
-                        GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PC_ROOTS_GENERATIVE, true));
-                    for (int pc = 0; pc < pcBunches.Count; pc++)
+                    ushort pcSeq = session.NextReliableChSeq(PlayerConfigEmitter.Channel);
+                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName);                    for (int pc = 0; pc < pcBunches.Count; pc++)
                     {
                         ushort seq = (ushort)((pcSeq + pc) & 0x3FF);
                         ReliableDelivery.SendReliable(session,
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
-                            PlayerConfigWindowProbe.Channel, seq, pcBunches[pc], Environment.TickCount64);
+                            PlayerConfigEmitter.Channel, seq, pcBunches[pc], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B, windowB={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WINDOW_B_GENERATIVE, true) ? "GENERATIVE" : "spliced")}, roots={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PC_ROOTS_GENERATIVE, true) ? "GEN" : "spliced")}) sent BEFORE the storage windows -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 player-config windows ({pcBunches.Count} fragments, chSeq {pcSeq}..{(ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF)}, {pcBunches.Sum(b => b.Length)}B, GENERATIVE - G5) sent BEFORE the storage windows -> {session.ClientKey}");
                     // r76b THE W1 FIX + r76c THE OFF-BY-ONE CORRECTION: the config loop never
                     // advanced the session's ch3 counter, so the storage windows' piSeq
                     // (NextReliableChSeq) re-used the config range - the Backpack window arrived
@@ -626,7 +563,7 @@ public sealed class NativeConnectSequencer : IDisposable
                     // and the client PARKED all 35 post-init bunches (r76c run: "Queuing bunch
                     // with unreceived dependency: N / 429" x35 - storage + plains + wrapped never
                     // processed -> no storage RPC -> no action bar/spells). Seed the LAST used.
-                    session.SeedReliableChSeq(PlayerConfigWindowProbe.Channel, (ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF));
+                    session.SeedReliableChSeq(PlayerConfigEmitter.Channel, (ushort)((pcSeq + pcBunches.Count - 1) & 0x3FF));
                 }
 
                 // ROUND 28 (2026-10-21): the ch3 post-init storage windows - THE ACTION-BAR
@@ -640,10 +577,8 @@ public sealed class NativeConnectSequencer : IDisposable
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_POSTINIT, true))
                 {
                     ushort piSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
-                    bool storageGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_STORAGE_GENERATIVE, true);   // r77 FLIPPED default ON (live-proven: three completions 13,341/29,906/18,697, minted ids resolved, spell bar back)
-                    bool registryGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH3_REGISTRY_GENERATIVE, true);   // r102b FLIPPED DEFAULT ON (live-proven 2026-11-19, stamp r102: Quick Wit present + CASTABLE from the generative law-form push; trio completions 13341/15655/18697 + error profile = baseline, zero framing errors). ON = sparse-omit the 20 display pushes + the r102 actionbar law-form trailer (v81d cracked the fixed-495-bit framing). 0 = captured-replay rollback.
-                    Console.Error.WriteLine($"[Sequencer] AOC_STORAGE_GENERATIVE -> {storageGen}; AOC_CH3_REGISTRY_GENERATIVE -> {registryGen}");
-                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq, storageGen, registryGen);
+                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq);   // G5: windows generative + the r102 law-form trailer; replays DELETED
+
                     for (int pi = 0; pi < piBunches.Count; pi++)
                     {
                         ushort seq = (ushort)((piSeq + pi) & 0x3FF);
@@ -651,7 +586,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             PcPostInitWindowEmitter.Channel, seq, piBunches[pi], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total, registry={(registryGen ? "SPARSE-OMIT + ACTIONBAR LAW-FORM (r100/r102)" : "captured replay")}) sent after the appearance tail -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total, registry=SPARSE-OMIT + ACTIONBAR LAW-FORM r100/r102 - G5 unconditional) sent after the appearance tail -> {session.ClientKey}");
                     session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, (ushort)((piSeq + piBunches.Count - 1) & 0x3FF));   // r76b hygiene (r76c: LAST-used semantics)
                 }
 
@@ -670,11 +605,10 @@ public sealed class NativeConnectSequencer : IDisposable
                     // interleave on the wire (the 2026-10-21 23:11 run: the client merged a
                     // mangled 78,235-bit window from the collision). Continue from the tail's
                     // LAST chSeq instead; fall back to the counter only when no tail exists.
-                    bool pdGen = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PAWN_DELTAS_GENERATIVE, true);    // r101 P3, FLIPPED DEFAULT ON at r101b (live-verified 2026-11-18 batch run: world alive, movement clean, zero new error families). ON omits the trio (984 move-ack RPC / 985 BYTE-EXACT dup of the generative 971 / 986 war display). Rollback: AOC_PAWN_DELTAS_GENERATIVE=0 (docs/RUNBOOK-batch-r100.md).
                     ushort pdSeq = ch19Tail is { Count: > 0 }
                         ? (ushort)((ch19Tail[^1].chSeq + 1) & 0x3FF)
                         : session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
-                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq, pdGen);
+                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq);   // r101 sparse-omit; G5: the replay is DELETED
                     for (int pd = 0; pd < pdBunches.Count; pd++)
                     {
                         ushort seq = (ushort)((pdSeq + pd) & 0x3FF);

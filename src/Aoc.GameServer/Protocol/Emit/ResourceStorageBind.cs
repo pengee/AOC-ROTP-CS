@@ -27,7 +27,7 @@ namespace Aoc.GameServer.Protocol.Emit;
 ///       [outer=the channel actor][SIP 0]) inserted after the five marker blocks - the
 ///       client CONSTRUCTS a UResourceStorageComponent on the pawn and binds 10341556,
 ///       so the 985's TargetStorage resolves and the resource payload lands.
-/// Gated AOC_BIND_RESOURCE_STORAGE (default ON).
+/// Unconditional since G5 (r106; was AOC_BIND_RESOURCE_STORAGE, default ON since r42).
 /// </summary>
 public static class ResourceStorageBind
 {
@@ -53,16 +53,15 @@ public static class ResourceStorageBind
     // the r41 and r42 live logs: 11144499416456600109|0|0). The creation block references
     // THIS value (not our entry guid - the client never binds it), and the ordering is
     // safe by construction: the partial flow processes the export section (registering
-    // this guid) BEFORE the content fragments carrying the block. CLI-tunable
-    // (AOC_RESOURCE_CLASS_GUID) in case a client build ever mints differently.
+    // this guid) BEFORE the content fragments carrying the block. (A former
+    // AOC_RESOURCE_CLASS_GUID CLI override retired at G5 - the value never differed.)
     public const ulong ClientClassObjId = 11144499416456600109UL;
 
     /// <summary>The class guid the creation block carries: the client's deterministic
     /// identity for the class (see <see cref="ClientClassObjId"/>).</summary>
     public static FIntrepidNetworkGUID ClassGuid() => new()
     {
-        ObjectId = (ulong)GameServerHost.GetCommandLineArg(
-            CommandLineArgs.AOC_RESOURCE_CLASS_GUID, unchecked((long)ClientClassObjId)),
+        ObjectId = ClientClassObjId,
         ServerId = 0,
         Randomizer = 0,
     };

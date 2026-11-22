@@ -1,3 +1,7 @@
+// G5 (2026-11-21): CAPTURE ORACLES - moved verbatim out of the production assembly
+// (src/Aoc.GameServer/Protocol/Emit/*Probe.cs). Reader-side test oracles only: the default live
+// path no longer holds or reads any of these bytes (PLAN G5). Same namespace + type names so the
+// oracle tests compile unchanged.
 // CAPTURED BYTES (rounds 28/28c, 2026-10-21) - the ch3 post-init conversation, verbatim.
 // Source: the genuine fixture's ch=3 (the PC channel, already open) after init:
 //   Round 28: the three STORAGE WINDOWS (chSeq 999-1010, pkts 597-606) - W1=Backpack,

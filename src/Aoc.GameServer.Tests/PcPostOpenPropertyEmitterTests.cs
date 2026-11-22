@@ -245,26 +245,12 @@ public class PcPostOpenPropertyEmitterTests
     {
         byte[] genuine = LoadGenuineCh3Region(958);
         (byte[] content, int bits) = PcPostOpenPropertyEmitter.BuildVoiceAndStatusContent();
-        Assert.Equal(3550, bits);   // 28 + 29 + 3493 = the genuine region's content bits
-        AssertBitsEqual(genuine, 0, content, 0, 3550);
+        // G5 (r106): the h69 blob is DELETED (retired live-proven r73/r74) - the bunch is the
+        // value-less voice pair, bit-exact with the genuine region's 57-bit prefix.
+        Assert.Equal(57, bits);   // 28 (h70) + 29 (h27)
+        AssertBitsEqual(genuine, 0, content, 0, 57);
     }
 
-    /// <summary>
-    /// r73 (P2 retire-gate AOC_SEND_H69_STATUS): OFF = the voice pair ONLY (h70 + h27 blocks,
-    /// 57 bits, zero captured payload), the h69 streaming-status block absent in full (its 3,493-bit
-    /// envelope included), and the OFF content stays a well-formed prefix of the ON content (the
-    /// voice pair is emitted first and unchanged). The live A/B decides the default.
-    /// </summary>
-    [Fact]
-    public void LoginResponse_H69RetireGate_Off_ShipsVoicePairOnly()
-    {
-        (byte[] on, int onBits) = PcPostOpenPropertyEmitter.BuildVoiceAndStatusContent(sendStreamingStatus: true);
-        (byte[] off, int offBits) = PcPostOpenPropertyEmitter.BuildVoiceAndStatusContent(sendStreamingStatus: false);
-        Assert.Equal(3550, onBits);
-        Assert.Equal(57, offBits);                 // 28 + 29 - the value-less voice pair
-        Assert.Equal(3493, onBits - offBits);      // the whole h69 block, envelope included
-        AssertBitsEqual(on, 0, off, 0, 57);        // prefix identity: the voice pair is untouched
-    }
 
     [Fact]
     public void LoginResponse_SetTime_IsGenerative_CarriesSessionClockDoubles()

@@ -113,20 +113,19 @@ public class ConversionLedgerTests
     }
 
     [Fact]
-    public void Baseline_IsPinned_AtTheR63Measurement()
+    public void Baseline_IsPinned_AtZero_TheG5ClosedForm()
     {
-        // Guards against silent re-pinning: the measured debt must equal the declared
-        // baseline until a conversion lowers BOTH deliberately (they move together, in
-        // the same commit as the probe deletion).
+        // G5 (round 106, 2026-11-21): the conversion program CLOSED - the r63 audit measured
+        // 536,875 default-path captured bits; the r63-r105b arc converted every region
+        // live-proven and the G5 deletions moved the probes to reader-side test oracles, so
+        // BOTH lists are EMPTY and the pair is pinned at ZERO. Restoring any nonzero value is
+        // an explicit user decision (the ratchet is one-way; PLAN governance).
         long current = ConversionLedger.DefaultPathDebtBits();
         Assert.True(
-            current == ConversionLedger.BaselineDefaultPathDebtBits
-                || current < ConversionLedger.BaselineDefaultPathDebtBits,
-            $"debt ({current}) vs baseline ({ConversionLedger.BaselineDefaultPathDebtBits}): only a conversion commit may lower this, and it lowers both.");
-        // And the r63 baseline value itself is locked to the measured sum:
-        // 536,875 at the audit - 130 (ClientSetTime converted at r63 G1b) = 536,745
-        // - 18 (camera h50 law-form at r103 - the SetCameraModeHex field DELETED).
-        Assert.Equal(536_727, ConversionLedger.DefaultPathDebtBits());
+            current <= ConversionLedger.BaselineDefaultPathDebtBits,
+            $"debt ({current}) vs baseline ({ConversionLedger.BaselineDefaultPathDebtBits}): the closed ledger must read ZERO.");
+        Assert.Equal(0, ConversionLedger.DefaultPathDebtBits());
+        Assert.Equal(0, ConversionLedger.BaselineDefaultPathDebtBits);
     }
 
     [Fact]
@@ -162,7 +161,11 @@ public class ConversionLedgerTests
             string name = Path.GetFileName(file);
             if (name.EndsWith("Probe.cs", StringComparison.Ordinal)) { continue; }   // the stores, not the copiers
             string src = File.ReadAllText(file);
-            if (!probeUsage.IsMatch(src)) { continue; }
+            // G5: comment mentions of oracle probes (the moved-capture provenance notes) are
+            // not byte-copies - scan CODE only for the probe-reference shape.
+            string codeOnly = string.Join("\n", src.Split('\n')
+                .Select(l => { int c = l.IndexOf("//", StringComparison.Ordinal); return c >= 0 ? l[..c] : l; }));
+            if (!probeUsage.IsMatch(codeOnly)) { continue; }
             if (src.Contains("EmissionProvenance", StringComparison.Ordinal)) { continue; }
             if (exemptions.Contains(name)) { usedExemptions.Add(name); continue; }
             violations.Add(name);

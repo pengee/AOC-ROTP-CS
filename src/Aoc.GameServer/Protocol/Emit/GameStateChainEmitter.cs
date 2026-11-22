@@ -43,52 +43,13 @@ namespace Aoc.GameServer.Protocol.Emit
     /// ENGINE-STATE HEAD to the chain (Role/RemoteRole/bReplicatedHasBegunPlay/GameMode ref/
     /// world clock/time scalars at wire ordinals 1..30 — v81b-anchored, round-trip proven).
     /// R99b (2026-11-17): the r99 live run PASSED (ch6 Completed at 774 bits, world alive -
-    /// environment/mesh/UI intact), so AOC_GAMESTATE_GENERATIVE is FLIPPED DEFAULT ON; the
-    /// captured replay remains the 0-rollback. The probe's 127,314b stay listed in the
-    /// ConversionLedger until the field deletes at G5 (Ch3Config precedent).
+    /// environment/mesh/UI intact), so the generative chain became the path;
+    /// G5 (r106) DELETED the captured replay (the 127,314b probe moved to the test oracle; the
+    /// ConversionLedger closed at ZERO).
     /// </summary>
     public static class GameStateChainEmitter
     {
         public const uint GameStateChannel = 6;
-
-        /// <summary>
-        /// Build the ch6 GameState join window: 18 bunches (the partial-initial + 16
-        /// partial-conts + the partial-final), sequenced from <paramref name="baseSeq"/>,
-        /// one chSeq per bunch. The content is the captured window re-split at the
-        /// genuine boundaries — byte-faithful.
-        /// </summary>
-        public static List<byte[]> Build(ushort baseSeq)
-        {
-            byte[] content = GameStateChainRegionProbe.Content;
-            int totalBits = GameStateChainRegionProbe.ContentBits;
-            int contEnd = GameStateChainRegionProbe.InitialBits + GameStateChainRegionProbe.ContCount * GameStateChainRegionProbe.ContBits;
-            if (content.Length * 8 < totalBits)
-                throw new InvalidOperationException($"GameState window content is {content.Length * 8} bits; expected {totalBits}");
-
-            List<byte[]> bunches = [];
-
-            // The partial-initial: the exports-only bunch. Mirrors the live-proven open form
-            // (AppearanceChainEmitter.AppendFragment / WorldStreamingEmitter.BuildCh14OpenBunch):
-            // the open bunch carries IsControl=true, and the pme bit is declared in the header
-            // while the exports ride the payload verbatim.
-            bunches.Add(BuildFragment(baseSeq, content, 0, GameStateChainRegionProbe.InitialBits,
-                isControl: true, open: true, partial: true, pInit: true, pFinal: false, hasPme: true));
-
-            // The 16 partial-conts.
-            for (int i = 0; i < GameStateChainRegionProbe.ContCount; i++)
-            {
-                int start = GameStateChainRegionProbe.InitialBits + i * GameStateChainRegionProbe.ContBits;
-                bunches.Add(BuildFragment((ushort)((baseSeq + 1 + i) & 0x3FF), content, start,
-                    GameStateChainRegionProbe.ContBits, isControl: false, open: false, partial: true, pInit: false, pFinal: false, hasPme: false));
-            }
-
-            // The partial-final.
-            bunches.Add(BuildFragment((ushort)((baseSeq + 1 + GameStateChainRegionProbe.ContCount) & 0x3FF),
-                content, contEnd, GameStateChainRegionProbe.FinalBits,
-                isControl: false, open: false, partial: true, pInit: false, pFinal: true, hasPme: false));
-
-            return bunches;
-        }
 
         // ---- r98 P5 GENERATIVE window (zero captured bits) ----------------------------------
 

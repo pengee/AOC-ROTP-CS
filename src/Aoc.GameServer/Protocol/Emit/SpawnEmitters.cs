@@ -48,7 +48,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// non-null, AppearanceChainEmitter synthesizes the ch19 morph block from it
         /// (AppearanceStoreMapper -> MorphBlockSynthesizer.Build) instead of the rung-2
         /// captured struct slice. The sequencer populates this only while
-        /// AOC_APPEARANCE_FROM_STORE is armed (default OFF).
+        /// AOC_APPEARANCE_FROM_STORE is armed (default ON).
         /// </summary>
         public string? AppearanceJson { get; set; }
     }

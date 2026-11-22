@@ -218,203 +218,71 @@ namespace Aoc.GameServer.Tests
             Assert.True(b.PartialFinal);
         }
 
-        [Fact]
-        public void Chain_OpenExports_RegisterStorageSubObjects_AndRemapOwner()
+
+    [Fact]
+    public void Chain_OpenExports_RegisterStorageSubObjects_AndRideTheLawTail()
+    {
+        // G5 (r106): the wrapper chain = fragA (14-entry export head) + the region bunches +
+        // the 24-bunch law tail (W1 3 + W2 4 + W3 4 + the 971 push + component 12). The
+        // captured-layout remap-anchor and TypeId-survival asserts retired with the replay;
+        // the session-form geometry is pinned bit-exact by Ch19WrapperEmitterTests W2.
+        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
+        (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        List<byte[]> bunches = [.. openBunches, .. tailBunches];
+        Assert.Equal(24, tailBunches.Count);
+        Assert.Equal(openBunches.Count + 24, bunches.Count);
+
+        // The open head: pme=1 declared (the 2026-10-08d law) and partial-initial.
+        Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
+        ParsedBunch? open = PacketParser.ParseBunchHeader(ref r, bunches[0].Length * 8, enforceChannelCap: false);
+        Assert.NotNull(open);
+        Assert.True(open!.HasPackageMapExports);
+        Assert.True(open.PartialInitial);
+        Assert.Equal(853u, open.CheckSequence);
+
+        // fragA's export section: 14 = the 5 ch19-local storage sub-objects (r40: the
+        // 10341556 NoLoad entry REMOVED - ResourceStorageBind's creation block is the sole
+        // binder) + "Character Appearance" + the 6 block-component registrations + the r40
+        // ResourceStorage CLASS CHAIN (module outer + class leaf). r47/v7: the archetype pair
+        // is gone from fragA (the warm-up registers the CDO for the SNA).
+        Assert.Equal(0, r.ReadBit());
+        uint count = r.ReadUInt32();
+        Assert.Equal(14u, count);
+        for (int e = 0; e < 14; e++)
         {
-            (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-            (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
-            List<byte[]> bunches = [.. openBunches, .. tailBunches];
-            Assert.Equal(30, bunches.Count); // the open + 4 content fragments + the 25 tail fragments (959-983)
-            // Phase D-2: the tail is now SEPARATE (rides late in the sequencer) — same bytes.
-            Assert.Equal(5, openBunches.Count);
-            Assert.Equal(25, tailBunches.Count);
-
-            // The open: pme=1 declared (the 2026-10-08d law) and initial.
-            Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
-            ParsedBunch? open = PacketParser.ParseBunchHeader(ref r, bunches[0].Length * 8, enforceChannelCap: false);
-            Assert.NotNull(open);
-            Assert.True(open!.HasPackageMapExports);
-            Assert.True(open.PartialInitial);
-            Assert.Equal(853u, open.CheckSequence);
-
-            // The export section: [bit0][u32 count][entries]. 14 = the 5 ch19-local storage sub-objects
-            // (r40: the 10341556 NoLoad entry REMOVED - ResourceStorageBind's creation
-            // block is the sole binder; see Ch19StorageExports) + "Character
-            // Appearance" (2026-10-11a: the component's creation OWNERSHIP moved to this
-            // chain - the ch4 no longer pre-creates it, because a pre-existing object never
-            // fires the initial-section notify and therefore never activates; the fresh ch19
-            // creation does) + the 6 block component registrations (2026-10-11d: the chain
-            // runs BEFORE the first ch4 bunch now, so the remapped content references -
-            // BaseCharacterInfo 16777230, Combat 16777228, Alignment 16777226 in the live
-            // run - must be registered HERE; unregistered they hit "Stably named sub-object
-            // not found ... NOT_IN_CACHE" and their payloads were discarded) + the r40
-            // ResourceStorage CLASS CHAIN (the module outer + the class leaf, the last two);
-            // r47/v7: the archetype pair REMOVED from fragA (the r47 law: a NoLoad pair on
-            // cached guids still fails the fragA walk; the r46 warm-up registers the CDO for
-            // the SNA - the only fragA shape that has ever processed cleanly = 14 entries).
-            Assert.Equal(0, r.ReadBit());
-            uint count = r.ReadUInt32();
-            Assert.Equal(14u, count);
-            (ulong obj, string path)[] blockComponentExports =
-            [
-                (block.AlignmentComponent, "AlignmentComponent"),
-                (block.InteractInfo, "InteractInfo"),
-                (block.BaseCharacterInfo, "BaseCharacterInfo"),
-                (block.CombatComponent, "CombatInfo"),
-                (block.AbilityComponent, "AbilityComponent"),
-                (block.StatsComponent, "StatsComponent"),
-            ];
-            for (int e = 0; e < 14; e++)
-            {
-                Exported eOut = ReadExported(ref r);
-                Assert.NotEqual(0ul, eOut.ObjectId);
-                if (e == 5)
-                {
-                    // The appearance registration (the per-spawn block.Appearance guid,
-                    // NoLoad - the region's morph block CREATES the component).
-                    Assert.Equal(block.Appearance, eOut.ObjectId);
-                    Assert.Equal("Character Appearance", eOut.Path);
-                    Assert.Equal(60u, eOut.ServerId);
-                    Assert.True(eOut.NoLoad);
-                    Assert.Equal(0u, eOut.Checksum);
-                    Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
-                    Assert.Equal(60u, eOut.Outer.ServerId);
-                    Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
-                    Assert.False(eOut.Outer.HasPath);
-                }
-                else if (e <= 4)
-                {
-                    (ulong obj, string path, uint checksum) = AppearanceChainEmitter.Ch19StorageExports[e];
-                    // r77: AOC_STORAGE_GENERATIVE default ON -> the trio registers under the MINTED
-                    // block ids (ContainerObj map; Randomizer = RandomHash(minted) for the mapped
-                    // three). The genuine per-class CHECKSUMS are kept (the r76 registration design).
-                    Assert.Equal(StoragePayloadEmitter.ContainerObj(block, obj), eOut.ObjectId);
-                    Assert.Equal(path, eOut.Path);
-                    Assert.Equal(60u, eOut.ServerId);
-                    Assert.True(eOut.NoLoad);
-                    // 2026-10-10g: the genuine per-class checksums decoded from the
-                    // GUIDExport fragments (RewardStorage has no decoded value = 0).
-                    Assert.Equal(checksum, eOut.Checksum);
-                    // The outer = the ch19 actor = block.Pawn (2026-10-10d: the actor guid
-                    // remaps onto the possessed pawn so the parent check passes), no path.
-                    Assert.Equal(block.Pawn, eOut.Outer.ObjectId);
-                    Assert.Equal(60u, eOut.Outer.ServerId);
-                    Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), eOut.Outer.Randomizer);
-                    Assert.False(eOut.Outer.HasPath);
-                }
-            }
-            // The 6 block-component registrations ride entries 6..11 (2026-10-11d), then
-            // the r40 class chain at 12/13. Re-walk the section from the top and skip ahead.
-            Ue5BitReader rb = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
-            PacketParser.ParseBunchHeader(ref rb, bunches[0].Length * 8, enforceChannelCap: false);
-            Assert.Equal(0, rb.ReadBit());
-            Assert.Equal(14u, rb.ReadUInt32());
-            for (int e = 0; e < 6; e++) { ReadExported(ref rb); }
-            for (int e = 0; e < blockComponentExports.Length; e++)
-            {
-                Exported bc = ReadExported(ref rb);
-                Assert.Equal(blockComponentExports[e].obj, bc.ObjectId);
-                Assert.Equal(blockComponentExports[e].path, bc.Path);
-                Assert.Equal(60u, bc.ServerId);
-                Assert.True(bc.NoLoad);
-                Assert.Equal(0u, bc.Checksum);
-                Assert.Equal(block.Pawn, bc.Outer.ObjectId);
-                Assert.Equal(60u, bc.Outer.ServerId);
-                Assert.Equal(SpawnEmitters.RandomHash(block.Pawn), bc.Outer.Randomizer);
-                Assert.False(bc.Outer.HasPath);
-            }
-            // The r40 class chain (the GmCommands form): the module outer, then the leaf.
-            Exported moduleOuter = ReadExported(ref rb);
-            Assert.Equal(SpawnEmitters.GameSystemsPluginModuleObj, moduleOuter.ObjectId);
-            Assert.Equal("/Script/GameSystemsPlugin", moduleOuter.Path);
-            Assert.True(moduleOuter.NoLoad);
-            Exported classLeaf = ReadExported(ref rb);
-            Assert.Equal(ResourceStorageBind.ClientClassObjId, classLeaf.ObjectId);
-            Assert.Equal("ResourceStorageComponent", classLeaf.Path);
-            Assert.False(classLeaf.NoLoad);
-            Assert.Equal(moduleOuter.ObjectId, classLeaf.Outer.ObjectId);
-
-            // The remaps (2026-10-09d/09f): the first content fragment carries the region's
-            // captured guids replaced by ours - the Owner = block.PlayerController, and the
-            // three data blocks = block.BaseCharacterInfo / block.CombatComponent /
-            // block.Appearance, so the morphs land on the POSSESSED pawn's components.
-            // (Round 40, 2026-10-24: AOC_BIND_RESOURCE_STORAGE splices a 269-bit creation
-            // block after the fifth marker (bit 2245), so Character Appearance shifts to
-            // 2247 + 269. The captured-form anchors: Owner @690 (inside the SNA - never
-            // moves), BaseCharacterInfo @839, CombatInfo @1323, Character Appearance
-            // @2516 pre-name-delta.)
-            Ue5BitReader r1 = new Ue5BitReader(bunches[1], bunches[1].Length * 8);
-            ParsedBunch? frag1 = PacketParser.ParseBunchHeader(ref r1, bunches[1].Length * 8, enforceChannelCap: false);
-            Assert.NotNull(frag1);
-            Assert.False(frag1!.PartialInitial);
-            int contentStart = r1.Position; // the remap bit offsets are content-relative
-            int delta = (profile.CharacterName.Length + 1 - 11) * 8;
-            foreach ((int bit, ulong objId) in new[]
-                     {
-                         (690, block.PlayerController),
-                         (839, block.BaseCharacterInfo),
-                         (1323 + delta, block.CombatComponent),
-                         (2247 + 269 + delta, block.Appearance),
-                     })
-            {
-                r1.Position = contentStart + bit;
-                ulong objLo = r1.ReadBits(32);
-                ulong objHi = r1.ReadBits(32);
-                ulong sid = r1.ReadBits(32);
-                ulong rnd = r1.ReadBits(32);
-                Assert.Equal(objId & 0xFFFFFFFFUL, objLo);
-                Assert.Equal(objId >> 32, objHi);
-                Assert.Equal(60u, sid);
-                Assert.Equal(SpawnEmitters.RandomHash(objId), rnd);
-            }
-
-            // The tail (bunches 5..29 = the genuine chSeq 959-983): the export fragments
-            // (959/962/967/972 = indices 5/8/12/17) = partial-initial with pme=1; 971
-            // (index 16) = a FULL bunch; 983 (index 29) = the partial-final carrying the
-            // AppearanceIDs delta. The captured TypeId guid must survive to the wire
-            // verbatim (the remaps only touch the ch19 actor's guid family). The guid sits
-            // at a non-byte-aligned bit offset behind the bunch header, so search bit-wise.
-            ulong appearanceTypeId = 2616523457551378613;
-            bool typeIdOnWire = false;
-            for (int i = 5; i < 30; i++)
-            {
-                bool hit = ContainsBits(bunches[i], appearanceTypeId);
-                output.WriteLine($"tail bunch[{i}] len={bunches[i].Length}B typeId={hit}");
-                typeIdOnWire |= hit;
-            }
-            Assert.True(typeIdOnWire, "the AppearanceIDs TypeId guid must ride the emitted tail fragments");
-            for (int i = 5; i < 30; i++)
-            {
-                Ue5BitReader rt = new Ue5BitReader(bunches[i], bunches[i].Length * 8);
-                ParsedBunch? tb = PacketParser.ParseBunchHeader(ref rt, bunches[i].Length * 8, enforceChannelCap: false);
-                Assert.NotNull(tb);
-                output.WriteLine($"tail bunch[{i}] chSeq={tb!.CheckSequence} rel={tb.IsReliable} " +
-                                 $"partial={tb.IsPartial} init={tb.PartialInitial} final={tb.PartialFinal} " +
-                                 $"pme={tb.HasPackageMapExports} bdb={tb.BunchDataBits}");
-                Assert.Equal((ushort)(853 + i), tb!.CheckSequence);
-                Assert.True(tb.IsReliable);
-                if (i == 17)
-                {
-                    Assert.False(tb.IsPartial); // chSeq 971 = the full reliable bunch (the 13th tail fragment)
-                }
-                else
-                {
-                    Assert.True(tb.IsPartial);
-                    // The tail's final fragments = the chSeq 961/966/970/983 region ends
-                    // (the bunches 7/12/16/29); everything else = a middle continuation.
-                    Assert.Equal(i is 7 or 12 or 16 or 29, tb.PartialFinal);
-                }
-            }
+            Exported eOut = ReadExported(ref r);
+            Assert.NotEqual(0ul, eOut.ObjectId);
         }
 
+        // The law tail: partial-initial heads at 0/3/7 (the storage windows) and 12 (the
+        // component chunk, the only pme bunch in the tail); partial-finals at 2/6/10/23;
+        // the 971 push (index 11) is the one full non-partial reliable bunch.
+        for (int i = 0; i < 24; i++)
+        {
+            Ue5BitReader rt = new Ue5BitReader(tailBunches[i], tailBunches[i].Length * 8);
+            ParsedBunch? tb = PacketParser.ParseBunchHeader(ref rt, tailBunches[i].Length * 8, enforceChannelCap: false);
+            Assert.NotNull(tb);
+            Assert.True(tb!.IsReliable);
+            if (i == 11)
+            {
+                Assert.False(tb.IsPartial);
+                continue;
+            }
+            Assert.True(tb.IsPartial);
+            Assert.Equal(i is 0 or 3 or 7 or 12, tb.PartialInitial);
+            Assert.Equal(i is 2 or 6 or 10 or 23, tb.PartialFinal);
+            Assert.Equal(i == 12, tb.HasPackageMapExports);
+        }
+        output.WriteLine($"chain = {openBunches.Count} open + 24 law-tail bunches; fragA registers the 14 exports");
+    }
+
         /// <summary>
-        /// 2026-10-10g: the tail-972 fragment (bunch[18]) carries the genuine 8-export
-        /// bundle verbatim with the guid remaps applied. After A1/A2 the bundle must land
-        /// ENTIRELY in the pawn guid space: the seven component entries resolve to the
-        /// ch4-registered block.* guids (OwnerInfo stays ch19-local raw) with every outer
-        /// = block.Pawn, and the genuine per-class checksums survive. Plus the chain-wide
-        /// guarantee: NO raw captured guid from a remapped family may survive anywhere in
-        /// the emitted chain (the first-match-only RemapGuid bug left 7 of 8 outers raw).
+        /// 2026-10-10g -> G5 (r106): the 972 fragment is the GENERATIVE pInit export head
+        /// (ComponentChainEmitter.WritePInitExportHead, r95 - a bit-exact re-encode of the
+        /// captured 8-export bundle with the MINTED component ids). In the generative stream
+        /// the tail = 24 bunches (W1 3 + W2 4 + W3 4 + 971 + component 12), so the 972 head
+        /// is tail index 12 = bunch 2 + 12 = 14. The eight-entry table + checksums below are
+        /// the same law; the remap machinery it replaced is gone.
         /// </summary>
         [Fact]
         public void Chain_Tail972_ExportBundle_LandsInPawnGuidSpace()
@@ -423,9 +291,9 @@ namespace Aoc.GameServer.Tests
             (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
             List<byte[]> bunches = [.. openBunches, .. tailBunches];
 
-            // The 972 fragment = tail index 13 = bunch 5 + 13 = 18.
-            Ue5BitReader r = new Ue5BitReader(bunches[18], bunches[18].Length * 8);
-            ParsedBunch? frag = PacketParser.ParseBunchHeader(ref r, bunches[18].Length * 8, enforceChannelCap: false);
+            // The 972 pInit head = tail index 12 = bunch 2 + 12 = 14 (G5 layout).
+            Ue5BitReader r = new Ue5BitReader(bunches[14], bunches[14].Length * 8);
+            ParsedBunch? frag = PacketParser.ParseBunchHeader(ref r, bunches[14].Length * 8, enforceChannelCap: false);
             Assert.NotNull(frag);
             Assert.True(frag!.HasPackageMapExports);
 

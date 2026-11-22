@@ -16,7 +16,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Walk_The_16Bit_Mask_Forms()
         {
-            byte[] data = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+            byte[] data = OracleMorph.ExtractGenuineStructBits(out int len);
             output.WriteLine($"genuine struct slice: {len} bits");
 
             foreach (int floatBits in new[] { 32, 64 })

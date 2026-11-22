@@ -1,6 +1,6 @@
 // ROUND 102 (2026-11-19): the generative ClientReceiveActionbarSlotPayload RPC-call
-// block - the law-form that replaces the captured plain1 block2 of the ch3 post-init
-// registry track (AOC_CH3_REGISTRY_GENERATIVE; see PcPostInitWindowEmitter).
+// block - the law-form that replaced the captured plain1 block2 of the ch3 post-init
+// registry track (registry replay deleted at G5; see PcPostInitWindowEmitter).
 //
 // THE BLOCK IS THE CANONICAL [0][1] RPC FORM (PcPostOpenPropertyEmitter.WriteRpcBlock,
 // live-proven since r63 - the v81d run confirmed the continuation archives use the

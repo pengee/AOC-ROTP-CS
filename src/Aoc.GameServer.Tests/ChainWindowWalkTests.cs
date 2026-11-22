@@ -73,13 +73,14 @@ public class ChainWindowWalkTests(ITestOutputHelper output)
         }
         Assert.Equal(totalBits, walker.Position);
 
-        // The morph block = the LAST block: stably-named, the full 26950-bit payload -
-        // the r40 truncation cut exactly its tail, so this assert is the regression gate.
-        // (The sub-guid = block.Appearance: the r10d remap rewrites the captured
-        // 10341554 onto the session appearance guid in place.)
+        // The morph block = the LAST block: stably-named. G5 (r106): the json-less default
+        // profile rides the SPARSE generative M1 diff (all presence bits 0 = the client's own
+        // template face) - a 127-bit payload, not the captured fixture's 26,950b (that window
+        // lives only in the oracle; MorphStructLawTests pins the law's bit-exactness on it).
+        // The regression gate stands: the walk consumes the window exactly, no hard overflow.
         var morph = blocks[^1];
         Assert.Equal(ContentBlockReader.BlockType.StablyNamedSubObject, morph.Type);
-        Assert.Equal(26950, morph.PayloadBits);
+        Assert.Equal(127, morph.PayloadBits);
         Assert.Equal(block.Appearance, morph.SubGuid.ObjectId);
 
         // The bind's creation block sits right before the morph: dynamic, class-carrying,
@@ -88,6 +89,6 @@ public class ChainWindowWalkTests(ITestOutputHelper output)
         Assert.Equal(ContentBlockReader.BlockType.DynamicSubObject, bind.Type);
         Assert.Equal(ResourceStorageBind.CapturedObjId, bind.SubGuid.ObjectId);
         Assert.Equal(ResourceStorageBind.ClientClassObjId, bind.ClassGuid.ObjectId);
-        output.WriteLine($"blocks = {blocks.Count}; the morph (26950b) + the bind block walk clean to {walker.Position}");
+        output.WriteLine($"blocks = {blocks.Count}; the sparse-default morph (127b) + the bind block walk clean to {walker.Position}");
     }
 }

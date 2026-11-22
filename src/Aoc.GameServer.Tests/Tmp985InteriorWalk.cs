@@ -18,7 +18,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Walk_The_985_Payload_With_Wide_Max()
         {
-            byte[] data = MorphBlockSynthesizer.ExtractGenuineStructBits(out _); // warm
+            byte[] data = OracleMorph.ExtractGenuineStructBits(out _); // warm
             byte[] content = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "src", "Debugging", "output", "ch19_postinit_985.bin"));
             output.WriteLine($"985 bunch bytes: {content.Length}");
 

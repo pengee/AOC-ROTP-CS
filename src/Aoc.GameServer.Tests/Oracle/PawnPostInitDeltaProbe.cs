@@ -1,3 +1,7 @@
+// G5 (2026-11-21): CAPTURE ORACLES - moved verbatim out of the production assembly
+// (src/Aoc.GameServer/Protocol/Emit/*Probe.cs). Reader-side test oracles only: the default live
+// path no longer holds or reads any of these bytes (PLAN G5). Same namespace + type names so the
+// oracle tests compile unchanged.
 // CAPTURED BYTES (round 29 + round 33, 2026-10-22c) - the pawn channel's post-init
 // deltas, verbatim. Source: the genuine fixture's ch=19 (the PAWN's channel) AFTER its
 // 959-983 appearance TAIL (which we already replay - the tail's LAST fragment IS chSeq

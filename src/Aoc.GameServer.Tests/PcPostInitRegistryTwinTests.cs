@@ -30,29 +30,7 @@ namespace Aoc.GameServer.Tests
             return new NetGuidAllocator().AllocatePlayerBlock("ch3-registry-twin-test");
         }
 
-        [Fact]
-        public void GateOff_ByteIdentical_To_Today_Default_Path()
-        {
-            PlayerNetGuidBlock block = MakeBlock();
-            List<byte[]> legacy = PcPostInitWindowEmitter.Build(block, 900);
-            List<byte[]> twinOff = PcPostInitWindowEmitter.Build(block, 900, generativeWindows: false, registryGenerative: false);
-            Assert.Equal(35, legacy.Count);   // 12 storage fragments + 17 plains + 6 wrapped
-            Assert.Equal(legacy.Count, twinOff.Count);
-            for (int i = 0; i < legacy.Count; i++)
-            {
-                Assert.Equal(legacy[i], twinOff[i]);
-            }
-        }
 
-        [Fact]
-        public void GateOff_With_Generative_Windows_Keeps_All_23_Registry_Bunches()
-        {
-            PlayerNetGuidBlock block = MakeBlock();
-            ushort seq = 900;
-            List<byte[]> trio = StoragePayloadEmitter.BuildWindows(block, ref seq);
-            List<byte[]> stream = PcPostInitWindowEmitter.Build(block, 900, generativeWindows: true, registryGenerative: false);
-            Assert.Equal(trio.Count + 23, stream.Count);   // 17 plains + 3+3 wrapped fragments
-        }
 
         [Fact]
         public void GateOn_Ships_The_Storage_Trio_Plus_The_Actionbar_LawForm()
@@ -63,7 +41,7 @@ namespace Aoc.GameServer.Tests
             PlayerNetGuidBlock block = MakeBlock();
             ushort seq = 900;
             List<byte[]> trio = StoragePayloadEmitter.BuildWindows(block, ref seq);
-            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, 900, generativeWindows: true, registryGenerative: true);
+            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, 900);
             Assert.Equal(trio.Count + 1, gateOn.Count);
             for (int i = 0; i < trio.Count; i++)
             {
@@ -79,28 +57,6 @@ namespace Aoc.GameServer.Tests
             Assert.False(abB.IsPartial);
             Assert.Equal((uint)ActionbarRpcEmitter.BlockBitsFor(ActionbarRpcEmitter.ValueBits), abB.BunchDataBits);
 
-            // Captured-replay windows + registry omitted (the orthogonal corner): the 12
-            // replayed window fragments + the law-form trailer, no continuation replay.
-            List<byte[]> replayOnly = PcPostInitWindowEmitter.Build(block, 900, generativeWindows: false, registryGenerative: true);
-            Assert.Equal(13, replayOnly.Count);
-
-            // Content equality (the raw bytes differ: the generative trio's BuildWindows
-            // consumption of the chSeq range is its own r76 business - compare POST-HEADER).
-            Ue5BitReader hg = new(gateOn[^1], gateOn[^1].Length * 8);
-            ParsedBunch? bg = PacketParser.ParseBunchHeader(ref hg, gateOn[^1].Length * 8, enforceChannelCap: false);
-            Ue5BitReader hr = new(replayOnly[^1], replayOnly[^1].Length * 8);
-            ParsedBunch? br = PacketParser.ParseBunchHeader(ref hr, replayOnly[^1].Length * 8, enforceChannelCap: false);
-            Assert.NotNull(bg);
-            Assert.NotNull(br);
-            Assert.Equal(bg!.BunchDataBits, br!.BunchDataBits);
-            Assert.Equal((int)bg.BunchDataBits, (int)ActionbarRpcEmitter.BlockBitsFor(ActionbarRpcEmitter.ValueBits));
-            byte[] cg = gateOn[^1], cr = replayOnly[^1];
-            for (int i = 0; i < bg.BunchDataBits; i++)
-            {
-                int g = (cg[((int)bg.DataStartBit + i) >> 3] >> (((int)bg.DataStartBit + i) & 7)) & 1;
-                int r = (cr[((int)br.DataStartBit + i) >> 3] >> (((int)br.DataStartBit + i) & 7)) & 1;
-                Assert.True(g == r, $"trailer content bit {i} differs between the gate corners");
-            }
         }
 
         [Fact]
@@ -108,7 +64,7 @@ namespace Aoc.GameServer.Tests
         {
             PlayerNetGuidBlock block = MakeBlock();
             const ushort baseSeq = 900;
-            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, baseSeq, generativeWindows: true, registryGenerative: true);
+            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, baseSeq);
 
             // Registry-UNIQUE fragment sizes: the 17 plain bits + the two wrapped FINAL
             // fragments. NOT the 7616 fragments - that is the global S->C fragment cap
@@ -137,7 +93,7 @@ namespace Aoc.GameServer.Tests
         {
             PlayerNetGuidBlock block = MakeBlock();
             const ushort baseSeq = 900;
-            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, baseSeq, generativeWindows: true, registryGenerative: true);
+            List<byte[]> gateOn = PcPostInitWindowEmitter.Build(block, baseSeq);
             for (int i = 0; i < gateOn.Count; i++)
             {
                 Ue5BitReader r = new(gateOn[i], gateOn[i].Length * 8);

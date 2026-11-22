@@ -1,3 +1,7 @@
+// G5 (2026-11-21): CAPTURE ORACLES - moved verbatim out of the production assembly
+// (src/Aoc.GameServer/Protocol/Emit/*Probe.cs). Reader-side test oracles only: the default live
+// path no longer holds or reads any of these bytes (PLAN G5). Same namespace + type names so the
+// oracle tests compile unchanged.
 // DIAGNOSTIC PROBE (2026-10-08, ch19 chain) - CAPTURED BYTES, DEFAULT-OFF.
 // Region 955's full content: the ch19 SNA (actor 0x9DCCA2|60, archetype
 // 0x817231B97E0AE84B|0|0, level 0xE42F6AFE6AC5E219|0|0, the pawn's transform,

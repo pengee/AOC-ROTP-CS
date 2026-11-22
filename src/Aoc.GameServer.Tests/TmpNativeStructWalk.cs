@@ -17,7 +17,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Walk_The_Genuine_Struct_Bits()
         {
-            byte[] bits = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+            byte[] bits = OracleMorph.ExtractGenuineStructBits(out int len);
             output.WriteLine($"genuine struct slice: {len} bits ({bits.Length}B)");
 
             Ue5BitReader r = new(bits, len);

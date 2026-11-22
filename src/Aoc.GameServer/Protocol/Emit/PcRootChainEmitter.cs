@@ -5,7 +5,7 @@ namespace Aoc.GameServer.Protocol.Emit;
 
 /// <summary>
 /// Generative emitters for the config-window PC-root blocks' WALK-CHAIN payloads (plan G4/P1,
-/// 2026-11-10 round 72; gate AOC_PC_ROOTS_GENERATIVE, ships OFF until live-proven).
+/// 2026-11-10 round 72; live-proven r72b, unconditional since G5).
 ///
 /// GRAMMAR (r47 + v56): a bHasRepLayout block payload is the walk chain
 /// [flag/magic 0][SIP visit-ordinal][FProperty::SerializeItem value][SIP ord][value]...[SIP 0]

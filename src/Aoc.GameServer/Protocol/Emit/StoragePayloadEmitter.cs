@@ -27,8 +27,8 @@
 // QuestStorage + base+20/22/24) EXCEPT ResourceStorage 10341556 - the r40 bind contract's fixed id
 // (ResourceStorageBind.CapturedObjId/CapturedRandomizer). AppearanceChainEmitter registers the trio
 // paths (Ch19StorageExports) so every reference session-wide lands on one minted object.
-// Gates: AOC_STORAGE_GENERATIVE (ch3, r77 DEFAULT ON) / AOC_STORAGE_CH19_GENERATIVE (ch19, r84
-// DEFAULT ON). r85: BOTH channels gain the corrected generative Equipment + the generative 971 push.
+// Unconditional-generative since G5 (r106; was AOC_STORAGE_GENERATIVE ch3 r77 / AOC_STORAGE_CH19_GENERATIVE ch19 r84).
+// r85: BOTH channels gained the corrected generative Equipment + the generative 971 push.
 using Aoc.GameServer.Net;
 using Aoc.GameServer.Wire;
 using Aoc.Protocol.Wire;

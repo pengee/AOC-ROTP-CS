@@ -60,7 +60,7 @@ public class MorphStructLawTests(ITestOutputHelper output)
         // THE linchpin: decode the genuine fixture window [81..26942) with the M1 reader,
         // re-encode with the M1 writer — identical 26,861 bits. Any law divergence (a
         // swapped order, a wrong width, a presence-rule miss) fails here with a bit index.
-        byte[] window = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+        byte[] window = OracleMorph.ExtractGenuineStructBits(out int len);
         Assert.Equal(26950 - 81 - 8, len);
 
         AppearanceCustomization c = MorphBlockSynthesizer.ReadStructValue(window, len);
@@ -76,7 +76,7 @@ public class MorphStructLawTests(ITestOutputHelper output)
     {
         // The decoded values vs the v31 in-memory dump of the fixture character
         // (Debugging/output/Appearance/Generated/Character Customization.txt).
-        byte[] window = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+        byte[] window = OracleMorph.ExtractGenuineStructBits(out int len);
         AppearanceCustomization c = MorphBlockSynthesizer.ReadStructValue(window, len);
 
         // Skipped (template default): the pres-0 set.
@@ -171,7 +171,7 @@ public class MorphStructLawTests(ITestOutputHelper output)
         // genuine 26,950-bit payload end to end — chain head, struct value, and ord-0.
         // This is the rung-2 gate (Rung2ReconstructsTheGenuinePayloadBitExact) re-run with
         // GenerativeStruct instead of GenuineStructBits.
-        byte[] window = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+        byte[] window = OracleMorph.ExtractGenuineStructBits(out int len);
         AppearanceCustomization c = MorphBlockSynthesizer.ReadStructValue(window, len);
         c.SharedAppearanceInfoGuid = 0x5429E4D51CE60000;
         c.GenerativeStruct = true;
@@ -276,11 +276,12 @@ public class MorphStructLawTests(ITestOutputHelper output)
 
         AppearanceCustomization back = MorphBlockSynthesizer.Parse(payload, bits);
         Assert.Equal(0x5429E4D51CE60000UL, back.SharedAppearanceInfoGuid);
-        Assert.NotNull(back.GenuineStructBits);  // Parse keeps the raw window (rung-2 twin)
+        // G5: Parse no longer retains a raw window (the rung-2 twin retired) - extract the
+        // struct window from the built chain itself.
+        (byte[] win, int winBits) = OracleMorph.StructWindowOfChain(payload, bits);
 
         // The struct window itself round-trips through the law reader.
-        AppearanceCustomization s = MorphBlockSynthesizer.ReadStructValue(
-            back.GenuineStructBits!, back.GenuineStructBitsLen);
+        AppearanceCustomization s = MorphBlockSynthesizer.ReadStructValue(win, winBits);
         Assert.Equal(0.5f, s.SkinColorHue);
         Assert.Null(s.PresetGuid);
         Assert.Empty(s.Decals);
@@ -289,6 +290,6 @@ public class MorphStructLawTests(ITestOutputHelper output)
         // Bit layout of the minimal window: 32 scalar pres bits (one with the 32-bit
         // f32 hue value) + the decal/blend/helmet/cape/sections/map pres-0 bits =
         // 32 + 32 + 6 = 70 bits (full chain = 81 + 70 + 8 = 159).
-        Assert.Equal(70, back.GenuineStructBitsLen);
+        Assert.Equal(70, winBits);
     }
 }

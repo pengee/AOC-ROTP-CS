@@ -20,7 +20,7 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Walk_Both_Handle_Forms()
         {
-            byte[] data = MorphBlockSynthesizer.ExtractGenuineStructBits(out int len);
+            byte[] data = OracleMorph.ExtractGenuineStructBits(out int len);
             output.WriteLine($"genuine struct slice: {len} bits");
 
             // ---- Form A: [SIP handle][SIP subLen][value], handle 0 = end.

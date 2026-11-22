@@ -112,19 +112,10 @@ namespace Aoc.GameServer.Protocol.Emit
 
         private const uint VoiceHandshakeHandle = 70;       // ClientVoiceHandshakeComplete
         private const uint EnableNetworkVoiceHandle = 27;   // ClientEnableNetworkVoice
-        private const uint StreamingStatusHandle = 69;      // ClientUpdateMultipleLevelsStreamingStatusCompressed
         private const uint SetTimeHandle = 260;             // ClientSetTime
         private const uint ClientRestartHandle = 45;        // ClientRestart
         private const uint SetCameraModeHandle = 50;        // ClientSetCameraMode
 
-        // The genuine's verbatim value bits (phased_d1_constants.txt). r73 INSPECTION: the blob is
-        // a shift-1-packed-ASCII list of the CAPTURED world's streaming-object/level paths
-        // ("Game/...NodeWorld...Platforms..." + delimiters) trailed by a per-entry state table -
-        // i.e. the real server's streaming-REGION state, not a session-independent constant. The
-        // full compressed-codec decode did not close; the honest fresh-session state is "nothing
-        // streamed by the server" -> retire-gate AOC_SEND_H69_STATUS (P2, live A/B decides).
-        private const string StreamingStatusHex = "5B031A0400004A030000181500023E11033A07000000580100000002705E8EC2DACA5E8A9CAC5E9CDEC8CAE65E9CDEC8CAE6BE9AC2E6E8CAE4BEA6EAC4D8CAECCAD8E65E98C2DCC8E6C6C2E0CABEA0D8C2E8CCDEE4DAE65E98C2F2DEEAE8BE8CD8C2E8BE888CBE88BE6064BE88CAE6CAE4E890D2CED0D8BE5A68686A667072666A66666A6E646472666C6066BE60BE6268BE5A68686A6472666C6672726266627068626A6264BE62BE6000FEFFFFFF03000000020000000000000000000000FEA4C2C690EA96C2CAD8C266BE685E9C66BEACD2D8D8C2CECA5E98BED2DCE6E8C2DCBE96C2CABE9C66BEA6DAD2E8D0F26672606E726A726460686A6068686462BE64BE6068706E626C70686E667270686E62646CBE602AA7C6D2CADCE8D2CCD2C6BEBEA8F2E0CA5EA6C6D29CA8BE98926A626A726E726672686E686262726872646A666A6262000000020000000000000000000000020000620E0F0F5F0E0F0F0F0F0FB532750E0F4300D0366F0E0F456E0E5F0E0F5D0E0FF980F3F1F1F1310F490E5B405490AE0F0FA321001A00440092008E008801800196015800FC0032002E012403BC01620128015A010000001200";
-        private const int StreamingStatusBits = 3449;
         private const int SetTimeBits = 130;
 
         // r63 G1b: SetTimeHex DELETED - ClientSetTime is generative now (BuildSetTimeContent).
@@ -143,12 +134,6 @@ namespace Aoc.GameServer.Protocol.Emit
             x.WriteBits(CameraDefaultModeWireField, 17);  // the compact FName field ("Default")
         }
 
-        /// <summary>The captured-value debt this emitter ships per login (the r63
-        /// ConversionLedger measurement point). SetTime (130b) converted at r63 G1b;
-        /// the camera FName (18b) converted at r103 (decomposed law-form, bit-identical).
-        /// Remaining listed: h69 (3,449 - compressed TArray&lt;uint8&gt; codec, SDK-pinned r63)
-        /// behind the retired-by-default AOC_SEND_H69_STATUS gate, until G5 field deletion.</summary>
-        internal static long CapturedValueBitsTotal => StreamingStatusBits;
 
         /// <summary>
         /// Write one [0][1] delta block carrying a single RPC entry: the shared-SIP envelope
@@ -178,37 +163,17 @@ namespace Aoc.GameServer.Protocol.Emit
             writeValue?.Invoke(w);
         }
 
-        private static void WriteHexValue(Ue5BitWriter w, string hex, int valueBits)
-        {
-            byte[] bytes = Convert.FromHexString(hex);
-            for (int i = 0; i < valueBits; i++)
-            {
-                w.WriteBit((bytes[i >> 3] >> (i & 7)) & 1);
-            }
-        }
-
-        /// <summary>Bunch 1 (the genuine chSeq-958 shape): the voice pair + the streaming-status
-        /// push. <paramref name="sendStreamingStatus"/>=false is the P2 RETIRE A/B (gate
-        /// AOC_SEND_H69_STATUS, r73): the h69 value is the genuine's streaming-REGION list -
-        /// decoded inspection (r73) shows shift-1-packed ASCII level/streaming-object paths of the
-        /// captured world ("Game/...NodeWorld...Platforms...") + a per-entry state table; the full
-        /// compressed-codec decode did NOT close (and the region list is capture-session map state
-        /// we cannot honestly regenerate) - the plan's decided fallback: retire behind the gate and
-        /// A/B one live run (the blob predates the r49 in-world milestone; the voice pair stays -
-        /// value-less grammar RPCs).</summary>
-        public static (byte[] Content, int BitCount) BuildVoiceAndStatusContent(bool sendStreamingStatus = true)
+        /// <summary>Bunch 1 (the genuine chSeq-958 shape): the value-less voice grammar pair
+        /// (h70 handshake + h27 enable=false). G5 (2026-11-21): the h69 streaming-status push is
+        /// DELETED - its value was the CAPTURE session's streaming-REGION state (shift-1-packed
+        /// level paths, r73 inspection; the compressed codec never closed), retired live-proven
+        /// by the r73/r74 A/B and now removed with the blob. The oracle keeps the bytes for the
+        /// decode tests.</summary>
+        public static (byte[] Content, int BitCount) BuildVoiceAndStatusContent()
         {
             Ue5BitWriter w = new(512);
             WriteRpcBlock(w, VoiceHandshakeHandle, null, 0);
             WriteRpcBlock(w, EnableNetworkVoiceHandle, x => x.WriteBit(0), 1);
-            if (sendStreamingStatus)
-            {
-                WriteRpcBlock(w, StreamingStatusHandle, x => WriteHexValue(x, StreamingStatusHex, StreamingStatusBits), StreamingStatusBits);
-                // The provenance metric v2: the streaming-status VALUE = captured bits (the
-                // envelope + the voice pair values are writer-built). G1b converts it
-                // (decode-or-retire, docs/plans/PLAN - Generative Emission Conversion.md).
-                EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3LoginConstants, StreamingStatusBits);
-            }
             return (w.ToArray(), w.BitPosition);
         }
 
@@ -313,12 +278,11 @@ namespace Aoc.GameServer.Protocol.Emit
         }
 
         /// <summary>Build the full ch3 login-response bunch set (Phase D), riding ch3 at
-        /// baseSeq..+2: (1) voice + streaming status, (2) ClientSetTime, (3) ClientRestart +
+        /// baseSeq..+2: (1) the voice pair, (2) ClientSetTime, (3) ClientRestart +
         /// ClientSetCameraMode. The caller places baseSeq after every lower sequence.</summary>
-        public static (byte[] Bunch, ushort Seq, string Label)[] BuildLoginResponseBunches(SpawnProfile profile, PlayerNetGuidBlock block, ushort baseSeq,
-            bool sendStreamingStatus = true)
+        public static (byte[] Bunch, ushort Seq, string Label)[] BuildLoginResponseBunches(SpawnProfile profile, PlayerNetGuidBlock block, ushort baseSeq)
         {
-            (byte[] Content, int BitCount) c1 = BuildVoiceAndStatusContent(sendStreamingStatus);
+            (byte[] Content, int BitCount) c1 = BuildVoiceAndStatusContent();
             (byte[] Content, int BitCount) c2 = BuildSetTimeContent();
             (byte[] Content, int BitCount) c3 = BuildRestartCameraContent(profile, block);
 
@@ -327,7 +291,7 @@ namespace Aoc.GameServer.Protocol.Emit
 
             return
             [
-                At(0, c1, "voice+streaming-status RPCs (h70/h27/h69)"),
+                At(0, c1, "voice RPCs (h70/h27)"),
                 At(1, c2, "ClientSetTime (h260)"),
                 At(2, c3, "ClientRestart+ClientSetCameraMode (h45/h50)"),
             ];

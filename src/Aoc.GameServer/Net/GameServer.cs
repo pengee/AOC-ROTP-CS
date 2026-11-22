@@ -377,43 +377,20 @@ namespace Aoc.GameServer.Net
                                     string abilityName = Abilities.GetAbilityName(guid);
                                     Console.Error.WriteLine(
                                         $"[GameServer] << ** ServerTriggerAbility ch={bs.Channel} seq={bs.CheckSequence} abilityGuid=0x{guid:X16} clientInstanceId={inst}{abilityName}");
-                                    // r58 THE ABILITY REPLY — DEAD since the r63 calibration run
-                                    // (2026-11-08): default flipped OFF to restore the stable in-world
-                                    // path. What the calibration PROVED: the framing works (the window
-                                    // completed at 4805, the SNA resolved, and the stat FastArrays APPLIED
-                                    // clean - StatInt32InstRep 9 new + StatFloatArrayInstRep 1 new), but the
-                                    // closer's blocks reference the CAPTURED components 594/596/598 under
-                                    // their CAPTURED checksums; the client recomputes them over its fresh
-                                    // Default__PlayerPawn_C components -> "GetObjectFromNetGUID: Network
-                                    // checksum mismatch ... InteractInfo, 3806965137, 3257521646" ->
-                                    // NetChecksumMismatch FATAL -> connection close (the 2026-08-25 law: a
-                                    // captured checksum hashes the capture's runtime object identity). The
-                                    // truncation cut only the MAP block - every adapted layer reveals the
-                                    // next unowned state (archetype r59 -> class registration r61 -> map
-                                    // resize r62 -> component checksums r63). REPLACEMENT = the G2
-                                    // generative ch77 emitter (docs/plans/PLAN - Generative Emission
-                                    // Conversion.md). AOC_SEND_ABILITY_REPLY=1 re-arms the dead replay for
-                                    // forensics only - it MUST NOT become a default again.
-                                    if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ABILITY_REPLY, false))
-                                    {
-                                        // v4 (r58b): OUR headers + the session's ch77 seqs (the
-                                        // verbatim-header replay parked the window - the base-seq law).
-                                        // r63 FIX: each bunch registers under its OWN seq - the old
-                                        // (replyBase + 0) registered the closer under the initial's.
-                                        ushort replyBase = clientSession.NextReliableChSeq(77);
-                                        foreach (byte[] replyBunch in Protocol.Emit.Ch77ReplyEmitter.BuildReplyBunches(replyBase))
-                                        {
-                                            ReliableDelivery.SendReliable(clientSession,
-                                                pkt => SendPacket?.Invoke(clientSession, pkt),
-                                                77, (ushort)(replyBase & 0x3FF), replyBunch, Environment.TickCount64);
-                                            replyBase++;
-                                        }
-                                        // r62: the closer truncated at the last block (the
-                                        // map read = the r61 fatal on our fresh component);
-                                        // the stat-effect records still ride the earlier blocks.
-                                        int closerBits = Protocol.Emit.Ch77ReplyEmitter.LastBlockStartBit;
-                                        Console.Error.WriteLine($"[GameServer] >> ** AbilityReply: the ch77 records sent (2 bunches, {Ch77ReplyProbe.Initial.Bits + closerBits}b, the map block dropped) for the{abilityName} trigger");
-                                    }
+                                    // G5 (2026-11-21): the ch77 ABILITY REPLAY is OUT OF PRODUCTION
+                                    // (docs/plans/PLAN - Generative Emission Conversion.md G2/G5).
+                                    // History: the r58 framing WORKED (window completed at 4805, the
+                                    // stat FastArrays applied clean) but the closer's blocks carried
+                                    // the CAPTURED components 594/596/598 under their CAPTURED
+                                    // checksums -> NetChecksumMismatch FATAL (dead-by-law: a captured
+                                    // checksum hashes the capture's runtime object identity, the
+                                    // 2026-08-25 law; every adapted layer revealed the next unowned
+                                    // state - archetype r59 -> class registration r61 -> map resize
+                                    // r62 -> checksums r63). The generative actionbar law-form
+                                    // (r102b, plain1 block2) is the live answer; the forensic decode
+                                    // assets (probe bytes + the Wrap form) live in the test oracle
+                                    // (src/Aoc.GameServer.Tests/Oracle/Ch77Reply*.cs) - re-arming a
+                                    // captured reply is not a supported path.
                                     break;
                                 }
                             }

@@ -111,12 +111,10 @@ public sealed class AppearanceCustomization
     /// leaf at ord 7). When set, Build emits [flag0][ord4][guid 64b][ord7][these bits]
     /// [ord0]. The struct's interior grammar (the native member forms) = the rung-3
     /// target; until then these bits come from the genuine fixture slice [81..26942).</summary>
-    public byte[]? GenuineStructBits;
-    public int GenuineStructBitsLen;
+    // G5 (2026-11-21): the rung-2 GenuineStructBits/…Len capture-slice fields are DELETED with
+    // the probe (test oracle Oracle/AppearanceChainRegionProbe.cs + the law tests carry the
+    // fixture slice for the bit-exactness oracles).
 
-    /// <summary>RUNG-3 (2026-11-20): when true, Build writes the ord-7 struct value with
-    /// <see cref="WriteStructValue"/> (the M1 law - the store mapper sets this) instead
-    /// of slicing <see cref="GenuineStructBits"/>. Takes precedence when both are set.</summary>
     public bool GenerativeStruct;
 }
 
@@ -169,12 +167,6 @@ public static class MorphBlockSynthesizer
             // WriteStructValue) from the semantic model - no captured window involved.
             w.WriteSip(7);
             WriteStructValue(w, c);
-            w.WriteSip(0);
-        }
-        else if (c.GenuineStructBits is { } structBits)
-        {
-            w.WriteSip(7);
-            w.WriteBitWindow(structBits, 0, c.GenuineStructBitsLen);
             w.WriteSip(0);
         }
         else
@@ -421,249 +413,6 @@ public static class MorphBlockSynthesizer
     /// limit — so the struct window = [after the ord-7 varint .. payloadBits-8). The
     /// returned buffer + len feed AppearanceCustomization.GenuineStructBits.
     /// </summary>
-    public static byte[] ExtractGenuineStructBits(out int len)
-    {
-        byte[] region = AppearanceChainRegionProbe.Content;
-        int regionBits = AppearanceChainRegionProbe.ContentBits;
-        Ue5BitReader r = new(region, regionBits);
-        r.SetBunchEnd(regionBits);
-        r.Position = 487;
-        int payloadBits = -1;
-        while (r.Position < regionBits)
-        {
-            ContentBlockReader.ContentBlock? nb;
-            try { nb = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true); }
-            catch { break; }
-            if (nb is null || nb.Value.HardOverflow) break;
-            if (nb.Value.SubGuid.ObjectId == MorphBlockSubObj)
-            {
-                payloadBits = nb.Value.PayloadBits;
-                if (nb.Value.PayloadBytes is not { } payload) break;
-                int BitAt(int p) => (payload[p >> 3] >> (p & 7)) & 1;
-                int SipLen(int p)
-                {
-                    int n = 0;
-                    while (n < 64 && p + n + 8 <= payloadBits)
-                    {
-                        if ((BitAt(p + n) & 1) == 0) return n + 8;
-                        n += 8;
-                    }
-                    return 8;
-                }
-                // [flag 1][SIP ord4][guid 64][SIP ord7] — then the struct value.
-                int structStart = 1 + SipLen(1) + 64 + SipLen(1 + SipLen(1) + 64);
-                int structEnd = payloadBits - 8;      // the trailing ord-0 chunk
-                len = structEnd - structStart;
-                byte[] window = new byte[(len + 7) / 8];
-                for (int i = 0; i < len; i++)
-                {
-                    if (BitAt(structStart + i) != 0) window[i >> 3] |= (byte)(1 << (i & 7));
-                }
-                return window;
-            }
-        }
-        throw new InvalidOperationException("the morph block was not found in the region content");
-    }
-
-    /// <summary>
-    /// E-C wiring: replace the morph block's payload inside a captured region-955 content
-    /// stream (the emitter's verbatim bytes) with a synthesized payload — the block-level
-    /// splice. The block stream starts after the 487-bit SNA. The block's
-    /// [start..start+ConsumedBits) extent comes from the reader; the payload = its last
-    /// PayloadBits; the header's NumPayloadBits SIP = the chunks immediately before the
-    /// payload (the terminator chunk has bit0=0, the preceding ones bit0=1). The rebuild:
-    /// [prefix][the new SIP][the new payload][the stream tail].
-    /// </summary>
-    public static byte[] ReplaceMorphBlockPayload(byte[] content, int contentBits,
-        byte[] newPayload, int newBits, out int newContentBits)
-    {
-        Ue5BitReader r = new(content, contentBits);
-        r.SetBunchEnd(contentBits);
-        r.Position = 487;                       // the SNA precedes the block stream
-        int start = -1, consumed = 0, payloadBits = 0;
-        while (r.Position < contentBits)
-        {
-            int s = r.Position;
-            ContentBlockReader.ContentBlock? nb;
-            try { nb = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true); }
-            catch { break; }
-            if (nb is null || nb.Value.HardOverflow) break;
-            if (nb.Value.SubGuid.ObjectId == MorphBlockSubObj)
-            {
-                start = s;
-                consumed = nb.Value.ConsumedBits;
-                payloadBits = nb.Value.PayloadBits;
-                break;
-            }
-        }
-        if (start < 0)
-        {
-            throw new InvalidOperationException("the morph block was not found in the region content");
-        }
-        int payloadStart = start + consumed - payloadBits;
-
-        // The old SIP length: try each candidate width ending at payloadStart and accept
-        // the one whose chunks decode back to the known PayloadBits (the terminator chunk
-        // has bit0 = 0). A bare backward bit0-scan overshoots when the byte before the SIP
-        // happens to have bit0 = 1 (it ate 8 guid bits in the first wiring test).
-        int BitAt(byte[] d, int pos) => (d[pos >> 3] >> (pos & 7)) & 1;
-        int ByteAt(byte[] d, int pos)
-        {
-            int v = 0;
-            for (int i = 0; i < 8; i++) v |= BitAt(d, pos + i) << i;
-            return v;
-        }
-        int sipLen = 0;
-        for (int len = 8; len <= 64; len += 8)
-        {
-            if (payloadStart - len < start) break;
-            ulong v = 0;
-            int shift = 0;
-            for (int q = 0; q < len / 8; q++)
-            {
-                v |= (ulong)(ByteAt(content, payloadStart - len + 8 * q) >> 1) << shift;
-                shift += 7;
-            }
-            if (v == (ulong)payloadBits) { sipLen = len; break; }
-        }
-        if (sipLen == 0)
-        {
-            throw new InvalidOperationException("the morph block's NumPayloadBits SIP did not decode");
-        }
-
-        Ue5BitWriter w = new(content.Length + 1024);
-        for (int i = 0; i < payloadStart - sipLen; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
-        w.WriteSip((ulong)newBits);
-        for (int i = 0; i < newBits; i++) w.WriteBit((newPayload[i >> 3] >> (i & 7)) & 1);
-        for (int i = start + consumed; i < contentBits; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
-        newContentBits = w.BitPosition;
-        return w.ToArray();
-    }
-
-    /// <summary>
-    /// 2026-10-20 (round 24): the region-955 BaseCharacterInfo block (SubGuid
-    /// 0x9DCCA4, the r17 "RandomChar" 337b block) carries the CAPTURED player's name as
-    /// a raw-archive FString field [i32 len incl NUL][len bytes], MEASURED at the
-    /// block's payload offset +169 (region bit 1153; the first 169 payload bits are other
-    /// fields). The 2026-10-20 live run proved the client's nameplate displays THIS
-    /// field - the session showed "RandomChar" while the PC's Name property delta
-    /// (NameUpdateBunch) carried the configured name - so the emulated session must
-    /// patch it to the spawn profile's CharacterName. Same block-walk + SIP-back-decode
-    /// surgery as <see cref="ReplaceMorphBlockPayload"/>, one level deeper: the field is
-    /// located by scanning the block's payload for the exact captured pattern
-    /// [i32 11]["RandomChar\0], then replaced by the new [len][bytes] form; the payload
-    /// tail shifts and the block's NumPayloadBits SIP re-encodes. On ANY mismatch (the
-    /// block missing, the pattern absent, the SIP not decoding) the content returns
-    /// UNCHANGED with patched=false instead of throwing, so a moved anchor degrades to
-    /// the verbatim captured name rather than killing the spawn.
-    /// </summary>
-    public static byte[] ReplaceCharacterName(byte[] content, int contentBits, string name,
-        out int newContentBits, out bool patched)
-    {
-        patched = false;
-        newContentBits = contentBits;
-        Ue5BitReader r = new(content, contentBits);
-        r.SetBunchEnd(contentBits);
-        r.Position = 487;                       // the SNA precedes the block stream
-        int start = -1, consumed = 0, payloadBits = 0;
-        while (r.Position < contentBits)
-        {
-            int s = r.Position;
-            ContentBlockReader.ContentBlock? nb;
-            try { nb = ContentBlockReader.ReadBlock(ref r, capturePayload: true, forceUnconditionalGuid: true); }
-            catch { break; }
-            if (nb is null || nb.Value.HardOverflow) break;
-            if (nb.Value.SubGuid.ObjectId == BaseCharacterInfoSubObj)
-            {
-                start = s;
-                consumed = nb.Value.ConsumedBits;
-                payloadBits = nb.Value.PayloadBits;
-                break;
-            }
-        }
-        if (start < 0) { return content; }
-
-        int payloadStart = start + consumed - payloadBits;
-
-        // The name field: the raw-archive FString [i32 11]["RandomChar\0] (120 bits),
-        // MEASURED at payload+169 in the captured region (region bit 1153 - the r17
-        // pin; the first 169 payload bits are other fields). Locate it by scanning the
-        // block's payload for the exact captured pattern rather than assuming a field
-        // position - the anchor is the pattern itself, so a moved field means "no
-        // patch", never a corrupting write.
-        byte[] want = new byte[4 + 11];
-        want[0] = 11;
-        System.Text.Encoding.ASCII.GetBytes("RandomChar\0").AsSpan().CopyTo(want.AsSpan(4));
-        int fieldBit = -1;
-        for (int shift = payloadStart; shift + 120 <= payloadStart + payloadBits; shift++)
-        {
-            bool match = true;
-            for (int i = 0; i < 120; i++)
-            {
-                if (((want[i >> 3] >> (i & 7)) & 1) != ((content[(shift + i) >> 3] >> ((shift + i) & 7)) & 1))
-                {
-                    match = false;
-                    break;
-                }
-            }
-            if (match) { fieldBit = shift; break; }
-        }
-        if (fieldBit < 0) { return content; }
-        const int oldNameBits = 32 + 11 * 8;     // the matched [i32 11]["RandomChar\0] width
-
-        // The old SIP length: the same verified candidate-width back-decode as
-        // ReplaceMorphBlockPayload (the terminator chunk has bit0 = 0).
-        int BitAt(byte[] d, int pos) => (d[pos >> 3] >> (pos & 7)) & 1;
-        int ByteAt(byte[] d, int pos)
-        {
-            int v = 0;
-            for (int i = 0; i < 8; i++) v |= BitAt(d, pos + i) << i;
-            return v;
-        }
-        int sipLen = 0;
-        for (int len = 8; len <= 64; len += 8)
-        {
-            if (payloadStart - len < start) break;
-            ulong v = 0;
-            int shift = 0;
-            for (int q = 0; q < len / 8; q++)
-            {
-                v |= (ulong)(ByteAt(content, payloadStart - len + 8 * q) >> 1) << shift;
-                shift += 7;
-            }
-            if (v == (ulong)payloadBits) { sipLen = len; break; }
-        }
-        if (sipLen == 0) { return content; }
-
-        // The rebuild: [stream prefix][the re-encoded block SIP][the payload head up to
-        // the name field][the new FString][the payload tail after the old field][the
-        // stream tail after the block].
-        byte[] nameAscii = System.Text.Encoding.ASCII.GetBytes(name);
-        int newLen = nameAscii.Length + 1;      // incl the NUL
-        int newNameBits = 32 + newLen * 8;
-        int newPayloadBits = payloadBits - oldNameBits + newNameBits;
-        int headBits = fieldBit - payloadStart;
-        int tailBits = payloadBits - headBits - oldNameBits;
-        Ue5BitWriter w = new(content.Length + 1024);
-        for (int i = 0; i < payloadStart - sipLen; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
-        w.WriteSip((ulong)newPayloadBits);
-        w.WriteBitWindow(content, payloadStart, headBits);
-        w.WriteUInt32((uint)newLen);
-        foreach (byte b in nameAscii) { w.WriteUInt8(b); }
-        w.WriteUInt8(0);                       // the NUL terminator
-        w.WriteBitWindow(content, fieldBit + oldNameBits, tailBits);
-        for (int i = start + consumed; i < contentBits; i++) w.WriteBit((content[i >> 3] >> (i & 7)) & 1);
-        patched = true;
-        newContentBits = w.BitPosition;
-        return w.ToArray();
-    }
-
-    /// <summary>
-    /// The reader twin: parses a payload written by <see cref="Build"/> (the flag=0, all-
-    /// ords-reachable subset of the receiver grammar — exactly what we emit). Returns the
-    /// semantic model; throws FormatException on any structural surprise, so the round-
-    /// trip tests and the future live parity gates fail loudly rather than half-parse.
-    /// </summary>
     public static AppearanceCustomization Parse(byte[] data, int bits)
     {
         Ue5BitReader r = new(data, bits);
@@ -695,13 +444,10 @@ public static class MorphBlockSynthesizer
                         // record is the chain's last (which is the only form Build emits).
                         int ord7Len = bits - r.Position - 8;
                         if (ord7Len < 0) throw new FormatException($"ord-7 struct window negative @{r.Position}");
-                        byte[] blob = new byte[(ord7Len + 7) / 8];
-                        for (int i = 0; i < ord7Len; i++)
-                        {
-                            if ((int)r.ReadBits(1) != 0) blob[i >> 3] |= (byte)(1 << (i & 7));
-                        }
-                        c.GenuineStructBits = blob;
-                        c.GenuineStructBitsLen = ord7Len;
+                        // G5 (2026-11-21): the raw slice (old GenuineStruct* fields, the retired
+                        // pre-M1 rung-2 model) is GONE - this reader validates the chain walk;
+                        // the M1-law decode is ReadStructValue(data, bits) below.
+                        for (int i = 0; i < ord7Len; i++) r.ReadBits(1);
                         break;
                     default:
                         // The retired per-member ord arms (6..43, one ord per struct member)

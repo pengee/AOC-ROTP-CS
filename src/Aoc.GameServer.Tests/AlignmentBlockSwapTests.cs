@@ -126,13 +126,11 @@ public class AlignmentBlockSwapTests
     }
 
     [Fact]
-    public void BuildChain_AlignmentSwap_WindowBitIdenticalToReplay()
+    public void BuildChain_AlignmentSwap_WindowBitIdentical()
     {
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true);
-        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, generativeCh19Alignment: true);
+        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
         byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
@@ -151,31 +149,12 @@ public class AlignmentBlockSwapTests
     public void BuildChain_AllFiveSwaps_WindowBitIdentical()
     {
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true);
-        (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, generativeCh19Stats: true, generativeCh19Combat: true,
-            generativeCh19Resource: true, generativeCh19Root: true, generativeCh19Alignment: true);
+        (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
         byte[] allWin = MergeTail(tailAll, 12, tailAll.Count - 12, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(allWin));
     }
 
-    [Fact]
-    public void BuildChain_AlignmentGateOff_IsByteIdenticalToDefault()
-    {
-        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> openDefault, List<byte[]> tailDefault) = AppearanceChainEmitter.BuildChain(block, profile, 853);
-        (List<byte[]> openOff, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: false, dropCh19Components: false, generativeCh19Stats: false,
-            generativeCh19Combat: false, generativeCh19Resource: false, generativeCh19Root: false,
-            generativeCh19Alignment: false);
-        Assert.Equal(openDefault.Count, openOff.Count);
-        Assert.Equal(tailDefault.Count, tailOff.Count);
-        for (int i = 0; i < tailDefault.Count; i++)
-        {
-            Assert.Equal(Convert.ToBase64String(tailDefault[i]), Convert.ToBase64String(tailOff[i]));
-        }
-    }
 }

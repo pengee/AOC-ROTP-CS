@@ -60,60 +60,21 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(PawnPostInitDeltaProbe.TotalBits, wpos);
             Assert.Equal(expected, PawnPostInitDeltaProbe.Content);
 
-            // Build: four plain reliable bunches on ch19; headers parse back; the
-            // fragments re-concatenate bit-exact to the probe.
-            const ushort baseSeq = 984;
-            List<byte[]> bunches = PawnPostInitDeltaEmitter.Build(baseSeq);
-            Assert.Equal(3, bunches.Count);
-
-            byte[] merged = new byte[(PawnPostInitDeltaProbe.TotalBits + 7) / 8];
-            int mpos = 0;
-            for (int i = 0; i < PawnPostInitDeltaProbe.Bits.Length; i++)
-            {
-                Ue5BitReader r = new(bunches[i], bunches[i].Length * 8);
-                ParsedBunch? b = PacketParser.ParseBunchHeader(ref r, bunches[i].Length * 8, enforceChannelCap: false);
-                Assert.NotNull(b);
-                Assert.Equal(19u, b!.Channel);
-                Assert.True(b.IsReliable);
-                Assert.False(b.IsPartial);
-                Assert.False(b.IsOpen);
-                Assert.Equal((uint)((baseSeq + i) & 0x3FF), b.CheckSequence);
-                Assert.Equal((uint)PawnPostInitDeltaProbe.Bits[i], b.BunchDataBits);
-                int dataStart = (int)b.DataStartBit;
-                for (int q = 0; q < PawnPostInitDeltaProbe.Bits[i]; q++)
-                {
-                    if ((bunches[i][(dataStart + q) >> 3] >> ((dataStart + q) & 7) & 1) != 0)
-                    {
-                        merged[(mpos + q) >> 3] |= (byte)(1 << ((mpos + q) & 7));
-                    }
-                }
-                mpos += PawnPostInitDeltaProbe.Bits[i];
-            }
-            Assert.Equal(PawnPostInitDeltaProbe.TotalBits, mpos);
-            Assert.Equal(PawnPostInitDeltaProbe.Content, merged);
-            output.WriteLine($"{bunches.Count} bunches OK, {mpos} bits round-trip bit-exact");
+            // G5 (r106): the emitter ships the r101 SPARSE-OMIT law - the deltas are ZERO
+            // bunches (985 is a byte-exact duplicate of the generative ch19 971 push, proven
+            // below; 984/986 were client-side derivations). The probe remains as the fixture.
+            Assert.Empty(PawnPostInitDeltaEmitter.Build((ushort)984));
+            output.WriteLine("probe == fixture; emitter stream EMPTY (sparse-omit law)");
         }
 
-        // ---- r101 (P3): the sparse-omit twin (flipped default-ON at r101b; the emitter's
-        // optional parameter stays false = explicit rollback path, the SEQUENCER supplies true) ----
+        // ---- r101 (P3) -> G5 (r106): the sparse-omit law is the ONLY path - the replay
+        // rollback and the optional parameter are deleted; the emitter returns zero bunches ----
 
-        [Fact]
-        public void GateOff_ByteIdentical_To_Replay_Path()
-        {
-            List<byte[]> legacy = PawnPostInitDeltaEmitter.Build(984);
-            List<byte[]> twinOff = PawnPostInitDeltaEmitter.Build(984, generative: false);
-            Assert.Equal(3, legacy.Count);
-            Assert.Equal(legacy.Count, twinOff.Count);
-            for (int i = 0; i < legacy.Count; i++)
-            {
-                Assert.Equal(legacy[i], twinOff[i]);
-            }
-        }
 
         [Fact]
         public void GateOn_Omits_All_Three_Deltas()
         {
-            Assert.Empty(PawnPostInitDeltaEmitter.Build(984, generative: true));
+            Assert.Empty(PawnPostInitDeltaEmitter.Build(984));
         }
 
         [Fact]

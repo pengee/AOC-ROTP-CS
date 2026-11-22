@@ -1,3 +1,7 @@
+// G5 (2026-11-21): CAPTURE ORACLES - moved verbatim out of the production assembly
+// (src/Aoc.GameServer/Protocol/Emit/*Probe.cs). Reader-side test oracles only: the default live
+// path no longer holds or reads any of these bytes (PLAN G5). Same namespace + type names so the
+// oracle tests compile unchanged.
 // THE ABILITY REPLY PROBE v4 (r58b, 2026-10-25): the genuine's ch77 design-actor bunch
 // CONTENT bits, verbatim (the 51/49-bit bunch headers STRIPPED - the r58 live run proved
 // the verbatim-header replay parks the partial window: the client's ch77 expects the

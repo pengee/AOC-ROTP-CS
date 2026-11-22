@@ -20,12 +20,13 @@ public class Ch19WrapperEmitterTests
 {
     private static byte[] Rung2MorphPayload(out int bits)
     {
-        AppearanceCustomization rung2 = new()
-        {
-            SharedAppearanceInfoGuid = 0x5429E4D51CE60000,
-            GenuineStructBits = MorphBlockSynthesizer.ExtractGenuineStructBits(out int structLen),
-            GenuineStructBitsLen = structLen,
-        };
+        // G5 (r106): the genuine payload = the M1 law pipeline over the oracle window (the
+        // raw-passthrough rung-2 model retired; law reader+writer bit-exactness is the crux
+        // MorphStructLawTests pins).
+        byte[] window = OracleMorph.ExtractGenuineStructBits(out int structLen);
+        AppearanceCustomization rung2 = MorphBlockSynthesizer.ReadStructValue(window, structLen);
+        rung2.SharedAppearanceInfoGuid = 0x5429E4D51CE60000;
+        rung2.GenerativeStruct = true;
         return MorphBlockSynthesizer.Build(rung2, out bits);
     }
 

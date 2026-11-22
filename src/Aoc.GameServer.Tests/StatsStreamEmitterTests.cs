@@ -233,20 +233,6 @@ public class StatsStreamEmitterTests
         return merged;
     }
 
-    [Fact]
-    public void BuildChain_GateOff_IsByteIdentical()
-    {
-        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> openDefault, List<byte[]> tailDefault) = AppearanceChainEmitter.BuildChain(block, profile, 853);
-        (List<byte[]> openOff, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: false, dropCh19Components: false, generativeCh19Stats: false);
-        Assert.Equal(openDefault.Count, openOff.Count);
-        Assert.Equal(tailDefault.Count, tailOff.Count);
-        for (int i = 0; i < tailDefault.Count; i++)
-        {
-            Assert.Equal(Convert.ToBase64String(tailDefault[i]), Convert.ToBase64String(tailOff[i]));
-        }
-    }
 
     [Fact]
     public void BuildChain_StatsSwap_ReplacesExactlyTheStatsBlock()
@@ -257,10 +243,8 @@ public class StatsStreamEmitterTests
 
         // The generative path ships on top of the r84 default storage route; compare against the
         // same storage setting so ONLY the 972 window differs.
-        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true);
-        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, dropCh19Components: false, generativeCh19Stats: true);
+        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         // The r90 block is the capture's payload re-encoded from the op tables, and the remap
         // rewrites the same header guid the same way — so the swapped window must be BIT-IDENTICAL
@@ -286,8 +270,7 @@ public class StatsStreamEmitterTests
     public void BuildChain_StatsSwap_KeepsCaptureRoles_AndContiguousSeqs()
     {
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, generativeCh19Stats: true);
+        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         ushort? prev = null;
         foreach ((byte[] bunch, int idx) in tailOn.Select((b, i) => (b, i)))

@@ -160,33 +160,15 @@ public class Ch19StorageWindowsTests
     }
 
     [Fact]
-    public void BuildChain_GenerativeTail_SwapsExactlyTheWindows()
+    public void BuildChain_GenerativeTail_WindowLaws()
     {
+        // G5 (r106): the replay corner is DELETED - the tail IS the generative law stream.
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> openOff, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853, false);
-        (List<byte[]> openOn, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853, true);
+        (List<byte[]> open, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        // Same open; the gate-ON tail is ONE bunch shorter (r85: the Equipment law window is 4
-        // bunches vs the captured 5; W1/W3/971 keep their sizes).
-        Assert.Equal(openOff.Count, openOn.Count);
-        Assert.Equal(25, tailOff.Count);
+        // Emitted layout: W1 0..2, W2 3..6, W3 7..10, 971 11, the 972-983 component chunk
+        // 12..23 (pInit 4,209 head + 7,616b units + 2,075 remainder).
         Assert.Equal(24, tailOn.Count);
-
-        // Emitted ON layout: W1 0..2, W2 3..6, W3 7..10, 971 11, then the 972-983 chunk 12..23 -
-        // CONTENT + flags identical to the replay's 13..24 (the untouched verbatim tail; the header
-        // chSeqs shift by one with the shorter tail BY DESIGN - the range stays contiguous).
-        for (int i = 0; i < 12; i++)
-        {
-            (ParsedBunch ho, byte[] co, int bo) = Extract(tailOff[13 + i]);
-            (ParsedBunch hn, byte[] cn, int bn) = Extract(tailOn[12 + i]);
-            Assert.Equal(Convert.ToBase64String(co, 0, (bo + 7) / 8), Convert.ToBase64String(cn, 0, (bn + 7) / 8));
-            Assert.Equal(bo, bn);
-            Assert.Equal(ho.IsPartial, hn.IsPartial);
-            Assert.Equal(ho.PartialInitial, hn.PartialInitial);
-            Assert.Equal(ho.PartialFinal, hn.PartialFinal);
-            Assert.Equal(ho.HasPackageMapExports, hn.HasPackageMapExports);
-            Assert.Equal((uint)((ushort)((ushort)ho.CheckSequence - 1)), hn.CheckSequence);   // exactly one slot lower
-        }
 
         // The generative windows concatenate back to the emitter's buffers bit-exactly.
         foreach ((int win, int start, bool partial) in new[] { (0, 0, true), (1, 3, true), (2, 7, true), (3, 11, false) })
@@ -214,10 +196,7 @@ public class Ch19StorageWindowsTests
             Assert.Equal(winB64, mergedB64);
         }
 
-        // The gate-OFF heads DO carry exports (unchanged replay) - the discriminator; the 972
-        // bundle keeps its export section in BOTH modes.
-        (ParsedBunch h0, _, _) = Extract(tailOff[0]);
-        Assert.True(h0.HasPackageMapExports);
+        // The component chunk rides its export section (the pInit head) after the 971 push.
         (ParsedBunch h972On, _, _) = Extract(tailOn[12]);
         Assert.True(h972On.HasPackageMapExports);
 
@@ -232,34 +211,6 @@ public class Ch19StorageWindowsTests
     // r86 TRIAGE gate: with AOC_DROP_CH19_COMPONENTS semantics (the dropCh19Components parameter),
     // the 972-983 chunk emits NOTHING - no bunch, no chSeq slot - and everything before it is
     // byte-identical to the shipped path. The live A/B reads the scope; this test locks the wiring.
-    [Fact]
-    public void BuildChain_DropComponentsTriage_RemovesThe972Chunk()
-    {
-        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> openGen, List<byte[]> tailGen) = AppearanceChainEmitter.BuildChain(block, profile, 853, true);
-        (List<byte[]> _, List<byte[]> tailGenDrop) = AppearanceChainEmitter.BuildChain(block, profile, 853, true, dropCh19Components: true);
-        (List<byte[]> _, List<byte[]> tailReplayDrop) = AppearanceChainEmitter.BuildChain(block, profile, 853, false, dropCh19Components: true);
-
-        Assert.Equal(24, tailGen.Count);        // shipped r85 default (storage generative)
-        Assert.Equal(12, tailGenDrop.Count);    // W1 3 + W2 4 + W3 4 + 971 1, nothing after
-        Assert.Equal(13, tailReplayDrop.Count); // rollback mode: 959(3)+962(5)+967(4)+971(1)
-
-        // The 12 dropped-generative bunches are EXACTLY the ON path's window bunches (unchanged content).
-        for (int i = 0; i < 12; i++)
-        {
-            (ParsedBunch ha, byte[] ca, int ba) = Extract(tailGen[i]);
-            (ParsedBunch hb, byte[] cb, int bb) = Extract(tailGenDrop[i]);
-            Assert.Equal(ba, bb);
-            Assert.Equal(Convert.ToBase64String(ca, 0, (ba + 7) / 8), Convert.ToBase64String(cb, 0, (bb + 7) / 8));
-        }
-
-        // The last emitted tail bunch is the 971 push (full reliable, non-partial) in both drop modes.
-        (ParsedBunch lastGen, _, int lastGenBits) = Extract(tailGenDrop[^1]);
-        Assert.Equal(5150, lastGenBits);
-        Assert.False(lastGen.IsPartial);
-        (ParsedBunch lastReplay, _, _) = Extract(tailReplayDrop[^1]);
-        Assert.False(lastReplay.IsPartial);
-    }
 
     // THE P6-b GRID LAW as a regression lock: the captured EMPTY containers (W1/W3/971) satisfy
     // valueBits = 837 + 89 x count exactly; the captured Equipment carries the same fixed+empty-node

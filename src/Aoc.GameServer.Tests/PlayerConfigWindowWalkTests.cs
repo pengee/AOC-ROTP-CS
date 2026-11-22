@@ -186,106 +186,6 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
         output.WriteLine($"QuestConsumer: A=[2:5643][3:11905][4:6753] flush; B=[3:11905] flush");
     }
 
-    /// <summary>
-    /// r71 INTEGRATION ARBITRATION (gate AOC_WINDOW_B_GENERATIVE full scope): BOTH windows convert.
-    /// wA = [gen exports 1009 (QC+FTUE, minted ids + verified class checksums)][spliced PC root
-    /// 841][gen sparse QC 139][gen FTUE header 147 + spliced 329 payload]; wB = [gen exports
-    /// 1449 (Cylinder+XPTracker+QC)][spliced PC root 1552 (pawn triple remains - BuildCh3 remaps
-    /// it; the CollisionCylinder triple already remapped in-swap)][gen XPTracker 2775][gen sparse
-    /// QC 139]. The converted streams walk through the PRODUCTION readers to the last bit; the
-    /// kept regions are bit-exact vs the capture (modulo the in-swap cylinder remap); the
-    /// generative export tables reproduce the captured sizes; and ZERO captured component ids
-    /// remain in either window.
-    /// </summary>
-    [Fact]
-    public void Windows_GenerativeSwap_r71_BothWindows_WalkExact_NoCapturedComponentIds()
-    {
-        const ulong SessionPawn = 0x5100_0001UL, SessionPc = 0x5200_0002UL;
-        var (frags, genBits) = PlayerConfigEmitter.ReplaceWindowsWithGenerativeBlock(
-            PlayerConfigWindowProbe.Fragments, SessionPawn, SessionPc);
-        Assert.Equal(4, frags.Length);
-        Assert.Equal(new[] { 1009, 286, 1449, 2914 }, genBits);   // per-fragment generative bits
-
-        byte[] wa = MergeMany(frags.Take(2), out int waBits);
-        byte[] wb = MergeMany(frags.Skip(2), out int wbBits);
-        Assert.Equal(2465, waBits);
-        Assert.Equal(5915, wbBits);
-
-        ulong cyl = PlayerConfigEmitter.CylinderObjId(SessionPawn), xp = PlayerConfigEmitter.XpTrackerObjId(SessionPc),
-            qc = PlayerConfigEmitter.QuestConsumerObjId(SessionPc), ftue = PlayerConfigEmitter.FtueObjId(SessionPc);
-
-        // no captured component/old ids survive ANYWHERE in the converted streams
-        ulong[] capturedObjs = [10341578UL, 10341534UL, 10341536UL, 10341558UL];
-        foreach ((byte[] buf, int total) in new[] { (wa, waBits), (wb, wbBits) })
-        {
-            foreach (ulong obj in capturedObjs)
-            {
-                Assert.False(ContainsGuidTriple(buf, total, obj, 60, 1860730596),
-                    $"captured component id {obj} survived the conversion");
-            }
-        }
-
-        // ---- window B ----
-        Assert.Equal(1449, ParseExportSection(wb, wbBits));   // generative table, SAME captured size
-        (List<ContentBlockReader.ContentBlock> blocksB, int endB) = Walk(wb, wbBits, 1449, forceGuid: true);
-        Assert.Equal(wbBits, endB);
-        Assert.Equal(3, blocksB.Count);
-        Assert.Equal(ContentBlockReader.BlockType.ActorRootRepLayout, blocksB[0].Type);
-        Assert.Equal(xp, blocksB[1].SubGuid.ObjectId);
-        Assert.True(blocksB[1].StablyNamed);
-        Assert.Equal(2628, blocksB[1].PayloadBits);
-        Assert.Equal(3001, blocksB[1].StartBit);
-        Assert.Equal(qc, blocksB[2].SubGuid.ObjectId);
-        Assert.Equal(0, blocksB[2].PayloadBits);
-        Assert.Equal(139, blocksB[2].ConsumedBits);
-
-        // generative XPTracker payload: one ord-6 flush entry + 25/0/12/0/1 header + 16-row chain
-        int payloadStartB = blocksB[1].StartBit + blocksB[1].ConsumedBits - blocksB[1].PayloadBits;
-        var r = new Ue5BitReader(wb, wbBits) { Position = payloadStartB };
-        Assert.Equal(6u, r.ReadSerializeInt(13));
-        Assert.Equal(2609UL, r.ReadSip()!.Value);
-        Assert.Equal(25UL, r.ReadUInt32());
-        Assert.Equal(0UL, r.ReadUInt64());
-        Assert.Equal(12UL, r.ReadUInt32());
-        Assert.Equal(0, r.ReadBit());
-        Assert.Equal(1UL, r.ReadUInt32());
-        int chainStart = r.Position;
-        List<DesignMapEntry> chain = MapEntryWriter.ReadChain(wb, chainStart, payloadStartB + 2628);
-        Assert.Equal(16, chain.Count);
-        Assert.Equal(payloadStartB + 2628, chainStart + MapEntryWriter.ChainBits(chain));
-
-        // spliced root kept bit-exact [1449..3001) EXCEPT the in-swap cylinder remap at [1651..1779)
-        byte[] capB = MergeFragments(out int capBBits, 993, 996);
-        for (int i = 1449; i < 3001; i++)
-        {
-            if (i is >= 1651 and < 1779) { continue; }
-            Assert.Equal(BitAt(capB, i), BitAt(wb, i));   // wB root bit drift guard
-        }
-        AssertCylRemapped(wb, 1651, cyl);
-
-        // ---- window A ----
-        Assert.Equal(1009, ParseExportSection(wa, waBits));   // generative table, SAME captured size
-        (List<ContentBlockReader.ContentBlock> blocksA, int endA) = Walk(wa, waBits, 1009, forceGuid: true);
-        Assert.Equal(waBits, endA);
-        Assert.Equal(3, blocksA.Count);
-        Assert.Equal(ContentBlockReader.BlockType.ActorRootRepLayout, blocksA[0].Type);
-        Assert.Equal(1850, blocksA[1].StartBit);
-        Assert.Equal(qc, blocksA[1].SubGuid.ObjectId);
-        Assert.Equal(0, blocksA[1].PayloadBits);
-        Assert.Equal(1989, blocksA[2].StartBit);
-        Assert.Equal(ContentBlockReader.BlockType.StablyNamedSubObject, blocksA[2].Type);
-        Assert.Equal(ftue, blocksA[2].SubGuid.ObjectId);
-        Assert.Equal(329, blocksA[2].PayloadBits);
-
-        byte[] capA = MergeFragments(out int capABits, 960, 964);
-        for (int i = 1009; i < 1850; i++) { Assert.Equal(BitAt(capA, i), BitAt(wa, i)); }   // wA root drift guard
-        for (int i = 0; i < capABits - (26366 + 147); i++)
-        {
-            Assert.Equal(BitAt(capA, 26366 + 147 + i), BitAt(wa, 1989 + 147 + i));   // FTUE payload drift guard
-        }
-        output.WriteLine($"generative windows r71: wA {waBits}b (was 26,842), wB {wbBits}b (was 23,271); " +
-            $"walks exact; gen bits {genBits.Sum()}");
-    }
 
     /// <summary>The sequencer-facing end-to-end shape: the BuildCh3 generative bunch set (4 fragments)
     /// carries ZERO captured triples anywhere (components + pawn + PC all gone/rebound) and the
@@ -294,8 +194,7 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
     public void Windows_GenerativeBuildCh3_NoCapturedTriples_DesignNameRewritten()
     {
         const ulong SessionPawn = 0x5100_0001UL, SessionPc = 0x5200_0002UL;
-        List<byte[]> bunches = PlayerConfigEmitter.BuildCh3(100, SessionPawn, SessionPc, "TestChar",
-            generativeWindowB: true);
+        List<byte[]> bunches = PlayerConfigEmitter.BuildCh3(100, SessionPawn, SessionPc, "TestChar");
         Assert.Equal(4, bunches.Count);
         int allBits = bunches.Sum(b => b.Length * 8);
         byte[] all = new byte[(allBits + 7) / 8];
@@ -319,10 +218,11 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
             }
             dst += bits;
         }
-        // the rewrite landed on the single root-carrying fragment (space-padded, r51)
+        // G5: the profile name rides the generative wB root chain as the exact FString
+        // "TestChar"+NUL (the r51 space-padded design-data rewrite is history)
         Assert.True(ContainsBits(all, allBits,
-            [(byte)'T', (byte)'e', (byte)'s', (byte)'t', (byte)'C', (byte)'h', (byte)'a', (byte)'r', 0x20, 0x20]),
-            "design-name rewrite missing");
+            [(byte)'T', (byte)'e', (byte)'s', (byte)'t', (byte)'C', (byte)'h', (byte)'a', (byte)'r', 0]),
+            "profile-name FString missing");
     }
 
     /// <summary>
@@ -337,13 +237,11 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
     public void Windows_GenerativeRoots_r72_WindowsAreFullyGenerative()
     {
         const ulong SessionPawn = 0x5100_0001UL, SessionPc = 0x5200_0002UL;
-        var (frags, genBits) = PlayerConfigEmitter.ReplaceWindowsWithGenerativeBlock(
-            PlayerConfigWindowProbe.Fragments, SessionPawn, SessionPc, "TestChar", rootsGenerative: true);
-        Assert.Equal(4, frags.Length);
-        Assert.Equal(frags.Select(f => f.ContentBits).ToArray(), genBits);   // 100% generative
+        var frags = PlayerConfigEmitter.ReplaceWindowsWithGenerativeBlock(SessionPawn, SessionPc, "TestChar");
+        Assert.Equal(4, frags.Count);   // every fragment 100% generative (G5: the probe-input swap is gone)
 
-        byte[] wa = MergeMany(frags.Take(2), out int waBits);
-        byte[] wb = MergeMany(frags.Skip(2), out int wbBits);
+        byte[] wa = MergeManyGen(frags.Take(2), out int waBits);
+        byte[] wb = MergeManyGen(frags.Skip(2), out int wbBits);
         Assert.Equal(1315, waBits);
         Assert.Equal(4638, wbBits);   // "TestChar" = 8 chars -> FString 104b -> root chain 257b
 
@@ -408,14 +306,6 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
             "wB chain flag/9/pawn/53/name/0 re-reads flush");
     }
 
-    private static void AssertCylRemapped(byte[] buf, int at, ulong cyl)
-    {
-        ulong[] exp = [cyl & 0xFFFFFFFFUL, cyl >> 32, 60UL, SpawnEmitters.RandomHash(cyl)];
-        for (int q = 0; q < 128; q++)
-        {
-            Assert.Equal((int)((exp[q >> 5] >> (q & 31)) & 1), BitAt(buf, at + q));   // cylinder triple bit
-        }
-    }
 
     private static int BitAt(byte[] buf, int i) => (buf[i >> 3] >> (i & 7)) & 1;
 
@@ -449,20 +339,22 @@ public class PlayerConfigWindowWalkTests(ITestOutputHelper output)
         return false;
     }
 
-    /// <summary>Merge an arbitrary fragment sequence bit-contiguous over ContentBits.</summary>
-    private static byte[] MergeMany(IEnumerable<PlayerConfigWindowProbe.Fragment> fragsIn, out int totalBits)
+
+    /// <summary>Merge generative fragments (emitter ConfigFragment + its content) bit-contiguous
+    /// over ContentBits (the probe-extraction byte-pad law).</summary>
+    private static byte[] MergeManyGen(IEnumerable<(PlayerConfigEmitter.ConfigFragment Frag, byte[] Content)> fragsIn, out int totalBits)
     {
-        PlayerConfigWindowProbe.Fragment[] frags = [.. fragsIn];
-        totalBits = frags.Sum(f => f.ContentBits);
+        List<(PlayerConfigEmitter.ConfigFragment Frag, byte[] Content)> frags = [.. fragsIn];
+        totalBits = frags.Sum(f => f.Frag.ContentBits);
         byte[] buf = new byte[(totalBits + 7) / 8];
         int dst = 0;
-        foreach (var f in frags)
+        foreach ((PlayerConfigEmitter.ConfigFragment f, byte[] content) in frags)
         {
             for (int i = 0; i < f.ContentBits; i++)
             {
-                if (((f.Content[i >> 3] >> (i & 7)) & 1) != 0) { buf[dst >> 3] |= (byte)(1 << (dst & 7)); }
-                dst++;
+                if (((content[i >> 3] >> (i & 7)) & 1) != 0) { buf[(dst + i) >> 3] |= (byte)(1 << ((dst + i) & 7)); }
             }
+            dst += f.ContentBits;
         }
         return buf;
     }

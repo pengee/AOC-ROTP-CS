@@ -22,9 +22,6 @@ public static class PcPostInitWindowEmitter
     // The post-init pushes ride the PC channel (already open from the join).
     public const uint Channel = 3;
 
-    // The capture's pawn guid family (the only session guid the windows reference).
-    private static readonly ulong[] CapturedPawnGuid = [10341538, 60, 1860730596];
-
     /// <summary>
     /// Build the three windows as 12 partial bunches (W1: 3, W2: 5, W3: 4), each window
     /// re-split at the genuine fragment boundaries, sequenced from
@@ -41,130 +38,31 @@ public static class PcPostInitWindowEmitter
     /// containers precedent. chSeqs stay CONTIGUOUS (allocated live from baseSeq; the
     /// caller seeds from bunches.Count, so omission just sends fewer bunches).
     /// </summary>
-    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq, bool generativeWindows = false,
-        bool registryGenerative = false)
+    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq)
     {
-        var bunches = new List<byte[]>(12);
-        (byte[] Content, int Bits, int[] Split)[] windows =
-        [
-            (PcPostInitWindowProbe.Window1Content, PcPostInitWindowProbe.Window1Bits, PcPostInitWindowProbe.Window1Split),
-            (PcPostInitWindowProbe.Window2Content, PcPostInitWindowProbe.Window2Bits, PcPostInitWindowProbe.Window2Split),
-            (PcPostInitWindowProbe.Window3Content, PcPostInitWindowProbe.Window3Bits, PcPostInitWindowProbe.Window3Split),
-        ];
-
+        var bunches = new List<byte[]>(4);
         ushort chSeq = baseSeq;
-        long capturedBits = 0;
-        if (generativeWindows)
-        {
-            // r76 (P4a): the three storage windows are OURS (minted TargetStorage ids + the
-            // fresh-character container grid). The continuation below rode the capture until
-            // r100 (the P4b registry track; registryGenerative omits it).
-            bunches.AddRange(StoragePayloadEmitter.BuildWindows(block, ref chSeq));
-            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit,
-                PcPostInitWindowProbe.Window1Bits + PcPostInitWindowProbe.Window2Bits + PcPostInitWindowProbe.Window3Bits);
-        }
-        else
-        foreach ((byte[] raw, int bits, int[] split) in windows)
-        {
-            byte[] content = (byte[])raw.Clone();
-            RemapPawnGuid(content, block);
-            capturedBits += bits;
 
-            int offset = 0;
-            for (int i = 0; i < split.Length; i++)
-            {
-                int chunk = split[i];
-                bool initial = i == 0;
-                bool final = i == split.Length - 1;
-                byte[] frag = new byte[(chunk + 7) / 8];
-                for (int b = 0; b < chunk; b++)
-                {
-                    if ((content[(offset + b) >> 3] >> ((offset + b) & 7) & 1) != 0)
-                    {
-                        frag[b >> 3] |= (byte)(1 << (b & 7));
-                    }
-                }
-                bunches.Add(BuildFragment(chSeq++, frag, chunk, initial, final));
-                offset += chunk;
-            }
-            Assert(offset == bits, $"the split must cover the window: {offset} != {bits}");
-        }
+        // The three storage windows = OURS (minted TargetStorage ids + the fresh-character
+        // container grid; r77 LIVE-PROVEN, G5: the captured window replay is DELETED - the
+        // bytes live only in the test oracle Oracle/PcPostInitWindowProbe.cs).
+        bunches.AddRange(StoragePayloadEmitter.BuildWindows(block, ref chSeq));
 
-        // ROUND 28c: the continuation (pkts 606-628) - 17 plains, then the two wrapped-seq
-        // windows. The plains carry no capture-family guids (except seq 1012's
-        // ResourceStorageComponent, which rides verbatim like the windows' storage guids)
-        // and the wrapped windows are guid-free - NO remaps for the continuation.
-        // r100 (AOC_CH3_REGISTRY_GENERATIVE): registryGenerative OMITS this whole block -
-        // the v81c decode proved all 21 RPC dispatches inside are per-session display pushes.
-        if (!registryGenerative)
-        {
-            byte[] plainStream = PcPostInitWindowProbe.PlainContent;
-            int plainPos = 0;
-            foreach (int bits in PcPostInitWindowProbe.PlainBits)
-            {
-                byte[] frag = new byte[(bits + 7) / 8];
-                for (int b = 0; b < bits; b++)
-                {
-                    if ((plainStream[(plainPos + b) >> 3] >> ((plainPos + b) & 7) & 1) != 0)
-                    {
-                        frag[b >> 3] |= (byte)(1 << (b & 7));
-                    }
-                }
-                bunches.Add(BuildPlainFragment(chSeq++, frag, bits));
-                plainPos += bits;
-            }
-            Assert(plainPos == PcPostInitWindowProbe.PlainTotalBits, $"the plains must cover the stream: {plainPos} != {PcPostInitWindowProbe.PlainTotalBits}");
-            capturedBits += PcPostInitWindowProbe.PlainTotalBits;
+        // r102 LAW-FORM trailer: the one load-bearing registry push the 2026-11-18 A/B found
+        // (spell bar dead without it) - plain1 block2 ClientReceiveActionbarSlotPayload
+        // (handle 213), emitted GENERATIVELY from World/ActionbarSlotTable on the v81d-narrated
+        // wire law as ONE plain reliable bunch. The rest of the continuation stays sparse-omit
+        // (per-session war/name display - the P4b law).
+        Ue5BitWriter content = new(512);
+        ActionbarRpcEmitter.WriteBlock(content);
+        bunches.Add(BuildPlainFragment(chSeq++, content.ToArray(), content.BitPosition));
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, content.BitPosition);
 
-            foreach ((byte[] raw, int bits, int[] split) in new[]
-                     {
-                         (PcPostInitWindowProbe.Wrapped1Content, PcPostInitWindowProbe.Wrapped1Bits, PcPostInitWindowProbe.Wrapped1Split),
-                         (PcPostInitWindowProbe.Wrapped2Content, PcPostInitWindowProbe.Wrapped2Bits, PcPostInitWindowProbe.Wrapped2Split),
-                     })
-            {
-                capturedBits += bits;
-                int offset = 0;
-                for (int i = 0; i < split.Length; i++)
-                {
-                    int chunk = split[i];
-                    byte[] frag = new byte[(chunk + 7) / 8];
-                    for (int b = 0; b < chunk; b++)
-                    {
-                        if ((raw[(offset + b) >> 3] >> ((offset + b) & 7) & 1) != 0)
-                        {
-                            frag[b >> 3] |= (byte)(1 << (b & 7));
-                        }
-                    }
-                    bunches.Add(BuildFragment(chSeq++, frag, chunk, i == 0, i == split.Length - 1));
-                    offset += chunk;
-                }
-                Assert(offset == bits, $"the wrapped split must cover the window: {offset} != {bits}");
-            }
-        }
-        else
-        {
-            // r102 LAW-FORM: the registry track stays sparse-omit EXCEPT the one load-bearing
-            // push the 2026-11-18 A/B found (spell bar dead without it): plain1 block2
-            // ClientReceiveActionbarSlotPayload (handle 213), now emitted GENERATIVELY from
-            // World/ActionbarSlotTable on the v81d-narrated wire law. One plain reliable
-            // bunch replaces the whole continuation's bar push (2,537 bits, zero captured).
-            Ue5BitWriter content = new(512);
-            ActionbarRpcEmitter.WriteBlock(content);
-            bunches.Add(BuildPlainFragment(chSeq++, content.ToArray(), content.BitPosition));
-            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, content.BitPosition);
-        }
-
-        EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch3PostInit, capturedBits);
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, bunches.Count * 46);   // the writer-built bunch headers (approx)
         return bunches;
     }
 
-    private static void Assert(bool condition, string message)
-    {
-        if (!condition) { throw new InvalidOperationException(message); }
-    }
-
-    /// <summary>A partial bunch on the open ch3: plain reliable, pInit on the first
+/// <summary>A partial bunch on the open ch3: plain reliable, pInit on the first
     /// fragment, pFinal on the last (the ch19/ch6 proven form; no open bit, the channel
     /// is already open).</summary>
     internal static byte[] BuildFragment(ushort chSeq, byte[] frag, int bits, bool initial, bool final)
@@ -227,38 +125,5 @@ public static class PcPostInitWindowEmitter
             writer.WriteBit((frag[i >> 3] >> (i & 7)) & 1);
         }
         return writer.ToArray();
-    }
-
-    /// <summary>The 128-bit in-place guid remap (the AppearanceChainEmitter.RemapGuid
-    /// form): find every [objLo][objHi=0][sid][rnd] occurrence of the captured pawn guid
-    /// and overwrite it with the session's pawn guid (LSB-first bit order - the guids
-    /// sit at non-byte-aligned offsets).</summary>
-    private static void RemapPawnGuid(byte[] content, PlayerNetGuidBlock block)
-    {
-        ulong[] captured32 = [CapturedPawnGuid[0], 0, CapturedPawnGuid[1], CapturedPawnGuid[2]];
-        ulong[] repl32 =
-        [
-            block.Pawn & 0xFFFFFFFFUL,
-            block.Pawn >> 32,
-            60,
-            SpawnEmitters.RandomHash(block.Pawn),
-        ];
-        int totalBits = content.Length * 8;
-        for (int start = 0; start + 128 <= totalBits; start++)
-        {
-            bool match = true;
-            for (int q = 0; q < 128; q++)
-            {
-                int want = (int)((captured32[q >> 5] >> (q & 31)) & 1);
-                if ((content[(start + q) >> 3] >> ((start + q) & 7) & 1) != want) { match = false; break; }
-            }
-            if (!match) { continue; }
-            for (int q = 0; q < 128; q++)
-            {
-                int bit = (int)((repl32[q >> 5] >> (q & 31)) & 1);
-                int pos = start + q;
-                content[pos >> 3] = (byte)((content[pos >> 3] & ~(1 << (pos & 7))) | (bit << (pos & 7)));
-            }
-        }
     }
 }

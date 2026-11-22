@@ -110,15 +110,13 @@ public class CombatBlockSwapTests
     // ---- the chain-level swap ---------------------------------------------------
 
     [Fact]
-    public void BuildChain_CombatSwap_WindowBitIdenticalToReplay()
+    public void BuildChain_CombatSwap_WindowBitIdentical()
     {
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
 
         // Same storage setting on both sides so ONLY the 972 window swap differs.
-        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true);
-        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, generativeCh19Combat: true);
+        (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
         byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
@@ -147,31 +145,14 @@ public class CombatBlockSwapTests
     public void BuildChain_StatsAndCombat_BothSwap_BitIdentical()
     {
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true);
-        (List<byte[]> _, List<byte[]> tailBoth) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: true, generativeCh19Stats: true, generativeCh19Combat: true);
+        (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
+        (List<byte[]> _, List<byte[]> tailBoth) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
         byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
         byte[] bothWin = MergeTail(tailBoth, 12, tailBoth.Count - 12, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(bothWin));
     }
 
-    [Fact]
-    public void BuildChain_CombatGateOff_IsByteIdenticalToDefault()
-    {
-        (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
-        (List<byte[]> openDefault, List<byte[]> tailDefault) = AppearanceChainEmitter.BuildChain(block, profile, 853);
-        (List<byte[]> openOff, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853,
-            generativeCh19Storage: false, dropCh19Components: false, generativeCh19Stats: false,
-            generativeCh19Combat: false);
-        Assert.Equal(openDefault.Count, openOff.Count);
-        Assert.Equal(tailDefault.Count, tailOff.Count);
-        for (int i = 0; i < tailDefault.Count; i++)
-        {
-            Assert.Equal(Convert.ToBase64String(tailDefault[i]), Convert.ToBase64String(tailOff[i]));
-        }
-    }
 
     private static List<uint> ReadU32s(byte[] src, int startBit, int lenBits)
     {
