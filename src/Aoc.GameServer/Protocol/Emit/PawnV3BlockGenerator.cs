@@ -46,8 +46,10 @@ namespace Aoc.GameServer.Protocol.Emit
     /// SIP(14)+H4 bTearOff = its [0][SIP(1)] head makes the PreInit walk read a data
     /// node from the trailing bits, poisoning the reader before the field loop (the
     /// "Error reading RepIndex" feeder, runs 4-13; v28: errb bit1 already set at FIELD1).
-    /// The component blocks stay SIP(0) empties (live-proven: the client instantiates
-    /// every sub-object and reads no errors from them). Grammar:
+            /// The component blocks stay SIP(0) empties (live-proven: the client instantiates
+            /// every sub-object and reads no errors from them) — r107p EXCEPTION: the
+            /// BaseCharacterInfo block carries the CharacterName walk chain (visit 8,
+            /// <see cref="WriteBciNameBlock"/>; the stale-paint fix, AOC_BCI_NAME kill-switch). Grammar:
     /// docs/wire/ReplicationGrammar.md §3.2b; IDA sub_44E4A40 / sub_44E6570 / sub_3F2DC60.
     /// </summary>
     public static class PawnV3BlockGenerator
@@ -58,6 +60,8 @@ namespace Aoc.GameServer.Protocol.Emit
         // (A1PayloadBits moved below — the shipped 9-bit empty-changelist form, 2026-10-03.)
         public const int AlignmentPayloadBits = 529;
         public const int InteractInfoPayloadBits = 153;
+        // The capture's BCI interior length. Shipped interior since r107p = the name walk chain
+        // (49 + 8*(len+1) bits, profile-dependent — WriteBciNameBlock), not this capture number.
         public const int BaseCharacterInfoPayloadBits = 241;
         public const int CombatPayloadBits = 18;
         public const int AbilityPayloadBits = 202;
@@ -208,7 +212,16 @@ namespace Aoc.GameServer.Protocol.Emit
 
             WriteStablyBlock(w, Slot(block.AlignmentComponent), 0);
             WriteStablyBlock(w, Slot(block.InteractInfo), 0);
-            WriteStablyBlock(w, Slot(block.BaseCharacterInfo), 0);
+            if (profile.BciNameOnRoute)
+            {
+                // r107p: the name rides HERE (visit-8 chain) - the stale-paint fix, see
+                // WriteBciNameBlock. AOC_BCI_NAME=0 takes the old SIP(0) empty below.
+                WriteBciNameBlock(w, Slot(block.BaseCharacterInfo), profile.CharacterName);
+            }
+            else
+            {
+                WriteStablyBlock(w, Slot(block.BaseCharacterInfo), 0);
+            }
             WriteStablyBlock(w, Slot(block.CombatComponent), 0);
             WriteStablyBlock(w, Slot(block.AbilityComponent), 0);
 
@@ -269,6 +282,42 @@ namespace Aoc.GameServer.Protocol.Emit
         /// <summary>Bit length of the v2c appearance payload: the A1 form [v30=0][SIP 0]
         /// (see WriteAppearanceBlock).</summary>
         public static int AppearancePayloadBits => 9;
+
+        /// <summary>
+        /// r107p (2026-11-27): THE SELF-NAMETAG FIX. The BaseCharacterInfo block with the
+        /// CharacterName walk chain inside — [1][0][BCI GUID][stably=1][SIP][chain] where the
+        /// chain = the SPARSE visit-8-only form of the r105b live-proven Ch19WrapperEmitter
+        /// block 1: [chain=0][SIP 8 = CharacterName][FString: i32(len+1)][ascii][NUL][SIP 0].
+        ///
+        /// WHY (the r107o x64dbg trace, docs/RUNBOOK-trace-r107n-nameplate.md): the 3D tag is a
+        /// STALE PAINT. The nameplate comp binds from the replicated BaseCharacterInfo record
+        /// (pawn+0x7C8 → display FString +0x130) at actor-creation moments — both observed binds
+        /// fire INSIDE ch3 bunch consumption (19:54:29.742 + 33.965), while the ch19 wrapper's
+        /// name write lands at 34.351 and never re-triggers a push (WPUSH stays 2 all session;
+        /// the replication-core in-place FString write bypasses the revision-bumping setter).
+        /// Riding the name in the ch3 block puts it in the record BEFORE the bind paints; the
+        /// chain is consumed by the client's own SetPropertyCmd walk during block processing.
+        /// The same class + same block type + same reader on ch19 make this form live-proven;
+        /// here it rides 4.2 s earlier. AOC_BCI_NAME=0 (SpawnProfile.BciNameOnRoute=false)
+        /// restores the byte-identical old SIP(0) empty-interior block.
+        /// </summary>
+        private static void WriteBciNameBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, string characterName)
+        {
+            Ue5BitWriter p = new(256);
+            p.WriteBit(0);                                   // walk-chain flag (wrapper block-1 form)
+            p.WriteSip(8);                                   // BaseCharacterInfo visit ordinal = CharacterName
+            byte[] nameAscii = System.Text.Encoding.ASCII.GetBytes(characterName);
+            p.WriteUInt32((uint)(nameAscii.Length + 1));     // FString incl NUL
+            foreach (byte b in nameAscii) p.WriteBits(b, 8);
+            p.WriteBits(0, 8);
+            p.WriteSip(0);                                   // chain terminator
+            w.WriteBit(1);
+            w.WriteBit(0);
+            IntrepidNetGuid.Write(w, guid);
+            w.WriteBit(1);
+            w.WriteSip((ulong)p.BitPosition);
+            w.WriteBitWindow(p.ToArray(), 0, (int)p.BitPosition);
+        }
 
         /// <summary>[bHasRepLayout=1][bIsActor=0] + GUID + [bStablyNamed=1] + SIP(len) + zeros.</summary>
         private static void WriteStablyBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, int payloadBits)

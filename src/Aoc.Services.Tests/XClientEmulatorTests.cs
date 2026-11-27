@@ -13,7 +13,10 @@ namespace Aoc.Services.Tests
     /// <summary>
     /// xUnit tests for the XClient emulator pure logic. Covers session, worlds, characters,
     /// play lifecycle, shop handoff, echo, epoch timing, and RawProtoCodec parsing.
+    /// Shares the SessionStateGate collection with SessionStateSurfacesTests (the call-time
+    /// env reads must not race the one env-mutating test).
     /// </summary>
+    [Collection("SessionStateGate")]
     public class XClientEmulatorTests
     {
         /// <summary>
@@ -435,6 +438,160 @@ namespace Aoc.Services.Tests
             try { Directory.Delete(dir, recursive: true); } catch { /* best effort */ }
         }
     }
+
+        // ─── r107c AOC_SESSION_STATE gate (the player_session_state wire form) ─────────
+        // Context: the self-nametag A/B settled the PS-open replicated write LANDS while the
+        // local tag ignores it; the genuine capture has the name in ZERO game-wire encodings,
+        // and the client binary holds a live "player_session_state" tag registry. Our legacy
+        // emitter forced the protobuf bytes through Encoding.UTF8.GetString (U+FFFD mojibake).
+        // These tests pin: off = byte-identical legacy; raw = the EXACT protobuf bytes on the
+        // wire in BOTH the tags(3) and data_map(4) homes; b64 = ASCII base64 of those bytes.
+
+        /// <summary>
+        /// Verifies the off-mode (default vs explicit) emits byte-identical SessionReply
+        /// streams - every pre-r107c run stays reproducible.
+        /// </summary>
+        [Fact]
+        public void SessionState_OffMode_ByteIdenticalToLegacy()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Hero", WorldId = world }));
+
+            MessageWrapper openReq = Request(ProtocolStrings.GrpcCommon.SessionRequest,
+                new SessionRequest { RequestType = SessionRequestType.Open });
+            byte[] defaultBytes = emulator.BuildSessionReply(openReq).MessageData.ToByteArray();
+            emulator.SessionStateMode = "OFF";
+            byte[] offBytes = emulator.BuildSessionReply(openReq).MessageData.ToByteArray();
+            Assert.Equal(defaultBytes, offBytes);
+        }
+
+        /// <summary>
+        /// Verifies raw mode: the player_session_state value arrives as the EXACT protobuf
+        /// bytes (parses back to the roster mini-records with the 32-char id + name) in BOTH
+        /// SessionReply.tags and SessionReply.data_map - no UTF-8 replacement corruption.
+        /// </summary>
+        [Fact]
+        public void SessionState_RawMode_CarriesExactProtobufBytesInBothHomes()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
+            emulator.SessionStateMode = "raw";
+
+            byte[] replyBytes = emulator.BuildSessionReply(Request(ProtocolStrings.GrpcCommon.SessionRequest,
+                new SessionRequest { RequestType = SessionRequestType.Open })).MessageData.ToByteArray();
+
+            byte[] rawFromTags = ExtractMapValueFromWire(replyBytes, 3, ProtocolStrings.TetherTagKeys.PlayerSessionState)!;
+            byte[] rawFromDataMap = ExtractMapValueFromWire(replyBytes, 4, ProtocolStrings.TetherTagKeys.PlayerSessionState)!;
+            Assert.NotNull(rawFromTags);
+            Assert.NotNull(rawFromDataMap);
+            Assert.Equal(rawFromTags, rawFromDataMap);
+
+            PlayerSessionState state = PlayerSessionState.Parser.ParseFrom(rawFromTags);
+            PlayerCharacterMiniRecord hero = Assert.Single(state.CharacterMiniRecords,
+                r => r.CharacterId == heroId && r.CharacterName == "Hero" && r.WorldId == world);
+            Assert.Equal(heroId, hero.CharacterId);
+
+            // The ping config must still ride data_map in this mode.
+            Assert.NotNull(ExtractMapValueFromWire(replyBytes, 4, ProtocolStrings.TetherTagKeys.PingClientConfigJson));
+        }
+
+        /// <summary>
+        /// Verifies b64 mode: the typed parser accepts the reply (ASCII value) and
+        /// DataMap/Tags both hold base64 of the exact PlayerSessionState protobuf bytes.
+        /// </summary>
+        [Fact]
+        public void SessionState_B64Mode_ValueIsBase64InBothHomes()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
+            emulator.SessionStateMode = "b64";
+
+            byte[] replyBytes = emulator.BuildSessionReply(Request(ProtocolStrings.GrpcCommon.SessionRequest,
+                new SessionRequest { RequestType = SessionRequestType.Open })).MessageData.ToByteArray();
+
+            SessionReply reply = SessionReply.Parser.ParseFrom(replyBytes);
+            Assert.True(reply.DataMap.ContainsKey(ProtocolStrings.TetherTagKeys.PlayerSessionState));
+            Assert.True(reply.Tags.ContainsKey(ProtocolStrings.TetherTagKeys.PlayerSessionState));
+            Assert.Equal(reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState],
+                reply.Tags[ProtocolStrings.TetherTagKeys.PlayerSessionState]);
+
+            byte[] stateBytes = Convert.FromBase64String(reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState]);
+            PlayerSessionState state = PlayerSessionState.Parser.ParseFrom(stateBytes);
+            Assert.Single(state.CharacterMiniRecords, r => r.CharacterId == heroId && r.CharacterName == "Hero");
+        }
+
+        /// <summary>
+        /// r107f pin: the ARMED state stamps the ACTIVE character_id/world_id (the client logged
+        /// CharacterId:"" for the r107e run - the cached-roster lookup key), while the plain
+        /// builder and the OFF-mode payload keep the ids EMPTY (baseline wire untouched).
+        /// Ties on LastPlayedMs resolve to the LAST roster entry (the r38 ascending/preselect law).
+        /// </summary>
+        [Fact]
+        public void SessionState_ArmedBuilder_StampsActiveCharacterIds()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            Assert.Equal("", emulator.BuildArmedPlayerSessionState().CharacterId); // empty roster = empty ids
+
+            string firstId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
+
+            PlayerSessionState armed = emulator.BuildArmedPlayerSessionState();
+            Assert.Equal(firstId, armed.CharacterId);
+            Assert.Equal(world, armed.WorldId);
+            Assert.Equal("", emulator.BuildPlayerSessionState().CharacterId);
+
+            string secondId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
+                ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "Second", WorldId = world })).MessageData).CharacterId;
+
+            // No play stamps LastPlayedMs - both zero: the LAST roster entry wins (ascending law).
+            PlayerSessionState armed2 = emulator.BuildArmedPlayerSessionState();
+            Assert.Equal(secondId, armed2.CharacterId);
+            Assert.Equal(2, armed2.CharacterMiniRecords.Count);
+
+            // The raw wire carries the stamped ids in BOTH homes (the r107f value bytes).
+            emulator.SessionStateMode = "raw";
+            byte[] replyBytes = emulator.BuildSessionReply(Request(ProtocolStrings.GrpcCommon.SessionRequest,
+                new SessionRequest { RequestType = SessionRequestType.Open })).MessageData.ToByteArray();
+            byte[] rawFromTags = ExtractMapValueFromWire(replyBytes, 3, ProtocolStrings.TetherTagKeys.PlayerSessionState)!;
+            PlayerSessionState fromWire = PlayerSessionState.Parser.ParseFrom(rawFromTags);
+            Assert.Equal(secondId, fromWire.CharacterId);
+            Assert.Equal(world, fromWire.WorldId);
+        }
+
+        /// <summary>
+        /// Wire-level map-entry extractor for the hand-encoded r107c replies: finds the
+        /// map&lt;string,string&gt; entry whose key matches at the given repeated-entry field
+        /// number and returns its RAW value bytes (no typed-string UTF-8 mangling).
+        /// </summary>
+        private static byte[]? ExtractMapValueFromWire(byte[] message, uint mapField, string key)
+        {
+            foreach (RawProtoCodec.Field entry in RawProtoCodec.Decode(message))
+            {
+                if (entry.FieldNum != mapField || entry.WireType != 2) { continue; }
+                string? entryKey = null;
+                byte[]? entryValue = null;
+                foreach (RawProtoCodec.Field f in RawProtoCodec.Decode(entry.Bytes))
+                {
+                    if (f.FieldNum == 1 && f.WireType == 2) { entryKey = Encoding.UTF8.GetString(f.Bytes); }
+                    if (f.FieldNum == 2 && f.WireType == 2) { entryValue = f.Bytes; }
+                }
+
+                if (entryKey == key) { return entryValue; }
+            }
+
+            return null;
+        }
 
     /// <summary>True when the raw character proto blob carries the given name (the blobs embed the character name, so the entry identity check = a byte search).</summary>
     private static bool BlobCarriesName(ByteString raw, string name)

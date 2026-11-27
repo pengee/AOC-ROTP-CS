@@ -212,23 +212,60 @@ namespace Aoc.Services.Launcher
         }
 
         /// <summary>
+        /// r107d AOC_SESSION_STATE gate override for this surface (null/empty = env at call
+        /// time; see <see cref="XClient.SessionStateGate"/>).
+        /// </summary>
+        public string? SessionStateMode { get; set; }
+
+        /// <summary>
+        /// r107d: roster provider for the armed player_session_state payload (wired to
+        /// XClientEmulator.BuildArmedPlayerSessionState by the host). Null = empty records.
+        /// </summary>
+        public Func<IcsXClient.PlayerSessionState>? StateProvider { get; set; }
+
+        // One-shot armed line per surface (stale-host law).
+        private bool _sessionStateArmedLogged;
+
+        /// <summary>
         /// Builds a SessionReply MessageWrapper: echoes the request type and returns success.
+        /// With the session-state gate armed, SessionOpen rides the hand-encoded payload
+        /// instead (raw|b64 in BOTH tags and data_map; bare echo for everything else).
         /// </summary>
         /// <param name="req">The incoming SessionRequest containing the request type.</param>
         /// <returns>A MessageWrapper with SessionReply echoing the request type.</returns>
         public MessageWrapper BuildSessionReply(SessionRequest req)
         {
+            string mode = XClient.SessionStateGate.EffectiveMode(SessionStateMode);
+            Console.WriteLine($"[ICS/Launcher] << SessionRequest type={req.RequestType} mode={mode}");
+
             SessionReply message = new SessionReply
             {
                 ResultCode = IcsStatusCode.Success,
                 RequestType = req.RequestType,
             };
-        
+
+            ByteString messageData = message.ToByteString();
+            if (req.RequestType == SessionRequestType.Open && mode != "off")
+            {
+                IcsXClient.PlayerSessionState state = StateProvider?.Invoke() ?? new IcsXClient.PlayerSessionState();
+                byte[] stateBytes = state.ToByteArray();
+                byte[] valueBytes = mode == "b64"
+                    ? System.Text.Encoding.ASCII.GetBytes(Convert.ToBase64String(stateBytes))
+                    : stateBytes;
+                messageData = ByteString.CopyFrom(XClient.SessionStateGate.BuildArmedReplyBytes(
+                    IcsStatusCode.Success, req.RequestType, XClient.SessionStateGate.PingConfigJson, valueBytes));
+                if (!_sessionStateArmedLogged)
+                {
+                    _sessionStateArmedLogged = true;
+                    Console.WriteLine($"[ICS/Launcher] >> AOC_SESSION_STATE armed ({mode}): player_session_state = {stateBytes.Length} raw bytes into tags+data_map ({state.CharacterMiniRecords.Count} mini-record(s) from provider)");
+                }
+            }
+
             return new MessageWrapper
             {
                 StatusCode = IcsStatusCode.Success,
                 MessageTypeName = ProtocolStrings.GrpcCommon.SessionReply,
-                MessageData = message.ToByteString(),
+                MessageData = messageData,
                 SystemData = new SystemData { Tags = { ["emu"] = "true" } },
             };
         }

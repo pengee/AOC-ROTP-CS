@@ -51,6 +51,47 @@ namespace Aoc.GameServer.Protocol.Emit
         /// AOC_APPEARANCE_FROM_STORE is armed (default ON).
         /// </summary>
         public string? AppearanceJson { get; set; }
+
+        /// <summary>
+        /// r107: when armed (AOC_PS_NAME=1), the PS actor-open appends a [1][1] actor-root block
+        /// whose wB-form walk chain writes PlayerNamePrivate = CharacterName (the 3D pawn nametag
+        /// reads the client-local PS.PlayerName; r52 law). The v81d r107 fixture-replay trace proved
+        /// the genuine PS open carries NO content blocks (zero ReadContentBlockHeader reads on the
+        /// byte-identical ch193 delivery) — this write is INTRODUCED, not copied, and PlayerNamePrivate
+        /// IS CPF_Net (r43 gate satisfied). Default OFF until the live ordinal A/B passes.
+        /// </summary>
+        public bool PsNameWrite { get; set; }
+
+        /// <summary>
+        /// r107: the engine walk visit-ordinal of PlayerNamePrivate in AoCPlayerStateBP_C's RepLayout
+        /// (AOC_PS_NAME_ORD; the r99b idx+1 walk space, NOT the schema handle — cf. the wB chain's 9/53
+        /// where the field map says 13). SETTLED by the r107 live A/B: 23 = bIsABot (client-named),
+        /// 29 = past the class property-cmd array end ('Invalid property terminator handle') ⇒ 28 =
+        /// PlayerNamePrivate, the last net property — the shipped default.
+        /// </summary>
+        public uint PsNameVisitOrdinal { get; set; } = 28;
+
+        /// <summary>
+        /// r107 A/B probe (AOC_PS_NAME_ORD2): an OPTIONAL second chain entry at this ordinal, also
+        /// carrying the name — one run discriminates two adjacent FString slots (the ord-23 run
+        /// anchored bIsABot@23; the ord-28 run consumed clean with the tag unchanged ⇒ 28 is a
+        /// different FString slot, e.g. UniqueID, and/or the tag caches). 0 = single entry.
+        /// </summary>
+        public uint PsNameVisitOrdinal2 { get; set; }
+
+        /// <summary>
+        /// r107p (2026-11-27): THE SELF-NAMETAG FIX — the name rides INSIDE the ch3 spawn-route
+        /// BaseCharacterInfo block (visit-8 walk chain, the r105b live-proven Ch19WrapperEmitter
+        /// block-1 law form, sparse to the name visit alone). The r107o x64dbg trace proved the
+        /// tag is a STALE PAINT: the nameplate binds from the BaseCharacterInfo record
+        /// (pawn+0x7C8 → FString +0x130) at actor-creation moments — both inside ch3 bunch
+        /// consumption — and nothing repaints; the ch19 name write lands 0.39 s AFTER the final
+        /// paint (WPUSH count stays 2 all session). Writing the record during the ch3 block
+        /// processing puts the name in place BEFORE the bind paints. AOC_BCI_NAME=0 restores the
+        /// old SIP(0) empty-interior block. The ch19 wrapper's duplicate name write stays
+        /// (same value, proven harmless — it is what finally populated the record r107o saw).
+        /// </summary>
+        public bool BciNameOnRoute { get; set; } = true;
     }
 
     public static class SpawnEmitters

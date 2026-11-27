@@ -33,22 +33,40 @@ public static class PcRootChainEmitter
     /// guid at bit 1476; v56 CH-W first Key = 9 for the window root chain).</summary>
     public const uint VisitPawnReference = 9;
 
+    /// <summary>r107 root cause of the 'player' tag (2026-11-23): the shipped wB chain never
+    /// delivered PC.PlayerState — AOC.log has ZERO `FGuidReferences ... PropName: PlayerState`
+    /// lines where the genuine shows the unmapped-then-RESOLVED pair, so the PC's PS ref is NULL
+    /// and every PS-backed widget (the 3D tag first) falls back to the local default.
+    /// Visit 19 = the PlayerState reference — the r47 live-proven OPEN chain
+    /// ([flag0][SIP19][PS guid][SIP22][FVector][SIP0]) ships exactly this entry.</summary>
+    public const uint VisitPlayerStateReference = 19;
+
     /// <summary>wB root chain visit 53 = the design-data NAME FString (fixture: SIP 53 @2865,
     /// [i32 11]['RandomChar\0'] @2873 — the r49 UI nametag source).</summary>
     public const uint VisitDesignName = 53;
 
-    /// <summary>The wB root chain: pawn reference + design-data name + terminator (273 bits for a
-    /// 10-char name; self-describing for any length). Every other captured visit is omitted —
-    /// CDO-default for a fresh session (the r47 sparse-chain precedent).</summary>
+    /// <summary>The wB root chain: pawn reference + (optionally, r107) the PlayerState reference
+    /// at the live-proven ordinal 19 + design-data name + terminator; self-describing for any
+    /// length. Every other captured visit is omitted — CDO-default for a fresh session (the r47
+    /// sparse-chain precedent). psObjectId = 0 keeps the pre-r107 two-entry chain bit-identical.</summary>
     public static void WritePawnAndNameChain(Ue5BitWriter w, ulong pawnObjectId, uint serverId,
-        uint randomizer, string characterName)
+        uint pawnRandomizer, string characterName, ulong psObjectId = 0, uint psRandomizer = 0)
     {
         w.WriteBit(0);                                        // PreInit magic / chain flag
         w.WriteSip(VisitPawnReference);
         w.WriteUInt32((uint)(pawnObjectId & 0xFFFFFFFF));     // raw 128-bit session pawn triple
         w.WriteUInt32((uint)(pawnObjectId >> 32));
         w.WriteUInt32(serverId);
-        w.WriteUInt32(randomizer);
+        w.WriteUInt32(pawnRandomizer);
+        if (psObjectId != 0)
+        {
+            // The PS guid as the PackageMap registers it at the ch5 open (RandomHash(psObj)).
+            w.WriteSip(VisitPlayerStateReference);            // PC.PlayerState (r107, r47-proven form)
+            w.WriteUInt32((uint)(psObjectId & 0xFFFFFFFF));
+            w.WriteUInt32((uint)(psObjectId >> 32));
+            w.WriteUInt32(serverId);
+            w.WriteUInt32(psRandomizer);
+        }
         w.WriteSip(VisitDesignName);
         PackageMapExporter.WriteFString(w, characterName);    // [i32 len incl NUL][ascii NUL]
         w.WriteSip(0);                                        // walk terminator
@@ -62,5 +80,24 @@ public static class PcRootChainEmitter
     {
         w.WriteBit(0);
         w.WriteSip(0);
+    }
+
+    /// <summary>r107: the PS root chain — the single PlayerNamePrivate entry (the 3D pawn nametag).
+    /// Same proven walk grammar as the wB chain: [flag0][SIP visit-ordinal][FString][SIP 0]; the
+    /// visit ordinal is the engine CNTB walk space for AoCPlayerStateBP_C (live-arbitrated, see
+    /// SpawnProfile.PsNameVisitOrdinal).</summary>
+    public static void WritePsNameChain(Ue5BitWriter w, uint visitOrdinal, string characterName, uint visitOrdinal2 = 0)
+    {
+        w.WriteBit(0);                                        // PreInit magic / chain flag
+        w.WriteSip(visitOrdinal);
+        PackageMapExporter.WriteFString(w, characterName);    // [i32 len incl NUL][ascii NUL]
+        // r107 A/B probe: the walk visits ASCEND (goblin 0,7,14,...; wB 9,53) — an optional second
+        // entry rides only when strictly above the first; both carry the name.
+        if (visitOrdinal2 > visitOrdinal)
+        {
+            w.WriteSip(visitOrdinal2);
+            PackageMapExporter.WriteFString(w, characterName);
+        }
+        w.WriteSip(0);                                        // walk terminator
     }
 }

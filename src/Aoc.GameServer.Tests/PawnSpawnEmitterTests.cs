@@ -52,11 +52,18 @@ namespace Aoc.GameServer.Tests
         // a data node from the trailing bits and poison the reader before the field loop).
         // SIP(0) remains illegal for the A1 (the client's V3 TERMINATOR drops every later
         // block) and zero fills remain illegal (trailing zeros parse as field entries).
-        // Component/D interiors = SIP(0) (live-proven: sub-objects instantiate, no errors).
-        // Content stream = SNA 680 + A1 19 + 6 blocks x 139 = 1533 bits.
-        private static readonly int[] BlockStarts = { 680, 699, 838, 977, 1116, 1255, 1394 };
-        private const int ContentBits = 1533;
+        // Component/D interiors = SIP(0) (live-proven: sub-objects instantiate, no errors),
+        // EXCEPT BaseCharacterInfo since r107p: it carries the CharacterName walk chain
+        // (WriteBciNameBlock; the stale-paint fix). Chain = [flag 1][SIP8 = 8][u32 len][ascii+NUL]
+        // [SIP0 = 8] = 49 + 8*(len+1) bits; for this harness's default profile name
+        // 'StevenSharif' (12) that is 153 -> block = 131 hdr + 16 SIP(153) + 153 = 300.
+        // Content stream = SNA 680 + A1 19 + 2 x 139 + BCI 300 + 3 x 139 = 1694 bits.
+        // (AOC_BCI_NAME=0 restores 6 x 139 / 1533 — pinned by PawnV3BciNameChainTests.)
+        private static readonly int[] BlockStarts = { 680, 699, 838, 977, 1277, 1416, 1555 };
+        private const int ContentBits = 1694;
         private const int A1PayloadBits = 9;
+        // The BCI name-chain payload for the default 'StevenSharif' profile (index 3 in the walk).
+        private const int BciChainBits = 153;
 
         /// <summary>
         /// P6.4 run-2: the pawn open is TWO partial fragments (the capture's own over-cap open
@@ -167,7 +174,8 @@ namespace Aoc.GameServer.Tests
 
                 ContentBlockReader.ContentBlock b = bn.Value;
                 Assert.False(b.HardOverflow, $"block {blocks} hard overflow");
-                Assert.Equal(blocks == 0 ? A1PayloadBits : 0, b.PayloadBits);
+                // 0 = the A1 changelist, 3 = the r107p BCI name chain, the rest = SIP(0) empties.
+                Assert.Equal(blocks == 0 ? A1PayloadBits : blocks == 3 ? BciChainBits : 0, b.PayloadBits);
 
                 if (blocks == 0)
                 {
@@ -198,7 +206,8 @@ namespace Aoc.GameServer.Tests
         }
 
         /// <summary>
-        /// Zero-captured-bytes + the A1 changelist: the component/D interiors are ZERO bits;
+        /// Zero-captured-bytes + the A1 changelist: the component/D interiors are ZERO bits
+        /// (r107p: except the BCI block's CharacterName walk chain, decoded + name read back);
         /// the A1's 9-bit payload decodes back to the empty changelist [magic=0][SIP(0)].
         /// </summary>
         [Fact]
@@ -234,9 +243,28 @@ namespace Aoc.GameServer.Tests
                     Assert.Equal(A1PayloadBits, a1.Position);
                     Assert.False(a1.Overflowed);
                 }
+                else if (interiors == 3)
+                {
+                    // r107p: the BCI interior = the CharacterName walk chain
+                    // [0][SIP 8][i32 len][ascii+NUL][SIP 0] — decoded exactly, name read back.
+                    Assert.Equal(BciChainBits, b.PayloadBits);
+                    var bci = new Ue5BitReader(
+                        r.GetBytesAt(r.Position - b.PayloadBits, b.PayloadBits), b.PayloadBits);
+                    Assert.Equal(0, bci.ReadBit());                    // walk-chain flag
+                    Assert.Equal(8UL, bci.ReadSip());                  // visit ordinal 8 = CharacterName
+                    uint count = bci.ReadUInt32();                     // FString save-num incl NUL
+                    Assert.Equal((uint)(profile.CharacterName.Length + 1), count);
+                    char[] chars = new char[count - 1];
+                    for (int i = 0; i < count - 1; i++) chars[i] = (char)bci.ReadUInt8();
+                    Assert.Equal(profile.CharacterName, new string(chars));
+                    Assert.Equal(0UL, bci.ReadBits(8));                // NUL
+                    Assert.Equal(0UL, bci.ReadSip());                  // chain terminator
+                    Assert.Equal(b.PayloadBits, bci.Position);
+                    Assert.False(bci.Overflowed);
+                }
                 else
                 {
-                    // The component/D interiors = 0 bits (no payload).
+                    // The other component/D interiors = 0 bits (no payload).
                     Assert.Equal(0, b.PayloadBits);
                 }
                 interiors++;

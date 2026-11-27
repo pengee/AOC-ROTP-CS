@@ -108,6 +108,21 @@ namespace Aoc.GameServer.Protocol.Emit
 
             // No V3 content blocks (see subInstance note above): the bunch ends after the SNA and
             // the client's block loop exits on reader exhaustion — the configuration proven on PC.
+            // r107 EXCEPTION (AOC_PS_NAME): a single [1][1] actor-root block rides the open, its
+            // wB-form walk chain writing PlayerNamePrivate = the character name (the 3D nametag).
+            // The r107 fixture-replay trace proved the genuine PS open reads ZERO content blocks
+            // (the byte-identical ch193 bunch fired no ReadContentBlockHeader/PAY and no property
+            // narration) — so this block is an INTRODUCED write, gated until the visit-ordinal
+            // A/B passes live. The genuine's unread trailing bits after its SNA are NOT copied;
+            // our block is the only content the client's loop finds.
+            if (profile.PsNameWrite && !string.IsNullOrEmpty(profile.CharacterName))
+            {
+                Ue5BitWriter rootInner = new(256);
+                PcRootChainEmitter.WritePsNameChain(rootInner, profile.PsNameVisitOrdinal,
+                    profile.CharacterName, profile.PsNameVisitOrdinal2);
+                ActorBuilder.WriteV3ChannelActorBlock(payload, rootInner);
+            }
+
             payloadBits = payload.BitPosition;
             return payload.ToArray();
         }

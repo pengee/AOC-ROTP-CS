@@ -62,7 +62,25 @@ namespace Aoc.GameServer
         AOC_SEND_PAWN_POSTINIT,
         AOC_SEND_PLAYER_CONFIG,
         AOC_SEND_ARCHETYPE_WARMUP,
-        AOC_SEND_ABILITY_REPLY
+        AOC_SEND_ABILITY_REPLY,
+        // r107: the PS-open [1][1] root block writing PlayerNamePrivate at visit 28 (the A/B settled:
+        // 23 = bIsABot named by the client, 29 = past the array end) + the wB chain PC->PlayerState
+        // ref entry at visit 19. AOC_PS_NAME=1 arms both; AOC_PS_NAME_ORD/ORD2 override.
+        AOC_PS_NAME,
+        AOC_PS_NAME_ORD,
+        // r107 A/B probe: optional SECOND ordinal entry in the same chain (0 = single-entry).
+        // Both entries carry the name so one run discriminates adjacent-FString slots (28/29).
+        AOC_PS_NAME_ORD2,
+        // r107p: the ch3 spawn-route BaseCharacterInfo block carries the CharacterName walk
+        // chain (visit 8, the Ch19Wrapper law form) - THE stale-paint fix (r107o trace: the
+        // nameplate binds from the CI record at actor creation, BEFORE the ch19 name arrives;
+        // nothing repaints). DEFAULT ON; AOC_BCI_NAME=0 restores the SIP(0) empty interior.
+        AOC_BCI_NAME,
+        // r107c: the player_session_state wire form in the XClient SessionReply - off|raw|b64.
+        // (A/B settled: the PS-open name write LANDS but the local tag ignores it; the genuine
+        // name never touches the game wire, so the client-side session cache is the remaining
+        // self-name source. Consumed in Aoc.Server Program.cs, not in the game server itself.)
+        AOC_SESSION_STATE
     }
     
     /// <summary>
@@ -110,7 +128,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r106 (G5 - the rollback machinery is DELETED: probes moved to the test oracle, every generative gate unconditional, the h69 blob gone, the conversion ledger at ZERO). Round history: docs/STATUS.md - do NOT append here again; keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r107p (nametag program: the r107o x64dbg trace ROOT-CAUSED the tag as a STALE PAINT - the nameplate binds from the BaseCharacterInfo record at actor creation, our ch19 name lands 0.39s too late and nothing repaints. r107p rides the CharacterName in the ch3 spawn-route BCI block (visit-8 walk chain, DEFAULT ON, AOC_BCI_NAME=0 kills). Round history: docs/STATUS.md - keep this line short.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

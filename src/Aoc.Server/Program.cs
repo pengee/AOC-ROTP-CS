@@ -41,6 +41,9 @@ builder.Services.AddSingleton<AuthEmulator>();
 builder.Services.AddSingleton<LauncherEmulator>();
 builder.Services.AddSingleton<Aoc.Services.Tether.TetherSession>();
 XClientEmulator xclientEmulator = new XClientEmulator("data/characters.json", store);
+// r107d: the AOC_SESSION_STATE gate (off|raw|b64) resolves AT CALL TIME in the session surfaces
+// (Auth/Launcher/XClient all arm - see SessionStateGate). Do NOT read the env here: the r107c
+// construction-time read produced an off/raw split in the host console (wiring bug, user run).
 builder.Services.AddSingleton(xclientEmulator);
 
 // UDP tether transport — the real transport the game client (AOCClient.exe) speaks.
@@ -54,6 +57,8 @@ WebApplication app = builder.Build();
 
 // Stamp the actual runtime UDP tether port onto the launcher connection-infos reply.
 app.Services.GetRequiredService<LauncherEmulator>().TetherPort = tetherServer.Port;
+// r107d: the launcher surface answers an armed SessionOpen with the roster session-state.
+app.Services.GetRequiredService<LauncherEmulator>().StateProvider = xclientEmulator.BuildArmedPlayerSessionState;
 
 app.Lifetime.ApplicationStopping.Register(() => tetherServer.Stop());
 
@@ -79,6 +84,8 @@ app.MapGet("/", () => $"AoC-ROTP-CS emulator host. HTTP auth: {httpPort}. gRPC: 
 
 // HTTP auth endpoint — convenience bridge for launcher-initiated auth (no gRPC dependency in the launcher).
 AuthEmulator authEmu = app.Services.GetRequiredService<AuthEmulator>();
+// r107d: the auth surface answers an armed SessionOpen with the roster session-state.
+authEmu.StateProvider = xclientEmulator.BuildArmedPlayerSessionState;
 
 // POST /api/v1/auth/login — matches the JSON schema the C++ launcher sends.
 app.MapPost("/api/v1/auth/login", (AuthLoginRequest req) =>

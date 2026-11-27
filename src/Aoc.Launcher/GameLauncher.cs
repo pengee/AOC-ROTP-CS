@@ -53,7 +53,18 @@ namespace Aoc.Launcher
             //AddConsoleVariables(engineIniFilePath, "Feature.Watermark.Show=0");
             
             string args = $"-LauncherTetherPort={_config.TetherPort}";
-        
+
+            // r107g (RUN G probe, PARKED): passes -PLAYERNAME=<name> when AOC_PLAYERNAME is
+            // set. CAVEAT (IDA 2026-11-26): the literal "PLAYERNAME=" does NOT exist in
+            // AOCClient-Win64-Shipping.exe, so this build likely never parses the option -
+            // kept env-gated as a diagnostic only; the default path is unchanged. The
+            // nameplate trace (docs/RUNBOOK-trace-r107n-nameplate.md) is the live track.
+            string? playerName = Environment.GetEnvironmentVariable("AOC_PLAYERNAME");
+            if (!string.IsNullOrWhiteSpace(playerName))
+            {
+                args += $" -PLAYERNAME={playerName}";
+            }
+
             if (!string.IsNullOrWhiteSpace(_config.ClientExtraArgs))
             {
                 args += " " + _config.ClientExtraArgs;

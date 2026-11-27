@@ -56,10 +56,10 @@ public static class PlayerConfigEmitter
     /// r72 re-fragmentation: [1009][304] + [1449][3189], wA completing at 1,315b and wB at
     /// 4,638b - the r72b live-proven law lengths), sequenced from <paramref name="baseSeq"/>.</summary>
     public static List<byte[]> BuildCh3(ushort baseSeq, ulong sessionPawnGuid, ulong sessionPcGuid,
-        string sessionCharacterName)
+        string sessionCharacterName, ulong sessionPsGuid = 0)
     {
         List<(ConfigFragment Frag, byte[] Content)> frags =
-            ReplaceWindowsWithGenerativeBlock(sessionPawnGuid, sessionPcGuid, sessionCharacterName);
+            ReplaceWindowsWithGenerativeBlock(sessionPawnGuid, sessionPcGuid, sessionCharacterName, sessionPsGuid);
         var bunches = new List<byte[]>(frags.Count);
         for (int i = 0; i < frags.Count; i++)
         {
@@ -140,7 +140,7 @@ public static class PlayerConfigEmitter
     /// the pInit export boundary + 7,616b caps with the topology's flags (the r70/r72 law). Returns
     /// the four (fragment, content) pairs in wire order.</summary>
     public static List<(ConfigFragment Frag, byte[] Content)> ReplaceWindowsWithGenerativeBlock(
-        ulong sessionPawnObjId, ulong sessionPcObjId, string characterName = "")
+        ulong sessionPawnObjId, ulong sessionPcObjId, string characterName = "", ulong sessionPsObjId = 0)
     {
         ConfigFragment[] wA = [.. WindowTopology.Where(f => f.ChSeq is >= 960 and <= 964)];
         ConfigFragment[] wB = [.. WindowTopology.Where(f => f.ChSeq is >= 993 and <= 996)];
@@ -189,7 +189,8 @@ public static class PlayerConfigEmitter
         // defaults, the r47 sparse precedent).
         Ue5BitWriter chainWB = new(512);
         PcRootChainEmitter.WritePawnAndNameChain(chainWB, sessionPawnObjId, 60,
-            SpawnEmitters.RandomHash(sessionPawnObjId), characterName);
+            SpawnEmitters.RandomHash(sessionPawnObjId), characterName,
+            sessionPsObjId, sessionPsObjId != 0 ? SpawnEmitters.RandomHash(sessionPsObjId) : 0);
         Ue5BitWriter wbRootGen = new(640);
         wbRootGen.WriteBit(1);
         wbRootGen.WriteBit(1);                                   // ActorRootRepLayout

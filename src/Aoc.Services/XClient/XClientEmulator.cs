@@ -51,8 +51,9 @@ namespace Aoc.Services.XClient
         /// <returns>The 64-bit archetype ID (ArchetypeBase + enum value).</returns>
         public static ulong GetArchetypeId(Archetypes archetype) => ArchetypeBase + (ulong) archetype;
 
-        // Ping configuration JSON — advertised in SessionReply during session open.
-        private const string PingConfigJson = "{\"log_level\":\"info\",\"ping_hosts\":[{\"host\":\"ping-eunorth1.ashesofcreation.com\",\"name\":\"eunorth1\"},{\"host\":\"ping-uswest0.ashesofcreation.com\",\"name\":\"uswest0\"}],\"ping_period_msec\":2000,\"version\":\"0.2.13\"}";
+        // Ping configuration JSON — advertised in SessionReply during session open
+        // (single copy lives in SessionStateGate since r107d so Auth/Launcher arm identically).
+        private const string PingConfigJson = SessionStateGate.PingConfigJson;
 
         // Default world configuration — the single [EMU] world advertised by GetWorlds.
         private static readonly WorldConfig DefaultWorld = new()
@@ -98,6 +99,28 @@ namespace Aoc.Services.XClient
         // UDP game server (which consumes them), so an in-memory map replaces the retired
         // Selections table. Keys = the raw token AND its handshake-swapped form.
         private readonly ConcurrentDictionary<string, string> _tokenCharacters = new();
+
+        /// <summary>
+        /// r107c/d AOC_SESSION_STATE gate override: the wire form of the player_session_state
+        /// value in SessionReply. null/empty = follow the environment at CALL time (the
+        /// r107c construction-time read produced an off/raw split - timing must not be part
+        /// of the gate). "raw" = the EXACT protobuf bytes smuggled through the string field
+        /// (hand-encoded - a .NET string map value cannot hold invalid UTF-8, so the typed
+        /// emitter corrupts them with U+FFFD). "b64" = base64 of those bytes. Armed modes
+        /// carry the value in BOTH SessionReply.tags (field 3) and SessionReply.data_map
+        /// (field 4). r107d: the gate lives in <see cref="SessionStateGate"/> and the AUTH +
+        /// LAUNCHER surfaces answer too - which service the client opens its session on was
+        /// never verified, so all three arm and every reply logs its surface. Context: the
+        /// self nametag arbitration (r107/H2 - the genuine never puts the character name on
+        /// the game wire) leaves this client-side session cache as the prime suspect for the
+        /// UNameplateComponent::SetOwningPlayersName source; the client binary's tag registry
+        /// (string "player_session_state" -> tag table at ics tag index 25) proves the key
+        /// is alive client-side.
+        /// </summary>
+        public string? SessionStateMode { get; set; }
+
+        // One-shot armed line (the stale-host law: make the gate's presence unmistakable).
+        private bool _sessionStateArmedLogged;
 
         /// <summary>
         /// Creates a new XClientEmulator. If a store is present, it becomes the source of truth;
@@ -328,27 +351,105 @@ namespace Aoc.Services.XClient
                 RequestType = sessionRequest.RequestType,
             };
 
+            // r107d/e: surface receipt line (the resolved gate mode rides along - fail-visible) -
+            // which gRPC endpoint the client opens its session on was never verified.
+            string mode = SessionStateGate.EffectiveMode(SessionStateMode);
+            Console.WriteLine($"[ICS/XClient] << SessionRequest type={sessionRequest.RequestType} mode={mode}");
+
+            byte[] replyBytes = reply.ToByteArray();
+
             if (sessionRequest.RequestType == SessionRequestType.Open)
             {
-                // Advertise the ping configuration JSON.
-                reply.DataMap[ProtocolStrings.TetherTagKeys.PingClientConfigJson] = PingConfigJson;
-
-                // Build player session state with character mini-records from the in-memory roster.
-                PlayerSessionState state = new PlayerSessionState();
-                lock (_charactersLock)
+                if (mode == "off")
                 {
-                    foreach (StoredCharacter c in _characters)
-                        state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
-                        {
-                            CharacterId = c.CharacterId,
-                            CharacterName = c.CharacterName,
-                            WorldId = c.WorldId,
-                        });
+                    // Advertise the ping configuration JSON.
+                    reply.DataMap[ProtocolStrings.TetherTagKeys.PingClientConfigJson] = PingConfigJson;
+                    reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState] = Encoding.UTF8.GetString(BuildPlayerSessionState().ToByteArray());
+                    replyBytes = reply.ToByteArray();
                 }
-                reply.DataMap[ProtocolStrings.TetherTagKeys.PlayerSessionState] = Encoding.UTF8.GetString(state.ToByteArray());
+                else
+                {
+                    // r107c AOC_SESSION_STATE=raw|b64: the ping entry rides the same hand-encoded
+                    // stream; the session-state value is the EXACT protobuf bytes (raw) or their
+                    // base64 (b64). Both the tags(3) and data_map(4) homes carry it - the genuine
+                    // home was never captured, so one live run discriminates both at once.
+                    // r107f: the ARMED state also stamps the ACTIVE character_id/world_id (the
+                    // r107e run proved the client parses+stores our raw payload but logged
+                    // CharacterId:"" - if the client-local name resolution keys the cached
+                    // roster by the active id, an empty id falls through to the 'Player' default).
+                    PlayerSessionState armedState = BuildArmedPlayerSessionState();
+                    byte[] stateBytes = armedState.ToByteArray();
+                    byte[] valueBytes = mode == "b64"
+                        ? Encoding.ASCII.GetBytes(Convert.ToBase64String(stateBytes))
+                        : stateBytes;
+                    replyBytes = SessionStateGate.BuildArmedReplyBytes(reply.ResultCode, reply.RequestType, PingConfigJson, valueBytes);
+                    if (!_sessionStateArmedLogged)
+                    {
+                        _sessionStateArmedLogged = true;
+                        Console.WriteLine($"[ICS/XClient] >> AOC_SESSION_STATE armed ({mode}): player_session_state = {stateBytes.Length} raw bytes into tags+data_map (active id '{armedState.CharacterId}' world '{armedState.WorldId}')");
+                    }
+                }
             }
 
-            return MakeResponse(ProtocolStrings.GrpcCommon.SessionReply, reply.ToByteArray(), request, ProtocolStrings.GrpcFTag.FtagSession);
+            return MakeResponse(ProtocolStrings.GrpcCommon.SessionReply, replyBytes, request, ProtocolStrings.GrpcFTag.FtagSession);
+        }
+
+        /// <summary>
+        /// Builds the PlayerSessionState cache payload: one mini-record per roster character
+        /// (character_id + character_name + world_id). Shared by all three session surfaces -
+        /// Auth/Launcher arm through a StateProvider wired to this method in Program.cs.
+        /// </summary>
+        /// <returns>The current roster as a PlayerSessionState (empty roster = empty records).</returns>
+        public PlayerSessionState BuildPlayerSessionState()
+        {
+            PlayerSessionState state = new PlayerSessionState();
+            lock (_charactersLock)
+            {
+                foreach (StoredCharacter c in _characters)
+                    state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
+                    {
+                        CharacterId = c.CharacterId,
+                        CharacterName = c.CharacterName,
+                        WorldId = c.WorldId,
+                    });
+            }
+
+            return state;
+        }
+
+        /// <summary>
+        /// r107f: the ARMED-only session state - same roster mini-records plus the ACTIVE
+        /// character_id/world_id stamped from the most-recently-played character (the
+        /// LastPlayedMs law: the client preselects that entry, so it is also what a genuine
+        /// server would report as the session's character at open). Used ONLY by the
+        /// AOC_SESSION_STATE armed path; the OFF-mode payload stays byte-identical to baseline.
+        /// </summary>
+        /// <returns>The roster state with CharacterId/WorldId filled (empty roster = empty ids).</returns>
+        public PlayerSessionState BuildArmedPlayerSessionState()
+        {
+            PlayerSessionState state = new PlayerSessionState();
+            lock (_charactersLock)
+            {
+                foreach (StoredCharacter c in _characters)
+                    state.CharacterMiniRecords.Add(new PlayerCharacterMiniRecord
+                    {
+                        CharacterId = c.CharacterId,
+                        CharacterName = c.CharacterName,
+                        WorldId = c.WorldId,
+                    });
+
+                StoredCharacter? active = null;
+                foreach (StoredCharacter c in _characters)
+                    if (active == null || c.LastPlayedMs >= active.LastPlayedMs) active = c;
+
+                if (active != null)
+                {
+                    state.CharacterId = active.CharacterId;
+                    state.WorldId = active.WorldId;
+                }
+            }
+
+            return state;
         }
 
         /// <summary>

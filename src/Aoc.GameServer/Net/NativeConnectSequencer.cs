@@ -247,10 +247,32 @@ public sealed class NativeConnectSequencer : IDisposable
             AppearanceJson = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_APPEARANCE_FROM_STORE, true)
                 ? selected?.CustomizationJson
                 : null,
+            // r107: the PS-open root-block name write (the 3D nametag). Default OFF until the
+            // visit-ordinal A/B passes; AOC_PS_NAME_ORD overrides the 23 default (try 24 next).
+            PsNameWrite = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PS_NAME, false),
+            // r107 A/B outcome: 23 = bIsABot (named by the client), 29 = past the array end =>
+            // PlayerNamePrivate = 28 = THE SHIPPED DEFAULT (run 4 died on 23 because ORD was unset).
+            PsNameVisitOrdinal = (uint)GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PS_NAME_ORD, 28),
+            PsNameVisitOrdinal2 = (uint)GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_PS_NAME_ORD2, 0),
+            // r107p: THE stale-paint fix (r107o trace) - the CharacterName rides the ch3 spawn-
+            // route BaseCharacterInfo block (visit-8 walk chain) so the record holds it BEFORE
+            // the nameplate bind paints. Default ON; AOC_BCI_NAME=0 restores the SIP(0) empty.
+            BciNameOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_NAME, true),
         };
+        if (profile.BciNameOnRoute)
+        {
+            Console.Error.WriteLine($"[Sequencer] >> BCI name chain ON: the ch3 pawn open writes CharacterName='{profile.CharacterName}' into BaseCharacterInfo (visit 8) - the r107p stale-paint fix");
+        }
         if (profile.AppearanceJson is not null)
         {
             Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE armed: '{profile.CharacterName}'s appearance rides the store's CustomizationJson ({profile.AppearanceJson.Length} chars)");
+        }
+        if (profile.PsNameWrite)
+        {
+            string ordTxt = profile.PsNameVisitOrdinal2 > profile.PsNameVisitOrdinal
+                ? $"{profile.PsNameVisitOrdinal}+{profile.PsNameVisitOrdinal2} (two-entry probe)"
+                : profile.PsNameVisitOrdinal.ToString();
+            Console.Error.WriteLine($"[Sequencer] >> AOC_PS_NAME armed: PS open rides a [1][1] root chain writing PlayerNamePrivate='{profile.CharacterName}' at visit ordinal {ordTxt} + wB chain carries the PC->PlayerState ref entry (visit 19)");
         }
 
         PlayerPawnSequence sequence;
@@ -546,7 +568,11 @@ public sealed class NativeConnectSequencer : IDisposable
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PLAYER_CONFIG, true))
                 {
                     ushort pcSeq = session.NextReliableChSeq(PlayerConfigEmitter.Channel);
-                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController, profile.CharacterName);                    for (int pc = 0; pc < pcBunches.Count; pc++)
+                    // r107: AOC_PS_NAME also rides the wB chain's PlayerState-ref entry (visit 19) -
+                    // without it PC.PlayerState stays NULL (zero FGuidReferences PlayerState lines
+                    // vs the genuine's resolve pair) and the 3D tag widget defaults to 'player'.
+                    List<byte[]> pcBunches = PlayerConfigEmitter.BuildCh3(pcSeq, block.Pawn, block.PlayerController,
+                        profile.CharacterName, profile.PsNameWrite ? block.PlayerState : 0);                    for (int pc = 0; pc < pcBunches.Count; pc++)
                     {
                         ushort seq = (ushort)((pcSeq + pc) & 0x3FF);
                         ReliableDelivery.SendReliable(session,
