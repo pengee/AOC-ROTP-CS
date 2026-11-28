@@ -602,8 +602,19 @@ public sealed class NativeConnectSequencer : IDisposable
                 // AOC_SEND_PC_POSTINIT 0 = the pre-round-28 behavior (instant rollback).
                 if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_PC_POSTINIT, true))
                 {
+                    // r108c WORLD-STATE FIDELITY: AOC_WORLD_STATE_FIDELITY DEFAULT ON (the r108b
+                    // LIVE PASS 2026-11-27: world entry stable, error profile = baseline, and the
+                    // client CONSUMES the node data - the AoCNodeSummary property-cmd tree registers
+                    // 0 -> 11 lines; AOC_WORLD_STATE_FIDELITY=0 restores the sparse baseline).
+                    // The request loops did NOT drop (49=49 baseline) - CLOSED as REFUTED: the loop
+                    // is a refresh cadence, not an unsatisfied request. _WAR (ch19, pd986 position)
+                    // stays DEFAULT OFF: FATAL at r108 (ReadContentBlockPayload FAILED - the 17-bit
+                    // record header is content/size-dependent; the crack needs the banked live-trace
+                    // dig on sub_4230D50). Sub-flag semantics: _NODES default TRUE under the master.
+                    bool worldState = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY, true);
+                    bool wsNodes = worldState && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY_NODES, true);
                     ushort piSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
-                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq);   // G5: windows generative + the r102 law-form trailer; replays DELETED
+                    List<byte[]> piBunches = PcPostInitWindowEmitter.Build(block, piSeq, wsNodes);   // G5: windows generative + the r102 law-form trailer; replays DELETED
 
                     for (int pi = 0; pi < piBunches.Count; pi++)
                     {
@@ -612,7 +623,7 @@ public sealed class NativeConnectSequencer : IDisposable
                             pkt => _transport.Send(session.RemoteEndpoint!, pkt),
                             PcPostInitWindowEmitter.Channel, seq, piBunches[pi], Environment.TickCount64);
                     }
-                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total, registry=SPARSE-OMIT + ACTIONBAR LAW-FORM r100/r102 - G5 unconditional) sent after the appearance tail -> {session.ClientKey}");
+                    Console.Error.WriteLine($"[Sequencer] >> ch3 post-init storage windows ({piBunches.Count} bunches, chSeq {piSeq}..{(ushort)((piSeq + piBunches.Count - 1) & 0x3FF)}, {piBunches.Sum(b => b.Length)}B total, registry=SPARSE-OMIT + ACTIONBAR LAW-FORM r100/r102 - G5 unconditional, NODES={(wsNodes ? "GENERATIVE r108" : "omit")}) sent after the appearance tail -> {session.ClientKey}");
                     session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, (ushort)((piSeq + piBunches.Count - 1) & 0x3FF));   // r76b hygiene (r76c: LAST-used semantics)
                 }
 
@@ -634,7 +645,14 @@ public sealed class NativeConnectSequencer : IDisposable
                     ushort pdSeq = ch19Tail is { Count: > 0 }
                         ? (ushort)((ch19Tail[^1].chSeq + 1) & 0x3FF)
                         : session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
-                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq);   // r101 sparse-omit; G5: the replay is DELETED
+                    // r108b WORLD-STATE FIDELITY _WAR: DEFAULT OFF (the r108 live run proved the
+                    // replicated 17-bit record headers FATAL on ch19 - ReadContentBlockPayload
+                    // FAILED at seq 970, ConnectionLost; the header's content/size-dependent bits
+                    // are under decode via IDA sub_3F2C340). AOC_WORLD_STATE_FIDELITY_WAR=1 forces
+                    // it back on for re-probing ONLY once the header law is fixed.
+                    bool wsWar = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY, false)
+                              && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY_WAR, false);
+                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq, wsWar);   // r101 sparse-omit; G5: the replay is DELETED
                     for (int pd = 0; pd < pdBunches.Count; pd++)
                     {
                         ushort seq = (ushort)((pdSeq + pd) & 0x3FF);
@@ -644,7 +662,11 @@ public sealed class NativeConnectSequencer : IDisposable
                     }
                     Console.Error.WriteLine(pdBunches.Count == 0
                         ? $"[Sequencer] >> ch19 pawn post-init deltas SPARSE-OMIT (r101) - 0 bunches (next ch19 seq would be {pdSeq}) -> {session.ClientKey}"
-                        : $"[Sequencer] >> ch19 pawn post-init deltas ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B) sent after the ch3 windows -> {session.ClientKey}");
+                        : $"[Sequencer] >> ch19 pawn post-init ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B, WAR/ORG=GENERATIVE r108) sent after the ch3 windows -> {session.ClientKey}");
+                    if (pdBunches.Count > 0)
+                    {
+                        session.SeedReliableChSeq(PawnPostInitDeltaEmitter.Channel, (ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF));   // r108: keep the ch19 counter past the war bunch
+                    }
                 }
 
                 // r63 G1a: the ch4 stat-array write (StatArrayWriteEmitter + probe) is

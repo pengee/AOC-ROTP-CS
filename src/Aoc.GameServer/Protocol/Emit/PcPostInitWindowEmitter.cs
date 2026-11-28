@@ -37,8 +37,12 @@ public static class PcPostInitWindowEmitter
     /// per-session world state a fresh character has none of; sparse-omit is the ch6
     /// containers precedent. chSeqs stay CONTIGUOUS (allocated live from baseSeq; the
     /// caller seeds from bunches.Count, so omission just sends fewer bunches).
+    /// <paramref name="worldStateNodes"/> (r108, AOC_WORLD_STATE_FIDELITY + _NODES) adds ONE
+    /// plain bunch at the genuine plain17 position: the GENERATIVE world-entry node-summary
+    /// pushes (WorldStateRegistry's spawn-region seeds, 3 x [0][1] handle-232 blocks, 429 b
+    /// each) - see docs/plans/PLAN - World-State Fidelity.md.
     /// </summary>
-    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq)
+    public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq, bool worldStateNodes = false)
     {
         var bunches = new List<byte[]>(4);
         ushort chSeq = baseSeq;
@@ -57,6 +61,17 @@ public static class PcPostInitWindowEmitter
         ActionbarRpcEmitter.WriteBlock(content);
         bunches.Add(BuildPlainFragment(chSeq++, content.ToArray(), content.BitPosition));
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, content.BitPosition);
+
+        // r108 WORLD-STATE FIDELITY (gated, default OFF): the node-summary pushes ride here -
+        // the genuine continuation's closing plains position (plain17). Generative from
+        // World/WorldStateRegistry; zero captured bits.
+        if (worldStateNodes)
+        {
+            Ue5BitWriter nodes = new(256);
+            WorldStateRpcEmitter.WriteNodeSummaries(nodes);
+            bunches.Add(BuildPlainFragment(chSeq++, nodes.ToArray(), nodes.BitPosition));
+            EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, nodes.BitPosition);
+        }
 
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch3PostInit, bunches.Count * 46);   // the writer-built bunch headers (approx)
         return bunches;

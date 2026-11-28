@@ -80,7 +80,20 @@ namespace Aoc.GameServer
         // (A/B settled: the PS-open name write LANDS but the local tag ignores it; the genuine
         // name never touches the game wire, so the client-side session cache is the remaining
         // self-name source. Consumed in Aoc.Server Program.cs, not in the game server itself.)
-        AOC_SESSION_STATE
+        AOC_SESSION_STATE,
+        // r108c WORLD-STATE FIDELITY (docs/plans/PLAN - World-State Fidelity.md, model B-MINIMAL):
+        // the generative registry pushes the genuine sends at world entry. MASTER DEFAULT ON since
+        // r108c (the r108b LIVE PASS 2026-11-27: world entry stable, error profile = baseline, the
+        // client consumes the node data - AoCNodeSummary property-cmd registrations 0 -> 11; the
+        // request loops NOT dropping is CLOSED as refuted - refresh cadence). The ch3 node-summary
+        // bunch (_NODES, default TRUE under the master) is now baseline behavior;
+        // =0 restores the byte-identical sparse continuation. _WAR stays DEFAULT FALSE: the ch19
+        // zero-wars/zero-org records were FATAL at r108 (ReadContentBlockPayload FAILED - the
+        // replicated 17-bit record headers; the crack = the banked live-trace dig on sub_4230D50).
+        // _WAR rides inside the AOC_SEND_PAWN_POSTINIT route block (that route OFF also drops it).
+        AOC_WORLD_STATE_FIDELITY,
+        AOC_WORLD_STATE_FIDELITY_NODES,
+        AOC_WORLD_STATE_FIDELITY_WAR
     }
     
     /// <summary>
@@ -128,7 +141,7 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r107p (nametag program: the r107o x64dbg trace ROOT-CAUSED the tag as a STALE PAINT - the nameplate binds from the BaseCharacterInfo record at actor creation, our ch19 name lands 0.39s too late and nothing repaints. r107p rides the CharacterName in the ch3 spawn-route BCI block (visit-8 walk chain, DEFAULT ON, AOC_BCI_NAME=0 kills). Round history: docs/STATUS.md - keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r108c (world-state fidelity: the ch3 NODE summaries FLIPPED DEFAULT ON - AOC_WORLD_STATE_FIDELITY, r108b LIVE PASS, error profile = baseline, the client registers the NodeSummary property-cmd tree; AOC_WORLD_STATE_FIDELITY=0 restores the sparse baseline. _WAR (ch19 records) stays DEFAULT OFF - r108-proven FATAL, the record-header live-trace dig is banked. Round history: docs/STATUS.md - keep this line short.)");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
@@ -138,7 +151,7 @@ namespace Aoc.GameServer
                 Console.WriteLine($"[HOST] {commandLineArg} -> {argValue}");
             }
             
-            var server = new Net.GameServer(config ?? new GameServerConfig());
+            Net.GameServer server = new Net.GameServer(config ?? new GameServerConfig());
             _transport = new UdpGameTransport(server);
             _sequencer = new NativeConnectSequencer(server, _alloc, _transport, store, xclient);
             _registry = new ActorRegistry(_bus, _clock);
