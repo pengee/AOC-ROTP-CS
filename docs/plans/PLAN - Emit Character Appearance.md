@@ -1,6 +1,6 @@
 # Plan: Emit Character Appearance on the Pawn Channel
 
-> **Status:** BLOCKED (2026-08-24) · prereq = live PC spawn no-fail (post-SNA desync
+> **Status:** CLOSED-SUPERSEDED (2026-11-27 - appearance shipped 100% generatively: component window r97b + store-driven M1 morph struct r104d + region-955 wrapper r105b, all default-ON live-proven. Historical: was BLOCKED (2026-08-24) · prereq = live PC spawn no-fail (post-SNA desync
 > under dynamic confirmation, see `evidence/2026-08-23_postSNA_trace.md`); grammar
 > facts below pre-date the 2026-08-24 sub-object-ref re-sync (`ReplicationGrammar.md` §2.1).
 

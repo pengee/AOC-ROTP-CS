@@ -1,6 +1,6 @@
 # Plan: Generative Emission Conversion (the de-splice program)
 
-> **Status:** ACTIVE (opened 2026-11-08; refreshed 2026-11-15 at r97) · **Owner:** the captured-bytes → 100% generative conversion program
+> **Status:** CLOSED (r106, 2026-11-21 - G5 shipped: production holds ZERO captured bytes, ratchet 0/0, rollback DELETED; `CaptureCertificationTests` is the permanent pin). Opened 2026-11-08; last refreshed 2026-11-15 at r97. · **Owner:** the captured-bytes → 100% generative conversion program
 > **Mandate:** the server emits ZERO captured payload bytes on the default live path.
 > **Enforcement:** `ConversionLedger` + `ConversionLedgerTests` (the ratchet), `EmissionProvenance` v2 (per-region scoreboard).
 > **Supersedes for execution purposes:** `docs/GRAMMAR_PARITY_PLAN.md` Phase E-C/E-D (same program, extended to the r53-r62 regions; the parity plan keeps the grammar facts and links here).
