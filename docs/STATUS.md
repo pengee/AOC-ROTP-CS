@@ -6,14 +6,23 @@
 > keep-current contract.
 >
 
-> Updated: 2026-11-28 (stamp r108c) - WORLD-STATE FIDELITY: the ch3 NODE summaries FLIPPED DEFAULT ON
-> (r108b LIVE PASS 2026-11-28: world entry stable + 5 ability casts, error profile = baseline, the client
-> registers the NodeSummary property-cmd tree 0 -> 11 = it CONSUMES our node data; the request loops did
-> NOT drop - CLOSED as REFUTED, refresh cadence not unsatisfied requests). AOC_WORLD_STATE_FIDELITY=0
-> restores the sparse baseline. The ch19 WAR/ORG records stay DEFAULT OFF (r108-proven FATAL; the
-> record-header live-trace dig on sub_4230D50 is banked). CURRENT STATE LIVES IN 'End-to-end state' +
-> the round log below: the Generative Emission Conversion program CLOSED at r106 (emitted-captured ZERO)
-> and the r107 nametag program CLOSED at r107p (LIVE PASSED). The dated blocks below are historical.
+> Updated: 2026-11-28 (stamp r110b) - THE CH19 RECORD LAW CRACKED OFFLINE + SHIPPED: record = [0][1][SIP N][7-bit handle]
+> [SIP paramBits][params] with N = 7 + sipBytes(paramBits)*8 + paramBits (fixture anchors 656=7+16+633 h107 / 816=7+16+793
+> h106, unique tiling; the old 17-bit headers were a REINTERPRETATION ARTIFACT = the r108 fatal). WriteWarRecords now
+> COMPUTES the framing (pair 100 -> 84 b) - r110 VALIDATION RUN LIVE PASSED 2026-11-29 (user: world entry in the
+> expected state; client log: WarDisplayData property-cmd family registered, zero ReadContentBlockPayload FAILED /
+> BunchIsError / ConnectionLost, profile = baseline) -> **_WAR FLIPPED DEFAULT ON r110b** (=0 restores the no-war-push
+> baseline). Stamp r110b.
+> The trace instrument (AOC_TRACE_WAR_CONTROL + RUNBOOK-trace-bundle-A.md)
+> CLOSED ITS JOB: the r109 control pair proved the BUNCH FORM (parsed clean, zero errors); the r109c re-run proved the
+> GENERATIVE-vs-CONTROL geometry but its dd64 expressions printed ??? (expression-style bug banked) - the law landed
+> OFFLINE, no third trace. The genuine servers are SHUT DOWN (user 2026-11-28): future evidence = EXISTING FIXTURES +
+> OUR-EMULATOR TRACES ONLY. WORLD-STATE FIDELITY (r108c): the ch3 NODE summaries FLIPPED DEFAULT ON (r108b LIVE PASS
+> 2026-11-28: world entry stable + 5 casts, the client consumes the NodeSummary property-cmd tree; the request loops did
+> NOT drop - CLOSED as REFUTED, refresh cadence, not unsatisfied requests). AOC_WORLD_STATE_FIDELITY=0 restores the
+> sparse baseline. CURRENT STATE LIVES IN 'End-to-end state' + the round log below: the Generative Emission Conversion
+> program CLOSED at r106 (emitted-captured ZERO) and the r107 nametag program CLOSED at r107p (LIVE PASSED).
+> The dated blocks below are historical.
 >
 > Updated: 2026-10-15l - PHASE E-B: THE MID-SIZE CHAINS EXTRACTED + THE FItemStorageData
   HEAD PINNED. (1) THE ANCHORED+PRUNED DFS (the width-plausibility filter = the
@@ -4465,7 +4474,10 @@ the round log below carries the full arc):
   + generative actionbar law-form trailer r102b; the pawn deltas sparse-omit r101b; the r108 world-state
   fidelity layer: the generative ch3 NODE summaries are DEFAULT ON since r108c (r108b LIVE PASS - the client
   registers the NodeSummary property-cmd tree, error profile = baseline; AOC_WORLD_STATE_FIDELITY=0 kills);
-  the ch19 zero-war/zero-org records stay DEFAULT OFF (r108 FATAL - the record-header live-trace dig banked); the ch19
+  the ch19 zero-war/zero-org records ride the CRACKED r110 record law ([0][1][SIP N][7-bit handle][SIP
+  paramBits][params], N computed - the old artifact 17-bit headers were the r108 FATAL) and are DEFAULT ON
+  since r110b (r110 VALIDATION LIVE PASSED 2026-11-29: world entry good, the client registers the
+  WarDisplayData property-cmd tree, zero fatal lines; AOC_WORLD_STATE_FIDELITY_WAR=0 kills); the ch19
   972-983 component window closed all eleven regions r97b; the camera h50 law-form converted
   bit-identically r103. The ch19 morph block rides the generative M1 struct by DEFAULT (r104d;
   r104c LIVE PASSED 2026-11-20 - ch19 29,638b completed, zero errors; the SYNTH_MORPH gate and
@@ -5626,9 +5638,67 @@ OPEN (this program): the WAR half = the banked live-trace dig (the 17-bit record
 The NodeAudio/ZOI and the siege-loop volume are NOT node-summary problems (measured unchanged) - they join the generic "needs
 genuine siege/registry depth" backlog, not blockers.
 
+### 2026-11-28 - round 109 (TRACE INSTRUMENT for the 17-bit record-header law: the genuine-vs-generative CONTROL PAIR ships behind AOC_TRACE_WAR_CONTROL; the genuine servers are retired - Bundle B DEAD)
+
+THE USER CLOSED THE GENUINE-SERVER DOOR (2026-11-28: "shutdown ... never be an option"): every banked "needs a genuine capture" item now resolves to
+EXISTING FIXTURES + TRACING THE CLIENT AGAINST OUR EMULATOR. For the r108 war-half blocker that becomes BUNDLE A (one x64dbg session, our server):
+the host rides the GENUINE pd986 record pair as a plain ch19 bunch IMMEDIATELY BEFORE our generative pair, so the client's content-block dispatcher
+logs a clean genuine read and our FATAL re-encode BACK-TO-BACK - the per-block diff IS the header law (hdr samples 10374/h107/w633, 12678/h106/w793).
+
+SHIPPED r109 (stamp r109, NO default-path behavior change): `Protocol/Emit/TraceWarControl.cs` (external control-file loader, format magic 'AWC1'+ver+totalBits+packed
+bits; a load failure LOGS and continues - a trace instrument never breaks a session) + `PawnPostInitDeltaEmitter.Build(.., traceControl)` (control bunch FIRST at
+baseSeq, generative second; control-only legal = arbitrates the BUNCH FORM before the record bits; control bits accounted CAPTURED - honest ledger) + sequencer wiring
+on the VALUE-arg `AOC_TRACE_WAR_CONTROL=<path>` + the generated file Debugging/trace/war_control_records.bin (201B = 12B header + the 1508-bit pd986 slice, extracted
+OPT-IN from the test oracle by WorldStateTraceControlTests with AOC_TRACE_WAR_GEN=1 - production STILL embeds zero captured bytes, G5 intact).
+Tests: WorldStateTraceControlTests 7/7 (slice = oracle verbatim, two-record walk h107/633 + h106/793 dead-exact, loader rejects bad magic/missing file, control-first
+ordering + seqs 900/901, trace-absent = the r108 bytes bit-identical, provenance honesty). Runbook + BP set: docs/RUNBOOK-trace-bundle-A.md (HDR 0x4231CAB, HDR-ENUM
+0x423189D + Pos extension, NodeAudio guid-dump site - IDA-sourced; the x64dbg set ships as
+Debugging/x64_bp_setup_r109_war_control_trace.dd64 (r107n/o JSON schema, 4 BPs, oldbytes IDB-verified; per the trace-capture discipline the
+exact dd64 that produces the log gets archived with it). OWED: the user's trace session -> crack the law -> WriteWarRecords fix -> _WAR re-arm run.
+
+### 2026-11-28 - round 109c (TRACE RUN 1: the CONTROL pair PARSED CLEAN on our wire; the generative pair never sent = wsWar gate bug, FIXED; the v81-era HDR-ENUM sites are DEAD - instrument RELOCATED to the true content-block path)
+
+THE USER'S r109 SESSION (ClientLogs/x64dbg_TraceExecLogger_r109_war_control_trace.txt + the client's DebugString mirror + the host console). THREE VERDICTS:
+(1) THE CONTROL IS LIVE-GOOD: the client Received ch19 Seq 128 "Size 5.8+188.5" (1508b), registered AddPropertyCmd WarDisplayData:WarRecordID/DeclaringOrgScore/
+TargetOrgScore = the genuine record pair PARSED with its real war element, ZERO errors, the session ALIVE 60 s+ (ch14/ch114 opened, gameplay RPCs flowing). The
+BUNCH FORM is PROVEN on our wire: records ride a standalone plain bunch fine, NO partial-window context needed, the fixture realm references harmless.
+(2) THE GENERATIVE PAIR NEVER REACHED THE WIRE (no ch19 Seq 129 HDR line anywhere in 11.5k trace lines): MY GATE BUG - the pawn block read the master flag with
+r108b's explicit `false` default while r108c had flipped the ch3 read to `true`, so `_WAR=1` WITHOUT the master no-oped (my r109 runbook told the run to set only
+_WAR). FIXED r109c: master default-true in the pawn block, `_WAR=1` stand-alone effective, master=0 still kills all; stamp r109c; the "2 bunches" console marker
+is now the fix's proof point. (3) THE v81-era sub_4230D50 SITES ARE DEAD BRANCHES: HDRBEG 0x4231897 / HDRENUM 0x423189D fired ZERO times (grep across ALL archived
+traces: the old HDR-ENUM never fired in any run); sub_4230D50 is not the actor-channel content-block loop. The HDR line 0x4231CAB fired 75x and stays.
+
+THE RELOCATION (direct IDA after the run): the real path is UActorChannel::ReceivedBunch sub_3F2A2A0 (holds the r108 fatal strings) -> ReadContentBlockPayload
+sub_3F2DA40 -> ReadContentBlockHeader sub_3F2C340 (same function as the "NewObject with empty name..." string). Reader = 2nd arg (rbx in sub_3F2DA40):
+[+0x90] buffer, [+0xA0] total bits, [+0xA8] bit pos, [+0x29] error flags. THE LEADING NEW HYPOTHESIS FROM THE DECOMPILE: per block the header reads TWO bits
+(v9, v15) and with v15=1 - exactly our fixture's `01` start - returns EARLY (channel object); the caller then reads ONE SerializeInt ([vf+0x198]) =
+NumPayloadBits and hands the N-bit window to sub_14F5CB0. So the true law is plausibly block = [0][1][SerializeInt N][N-bit RPC payload] and our "17-bit header"
+wrote 15 EXTRA BITS before the size int = the r108 death; our decoded "SIP export handle 107/106" lives INSIDE the payload (the function ref read by sub_14F5CB0).
+THE r109c RE-RUN CONFIRMS OR KILLS IT: new instrument Debugging/x64_bp_setup_r109c_war_control.dd64 = HDR + HDRPOS 0x3F2DA69 (pre-header pos) + HDRRET 0x3F2DA6E
+(post-header pos + resolved object + Err byte) + PBITS 0x3F2DB60 (the reader's N + pos) + NA2 0x5F9086F (NodeAudio helper CALL SITE: rcx=ZOI, rdx=&stack FVector -
+the run-1 component derefs printed ??? once, the stack form is safe). Expect: control triple tiles (block2 HDRPOS = block1+674), generative N = garbage, then the
+death. N-encoding (UE bitwise SerializeInt modes vs our byte-wise SIP) decodes offline BY SCRIPT. If confirmed: WriteWarRecords -> [0][1][N][payload], the
+RecordHeaderA/B fixture constants get DELETED. NodeAudio mechanism stays as the r109 dig found it (position -> AOI grid -> guid OUTPUT); the NA2 lines give the
+WHERE. Gates: build green + WorldState suite 23/23 after the gate fix.
+
+### 2026-11-28 - round 110 (THE ch19 RECORD LAW CRACKED OFFLINE + WriteWarRecords SHIPPED LAW-FORM - no third trace; _WAR still DEFAULT OFF pending the validation run)
+
+THE r109c RE-RUN IN (ClientLogs/x64dbg_TraceExecLogger_r109c_war_control.txt): BOTH ch19 bunches rode the wire (Seq 783 control Pos/Total 1678 = 1508+170; Seq 784 generative 270 = 100+170) - the gate fix WORKED, the control parsed clean again, and the client died AT THE GENERATIVE BUNCH as expected (back to character select; the client didn't make it to the gameworld). The dd64 Pos/N/Err lines ALL printed ??? - x64dbg EXPRESSION-STYLE bug (h-suffix hex + qword: prefixes unsupported; only the CSV-proven {d:...[reg+0x..]} / {d:dword:...} forms work; banked in memory for the next dd64). NO third trace was spent: THE LAW LANDED OFFLINE.
+
+THE CRACK (scratch tiling harness + bit-aligned search for the two RPC-name string anchors; UNIQUE solution):
+    record = [bit 0][bit 1][SIP N][handle: SerializeInt max 128 = fixed 7 bits][SIP paramBits][paramBits params]
+    N = 7 + sipBytes(paramBits)*8 + paramBits
+Fixture: block1 N=656 = 7+16+633 (h107 ClientReceiveRequestedActiveWars), block2 N=816 = 7+16+793 (h106 ClientReceiveOrgWarStats) - both anchors agree at the same relative offsets and the tiling is unique inside the 1508b span. Fully consistent with the r109c IDA relocation: sub_3F2DA40 reads the TWO header bits (bit1=1 -> early channel-object return), then the N SerializeInt, then sub_14F5CB0 consumes [7-bit function ref][SIP paramBits][params].
+THE ARTIFACT EXPLAINED: the old 17-bit "header" consumed bits 0..16 = [0][1] + the first 15 bits of the N-SIP; the old "constant type byte 01100001" = [0][1] + N=656 SIP byte0 (0x21) low six ("01"+"100001"); since 17+8 == 2+16+7 the artifact decoder landed on the SAME handle/paramBits offsets and tiled FIXTURE bytes perfectly - it broke only when our writer COPIED the fixture headers over 17-bit empty params (garbage N -> overrun -> BunchIsError -> the r108 fatal).
+
+SHIPPED (stamp r110): WorldStateRpcEmitter.WriteWarRecords builds the law form from OUR params (N computed, never copied); RecordHeaderA/B DELETED; WarRecordPairBits 100 -> 84 (empty [has 1][count u16 0] -> N=32 -> 1-byte SIPs). TESTS: WorldStateFidelityTests ReadRecord now ASSERTS the N-relation + exact framing (2 x 42 tiling); new RecordLaw_Reproduces_The_Fixture_N_Anchors pins 656/816 + the artifact math; WorldStateLawProbeTests.Pawn_Tail_986_Carries_Wars_And_OrgStats reads the fixture with the TRUE LAW first (N 656/816, h107/106, paramBits 633/793, tiling 674/1508 exact) keeping the artifact decode as a cross-check. WorldState suite 24/24; sequencer marker now WAR/ORG=GENERATIVE-LAW r110.
+NEXT: the user VALIDATION RUN - fresh console, ONLY AOC_WORLD_STATE_FIDELITY_WAR=1 (no trace flags); stamp r110 + the "1 bunch ... GENERATIVE-LAW r110" line confirm; EXPECT survival through the war bunch + world entry. PASS -> flip per policy (r110b); FAIL -> the remaining suspect is the N-field coding itself (UE bitwise SerializeInt vs our byte-wise SIP) and one corrected-style dd64 run settles it.
 
 
-### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
+
+### 2026-11-29 - round 110b (THE r110 VALIDATION RUN LIVE PASSED -> _WAR FLIPPED DEFAULT ON; WORLD-STATE FIDELITY COMPLETE - nodes + war/org ALL baseline)
+
+THE USER RUN (fresh console, ONLY `AOC_WORLD_STATE_FIDELITY_WAR=1`, stamp r110): "the client made it into the world in the expected state." THE CLIENT LOG CONFIRMS CONSUMPTION: `AddPropertyCmd` WarDisplayData:WarRecordID / DeclaringOrgScore / TargetOrgScore registered (frame 499, 01:52:25Z) - the client's OWN RPC-param deserializer walked our law-form records (the identical signature the genuine CONTROL pair produced in the r109 trace); the player then sent `ServerGetAllOrgWarStats` in-world (frame 365 @ 01:52:59Z). ZERO `ReadContentBlockPayload FAILED`, ZERO `BunchIsError`, ZERO `ConnectionLost` (the r108 fatal line is GONE); error profile = baseline (BitsLeft 6 / corrupted 7 / PVP 2 - all pre-existing families). FLIP (stamp r110b): the sequencer `_WAR` read default `false` -> `true` (the emitter's own `worldStateWar` param stays false - callers opt in; the gate lives in the sequencer); `=0` restores the no-war-push baseline. Comments + enum doc refreshed (the dead sub_4230D50/HDR-ENUM theory text swept out of the production path; the trace instrument stays kept-for-re-use, closed). Gates: full suite re-run with this round. THE WORLD-STATE FIDELITY PROGRAM IS NOW COMPLETE ON ITS B-MINIMAL SCOPE: ch3 node summaries (r108c) + ch19 war/org law-form records (r110b) DEFAULT ON, zero captured bits; OPEN LEFTOVERS unchanged: UpdateGroup parked (483b), NodeAudio = ch14 streaming-depth backlog, siege loops = refresh cadence (refuted).
 
 **Schema source found (no more guessing):** the Dumper-7 live dump
 Extracted/AOCClient-Win64-Shipping-dump-20260801-154126.jsonl (repo-external) (7,806 classes with
@@ -5699,6 +5769,7 @@ output `Debugging/output/morph_block_decode.txt`), `Debugging/output/schema_net_
 and the high-command expansions are all avoidable); the walk values follow the pinned
 serializer widths; the changelist entry framing is the last structural gate.
 
+### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
 
 ### 2026-10-16b — E-B: the changelist + the morph-map count CLOSED (varint counts; the S=168 raw model disproven)
 

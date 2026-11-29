@@ -1,17 +1,22 @@
 # Plan: World-State Fidelity (node / siege / war registry)
 
-> **Status:** **F2 CLOSED FOR THE NODES HALF — r108c: NODES FLIPPED DEFAULT ON (2026-11-28); WAR
-> HALF OPEN on the live-trace dig** — the r108 run proved the ch3 **NODES LIVE-GOOD** and the ch19
-> **WAR/ORG records FATAL** (`ReadContentBlockPayload FAILED` on ch19 → char-select bounce; the
-> replicated 17-bit record headers don't frame our 17-bit empty windows — the crack is the banked
-> LIVE-TRACE dig, `sub_4230D50`, HDR-ENUM `0x423189D`; 3-sample table in STATUS r108b). The r108b
-> nodes-only run then **LIVE PASSED** (world entry stable, 5 ability casts, error profile = baseline
-> on every metric, `AddPropertyCmd AoCNodeSummary*` 0 → 11 = the client consumes our data), so
-> **r108c flipped `AOC_WORLD_STATE_FIDELITY` default ON** (`=0` restores the sparse baseline);
-> `_WAR` stays DEFAULT OFF. MEASURED NEGATIVE: the request loops did NOT drop (49 vs 49) — the
-> "unsolicited summaries silence the loops" hypothesis (§3) is CLOSED AS REFUTED (refresh cadence).
-> Emission: `World/WorldStateRegistry.cs` + `WorldStateRpcEmitter.cs` + gates, law probe 9/9 +
-> `WorldStateFidelityTests` 7/7. Runbook: `docs/RUNBOOK-batch-r108.md`. · **CONTENT MODEL (b) B-MINIMAL SIGNED OFF by the user 2026-11-27.**
+> **Status:** **COMPLETE (r110b, 2026-11-29): BOTH HALVES DEFAULT ON.** The r108 run proved the ch3
+> **NODES LIVE-GOOD** and the ch19 **WAR/ORG records FATAL** (`ReadContentBlockPayload FAILED`); the
+> r109/r109c trace sessions + an offline tiling crack then landed the TRUE record law (§2b):
+> `[0][1][SIP N][7-bit handle][SIP paramBits][params]`, N computed — the old 17-bit headers were a
+> reinterpretation artifact (they read fixtures fine, re-encodes fatal). `WriteWarRecords` shipped
+> the law form (fixture constants DELETED; pair 84 b); the **r110 VALIDATION RUN LIVE PASSED**
+> (user 2026-11-29: world entry in the expected state, the client's `WarDisplayData` property-cmd
+> family registered = it consumed our records, zero `ReadContentBlockPayload FAILED`/`BunchIsError`/
+> `ConnectionLost`, profile = baseline) → **r110b FLIPPED `_WAR` DEFAULT ON** (`=0` restores the
+> no-war-push baseline). The r108b nodes-only run **LIVE PASSED** (world entry
+> stable, 5 ability casts, error profile = baseline, `AddPropertyCmd AoCNodeSummary*` 0 → 11), so
+> **r108c flipped `AOC_WORLD_STATE_FIDELITY` default ON** (`=0` restores the sparse baseline).
+> MEASURED NEGATIVE: the request loops did NOT drop (49 vs 49) — the "unsolicited summaries silence
+> the loops" hypothesis (§3) is CLOSED AS REFUTED (refresh cadence). Emission:
+> `World/WorldStateRegistry.cs` + `WorldStateRpcEmitter.cs` + gates, WorldState suite 24/24.
+> Runbooks: `docs/RUNBOOK-batch-r108.md` (nodes), `docs/RUNBOOK-trace-bundle-A.md` (trace, CLOSED). ·
+> **CONTENT MODEL (b) B-MINIMAL SIGNED OFF by the user 2026-11-27.**
 > **Mandate:** make Verra feel inhabited on OUR server — replace the r100b sparse-omit (the world registry the genuine pushes at world entry) with OUR OWN state, emitted 100% generatively. This is the fidelity milestone the conversion program explicitly parked: "seed OUR node/quest/war state — a gameplay milestone, a SEPARATE kickoff" (conversion plan P5 note, line ~543).
 > **NOT ledger debt** — emitted-captured remains ZERO throughout (G5 invariant holds; the fixtures are read-only oracles).
 
@@ -48,21 +53,33 @@ trailer) — the continuation's native position; `ActionbarRpcEmitter`/`PcPostOp
 is the envelope (FunctionIndex = packed FName index; ours 213 was extracted from the oracle bytes +
 runtime-named — the same read-only extraction works per new RPC at the v81c bracket offsets).
 
-## 2b. WIRE LAW (F1a, cracked + dead-exact-pinned 2026-11-27 — `WorldStateLawProbeTests` 9/9)
+## 2b. WIRE LAW (F1a cracked 2026-11-27; pd986 RECORD LAW CONFIRMED r110 2026-11-28 — `WorldStateLawProbeTests` fixture read-back + `WorldStateFidelityTests`)
 
 **Envelopes.** ch3 registry blocks = the `[0][1]` RPC-CALL content block (the r102 actionbar
 envelope; `PcPostOpenPropertyEmitter.WriteRpcBlock`): value region begins after a 44 b header on the
 fixture blocks. THIS envelope is LIVE-PROVEN by the r108 nodes push (the client dispatched the node
 RPCs with the WriteRpcBlock form, zero ch3 errors). Pawn-channel (pd986) blocks use the DIFFERENT
-r30/r36b RECORD grammar: a 17-bit type+flags header + SIP function-export handle + SIP window-bits +
-window; both windows tile pd986 DEAD-EXACT (block1@0 h107 633b, block2@674 h106 793b). **THIS RECORD
-GRAMMAR IS NOT YET CRACKED FOR RE-EMISSION** (r108 FATAL): the 17-bit header is content/size-dependent
-— it tiles a fixed-width for READING the fixture but a re-encode with a copied header + a different
-window size (our 17 b empty array vs the fixture's 633/793 b) fails `ReadContentBlockPayload`. Three
-offline samples: hdr `10374` (h107, 633b), `12678` (h106, 793b), `82022` (h108, 5109b — note the low
-byte is `01100110`, so "constant `01100001`" only held on the two pd986 records). The crack needs a
-LIVE register trace on the dispatcher `sub_4230D50` (HDR-ENUM `0x423189D`), EngineNetVer≥6-gated —
-the banked sub-job. `_WAR` is DEFAULT OFF until it lands.
+RECORD grammar — **CRACKED AT r110 (2026-11-28), CONFIRMED against both fixture anchors by unique
+tiling + the r109c relocated-instrument geometry**:
+
+```
+record = [bit 0][bit 1][SIP N][handle: SerializeInt max 128 = fixed 7 bits][SIP paramBits][paramBits params]
+N      = 7 + sipBytes(paramBits)*8 + paramBits
+```
+
+Fixture: block1@0 N=656 = 7+16+633 (h107), block2@674 N=816 = 7+16+793 (h106); empty records
+([has 1][count u16 0] params) = N 32, 42 b each. Reader path (IDA): `sub_3F2DA40` reads the TWO
+header bits (bit1=1 -> early channel-object return), then the N size, then `sub_14F5CB0` consumes
+the payload. **The old "17-bit type+flags header" (10374/12678, "constant type byte 01100001") was
+a REINTERPRETATION ARTIFACT**: bits 0..16 = [0][1] + the N-SIP's leading bits, and 17+8 == 2+16+7
+puts the handle/paramBits at identical offsets — the artifact reads fixtures fine but a re-encode
+that COPIED the header over different params wrote a garbage N -> overrun -> the r108 FATAL. The
+r109 trace (control pair, bunch form PROVEN) + the r109c re-run fed the crack; the law shipped in
+`WorldStateRpcEmitter.WriteWarRecords` (N computed, never copied; fixture constants deleted;
+fixture read-back pinned in `WorldStateLawProbeTests`). Trace instrument retired (its dd64 log
+expressions hit the x64dbg style bug — see STATUS r110). **CLOSED: the r110 live validation run
+PASSED 2026-11-29 (world entry good, the client consumed the law-form records — STATUS r110b);
+`_WAR` FLIPPED DEFAULT ON at r110b (`=0` restores the no-war-push baseline).**
 
 **Wire handles** (the fixed-11-bit field ≫1, ch3): NodeSummary=**232**, SiegeSummary=**233**,
 UpdateGroup=**300**, EAC-nudge=**369**, Actionbar=213 (existing). Pawn export-table handles (r39 base

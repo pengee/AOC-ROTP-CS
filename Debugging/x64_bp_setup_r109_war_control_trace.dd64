@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x4231CAB",
+   "enabled": true,
+   "oldbytes": "0x634C",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "R109 HDR",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"R109 HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]} F={d:byte:[rbp+0x78]} B={d:byte:[r12+0xE8]} FB0={d:dword:[rbp+0x7C]} FB1={d:dword:[rbp+0x174]} BDB0={d:dword:[r12+0xD0]} BDB1={d:dword:[r12+0xD8]} BDB2={d:dword:[r12+0xDC]} BDB3={d:dword:[r12+0xC0]} BDB4={d:dword:[r12+0xC8]} BDB5={d:dword:[r12+0xCC]} Pos={d:[r12+0xA8]} Total={d:[r12+0xA0]} R={p:r12}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x4231897",
+   "enabled": true,
+   "oldbytes": "0x90FF",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "R109 HDRBEG",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"R109 HDRBEG Pos={d:qword:[r12+0A8h]} Tot={d:qword:[r12+0A0h]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x423189D",
+   "enabled": true,
+   "oldbytes": "0x448B",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "R109 HDRENUM",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"R109 HDRENUM v={d:dword:[rsp+50h]} Pos={d:qword:[r12+0A8h]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x5F90874",
+   "enabled": true,
+   "oldbytes": "0x8948",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "R109 NA-LOOKUP",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"R109 NALOOK this={p:rbx} ZOI={p:[rbx+0D0h]} found={p:rax} posraw={x:dword:[rbx+250h]}:{x:dword:[rbx+254h]}|{x:dword:[rbx+258h]}:{x:dword:[rbx+25Ch]}|{x:dword:[rbx+260h]}:{x:dword:[rbx+264h]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}
