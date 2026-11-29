@@ -645,14 +645,38 @@ public sealed class NativeConnectSequencer : IDisposable
                     ushort pdSeq = ch19Tail is { Count: > 0 }
                         ? (ushort)((ch19Tail[^1].chSeq + 1) & 0x3FF)
                         : session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
-                    // r108b WORLD-STATE FIDELITY _WAR: DEFAULT OFF (the r108 live run proved the
-                    // replicated 17-bit record headers FATAL on ch19 - ReadContentBlockPayload
-                    // FAILED at seq 970, ConnectionLost; the header's content/size-dependent bits
-                    // are under decode via IDA sub_3F2C340). AOC_WORLD_STATE_FIDELITY_WAR=1 forces
-                    // it back on for re-probing ONLY once the header law is fixed.
-                    bool wsWar = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY, false)
-                              && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY_WAR, false);
-                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq, wsWar);   // r101 sparse-omit; G5: the replay is DELETED
+                    // WORLD-STATE FIDELITY _WAR: FLIPPED DEFAULT TRUE AT r110b (the r110 validation
+                    // run 2026-11-29: world entry in the expected state, the client's WarDisplayData
+                    // property-cmd family registered = it CONSUMED our law-form records, zero
+                    // ReadContentBlockPayload FAILED / BunchIsError / ConnectionLost, profile =
+                    // baseline). The law (WriteWarRecords): record = [0][1][SIP N][7-bit handle]
+                    // [SIP paramBits][params], N computed - the r108 FATAL was the artifact
+                    // 17-bit headers. _WAR=0 restores the no-war-push baseline; master=0 kills all.
+                    // r109c GATE FIX (kept): master default-true here, so _WAR reads stand-alone.
+                    bool wsWar = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY, true)
+                              && GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_WORLD_STATE_FIDELITY_WAR, true);
+                    // r109 TRACE (Bundle A, docs/RUNBOOK-trace-bundle-A.md - CLOSED r110: its two
+                    // sessions fed the control-parse proof + the gate fix; the law itself landed
+                    // offline): AOC_TRACE_WAR_CONTROL=<path> loads the genuine pd986 record pair from
+                    // an EXTERNAL control file and rides it as a plain ch19 bunch BEFORE the
+                    // generative pair (the diff-arbitration instrument, kept for future re-use).
+                    // Diagnostic-only; a load failure logs and continues (never fatal). Production
+                    // embeds zero captured bytes (G5).
+                    (byte[] Content, int Bits)? traceControl = null;
+                    string tracePath = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_TRACE_WAR_CONTROL, string.Empty);
+                    if (!string.IsNullOrWhiteSpace(tracePath))
+                    {
+                        if (TraceWarControl.TryLoad(tracePath, out byte[] tcBytes, out int tcBits, out string tcError))
+                        {
+                            traceControl = (tcBytes, tcBits);
+                            Console.Error.WriteLine($"[Sequencer] TRACE WAR-CONTROL loaded: {tcBits}b from {tracePath} -> rides ch19 chSeq {pdSeq} BEFORE the generative pair -> {session.ClientKey}");
+                        }
+                        else
+                        {
+                            Console.Error.WriteLine($"[Sequencer] !! TRACE WAR-CONTROL NOT LOADED ({tcError}) - session continues WITHOUT the control bunch -> {session.ClientKey}");
+                        }
+                    }
+                    List<byte[]> pdBunches = PawnPostInitDeltaEmitter.Build(pdSeq, wsWar, traceControl);   // r101 sparse-omit; G5: the replay is DELETED
                     for (int pd = 0; pd < pdBunches.Count; pd++)
                     {
                         ushort seq = (ushort)((pdSeq + pd) & 0x3FF);
@@ -662,7 +686,7 @@ public sealed class NativeConnectSequencer : IDisposable
                     }
                     Console.Error.WriteLine(pdBunches.Count == 0
                         ? $"[Sequencer] >> ch19 pawn post-init deltas SPARSE-OMIT (r101) - 0 bunches (next ch19 seq would be {pdSeq}) -> {session.ClientKey}"
-                        : $"[Sequencer] >> ch19 pawn post-init ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B, WAR/ORG=GENERATIVE r108) sent after the ch3 windows -> {session.ClientKey}");
+                        : $"[Sequencer] >> ch19 pawn post-init ({pdBunches.Count} bunches, chSeq {pdSeq}..{(ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF)}, {pdBunches.Sum(b => b.Length)}B, {(wsWar ? "WAR/ORG=GENERATIVE-LAW r110" : "no war push")}{(traceControl != null ? " + CONTROL-REPLAY r109" : "")}) sent after the ch3 windows -> {session.ClientKey}");
                     if (pdBunches.Count > 0)
                     {
                         session.SeedReliableChSeq(PawnPostInitDeltaEmitter.Channel, (ushort)((pdSeq + pdBunches.Count - 1) & 0x3FF));   // r108: keep the ch19 counter past the war bunch

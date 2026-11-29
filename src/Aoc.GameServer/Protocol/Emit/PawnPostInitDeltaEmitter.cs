@@ -17,19 +17,35 @@ public static class PawnPostInitDeltaEmitter
     public const uint Channel = 19;
 
     /// <summary>The post-init delta track: the 984/985 deltas stay sparse-omitted (the r101
-    /// law, unconditional at G5). r108 (AOC_WORLD_STATE_FIDELITY, default OFF): when
-    /// <paramref name="worldStateWar"/> is set, ONE plain reliable ch19 bunch carries the
-    /// GENERATIVE war/org answer records (WorldStateRpcEmitter.WriteWarRecords) at the
-    /// genuine pd986 position — our own zero-war/zero-org state, zero captured bits.
-    /// chSeqs continue from the tail range exactly as before (the caller seeds after).</summary>
-    public static List<byte[]> Build(ushort baseSeq, bool worldStateWar = false)
+    /// law, unconditional at G5). r108/r110 (AOC_WORLD_STATE_FIDELITY, _WAR FLIPPED DEFAULT ON
+    /// AT r110b after the r110 LIVE PASS — the sequencer passes this flag; the emitter default
+    /// stays false so callers opt in explicitly): when <paramref name="worldStateWar"/> is set,
+    /// ONE plain reliable ch19 bunch carries the GENERATIVE war/org answer records
+    /// (WorldStateRpcEmitter.WriteWarRecords, the cracked r110 law form) at the genuine pd986
+    /// position — our own zero-war/zero-org state, zero captured bits.
+    /// chSeqs continue from the tail range exactly as before (the caller seeds after).
+    /// r109 TRACE (Bundle A): <paramref name="traceControl"/> = the genuine pd986 record pair
+    /// loaded at runtime from an EXTERNAL file (TraceWarControl, AOC_TRACE_WAR_CONTROL=&lt;path&gt;;
+    /// production embeds nothing). When present it rides as ONE extra plain ch19 bunch
+    /// BEFORE the generative one — the x64dbg HDR-ENUM log then holds a clean genuine read
+    /// and our FATAL re-encode side by side. DIAGNOSTIC-ONLY replay, accounted CAPTURED.
+    /// Control-only (trace set, war false) is legal: it arbitrates the BUNCH FORM before the
+    /// record bits.</summary>
+    public static List<byte[]> Build(ushort baseSeq, bool worldStateWar = false, (byte[] Content, int Bits)? traceControl = null)
     {
-        var bunches = new List<byte[]>(worldStateWar ? 1 : 0);
+        var bunches = new List<byte[]>(2);
+        ushort seq = baseSeq;
+        if (traceControl is { } tc)
+        {
+            bunches.Add(BuildPlainFragment(seq, tc.Content, tc.Bits));
+            EmissionProvenance.AddCaptured(EmissionProvenance.Regions.Ch19PawnDelta, tc.Bits);   // honest ledger: trace replay = captured bits
+            seq = (ushort)((seq + 1) & 0x3FF);
+        }
         if (worldStateWar)
         {
             Ue5BitWriter content = new(64);
             WorldStateRpcEmitter.WriteWarRecords(content);
-            bunches.Add(BuildPlainFragment(baseSeq, content.ToArray(), content.BitPosition));
+            bunches.Add(BuildPlainFragment(seq, content.ToArray(), content.BitPosition));
             EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19PawnDelta, content.BitPosition + 46);   // + the writer-built bunch header (approx)
         }
         return bunches;

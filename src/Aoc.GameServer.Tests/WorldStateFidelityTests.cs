@@ -1,9 +1,10 @@
-// WORLD-STATE FIDELITY F1d (r108, 2026-11-27): the emission tests for the generative
-// registry pushes (docs/plans/PLAN - World-State Fidelity.md, model B-MINIMAL).
-// The wire LAWS these emit against are pinned against the captured oracles by
+// WORLD-STATE FIDELITY F1d (r108, 2026-11-27; war-record law r110, 2026-11-28): the emission
+// tests for the generative registry pushes (docs/plans/PLAN - World-State Fidelity.md, model
+// B-MINIMAL). The wire LAWS these emit against are pinned against the captured oracles by
 // WorldStateLawProbeTests; here the same grammars are verified against OUR writers:
 //  - the ch3 node-summary bunch (3 x [0][1] handle-232 blocks, 429 b each, plain17 shape);
-//  - the ch19 war/org record bunch (17-bit headers + SIP 107/106 + 17 b empty windows);
+//  - the ch19 war/org record bunch — the r110 cracked record law (see ReadRecord):
+//    [0][1][SIP N][7-bit handle][SIP paramBits][params], N computed, never copied;
 //  - gate-OFF byte-parity (the default path stays the r102 stream, bit-identical);
 //  - fragment-cap accounting (7616 b).
 using Aoc.GameServer.Wire;
@@ -64,14 +65,27 @@ namespace Aoc.GameServer.Tests
             Assert.Equal(start + WorldStateRegistry.EmptyNodeSummaryBits, r.Position);   // dead exact
         }
 
-        private static (ulong Header17, uint Export, int WinStart, int WinBits) ReadRecord(ref Ue5BitReader r)
+        // THE r110 CRACKED RECORD LAW (mirrors WorldStateRpcEmitter): every N/paramBits relation
+        // is ASSERTED, never assumed — the same checks that made the offline tiling crack unique.
+        private static int SipBytes(ulong value)
         {
-            string hdr = ""; for (int i = 0; i < 17; i++) hdr += r.ReadBit();
-            Assert.Equal("01100001", hdr[..8]);                    // the constant type byte
-            ulong bits = 0; for (int i = 0; i < 17; i++) bits |= (ulong)(hdr[i] - '0') << i;
-            ulong handle = r.ReadSip()!.Value;
-            int win = (int)r.ReadSip()!.Value;
-            return (bits, (uint)handle, r.Position, win);
+            int n = 1; value >>= 7;
+            while (value != 0) { n++; value >>= 7; }
+            return n;
+        }
+
+        private static (int StartBit, uint Export, int N, int ParamBits, int ParamsStart) ReadRecord(ref Ue5BitReader r)
+        {
+            int start = r.Position;
+            Assert.Equal(0, r.ReadBit());                          // header bit 0
+            Assert.Equal(1, r.ReadBit());                          // header bit 1 = the early-return marker
+            int n = (int)r.ReadSip()!.Value;                       // NumPayloadBits (post-SIP span)
+            uint handle = r.ReadSerializeIntFull(128);             // 7 bits — early-exit is fixed-width at max 128
+            int paramBits = (int)r.ReadSip()!.Value;
+            Assert.Equal(7 + SipBytes((ulong)paramBits) * 8 + paramBits, n);   // the N law
+            int headerBits = 2 + SipBytes((ulong)n) * 8 + 7 + SipBytes((ulong)paramBits) * 8;
+            Assert.Equal(start + headerBits, r.Position);          // exact framing consumed
+            return (start, handle, n, paramBits, r.Position);
         }
 
         // ── the registry data itself ──────────────────────────────────────────────────────
@@ -179,32 +193,56 @@ namespace Aoc.GameServer.Tests
         // ── the ch19 war/org bunch ────────────────────────────────────────────────────────
 
         [Fact]
-        public void WarRecords_Decode_As_Two_Empty_Window_Records()
+        public void WarRecords_Decode_As_Two_Empty_Param_Records()
         {
+            // r110 law form: [0][1][SIP N=32][7-bit handle][SIP 17][17 b empty-array params]
+            // per record = 42 b; the ReadRecord asserts ARE the law (N relation + exact framing).
             Ue5BitWriter w = new(64);
             WorldStateRpcEmitter.WriteWarRecords(w);
             byte[] content = w.ToArray();
             int bits = w.BitPosition;
-            Assert.Equal(WorldStateRpcEmitter.WarRecordPairBits, bits);                // 2 x 50 = 100
+            Assert.Equal(WorldStateRpcEmitter.WarRecordPairBits, bits);                // 2 x 42 = 84
+            Assert.Equal(84, bits);
             Assert.True(bits <= 7616, $"fragment cap: {bits}");
 
             Ue5BitReader r = new(content, bits);
             r.SetBunchEnd(bits);
 
             var recA = ReadRecord(ref r);
-            Assert.Equal(WorldStateRpcEmitter.RecordHeaderA, recA.Header17);
+            Assert.Equal(0, recA.StartBit);
             Assert.Equal(107u, recA.Export);                                           // ClientReceiveRequestedActiveWars
-            Assert.Equal(17, recA.WinBits);
+            Assert.Equal(32, recA.N);
+            Assert.Equal(17, recA.ParamBits);
             Assert.Equal(1, r.ReadBit()); Assert.Equal(0u, r.ReadBits(16));            // empty array param
 
             var recB = ReadRecord(ref r);
-            Assert.Equal(WorldStateRpcEmitter.RecordHeaderB, recB.Header17);
+            Assert.Equal(42, recB.StartBit);                                           // exact tiling
             Assert.Equal(106u, recB.Export);                                           // ClientReceiveOrgWarStats
-            Assert.Equal(17, recB.WinBits);
+            Assert.Equal(32, recB.N);
+            Assert.Equal(17, recB.ParamBits);
             Assert.Equal(1, r.ReadBit()); Assert.Equal(0u, r.ReadBits(16));
 
             Assert.Equal(bits, r.Position);                                            // exact tiling
             Assert.False(r.Overflowed);
+        }
+
+        [Fact]
+        public void RecordLaw_Reproduces_The_Fixture_N_Anchors()
+        {
+            // The offline tiling crack (2026-11-28): the fixture's two war records carry N=656 and
+            // N=816 in the exact same relative position (payload start + 23), for paramBits 633
+            // (h107) and 793 (h106). The cracked law N = 7 + sipBytes(paramBits)*8 + paramBits
+            // reproduces BOTH — the unique tiling solution; the old "17-bit header" read of the
+            // same bits was the reinterpretation artifact behind the r108 fatal.
+            Assert.Equal(656, 7 + SipBytes(633) * 8 + 633);
+            Assert.Equal(816, 7 + SipBytes(793) * 8 + 793);
+            // And the artifact itself: the old "constant type byte 01100001" = the record's first
+            // 8 wire bits = [0][1] + the first 6 bits of the N-SIP. N=656 -> SIP byte0 =
+            // cont 1 | (656 & 0x7F) << 1 = 0x21 = "10000100" bit0-first; the record window is
+            // "01" + "100001" = "01100001".
+            int sipByte0 = 1 | ((656 & 0x7F) << 1);
+            Assert.Equal(0x21, sipByte0);
+            Assert.Equal("01100001", "01" + Convert.ToString(sipByte0 & 0x3F, 2).PadLeft(6, '0'));
         }
 
         [Fact]

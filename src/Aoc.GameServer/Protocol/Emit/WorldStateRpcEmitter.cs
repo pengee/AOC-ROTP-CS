@@ -9,18 +9,11 @@
 //     oracle comment pins "the genuine fixture's ch=19 (the PAWN's channel)" — the v81c
 //     "last RECV before bracket" column is only the PRECEDING ch3 bunch, not the archive's
 //     own channel; an early read misattributed this bunch to ch3 — corrected pre-wiring).
-//     These use the r30/r36b RECORD grammar (refined: the r36c "18-bit head" string was
-//     off-by-one — bit 17 is the handle's first bit): [17-bit header][SIP function-export
-//     handle][SIP window bits][window]. NOTE THE r108 LIVE VERDICT: this path is FATAL as
-//     shipped (_WAR default OFF). The fixture-record headers replicated verbatim do NOT
-//     frame our 17-bit empty windows (fixture windows: 633/793 b; the pre-r101 pd985
-//     live-proof covered the REPLAYED fixture bytes, not a re-encode with different window
-//     sizes) - the client died with "ReadContentBlockPayload FAILED ... Channel: 19" at
-//     the war bunch. The header's field order is content/size-dependent (leading
-//     hypothesis; three offline samples: hdr 10374/h107/w633, 12678/h106/w793,
-//     82022/h108/w5109, shared wire bits {1,2}); the crack needs the banked live-trace dig
-//     on sub_4230D50 (HDR-ENUM 0x423189D). DO NOT re-enable _WAR before that law lands -
-//     and the fix is a CRACKED header law, never replayed fixture bytes.
+//     THE r110 CRACKED RECORD LAW (see the same-named comment in the class body): the r108
+//     "17-bit header" form was a reinterpretation artifact and was FATAL live (the client died
+//     with "ReadContentBlockPayload FAILED ... Channel: 19"); the r109c trace + offline tiling
+//     crack landed the true framing — WriteWarRecords COMPUTES every size-dependent field.
+//     LIVE PROVEN at the r110 validation run (2026-11-29) and FLIPPED DEFAULT ON at r110b.
 using Aoc.GameServer.World;
 using Aoc.Protocol.Wire;
 
@@ -28,13 +21,18 @@ namespace Aoc.GameServer.Protocol.Emit;
 
 public static class WorldStateRpcEmitter
 {
-    /// <summary>pd986 block1's 17-bit record header, bit0-first "01100001000101000"
-    /// (= 2+4+128+2048+8192). Constant low byte 01100001 = the r36b RPC-CALL block type.</summary>
-    public const ulong RecordHeaderA = 10374;
-
-    /// <summary>pd986 block2's 17-bit record header, bit0-first "01100001100011000"
-    /// (= 2+4+128+256+4096+8192).</summary>
-    public const ulong RecordHeaderB = 12678;
+    // THE r110 CRACKED RECORD LAW (docs/RUNBOOK-trace-bundle-A.md, r109c trace run + offline
+    // tiling crack - unique solution, both fixture anchors agree at the same offsets):
+    //   record = [bit 0][bit 1][SIP N][handle: early-exit SerializeInt, 7 bits for <128]
+    //            [SIP paramBits][paramBits params]        with N = 7 + sipBytes(paramBits)*8 + paramBits
+    // Fixture: block1 N=656 = 7+16+633 (h107), block2 N=816 = 7+16+793 (h106) - the tiling pins
+    // ReadContentBlockPayload sub_3F2DA40 (2 header bits, EARLY return at bit1=1 -> channel object,
+    // then SIP NumPayloadBits) + sub_14F5CB0's payload [7-bit handle][SIP paramBits][params].
+    // The OLD "17-bit record header" (RecordHeaderA/B=10374/12678) was a REINTERPRETATION artifact:
+    // bits 2-16 = the N-SIP's first 15 bits, and the "constant type byte 01100001" = N=656's first
+    // SIP byte. Writing those constants with a different payload size = the r108 fatal (garbage N).
+    // The two header bits [0][1] and the handle width are STRUCTURAL (both fixture blocks agree);
+    // everything size-dependent is now COMPUTED, never copied.
 
     /// <summary>Total bits of one empty-node [0][1] block (44 header + 429 value = 473;
     /// blockBits 455 = 10+16+429 -> the 8+7 two-chunk SIP -> header 2+8+7+11+16 = 44, the
@@ -54,29 +52,46 @@ public static class WorldStateRpcEmitter
         }
     }
 
-    /// <summary>One 17-bit-header record: header + SIP handle + SIP window + window.</summary>
-    private static void WriteRecord(Ue5BitWriter w, ulong header17, uint export,
-                                    int windowBits, Action<Ue5BitWriter> writeWindow)
+    /// <summary>Number of bytes a WriteSip value occupies on the wire (1 + ceil((bits-7)/7) groups).</summary>
+    private static int SipBytes(ulong value)
     {
-        w.WriteBits(header17, 17);
-        w.WriteSip(export);
-        w.WriteSip((ulong)windowBits);
-        writeWindow(w);
+        int n = 1;
+        value >>= 7;
+        while (value != 0) { n++; value >>= 7; }
+        return n;
     }
 
-    /// <summary>Total bits of the war/org answer pair as the genuine pushed it: two records
-    /// of [17 + 8 + 8 + 17] = 50 b each = 100 b.</summary>
-    public static int WarRecordPairBits => 2 * (17 + 8 + 8 + WorldStateRegistry.EmptyArrayParamBits);
+    /// <summary>One RPC-record per the r110 cracked law: [0][1][SIP N][7-bit handle][SIP paramBits][params].
+    /// The params are built first (into a scratch writer) so N is computed, never copied.</summary>
+    private static void WriteRecord(Ue5BitWriter w, uint exportHandle,
+                                    Action<Ue5BitWriter> writeParams)
+    {
+        Ue5BitWriter p = new(64);
+        writeParams(p);
+        int paramBits = p.BitPosition;
+        const int handleBits = 7;                       // early-exit SerializeInt, max 128 family
+        int sipFieldBits = SipBytes((ulong)paramBits) * 8;
+        int n = handleBits + sipFieldBits + paramBits;  // = the fixture's N semantics (post-SIP payload span)
+        w.WriteBit(0);
+        w.WriteBit(1);
+        w.WriteSip((ulong)n);
+        w.WriteSerializeIntFull(exportHandle, 128);     // 7 bits LSB-first
+        w.WriteSip((ulong)paramBits);
+        w.WriteBitWindow(p.ToArray(), 0, paramBits);
+    }
+
+    /// <summary>Total bits of the war/org answer pair under the cracked law: two records of
+    /// [2 + 8 + 7 + 8 + 17] = 42 b each = 84 b (empty [has 1][count 0] params -> N=32 -> 1-byte SIPs).</summary>
+    public static int WarRecordPairBits => 2 * (2 + 8 + 7 + 8 + WorldStateRegistry.EmptyArrayParamBits);
 
     /// <summary>Write the zero-wars + zero-org-stats answer records for the PAWN-channel
-    /// (ch19) follow-up bunch (the pd986 shape: block1 h107 then block2 h106 — the genuine
-    /// send order, v81c RPCRET sequence). DORMANT since r108b: FATAL live at r108 (see the
-    /// file header) — the host gates it OFF until the record-header law is cracked.</summary>
+    /// (ch19) follow-up bunch per the r110 cracked law (block1 h107 then block2 h106 — the
+    /// genuine send order, v81c RPCRET sequence). The r108 FATAL form (copied 17-bit headers)
+    /// is REPLACED by the computed framing above; LIVE PROVEN r110 validation run 2026-11-29
+    /// (client consumed the records, world entry good) — _WAR FLIPPED DEFAULT ON at r110b.</summary>
     public static void WriteWarRecords(Ue5BitWriter w)
     {
-        WriteRecord(w, RecordHeaderA, WorldStateRegistry.RequestedActiveWarsExport,
-                    WorldStateRegistry.EmptyArrayParamBits, WorldStateRegistry.WriteEmptyArrayParamValue);
-        WriteRecord(w, RecordHeaderB, WorldStateRegistry.OrgWarStatsExport,
-                    WorldStateRegistry.EmptyArrayParamBits, WorldStateRegistry.WriteEmptyArrayParamValue);
+        WriteRecord(w, WorldStateRegistry.RequestedActiveWarsExport, WorldStateRegistry.WriteEmptyArrayParamValue);
+        WriteRecord(w, WorldStateRegistry.OrgWarStatsExport, WorldStateRegistry.WriteEmptyArrayParamValue);
     }
 }

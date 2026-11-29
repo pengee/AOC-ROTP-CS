@@ -45,8 +45,11 @@ namespace Aoc.GameServer.Tests
 
         private readonly record struct PawnBlock(ulong Handle, int WinStart, int WinBits);
 
-        /// <summary>Pawn-channel RPC-CALL block (r30/r36b record grammar): 17-bit type+flags
-        /// header (low byte constant 01100001) + SIP export-table handle + SIP window bits.</summary>
+        /// <summary>LEGACY artifact framing (superseded by the r110 law — see the fixture
+        /// read-back in Pawn_Tail_986_Carries_Wars_And_OrgStats). The "17-bit header" is a
+        /// REINTERPRETATION: true record = [0][1][SIP N][7-bit handle][SIP paramBits][params],
+        /// and 17+8 == 2+16+7, so this decoder lands on the same handle/paramBits offsets and
+        /// tiles the fixture identically — kept only as a cross-check of the new read.</summary>
         private static PawnBlock ReadPawnRpcBlock(ref Ue5BitReader r, int baseBit, int at)
         {
             r.Position = baseBit + at;
@@ -241,27 +244,47 @@ namespace Aoc.GameServer.Tests
         [Fact]
         public void Pawn_Tail_986_Carries_Wars_And_OrgStats()
         {
-            // The pawn channel is the r30/r36b RECORD grammar, not the ch3 bare [0][1] envelope.
-            // v81c pins the two block HDR positions inside pd986 at 0 and 674; the r31 reading saw
-            // [107][633]. PINNED (2026-11-27, brute over the v81c HDR positions + exact tiling):
-            //   pd986 = [17-bit type+flags header][SIP export handle][SIP window-bits][window] x2
-            //   block1 @0   h107 ClientReceiveRequestedActiveWars, 633-bit window (ends at 674)
-            //   block2 @674 h106 ClientReceiveOrgWarStats,          793-bit window (ends at 1508)
-            // The header's low 8 bits are the constant TYPE byte 01100001 (r36c's "18-bit" head
-            // string off-by-one: bit 17 is the handle's first bit); the 9 flag bits differ per
-            // block (r30 law). Handles live in the PAWN export table (r39 base 55; 107/106 sit
-            // beside 108 = ClientReceiveStoragePayload, the r31 anchor-2).
+            // THE r110 CRACKED RECORD LAW, pinned straight against the fixture (unique offline
+            // tiling solution, r109c trace run + crack; both anchors agree at the same relative
+            // offsets — old law-probe window positions 41/715 = payload+23 in this framing):
+            //   record = [0][1][SIP N][handle: fixed 7 bits (early-exit SerializeInt, max 128)]
+            //            [SIP paramBits][paramBits params]     N = 7 + sipBytes(paramBits)*8 + paramBits
+            //   block1 @0    N=656 = 7+16+633, h107 ClientReceiveRequestedActiveWars, 633 b params
+            //   block2 @674  N=816 = 7+16+793, h106 ClientReceiveOrgWarStats,          793 b params
+            // The old "17-bit header" / "constant type byte 01100001" = bits 0-1 + the N-SIP's
+            // leading bits read as a field — a reinterpretation artifact; copying those constants
+            // with our 17-bit empty params was the r108 live fatal (garbage N -> overrun). The
+            // artifact framing below is kept ONLY as a cross-check (its 17+8 prefix lands on the
+            // same handle/paramBits bit offsets as the true 2+16+7).
             int p986 = PawnPostInitDeltaProbe.Bits[0] + PawnPostInitDeltaProbe.Bits[1];
+
+            Ue5BitReader t = new(PawnPostInitDeltaProbe.Content, PawnPostInitDeltaProbe.Content.Length * 8);
+            t.SetBunchEnd(p986 + PawnPostInitDeltaProbe.Bits[2]);
+            t.Position = p986;
+            Assert.Equal(0, t.ReadBit()); Assert.Equal(1, t.ReadBit());
+            Assert.Equal(656u, t.ReadSip()!.Value);                       // N, block 1
+            Assert.Equal(107u, t.ReadSerializeIntFull(128));              // ClientReceiveRequestedActiveWars
+            Assert.Equal(633u, t.ReadSip()!.Value);                       // paramBits
+            t.Position += 633;
+            Assert.Equal(p986 + 674, t.Position);                         // exact tiling to block 2
+            Assert.Equal(0, t.ReadBit()); Assert.Equal(1, t.ReadBit());
+            Assert.Equal(816u, t.ReadSip()!.Value);
+            Assert.Equal(106u, t.ReadSerializeIntFull(128));              // ClientReceiveOrgWarStats
+            Assert.Equal(793u, t.ReadSip()!.Value);
+            t.Position += 793;
+            Assert.Equal(p986 + 1508, t.Position);                        // exact tiling of pd986
+            Assert.False(t.Overflowed);
+
             Ue5BitReader r = new(PawnPostInitDeltaProbe.Content, PawnPostInitDeltaProbe.Content.Length * 8);
             r.SetBunchEnd(p986 + PawnPostInitDeltaProbe.Bits[2]);
-
             var b1 = ReadPawnRpcBlock(ref r, p986, 0);
             var b2 = ReadPawnRpcBlock(ref r, p986, 674);
             Assert.Equal(107u, b1.Handle);
             Assert.Equal(674, b1.WinStart - p986 + b1.WinBits);   // block1 fills to block2
             Assert.Equal(106u, b2.Handle);
-            Assert.Equal(1508, b2.WinStart - p986 + b2.WinBits);  // exact tiling of pd986
-            output.WriteLine($"pd986 PINNED: b1 h{b1.Handle} win@{b1.WinStart - p986}+{b1.WinBits}b | " +
+            Assert.Equal(1508, b2.WinStart - p986 + b2.WinBits);  // artifact framing agrees
+            output.WriteLine($"pd986 PINNED (r110 law): b1 N656 h107 p633 | b2 N816 h106 p793; " +
+                             $"artifact read agrees: b1 h{b1.Handle} win@{b1.WinStart - p986}+{b1.WinBits}b | " +
                              $"b2 h{b2.Handle} win@{b2.WinStart - p986}+{b2.WinBits}b");
 
             DumpBitString("Wars-window", PawnPostInitDeltaProbe.Content, b1.WinStart, 128);
