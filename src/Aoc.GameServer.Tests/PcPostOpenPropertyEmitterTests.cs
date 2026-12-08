@@ -279,19 +279,21 @@ public class PcPostOpenPropertyEmitterTests
         Assert.Equal(1, ReadBitAt(content, v + 65));                  // NewSynchronizedTime raw flag
         double game = ReadDoubleAt(content, v + 1);
         double sync = ReadDoubleAt(content, v + 66);
-        Assert.True(sync >= 0.0, $"session sync clock must be non-negative, got {sync}");
-        Assert.Equal(sync * PcPostOpenPropertyEmitter.GameTimeScalar, game, 6);
+        // r119 ONE-CLOCK LAW: the pushed doubles ride the SharedWorldClock at the GENUINE scale
+        // (sync ~1.5e7 world-uptime) with game = 9.0 x sync + 39,389,244.94 (the 8-pair fit), NOT
+        // the old session-uptime x 6.0. The genuine fixture pair decodes to game=174,944,068.07 /
+        // sync=15,061,647.01 - our base is in the same family so the client reads a live world clock.
+        Assert.InRange(sync, 14_000_000.0, 16_000_000.0);
+        Assert.Equal(World.SharedWorldClock.GameRate * sync + World.SharedWorldClock.GameOffsetSeconds, game, 3);
 
-        // Session-clock semantics: monotonic and consistently scaled between logins (the
-        // fixture magnitudes - game 1.75e8 / sync 1.5e7 - are the genuine's uptime at its
-        // capture; ours is OUR session, so only the invariants hold in a fresh test run).
+        // Monotonic re-push: the second build is the same law, later in the clock.
         (byte[] content2, int bits2) = PcPostOpenPropertyEmitter.BuildSetTimeContent();
         Assert.Equal(bits, bits2);
         int v2 = bits2 - 130;
         double sync2 = ReadDoubleAt(content2, v2 + 66);
         double game2 = ReadDoubleAt(content2, v2 + 1);
-        Assert.True(sync2 >= sync, $"the session clock must be monotonic: {sync2} < {sync}");
-        Assert.Equal(sync2 * PcPostOpenPropertyEmitter.GameTimeScalar, game2, 6);
+        Assert.True(sync2 >= sync, $"the shared clock must be monotonic: {sync2} < {sync}");
+        Assert.Equal(World.SharedWorldClock.GameRate * sync2 + World.SharedWorldClock.GameOffsetSeconds, game2, 3);
     }
 
     [Fact]

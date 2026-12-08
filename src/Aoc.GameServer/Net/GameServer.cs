@@ -191,6 +191,59 @@ namespace Aoc.GameServer.Net
         private string? _csDumpPath;
 
         /// <summary>
+        /// G2-3 r112/r113 (docs/plans/PLAN - Gameplay Reply ch77.md Q3): THE SINGLE GENERATIVE COOLDOWN
+        /// EMISSION PATH. Emits one per-cast Cooldowns ADD (both armed carriers - ch19 casting pawn
+        /// PRIMARY + ch77 ghost control) keyed by <paramref name="cooldownKey"/>. r113 PRIORITY: every
+        /// real bar cast is keyed by the CLIENT'S OWN DESIGN AbilityId (the stable id echoed from the
+        /// trigger - the client names the skill that way in ServerTriggerAbility); the runtime-guid
+        /// (BC 73 0F F1) canonical-design-guid path (r111j CANONICAL-GUID law) is the fallback for
+        /// guid-only trigger bunches. (The r112 run keyed by the runtime guid anyway: that form matched
+        /// first inside the same bunch and shadowed the AbilityId path - the key hypothesis was never
+        /// exercised; see the call-site r113 comment.) Carriers are populated only under AOC_CH77_GENERATIVE, so a carrier-empty
+            ///  list = gate off (default path emits nothing). Sweep length via the AOC_CH77_COOLDOWN_SECONDS
+            ///  CLI arg (env fallback; default 8 s); the expiry REMOVE delay follows the configured length
+            ///  so the lifecycle stays coherent when a longer discriminator window is used.
+        /// </summary>
+        private void EmitGenerativeCooldownReply(ClientSession clientSession, ulong cooldownKey, string keyKind)
+        {
+            var carriers = NativeConnectSequencer.CooldownCarriers(clientSession);
+            if (carriers.Count == 0) return; // gate off (AOC_CH77_GENERATIVE not set / no armed carrier)
+
+            uint elementId = clientSession.NextCh77CooldownElementId();
+            double nowSeconds = GameplayCooldownReplyEmitter.SyncNowSeconds();
+            double cooldownSeconds = GameplayCooldownReplyEmitter.CooldownSeconds();
+            // r111n law: duration rides the CLOCK'S UNITS (DurationInClockUnits), never raw seconds.
+            double durationUnits = GameplayCooldownReplyEmitter.DurationInClockUnits(cooldownSeconds);
+            foreach ((var comp, uint ch, string tag) in carriers)
+            {
+                ushort cseq = clientSession.NextReliableChSeq(ch);
+                byte[] addBunch = GameplayCooldownReplyEmitter.BuildCooldownAddBunch(
+                    comp.ObjectId, comp.ServerId, comp.Randomizer, elementId, cooldownKey,
+                    nowSeconds, durationUnits, cseq, ch);
+                ReliableDelivery.SendReliable(clientSession,
+                    pkt => SendPacket?.Invoke(clientSession, pkt),
+                    ch, cseq, addBunch, Environment.TickCount64);
+                Console.Error.WriteLine(
+                    $"[GameServer] >> {tag} COOLDOWN ADD GENERATIVE r113 (key=0x{cooldownKey:X16} {keyKind} " +
+                    $"start={nowSeconds:F3} end={nowSeconds + durationUnits:F3} " +
+                    $"startLE={GameplayCooldownReplyEmitter.WireHex(nowSeconds)} " +
+                    $"endLE={GameplayCooldownReplyEmitter.WireHex(nowSeconds + durationUnits)} " +
+                    $"element={elementId} chSeq={cseq} {addBunch.Length}B) -> {clientSession.ClientKey}");
+            }
+            // AOC_CH77_COOLDOWN_REMOVE=0 keeps the element resident all session (x64dbg HW-READ);
+            // otherwise the expiry REMOVE fans out to both carriers via the keepalive drain, delayed
+            // to match the configured sweep length so the discriminator run's window is coherent.
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_COOLDOWN_REMOVE, string.Empty) != "0")
+            {
+                lock (clientSession.Ch77CooldownLock)
+                {
+                    long delayMs = (long)(cooldownSeconds * 1000.0) + 200;
+                    clientSession.Ch77PendingCooldownRemovals.Add((Environment.TickCount64 + delayMs, elementId));
+                }
+            }
+        }
+
+        /// <summary>
         /// Handle a post-handshake game-data packet. Validates session state, parses the packet,
         /// captures custom field if not yet captured, updates sequence tracking, invokes GameData,
         /// drives NMT control-channel handshake, and detects the LoadMap-complete signal.
@@ -368,6 +421,36 @@ namespace Aoc.GameServer.Net
                         // FItemAbilityData ItemData).
                         if (bs.IsReliable && bs.Channel != 0 && payload.Length >= 16)
                         {
+                            bool emittedCooldown = false; // r113: emit once per bunch across both trigger-id forms
+
+                            // r113 (2026-12-04) PRIORITY INVERT - THE STABLE ID FIRST. The r112 live run
+                            // proved the shadowing: a REAL bar cast carries BOTH ids in the SAME 613-bit
+                            // bunch - the runtime ability guid at byte 12 (0x3EF01A9DF10F73BC in this
+                            // session) AND the stable DESIGN AbilityId at byte 21 (0x5429E58601CD0000).
+                            // The BC730FF1 family's LOW DWORD IS SESSION-VARIABLE (an earlier session's
+                            // cast carried 0x3EF01A9C230AB47C at the same byte - the r29f "per-weapon,
+                            // re-arm" note was really per-session/randomized), so the hard-coded
+                            // BC 73 0F F1 grep is session-fragile; AND when it does match it fires FIRST
+                            // and shadowed r112's AbilityId path (both r112 legs emitted
+                            // key=0x3EF01A9DF10F73BC designGuid - the "key = the client's OWN AbilityId"
+                            // hypothesis was NEVER EXERCISED). The design AbilityId is stable across
+                            // sessions and is how the client names the skill: check it FIRST, the guid
+                            // loop is the fallback. env AOC_CH77_COOLDOWN_KEY=guid forces the guid
+                            // fallback even when a design id is present (tests the OTHER keying
+                            // hypothesis in the same build - see CooldownKeyPrefersGuid).
+                            if (!GameplayCooldownReplyEmitter.CooldownKeyPrefersGuid() &&
+                                Abilities.TryDetectBarTriggerAbilityId(payload, out ulong abilityId, out int aoff))
+                            {
+                                int ainst = aoff + 8 + 4 <= payload.Length
+                                    ? BitConverter.ToInt32(payload, aoff + 8) : -1;
+                                Console.Error.WriteLine(
+                                    $"[GameServer] << ** ServerTriggerAbility (design-AbilityId form) " +
+                                    $"ch={bs.Channel} seq={bs.CheckSequence} abilityId=0x{abilityId:X16} " +
+                                    $"({Abilities.GetDesignAbilityName(abilityId)}) clientInstanceId={ainst} @byte{aoff}");
+                                EmitGenerativeCooldownReply(clientSession, abilityId, "abilityId");
+                                emittedCooldown = true;
+                            }
+
                             for (int off = 0; off + 8 <= payload.Length; off++)
                             {
                                 if (payload[off] == 0xBC && payload[off + 1] == 0x73 && payload[off + 2] == 0x0F && payload[off + 3] == 0xF1)
@@ -391,6 +474,57 @@ namespace Aoc.GameServer.Net
                                     // assets (probe bytes + the Wrap form) live in the test oracle
                                     // (src/Aoc.GameServer.Tests/Oracle/Ch77Reply*.cs) - re-arming a
                                     // captured reply is not a supported path.
+
+                                    // G2-3 r111h (docs/plans/PLAN - Gameplay Reply ch77.md Q3): the
+                                    // GENERATIVE per-cast COOLDOWN REPLY. r111f proved the per-cast
+                                    // bunch plumbing (stat pair = SNAPSHOT, retired to the
+                                    // AOC_CH77_STAT_PULSE diagnostic below). r111g proved the ch77
+                                    // GHOST component receives the window (CreateReplicator + delta
+                                    // read, contained error only - the handle was wrong: 4 =
+                                    // ReplicatedActiveAbilities; Cooldowns = 3, the bReplicates-free
+                                    // net-decl handle law) but the bar still froze: the action bar
+                                    // binds the CASTING PAWN's AbilityComponent (client log: the RPC
+                                    // sender) -> r111h dual-fires EVERY cast: ch19 pawn PRIMARY +
+                                    // ch77 ghost control, each ONE plain reliable bunch = the
+                                    // component block + one Cooldowns window, fresh element; the
+                                    // expiry REMOVE fans out to both from the keepalive drain ~8.2 s later.
+                                    // r111j TWO FIXES (see Abilities.TryGetCooldownDesignGuid + the
+                                    // time-basis note below): (A) key the element by the CANONICAL design
+                                    // guid (predicted-first-press and confirmed presses both map to it),
+                                    // not blind-offset (r111i produced a phantom 0x5EF01B9D on confirmed
+                                    // presses -> unresolvable -> no cooldown painted); (B) r111j's live
+                                    // result ELIMINATED the boot-seconds domain (values 740630+ still
+                                    // cleared instantly) - and world-seconds was already eliminated by
+                                    // r111i (near-zero values cleared instead of freezing). Remaining
+                                    // domain = absolute WALL CLOCK (the "Synchronized" naming + the
+                                    // component's cooldown PERSISTENCE across sessions demand a
+                                    // machine-independent clock): Unix epoch seconds (r111k). If THIS
+                                    // still instant-clears, the next candidate is FILETIME seconds.
+                                    if (!emittedCooldown && Abilities.TryGetCooldownDesignGuid(guid, out ulong designGuid))
+                                    {
+                                        // r113: FALLBACK ONLY. The design-AbilityId form above now claims
+                                        // every real bar cast (both ids ride the same bunch); this path
+                                        // survives for guid-only triggers (e.g. the 437-bit first-press
+                                        // form) -> the canonical design guid (r111j CANONICAL-GUID law;
+                                        // single emission path shared with the design-AbilityId form).
+                                        EmitGenerativeCooldownReply(clientSession, designGuid, "designGuid");
+                                        emittedCooldown = true;
+                                    }
+
+                                    // r111g RETIRED (diagnostic-only, default OFF): the r111f stat
+                                    // pulse. AOC_CH77_STAT_PULSE=1 re-arms it for wire experiments.
+                                    if (clientSession.Ch77StatsComponent is { } sc &&
+                                        GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_STAT_PULSE, false))
+                                    {
+                                        ushort dseq = clientSession.NextReliableChSeq(GameplayStatDeltaEmitter.Channel);
+                                        byte[] dBunch = GameplayStatDeltaEmitter.BuildCastPulseBunch(
+                                            sc.ObjectId, sc.ServerId, sc.Randomizer, dseq);
+                                        ReliableDelivery.SendReliable(clientSession,
+                                            pkt => SendPacket?.Invoke(clientSession, pkt),
+                                            GameplayStatDeltaEmitter.Channel, dseq, dBunch, Environment.TickCount64);
+                                        Console.Error.WriteLine(
+                                            $"[GameServer] >> ch77 stat-effect pulse DIAGNOSTIC r111g (abilityGuid=0x{guid:X16} chSeq={dseq} {dBunch.Length}B stats={sc.ObjectId}|{sc.ServerId}) -> {clientSession.ClientKey}");
+                                    }
                                     break;
                                 }
                             }

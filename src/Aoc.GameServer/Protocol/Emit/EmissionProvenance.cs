@@ -27,6 +27,7 @@ public static class EmissionProvenance
         public const string Ch19AppearanceTail = "ch19-appearance-tail";      // G3 (the 959-983 tail)
         public const string Ch19PawnDelta = "ch19-pawn-delta";                // G1c (the 984-986 post-init deltas)
         public const string Ch77AbilityReply = "ch77-ability-reply";          // G2 (DEAD 2026-11-08 calibration - default OFF)
+        public const string Ch77GameplayActor = "ch77-gameplay-actor";        // G2 (r111 GENERATIVE identity window - 100% generated, no probe/ledger entry)
     }
 
     private static readonly object Gate = new();

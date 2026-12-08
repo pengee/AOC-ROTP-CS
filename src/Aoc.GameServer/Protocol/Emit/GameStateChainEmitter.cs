@@ -90,7 +90,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// to the pInit-initial + one partial-final.
         /// </summary>
         public static List<byte[]> BuildGenerative(ushort baseSeq)
-            => BuildGenerative(baseSeq, PcPostOpenPropertyEmitter.SessionUptimeSeconds);
+            => BuildGenerative(baseSeq, World.SharedWorldClock.SyncNowSeconds());   // r119 ONE-CLOCK LAW
 
         /// <summary>Overload with an explicit world clock (tests; production reads the session
         /// uptime clock shared with ClientSetTime).</summary>
@@ -126,7 +126,7 @@ namespace Aoc.GameServer.Protocol.Emit
         /// Split out so the swap test can assert the head geometry bit-identical to the capture
         /// and decode the block region without re-deriving it from the bunch framing.</summary>
         public static byte[] BuildGenerativeContent(out int totalBits)
-            => BuildGenerativeContent(out totalBits, PcPostOpenPropertyEmitter.SessionUptimeSeconds);
+            => BuildGenerativeContent(out totalBits, World.SharedWorldClock.SyncNowSeconds());   // r119 ONE-CLOCK LAW
 
         public static byte[] BuildGenerativeContent(out int totalBits, double worldTimeSeconds)
         {

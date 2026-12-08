@@ -4,6 +4,7 @@ using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Protocol.Schema;
 using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
+using Aoc.GameServer.World;
 using Aoc.Protocol.Wire;
 using Aoc.Store;
 using System.Diagnostics;
@@ -696,9 +697,61 @@ public sealed class NativeConnectSequencer : IDisposable
                 // r63 G1a: the ch4 stat-array write (StatArrayWriteEmitter + probe) is
                 // DELETED. The route was default-OFF since r36b (its 18-bit header = the
                 // RPC-CALL block type -> "ReceivePropertiesForRPC - Mismatch read" fatal)
-                // and the stat records now land via the ch77 design channel (proved by
-                // the 2026-11-08 calibration run: StatInt32InstRep 9 new + StatFloatArrayInstRep
+                // and the stat records now land via the ch77 design channel (proved by the
+                // 2026-11-08 calibration run: StatInt32InstRep 9 new + StatFloatArrayInstRep
                 // 1 new applied). The ch77 property-record form is the G2 path.
+
+                // r111 GAMEPLAY REPLY G2-2 (docs/plans/PLAN - Gameplay Reply ch77.md, model (b)
+                // signed off 2026-11-29): the GENERATIVE ch77 design-actor window - open + OUR
+                // export section (six minted components under the minted actor, checksums 0) +
+                // partial-final (SNA on the pawn-CDO archetype + A1 + the six component blocks).
+                // Every id from GameplayActorRegistry (never the genuine 60|0x6EE87EE4 family);
+                // zero captured bits (the r58-r63 replay stays dead + test-oracle-only). Rides
+                // AFTER the ch19/ch3 post-init tracks so the pawn route is fully bound first
+                // (the Phase D-2 race lesson). GATE FLIPPED DEFAULT ON at r120 (G2-4): the r119
+                // LIVE PASS 2026-12-08 (Quick Wit showed a true 2m cooldown = end - clientNow in
+                // the ONE-CLOCK domain, zero fatal error families) closed the A/B; kill-switch
+                // AOC_CH77_GENERATIVE=0 restores the no-ch77 baseline. Base-seq law: NextReliableChSeq
+                // per bunch (WorldStreamingEmitter form).
+                if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_GENERATIVE, true))
+                {
+                    ushort gaSeq = session.NextReliableChSeq(GameplayActorEmitter.Channel);
+                    List<byte[]> gaBunches = GameplayActorEmitter.Build(block, gaSeq, profile.ServerId, profile);
+                    for (int ga = 0; ga < gaBunches.Count; ga++)
+                    {
+                        ushort seq = (ushort)((gaSeq + ga) & 0x3FF);
+                        ReliableDelivery.SendReliable(session,
+                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                            GameplayActorEmitter.Channel, seq, gaBunches[ga], Environment.TickCount64);
+                    }
+                    Console.Error.WriteLine($"[Sequencer] >> ch77 design-actor window GENERATIVE r111f ({gaBunches.Count} bunches, chSeq {gaSeq}..{(ushort)((gaSeq + gaBunches.Count - 1) & 0x3FF)}, {gaBunches.Sum(b => b.Length)}B, ids {block.GameplayActor}..{block.GameplayStatsComponent}|{profile.ServerId}) sent after the post-init tracks -> {session.ClientKey}");
+                    session.SeedReliableChSeq(GameplayActorEmitter.Channel, (ushort)((gaSeq + gaBunches.Count - 1) & 0x3FF));
+
+                    // G2-3 r111f: arm the per-cast stat-effect pulse. The window is OPEN and the
+                    // StatsComponent is client-registered -> the ServerTriggerAbility detector in
+                    // GameServer fires the GameplayStatDeltaEmitter pulse (h6 apply/remove pair)
+                    // on this channel from now on. Triple = OUR mint (never the genuine family).
+                    var gaStats = GameplayActorRegistry.StatsComponentGuid(block, profile.ServerId);
+                    session.Ch77StatsComponent = (gaStats.ObjectId, gaStats.ServerId, gaStats.Randomizer);
+
+                    // G2-3 r111g (Q3): arm the per-cast COOLDOWN REPLY. The 600 AbilityComponent is
+                    // client-registered by the closer (r111 live: "AoCAbilityComponent" resolved);
+                    // the detector queues a Cooldowns-array ADD per cast + the keepalive drains the
+                    // expiry REMOVE. CooldownSynchronized* ride SyncNowSeconds (r111k: the
+                    // synchronized-clock domain; see GameplayCooldownReplyEmitter.SyncNowSeconds);
+                    // the r111i session epoch is retired.
+                    var gaAbility = GameplayActorRegistry.ComponentGuid(block, 4, profile.ServerId);
+                    session.Ch77AbilityComponent = (gaAbility.ObjectId, gaAbility.ServerId, gaAbility.Randomizer);
+
+                    // G2-3 r111h (CARRIER LAW, PLAN S2.11): r111g proved the ghost component reads
+                    // our window but the bar froze - the action bar binds the CASTING PAWN's
+                    // AbilityComponent (client log: "Sent RPC: AoCAbilityComponent
+                    // PlayerPawn_C_*.AbilityComponent::ServerTriggerAbility", NetGUID block+6 =
+                    // 16777222|60|2084822255-class triple, ch19). Arm it as the PRIMARY carrier;
+                    // the ghost stays as the control (dual-fire, either can drive the sweep).
+                    session.Ch19PawnAbilityComponent =
+                        (block.AbilityComponent, profile.ServerId, SpawnEmitters.RandomHash(block.AbilityComponent));
+                }
 
                 // S2 (2026-10-01): open the world-streaming channel (ch14) — THE streaming gate.
                 // The real capture's pkt#62 shape: actor-open, partial-initial, pme=1, EName[102],
@@ -764,6 +817,7 @@ public sealed class NativeConnectSequencer : IDisposable
                 // keeping both sides' ack clocks fed for the life of the session.
                 _ = Task.Run(async () =>
                 {
+                    long nextSetTimePushMs = 0;   // r118: periodic ClientSetTime deadline (first tick fires one)
                     while (!_cancellationToken.IsCancellationRequested)
                     {
                         try
@@ -772,6 +826,32 @@ public sealed class NativeConnectSequencer : IDisposable
                             if (session.RemoteEndpoint != null)
                             {
                                 SendKeepAlive(session);
+
+                                // r118/r119 PERIODIC ClientSetTime (AOC_SETTIME_PUSH_SECONDS): the
+                                // genuine re-pushes h260 on ch3 REPEATEDLY. The r119 EXCAVATION of
+                                // replay_data.bin recovered ALL EIGHT blocks (pkts 23/5128/8807/
+                                // 12400/15994/19587/23179/26773 at bunch bit 252): PERIOD 120.0 s
+                                // EXACTLY (now the knob default), sync = world-uptime seconds ~15.06e6
+                                // rate 1.0, game = 9.0 x sync + 39,389,244.94 - and the cooldown + ch6
+                                // ord23 doubles now ride the SAME SharedWorldClock (one-clock law), so
+                                // every push keeps the client's comparator aligned with our windows.
+                                // ReliableDelivery handles the ack window; the client dedups by chSeq.
+                                {
+                                    int stPushSec = PcPostOpenPropertyEmitter.PushIntervalSeconds();
+                                    if (stPushSec > 0 && Environment.TickCount64 >= nextSetTimePushMs)
+                                    {
+                                        nextSetTimePushMs = Environment.TickCount64 + stPushSec * 1000L;
+                                        (byte[] stContent, int stBits) = PcPostOpenPropertyEmitter.BuildSetTimeContent();
+                                        ushort stSeq = session.NextReliableChSeq(profile.PcChannel);
+                                        byte[] stBunch = PcPostOpenPropertyEmitter.BuildDeltaRpcBunch(profile, stSeq, stContent, stBits);
+                                        ReliableDelivery.SendReliable(session,
+                                            pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                                            profile.PcChannel, stSeq, stBunch, Environment.TickCount64);
+                                        Console.Error.WriteLine(
+                                            $"[Sequencer] >> ClientSetTime PUSH r119 (ch3 chSeq={stSeq} sync={PcPostOpenPropertyEmitter.LastSetTimeSyncSeconds:F1} every={stPushSec}s) -> {session.ClientKey}");
+                                    }
+                                }
+
                                 // S1: heal any reliable bunch the client never acked (lost in the
                                 // load-time burst). The client dedups by chSeq, so resends are safe.
                                 int resends = ReliableDelivery.DrainResends(session,
@@ -781,13 +861,56 @@ public sealed class NativeConnectSequencer : IDisposable
                                 {
                                     Console.Error.WriteLine($"[Sequencer] >> resent {resends} unacked reliable bunch(es) to {session.ClientKey}");
                                 }
+
+                                // G2-3 r111h (PLAN Q3/S2.11): drain due Cooldowns expiry REMOVEs on
+                                // BOTH carriers (ch19 pawn PRIMARY + ch77 ghost control; one window
+                                // NumDeletes=1 + the element id each -> OnPreReplicatedCooldownRemove
+                                // completes the client's bar sweep). Same element ids (independent
+                                // per-array id spaces), per-carrier chSeqs. 1 Hz tick vs 8.2 s timer:
+                                // the <=1 s slop is invisible under the client's own expiry flag.
+                                {
+                                    var carriers = CooldownCarriers(session);
+                                    if (carriers.Count > 0)
+                                    {
+                                        List<(long, uint)> due = [];
+                                        lock (session.Ch77CooldownLock)
+                                        {
+                                            for (int d = session.Ch77PendingCooldownRemovals.Count - 1; d >= 0; d--)
+                                            {
+                                                if (session.Ch77PendingCooldownRemovals[d].DueMs <= Environment.TickCount64)
+                                                {
+                                                    due.Add(session.Ch77PendingCooldownRemovals[d]);
+                                                    session.Ch77PendingCooldownRemovals.RemoveAt(d);
+                                                }
+                                            }
+                                        }
+                                        foreach ((_, uint elemId) in due)
+                                        {
+                                            foreach ((var comp, uint ch, string tag) in carriers)
+                                            {
+                                                ushort cseq = session.NextReliableChSeq(ch);
+                                                byte[] removeBunch = GameplayCooldownReplyEmitter.BuildCooldownRemoveBunch(
+                                                    comp.ObjectId, comp.ServerId, comp.Randomizer, [elemId], cseq, ch);
+                                                ReliableDelivery.SendReliable(session,
+                                                    pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                                                    ch, cseq, removeBunch, Environment.TickCount64);
+                                                Console.Error.WriteLine(
+                                                    $"[Sequencer] >> {tag} cooldown REMOVE GENERATIVE r111n (element={elemId} chSeq={cseq} {removeBunch.Length}B) -> {session.ClientKey}");
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         catch (OperationCanceledException) { break; }
                         catch (Exception ex)
                         {
-                            await Console.Error.WriteLineAsync($"[Sequencer] !! post-spawn keepalive failed: {ex}");
-                            break;
+                            // r111q-live2 HOTFIX (2026-12-04): this used to `break` - a single
+                            // transient exception (e.g. a transport hiccup during the cooldown
+                            // REMOVE drain) PERMANENTLY killed the keepalive loop; the client then
+                            // timed out to character select (observed live). The loop must survive:
+                            // log and continue, cancellation remains the only exit.
+                            await Console.Error.WriteLineAsync($"[Sequencer] !! post-spawn keepalive tick failed (continuing): {ex}");
                         }
                     }
                 });
@@ -1163,6 +1286,24 @@ public sealed class NativeConnectSequencer : IDisposable
         // XClient's Play flow), NOT here - the resolver only reads.
         Console.Error.WriteLine($"[Sequencer] >> ResolveSelectedCharacter: token='{session.Token}' byToken={byToken} charId={character.CharacterId} -> name={character.Name}");
         return character;
+    }
+
+    /// <summary>G2-3 r111h (PLAN S2.11 carrier law): the armed Cooldowns carriers, PRIMARY first -
+    /// the ch19 casting pawn's AbilityComponent, then the ch77 design-actor control. Same triple
+    /// list shape the GameServer detector uses; empty = no reply armed (gate off).</summary>
+    internal static List<((ulong ObjectId, uint ServerId, uint Randomizer) Comp, uint Ch, string Tag)>
+        CooldownCarriers(ClientSession session)
+    {
+        var carriers = new List<((ulong ObjectId, uint ServerId, uint Randomizer) Comp, uint Ch, string Tag)>(2);
+        if (session.Ch19PawnAbilityComponent is { } pa)
+        {
+            carriers.Add((pa, GameplayCooldownReplyEmitter.PawnChannel, "ch19"));
+        }
+        if (session.Ch77AbilityComponent is { } ga)
+        {
+            carriers.Add((ga, GameplayCooldownReplyEmitter.Channel, "ch77"));
+        }
+        return carriers;
     }
 
     /// <summary>

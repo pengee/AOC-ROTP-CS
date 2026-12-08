@@ -51,5 +51,93 @@ namespace Aoc.GameServer.World
             
             return !string.IsNullOrEmpty(name) ? $" ({name})" : " (Unknown Ability ID)";
         }
+
+        // G2-3 r111j THE CANONICAL-GUID LAW (docs/plans/PLAN - Gameplay Reply ch77.md Q3). The
+        // replicated Cooldowns array is keyed by the ability's CONFIRMED DESIGN guid (Quick Wit =
+        // 0x3EF01A9DF10F73BC). A ServerTriggerAbility arrives as EITHER the design guid (every press
+        // after the client has resolved it) OR the locally-PREDICTED first-press guid = design minus
+        // 0x20000100<<32 (Quick Wit 0x1EF0199DF10F73BC). r111i blindly added the offset to whatever
+        // arrived -> confirmed presses produced the phantom 0x5EF01B9D... which the client's
+        // OnPostReplicatedCooldownAdd cannot resolve, so NO cooldown ever painted (bar returned to
+        // usable instantly). Map BOTH forms to the canonical design guid; return false for anything
+        // not in the bar-cooldown set so we never emit a bogus-keyed element.
+        // Set = the bar spells with a server-authoritative cooldown; grow as design cooldown data
+        // lands. Quick Wit only for now (the Q3 target; sprint/dodge are toggles/rolls, no bar sweep).
+        private const ulong PredictionOffset = 0x2000_0100UL << 32;
+        private static readonly ulong[] BarCooldownDesignGuids = { (ulong)AbilityIds.QuickWit };
+
+        public static bool TryGetCooldownDesignGuid(ulong received, out ulong designGuid)
+        {
+            foreach (ulong d in BarCooldownDesignGuids)
+            {
+                if (received == d || received == d - PredictionOffset)
+                {
+                    designGuid = d;
+                    return true;
+                }
+            }
+            designGuid = 0;
+            return false;
+        }
+
+        // r112 (2026-12-04) THE DESIGN-ABILITYID TRIGGER FORM. The user's clarification + the
+        // client's own LogNetTraffic proved the server received EVERY cast as a ch19 reliable
+        // AoCAbilityComponent::ServerTriggerAbility, but the r29 byte-grep detector (BC 73 0F F1)
+        // went BLIND: this trigger form names the skill by its DESIGN DATA AbilityId, not the
+        // BC730FF1 runtime-guid family. Decoded from the pasted bunches (Debugging/r112_trigger_decode.py):
+        // the Quick Wit cast bunch carries the u64 0x5429E58601CD0000 (ActionbarSlotTable e0 AbilityId,
+        // design family 0x5429E586...) as its i64 AbilityGuid PARAM at a VARIABLE offset (observed byte
+        // 21 of the 613-bit form), instance id (steps 3/5/7/9/11) in the dword right after.
+        // r113 CORRECTION: the "F10F73BC family absent at every offset" reading was capture-specific,
+        // NOT a law - the SAME trigger form carries the runtime ability guid at byte 12 TOO, and that
+        // guid's LOW DWORD IS SESSION-VARIABLE (0x3EF01A9C230AB47C in one session, 0x3EF01A9DF10F73BC
+        // in the r112/r113-era sessions - the r29f "per-weapon, re-arm" note was really per-session).
+        // So the BC 73 0F F1 grep is session-fragile AND, when present, rides the same bunch as the
+        // design id - the two forms are NOT disjoint; the DESIGN AbilityId is the stable identifier
+        // and takes EMISSION PRIORITY (GameServer.cs r113). The cooldown array's CooldownInst:AbilityGuid
+        // should be keyed by THIS id (the client's own keying), not the r49-inferred F10F73BC design guid
+        // (an inference; the genuine Cooldowns capture is zero bits, so no capture ever pinned the key).
+        // Echo the received AbilityId.
+        // Set = the bar spells with a server-authoritative cooldown, keyed by DESIGN AbilityId.
+        private static readonly (ulong AbilityId, string Name)[] BarCooldownAbilityIds =
+        {
+            (0x5429E58601CD0000UL, "Quick Wit"),
+        };
+
+        /// <summary>r112: byte-scan a reliable ServerTriggerAbility payload for a bar-spell DESIGN
+        /// AbilityId. The id sits at a variable offset (bit-packing shifts the param), so this scans
+        /// every byte offset (the id itself is stored byte-aligned within the param stream). Returns
+        /// the id + its offset. r113: NOT disjoint from the runtime-guid form - a real bar-cast bunch
+        /// carries BOTH (guid at byte 12, design id at byte 21); this is the STABLE id and the call
+        /// site checks it FIRST (the BC730FF1 low dword is session-variable - never key on it when
+        /// a design id is present).</summary>
+        public static bool TryDetectBarTriggerAbilityId(byte[] payload, out ulong abilityId, out int offset)
+        {
+            foreach ((ulong id, _) in BarCooldownAbilityIds)
+            {
+                for (int off = 0; off + 8 <= payload.Length; off++)
+                {
+                    if (BitConverter.ToUInt64(payload, off) == id)
+                    {
+                        abilityId = id;
+                        offset = off;
+                        return true;
+                    }
+                }
+            }
+            abilityId = 0;
+            offset = -1;
+            return false;
+        }
+
+        /// <summary>r112: name a bar-spell DESIGN AbilityId for the detector marker line.</summary>
+        public static string GetDesignAbilityName(ulong abilityId)
+        {
+            foreach ((ulong id, string n) in BarCooldownAbilityIds)
+            {
+                if (id == abilityId) return n;
+            }
+            return "Unknown Design Ability";
+        }
     }
 }

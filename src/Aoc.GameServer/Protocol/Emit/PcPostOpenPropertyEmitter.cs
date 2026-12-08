@@ -183,10 +183,14 @@ namespace Aoc.GameServer.Protocol.Emit
         // fixture: two FFloatProperty-net doubles, each carrying its 1-bit raw-value flag:
         //   [bit 1][f64 NewGameTime][bit 1][f64 NewSynchronizedTime] = 130 bits exactly.
         // The captured fixture decodes clean at this layout - game=174,944,068.06996086,
-        // sync=15,061,647.01444424 - which is what pinned it. Our server's own state:
-        // sync = session uptime seconds; game = uptime x GameTimeScalar. The client reads
-        // these only for the world clock / day-night modulo (no prior value exists at
-        // login to conflict with).
+        // sync=15,061,647.01444424 - which is what pinned it.
+        // r119 ONE-CLOCK LAW (supersedes 'sync = session uptime, game = uptime x 6'): ALL 8 genuine
+        // h260 pushes in replay_data.bin fit sync = server-world-uptime seconds (~15.06e6, rate 1.0)
+        // and game = 9.0 x sync + 39,389,244.94, re-pushed every EXACTLY 120 s; the same sync domain
+        // is replicated in ch6 ord 23 (15,055,990.515) and embedded in the gameplay StatInt32InstRep
+        // stamps (15,061,647.568). We now ride World.SharedWorldClock at that scale EVERYWHERE
+        // (h260 x2, ch6 ord23, the CooldownInst doubles) so end - clientNow == duration by
+        // construction - see World/SharedWorldClock.cs for the full excavation.
 
         private static readonly System.Diagnostics.Stopwatch _sessionClock = System.Diagnostics.Stopwatch.StartNew();
 
@@ -199,12 +203,48 @@ namespace Aoc.GameServer.Protocol.Emit
         /// passes 6x faster).</summary>
         public const double GameTimeScalar = 6.0;
 
+        /// <summary>r116: the sync double ACTUALLY pushed in ClientSetTime h260 at login (0 until the
+        /// first push). THE r115 LADDER FOUND THE CLIENT'S COOLDOWN COMPARATOR CLOCK: 8 backdate
+        /// probes put client-now at 1,795,915,0xx-1,795,915,1xx FROZEN for the whole session =
+        /// MACHINE BOOT WALL TIME + this pushed sync value (boot wall = UtcNow - TickCount64 on the
+        /// shared box; the r113-r114 'K' 578-640k cluster = machine uptime - this anchor, growing only
+        /// while the box stays awake - the 4.63h/11h K growth was sleep). GameplayCooldownReplyEmitter
+        /// clock 'bootwall' reproduces it server-side: (UtcNow - TickCount64/1000) + this value.</summary>
+        public static double LastSetTimeSyncSeconds { get; private set; }
+
+        /// <summary>r117: machine boot wall-time (UtcNow - TickCount64/1000) SAMPLED AT THE h260 PUSH.
+        /// THE r116 LIVE RUN SHARPENED THE LAW: the client freezes wall-QPC at ITS OWN start moment
+        /// (process launch ~= this login push), and the cast-time sampling r116 used ate all sleep
+        /// since boot - the display read '0,862m' = 862 MINUTES (the bar prints zero-filled 'N,NNNm')
+        /// = exactly the 14h21m the box slept between client launch and cast. Same-moment sampling
+        /// (send vs launch differ by minutes of awake wall-clock only) cancels the term: a 60 s
+        /// cooldown then reads '0,001m' and clears at 60 s.</summary>
+        public static double LastSetTimeBootWallSeconds { get; private set; }
+
+        /// <summary>r118: seconds between periodic ClientSetTime re-pushes after world entry
+        /// (AOC_SETTIME_PUSH_SECONDS). THE GENUINE PUSHES h260 REPEATEDLY - the fixture's 8 pushes
+        /// are 120.0 s apart EXACTLY (r119: pkts 23/5128/8807/12400/15994/19587/23179/26773), so the
+        /// DEFAULT is now the genuine 120 (r118's guessed 10 superseded; 0 = off, a positive int
+        /// overrides). Re-anchor: every BuildSetTimeContent call re-records LastSetTime*; hook:
+        /// NativeConnectSequencer post-spawn keepalive pump.</summary>
+        public static int PushIntervalSeconds()
+        {
+            string s = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SETTIME_PUSH_SECONDS, string.Empty);
+            return int.TryParse(s, out int v)
+                ? (v > 0 ? v : 0)
+                : World.SharedWorldClock.PushPeriodSecondsGenuine;
+        }
+
         /// <summary>Bunch 2 (the genuine chSeq-959 shape): ClientSetTime - built from our
         /// session clock, zero captured bytes.</summary>
         public static (byte[] Content, int BitCount) BuildSetTimeContent()
         {
-            double syncSeconds = _sessionClock.Elapsed.TotalSeconds;
-            double gameSeconds = syncSeconds * GameTimeScalar;
+            // r119 ONE-CLOCK LAW: the genuine domains (world-uptime sync, game = 9 x sync + offset).
+            double syncSeconds = World.SharedWorldClock.SyncNowSeconds();
+            LastSetTimeSyncSeconds = syncSeconds;   // r116 A/B anchor (legacy bootwall rung reads it)
+            LastSetTimeBootWallSeconds = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds
+                                         - (double)Environment.TickCount64 / 1000.0;   // r117: same-moment anchor
+            double gameSeconds = World.SharedWorldClock.GameNowSeconds();
             Ue5BitWriter w = new(64);
             WriteRpcBlock(w, SetTimeHandle, x =>
             {

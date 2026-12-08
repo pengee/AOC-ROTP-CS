@@ -49,6 +49,20 @@ namespace Aoc.GameServer.Wire
         public ulong EquipmentComponent;
         public ulong QuestStorageComponent;
 
+        // r111 (ch77 GAMEPLAY REPLY, G2-1): the design-actor family — the server-authoritative
+        // gameplay entity of the genuine's channel 77 (design actor + its OWN six replicated
+        // components). DISTINCT object set from the pawn's same-named sub-objects above: one
+        // NetGUID resolves to one client object, so the ch77 actor's StatsComponent (the delta
+        // target of the per-cast writes) needs its own ids. Owner + law: World/GameplayActorRegistry.cs.
+        // Slots +26..+38 continue the stride-2 layout (+0..+24 live; block = 256 slots).
+        public ulong GameplayActor;
+        public ulong GameplayAlignmentComponent;
+        public ulong GameplayInteractInfo;
+        public ulong GameplayBaseCharacterInfo;
+        public ulong GameplayCombatInfo;
+        public ulong GameplayAbilityComponent;
+        public ulong GameplayStatsComponent;
+
         // Check if this block has been allocated
         public bool IsValid => Base != 0;
     }
@@ -106,6 +120,13 @@ namespace Aoc.GameServer.Wire
                 BackpackComponent = baseGuid + 20,
                 EquipmentComponent = baseGuid + 22,
                 QuestStorageComponent = baseGuid + 24,
+                GameplayActor = baseGuid + 26,
+                GameplayAlignmentComponent = baseGuid + 28,
+                GameplayInteractInfo = baseGuid + 30,
+                GameplayBaseCharacterInfo = baseGuid + 32,
+                GameplayCombatInfo = baseGuid + 34,
+                GameplayAbilityComponent = baseGuid + 36,
+                GameplayStatsComponent = baseGuid + 38,
             };
 
             _playerToBlock[playerKey] = block;

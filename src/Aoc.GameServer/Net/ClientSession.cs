@@ -85,6 +85,39 @@ namespace Aoc.GameServer.Net
         // Per-channel outgoing reliable chSeq (Phase B needs this).
         public readonly Dictionary<uint, ushort> LastOutgoingReliableChSeq = new();
 
+        // G2-3 r111f (PLAN - Gameplay Reply ch77.md): the session's StatsComponent mint triple,
+        // set by the sequencer WHEN the ch77 design-actor window was sent (gate AOC_CH77_GENERATIVE).
+        // The ServerTriggerAbility detector fires the per-cast stat-effect pulse only when this is
+        // non-null = the ch77 channel is OPEN and the component client-registered (never touch a
+        // closed channel: r50 bunch-content + window-form laws).
+        public (ulong ObjectId, uint ServerId, uint Randomizer)? Ch77StatsComponent;
+
+        // G2-3 r111g (PLAN - Gameplay Reply ch77.md Q3): the per-cast COOLDOWN REPLY state. The
+        // detector adds an element per cast (fresh id, CANONICAL design guid law r111j:
+        // Abilities.TryGetCooldownDesignGuid - predicted first-press AND confirmed triggers both
+        // map to the design guid) and queues the expiry REMOVE; the post-spawn keepalive loop
+        // drains due removals. TIME BASIS r111j: CooldownSynchronized* ride the client's
+        // FPlatformTime::Seconds domain (seconds since boot - on Windows QPC starts at boot, the
+        // same origin as GetTickCount64; client and emulator share the machine), i.e.
+        // Environment.TickCount64/1000 absolute. The r111i session-epoch basis (near-zero values)
+        // read as ancient past -> instant-expiry; no session epoch is needed or kept.
+        public (ulong ObjectId, uint ServerId, uint Randomizer)? Ch77AbilityComponent;
+
+        // G2-3 r111h (PLAN Q3 / §2.11 carrier law): the CH19 PAWN's AbilityComponent triple
+        // (block+6, RandomHash randomizer - the component the client SENDS ServerTriggerAbility
+        // from, per the r111g client log). r111g proved the ch77 ghost component receives the
+        // Cooldowns window but the bar froze anyway -> the action bar binds the casting pawn's
+        // component. Detector + expiry drain fire BOTH carriers; same element ids (independent
+        // per-array id spaces), same handle (3), same class.
+        public (ulong ObjectId, uint ServerId, uint Randomizer)? Ch19PawnAbilityComponent;
+        private uint _ch77CooldownElementId;
+        public uint NextCh77CooldownElementId() => Interlocked.Increment(ref _ch77CooldownElementId);
+
+        /// <summary>Queued expiry removals: (due ms, element id). Touched by the receive thread
+        /// (add) and the keepalive task (drain) under Ch77CooldownLock.</summary>
+        public readonly object Ch77CooldownLock = new();
+        public readonly List<(long DueMs, uint ElementId)> Ch77PendingCooldownRemovals = [];
+
         // ── S1 reliable-delivery bookkeeping (2026-09-30 spawn ledger) ──
         // The live client discards any packet whose notify seq repeats and parks every reliable
         // bunch behind the first missing per-channel chSeq forever (PersistentFault) — so every

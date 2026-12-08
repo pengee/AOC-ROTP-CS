@@ -103,7 +103,41 @@ namespace Aoc.GameServer
         // HDR-ENUM trace (sub_4230D50 @0x423189D) logs a clean genuine read + our re-encode in ONE
         // session - the diff is the 17-bit header law. DIAGNOSTIC-ONLY replay (standing directive);
         // production embeds zero captured bytes (G5); absent/empty = today's exact behavior.
-        AOC_TRACE_WAR_CONTROL
+        AOC_TRACE_WAR_CONTROL,
+        // r111 GAMEPLAY REPLY G2-2 (docs/plans/PLAN - Gameplay Reply ch77.md): the GENERATIVE
+        // ch77 design-actor identity window (open + our six minted component registrations +
+        // SNA + A1 + component blocks; all ids minted, checksums 0, ZERO captured bits).
+        // DEFAULT FALSE until the G2-2 live A/B (flip policy: gate-OFF ship -> user run -> ON).
+        // NEVER confuse with the DEAD AOC_SEND_ABILITY_REPLY replay (stays off the default path).
+        AOC_CH77_GENERATIVE,
+        // r111g DIAGNOSTIC: re-arm the r111f per-cast stat-effect PULSE (the closer's h6 snapshot
+        // pair). RETIRED as a cast recipe in r111g (the pair is session-start stat state, not a
+        // cast answer - PLAN Q3); kept switchable for wire-diagnostics only. DEFAULT FALSE.
+        AOC_CH77_STAT_PULSE,
+        // r114 (2026-12-05) PARAMETER UNIFICATION (user): the ch77 COOLDOWN knobs become COMMAND-LINE
+        // ARGS (GetCommandLineArg "NAME value" pairs, precedence CLI > env > default; the env fallback
+        // stays so old runbook lines keep working - but nothing needs to be SET in the console
+        // session anymore, which is the whole point).
+        // SECONDS = sweep length (default 8). CLOCK = boot (default, r114e) | sync | epoch | filetime |
+        // epoch_ms | filetime_ms | filetime_ticks | bracket | ladder (r115 PROBE BISECTION - see
+        // GameplayCooldownReplyEmitter.LadderBackdates). KEY = guid forces the runtime-guid
+        // CooldownInst key (default = the r113 design-AbilityId priority, CONFIRMED by the r113 live
+        // bracket pair). REMOVE = 0 keeps the element resident (x64dbg sessions). EPOCH_OFFSET =
+        // seconds subtracted from the emission clock (retired by r114d; explicit diagnostics only).
+        // LADDER = comma-separated probe backdates overriding the default r115 table (round 2 needs
+        // NO rebuild, e.g. AOC_CH77_COOLDOWN_LADDER=0,600000,620000,640000).
+        AOC_CH77_COOLDOWN_SECONDS,
+        AOC_CH77_COOLDOWN_CLOCK,
+        AOC_CH77_COOLDOWN_KEY,
+        AOC_CH77_COOLDOWN_REMOVE,
+        AOC_CH77_COOLDOWN_EPOCH_OFFSET,
+        AOC_CH77_COOLDOWN_LADDER,
+        // r118 PERIODIC ClientSetTime: seconds between ch3 h260 re-pushes after world entry
+        // (0/off default). THE GENUINE PUSHES IT REPEATEDLY - the fixture's ch3 handle tally
+        // shows h260 x8 across the capture window; we pushed once at login ever since Phase D.
+        // Each push re-anchors the client's synchronized clock AND refreshes the bootwall model
+        // atomically (BuildSetTimeContent records sync + boot-wall at the same instant).
+        AOC_SETTIME_PUSH_SECONDS
     }
     
     /// <summary>
@@ -151,7 +185,13 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r110b (_WAR FLIPPED DEFAULT ON - the r110 law-form record pair LIVE PASSED 2026-11-29: client made world entry in the expected state, WarDisplayData property-cmd family registered, zero ReadContentBlockPayload FAILED/BunchIsError/ConnectionLost, profile=baseline. Record = [0][1][SIP N][7-bit handle][SIP paramBits][params], N computed. WORLD-STATE FIDELITY master+nodes+war now ALL default ON; =0 restores sparse. Round history: docs/STATUS.md - keep this line short.)");
+            Console.WriteLine("[HOST] BUILD STAMP: r120 - G2-4 CLOSED: AOC_CH77_GENERATIVE FLIPPED DEFAULT ON (r119 LIVE PASS 2026-12-08: Quick Wit showed a TRUE 2-MINUTE cooldown - the one-clock law works, clean error profile). Plain run = server-authoritative cooldowns at the design 8 s; kill-switch AOC_CH77_GENERATIVE=0. Knobs CLI>env>default. History: docs/STATUS.md.");
+            // r114c TRUTH LINES (the cast-2 incident: args set on the wrong side of the process
+            // looked identical from the bar). (1) the EXACT command line this process was started
+            // with - settles "did the args reach the server?" outright; (2) the RESOLVED cooldown
+            // settings (CLI > env > default applied) - an env leak shows up here too.
+            Console.WriteLine($"[HOST] CMDLINE: {Environment.CommandLine}");
+            Console.WriteLine($"[HOST] {Protocol.Emit.GameplayCooldownReplyEmitter.EffectiveSettingsLine()}");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
@@ -355,27 +395,42 @@ namespace Aoc.GameServer
         /// <returns></returns>
         public static string GetCommandLineArg(CommandLineArgs key, string defaultValue)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, key.ToString());
-
-            if (index != -1 && args.Length >= index + 2)
-            {
-                return args[index + 1];
-            }
-            return Environment.GetEnvironmentVariable(key.ToString()) ?? defaultValue;
+            return FindArgValue(Environment.GetCommandLineArgs(), key.ToString())
+                   ?? Environment.GetEnvironmentVariable(key.ToString()) ?? defaultValue;
         }
-        
+
+        /// <summary>
+        /// r114b: shared CLI-arg lookup. Accepts BOTH spellings: the pair form "NAME value" and the
+        /// single-token "NAME=value" (the form every shell copy-paste naturally produces - the r114
+        /// calibration run found users writing "NAME=622860", which the old pair-only lookup silently
+        /// ignored). A bare trailing "NAME" (no value) = not found (the caller falls back to env/default).
+        /// Exact, case-sensitive name match. A quoted non-numeric value parses to nothing downstream =
+        /// the knob's default - always verify the [HOST] NAME -> value echo line at startup.
+        /// </summary>
+        public static string? FindArgValue(string[] args, string name)
+        {
+            string eq = name + "=";
+            for (int i = 0; i < args.Length; i++)
+            {
+                string a = args[i];
+                if (a.StartsWith(eq, StringComparison.Ordinal))
+                {
+                    return a.Substring(eq.Length); // "NAME=a=b" -> "a=b"
+                }
+                if (a.Equals(name, StringComparison.Ordinal))
+                {
+                    return i + 1 < args.Length ? args[i + 1] : null;
+                }
+            }
+            return null;
+        }
+
         // Accepts the documented gate spellings: "1"/"true" enable, "0"/"false" disable,
         // anything else (or absent) falls back to defaultValue. CLI arg wins over env var.
         public static bool GetCommandLineArg(CommandLineArgs key, bool defaultValue)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, key.ToString());
-            if (index != -1 && args.Length >= index + 2)
-            {
-                return ParseGateBool(args[index + 1]) ?? defaultValue;
-            }
-            return ParseGateBool(Environment.GetEnvironmentVariable(key.ToString())) ?? defaultValue;
+            return ParseGateBool(FindArgValue(Environment.GetCommandLineArgs(), key.ToString()))
+                   ?? ParseGateBool(Environment.GetEnvironmentVariable(key.ToString())) ?? defaultValue;
 
             static bool? ParseGateBool(string? value) => value?.ToUpper() switch
             {

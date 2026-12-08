@@ -49,8 +49,9 @@ namespace Aoc.Launcher
             //
             SetLogEvents(engineIniFilePath);
             
-            //
-            //AddConsoleVariables(engineIniFilePath, "Feature.Watermark.Show=0");
+            // watermark removal testing
+            //AddIniSection(engineIniFilePath, "ConsoleVariables" "Feature.Watermark.Show=0");
+            //AddIniSection(engineIniFilePath, "CoreRedirects", "+ClassRedirects=(OldName=\"/Game/UI/Widgets/WBP_HUD_NDA_Display.WBP_HUD_NDA_Display_C\",NewName=\"/Script/UMG.UserWidget\")", "+ClassRedirects=(OldName=\"/Game/UI/Widgets/HUD/WBP_WatermarkWidget.WBP_WatermarkWidget_C\",NewName=\"/Script/UMG.UserWidget\")");
             
             string args = $"-LauncherTetherPort={_config.TetherPort}";
 
@@ -101,13 +102,14 @@ namespace Aoc.Launcher
         /// 
         /// </summary>
         /// <param name="filePath"></param>
+        /// <param name="header"></param>
         /// <param name="consoleVars"></param>
-        private static void AddConsoleVariables(string filePath, params string[] consoleVars)
+        private static void AddIniSection(string filePath, string header, params string[] consoleVars)
         {
             if(consoleVars is not { Length: > 0 }) { return; }
             
             using StreamWriter outputFile = File.AppendText(filePath);
-            outputFile.WriteLine("[ConsoleVariables]");
+            outputFile.WriteLine($"[{header}]");
             foreach (string consoleVar in consoleVars)
             {
                 outputFile.WriteLine(consoleVar);
