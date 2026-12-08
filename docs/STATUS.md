@@ -6,7 +6,14 @@
 > keep-current contract.
 >
 
-> Updated: 2026-11-28 (stamp r110b) - THE CH19 RECORD LAW CRACKED OFFLINE + SHIPPED: record = [0][1][SIP N][7-bit handle]
+> Updated: 2026-12-08 (stamp r120 - GAMEPLAY REPLY ch77 PROGRAM CLOSED. r119 LIVE PASS (user, 2026-12-08,
+> ClientLogs/AOC.log 00:04 run): GENERATIVE=1 + the one-clock pushes -> Quick Wit displayed a TRUE 2-MINUTE
+> cooldown; error profile = baseline (zero fatal families, the 6 load-storm corrupt lines + 45 CooldownInst
+> reads as expected). G2-4 SHIPPED: AOC_CH77_GENERATIVE FLIPPED DEFAULT ON (=0 restores the byte-identical
+> baseline); plain run = server-authoritative cooldowns at the design 8 s. Suite 736/5/0 + DocTests 9/9.
+> Backlog on the PLAN doc: true per-spell design seconds, bar spells beyond Quick Wit, stat-delta rows on
+> real gameplay events. The full r111-r120 trail: docs/RUNBOOK-batch-r111.md
+> Updated: 2026-12-07 (stamp r119 - THE USER'S EXCAVATION QUESTION DELIVERED THE GENUINE CLOCK: all 8 ClientSetTime h260 pairs decoded from AOC-ROTP/fixtures/replay_data.bin - PERIOD 120.0 s exactly, sync = SERVER WORLD-UPTIME seconds ~15.06e6 rate 1.0, game = 9.0 x sync + 39,389,244.94; the capture holds NO genuine CooldownInst rows but DOES stamp gameplay records (StatInt32InstRep 15,061,647.568 = the login h260's second) and ch6 ord23 (15,055,990.515) in the SAME domain. ONE-CLOCK LAW SHIPPED: World/SharedWorldClock.cs feeds the h260 doubles + ch6 ord23 + the cooldown doubles (default CLOCK=world); push default 120 s. r118 live verdict: pushes SENT+PARSED (6-error burst = load-storm family, no ch3 collision) yet display frozen - session-scale clock claims ignored; the genuine-scale experiment = r119. Run: GENERATIVE=1 SECONDS=120 -> expect ~'0,120m' + reset 2min = G2-4 ù GAMEPLAY REPLY ch77: cooldown KEY closed (client rows keyed by the DESIGN AbilityId 0x5429E58601CD0000 paint the bar + our REMOVE clears; runtime-guid rows inert). CAST 2 LIVE (r114b, client log 17:21Z): row consumed +16 ms both carriers ZERO Mismatch, but bar showed clipped '?0,660m' = UN-SHIFTED K => EPOCH_OFFSET never reached the server process (GENERATIVE evidently still leaking from a stale env var, masking it). Anchor also NOT wall-1:1 (K grew 4.63h over 11h real) -> always re-read M in-session before computing the offset. r114c SHIPPED: '[HOST] CMDLINE:' (exact process command line - wrong-process args are absent) + '[HOST] EFFECTIVE COOLDOWN:' (resolved CLI>env>default, leaks visible). NEXT = calibration re-run with the 4 verification lines pasted: BUILD STAMP r114c, CMDLINE shows all three AOC_CH77_* tokens, EFFECTIVE shows EPOCH_OFFSET=<N>, then bar ~1m on-schedule = SERVER-AUTHORITATIVE COOLDOWN -> G2-4; iterate offset += D*60-60. Per user standing instruction ALL server params are command-line args now. Full trail: docs/RUNBOOK-batch-r111.md
 > [SIP paramBits][params] with N = 7 + sipBytes(paramBits)*8 + paramBits (fixture anchors 656=7+16+633 h107 / 816=7+16+793
 > h106, unique tiling; the old 17-bit headers were a REINTERPRETATION ARTIFACT = the r108 fatal). WriteWarRecords now
 > COMPUTES the framing (pair 100 -> 84 b) - r110 VALIDATION RUN LIVE PASSED 2026-11-29 (user: world entry in the
@@ -4876,6 +4883,17 @@ the round log below carries the full arc):
 
 Verified on this box:
 
+- **2026-12-08 (r120, G2-4 CLOSED - AOC_CH77_GENERATIVE default ON):** `Aoc.GameServer.Tests` **736 passed / 5 skipped / 0 failed** (0 new; the flip re-pins in place: `EffectiveSettingsLine` GENERATIVE=True default + the r119 one-clock/settime/push pins unchanged) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19. Server 3/4 = the known live-only `XClient_GetWorlds_works_over_clear_text_HTTP2`.
+- **2026-12-07 (r119, ONE-CLOCK LAW - the genuine clock excavated):** `Aoc.GameServer.Tests` **736 passed / 5 skipped / 0 failed** (+4 pins: `SharedWorldClockTests` x4 - the 8-pair genuine table fits period 120.0 s / sync-rate 1.0 / game = 9x + 39,389,244.94 / clock-vs-cooldown-rung consistency; defaults rewired: SetTime content + push-default 120 + CLOCK=world) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = known live-only XClient_GetWorlds (do not chase)
+- **2026-12-07 (r118, periodic ClientSetTime knob):** `Aoc.GameServer.Tests` **732 passed / 5 skipped / 0 failed** (+1 pin: `SetTimePushSeconds_Defaults_0_And_The_Knob_Enables_r118`) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = known live-only XClient_GetWorlds (do not chase)
+- **2026-12-07 (r117, bootwall anchor at the h260 send):** `Aoc.GameServer.Tests` **731 passed / 5 skipped / 0 failed** (0 new; r116 pin made anchor-aware) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = known live-only XClient_GetWorlds (do not chase)
+- **2026-12-06 (r116, bootwall clock - the FOUND domain):** `Aoc.GameServer.Tests` **731 passed / 5 skipped / 0 failed** (+1 pin: `Bootwall_Clock_Is_BootWall_Plus_The_Pushed_SetTime_Sync_r116`) + `Aoc.DocTests` **9/9** (first r116 run tripped 8/9 on my own hygiene note quoting the (end-C)/60 token back - un-backticked, re-verified) + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = known live-only XClient_GetWorlds (do not chase)
+- **2026-12-06 (r115, probe-ladder clock mode):** `Aoc.GameServer.Tests` **730 passed / 5 skipped / 0 failed** (+1 ladder pin: `Ladder_Mode_Emits_Backdated_Paint_Probes_And_Clamps_r115`) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = known live-only XClient_GetWorlds (do not chase). NOTE: the first r115 DocTests run failed 8/9 on backticked (end-C)/60-style tokens reading as dangling paths - un-backticked, 9/9 re-verified
+- **2026-12-06 (r114e, boot-seconds default + window-entry margin):** `Aoc.GameServer.Tests` **729 passed / 5 skipped / 0 failed** (0 new tests; clock pins re-pinned in place) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = the known live-only XClient_GetWorlds failure (do not chase)
+- **2026-12-06 (r114d, sync-clock domain default + compact stamp):** `Aoc.GameServer.Tests` **729 passed / 5 skipped / 0 failed** (0 new tests; two clock tests re-pinned in place) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19; Server 3/4 = the known live-only XClient_GetWorlds failure (do not chase)
+- **2026-12-06 (r114/r114b/r114c, key CLOSED live = design AbilityId + EPOCH_OFFSET calibration + CLI-arg unification incl. NAME=value + TRUTH LINES):** `Aoc.GameServer.Tests` **729 passed / 5 skipped / 0 failed** (baseline 726 + `EpochOffsetSeconds_Defaults_0_Shifts_The_Sync_Clock_Bracket_Ignores_r114` + `GameServerHostArgTests.FindArgValue_Pair_Form_Single_Token_Form_And_Edge_Cases_r114b` + `GameServerHostArgTests.EffectiveSettingsLine_Reflects_The_Resolved_Knobs_r114c`; the r112 `CooldownSeconds...` test renamed `CooldownSeconds_Defaults_To_8_And_The_Knob_Overrides_r112_r114`) + `Aoc.DocTests` **9/9**.
+- **2026-12-04 (r113, priority invert - the AbilityId key NOW tested + the session-variability law):** `Aoc.GameServer.Tests` **726 passed / 5 skipped / 0 failed** (baseline 724 + 2 new: `RealBarCast_Carries_Both_Ids_And_Runtime_Guid_Is_SessionVariable_r113` pins the runtime guid 0x3EF01A9DF10F73BC @byte12 + design AbilityId 0x5429E58601CD0000 @byte21 in the SAME verbatim cast bunch + inst 5/7/11 + the per-session low-dword difference vs the earlier session's 0x3EF01A9C230AB47C; `CooldownKeyPrefersGuid_Default_False_And_Guid_Forces_The_Fallback_r113` pins the AOC_CH77_COOLDOWN_KEY=guid override) + `Aoc.DocTests` **9/9**. The r112 test `DesignAbilityId_..._Disjoint_From_GuidFamily_r112` was renamed (coexistence falsified the disjointness claim; the old capture's absence-pin stays).
+- **2026-12-04 (r112, THE SERVER-WAS-NEVER-SILENT correction + design-AbilityId detector + cooldown-key fix):** `Aoc.GameServer.Tests` **724 passed / 5 skipped / 0 failed** (baseline 722 + 2 new `GameplayCooldownReplyEmitterTests`: `DesignAbilityId_Trigger_Form_Detected_At_Variable_Offset_Disjoint_From_GuidFamily_r112` pins Quick Wit's AbilityId 0x5429E58601CD0000 detected at byte 21 of the real pasted 613-bit cast bunch + the BC730FF1 family absent + form disjointness; `CooldownSecondsFromEnv_Defaults_To_8_And_Env_Overrides_r112`) + `Aoc.DocTests` **9/9** + Protocol 154 / Services 45 / Store 6 / Tether 19. `Aoc.Server.Tests` **3/4** - the sole failure remains the known live-only `ClearTextGrpcTests.XClient_GetWorlds_works_over_clear_text_HTTP2` (needs a running plaintext-h2c listener; unrelated to r112, which touched only Aoc.GameServer).
 - **2026-11-27 (r107p, nametag FIXED + the r107 program CLOSED):** `Aoc.GameServer.Tests` **668 passed / 5 skipped / 0 failed** (new PawnV3BciNameChainTests: chain decode + name read-back x4 name lengths, gate-OFF byte-parity at 1533, gate-ON grows only the BCI block, fragment cap; PawnSpawnEmitterTests layout pins updated to the 1694-bit stream, block starts {680,699,838,977,1277,1416,1555}); DocTests 9/9 (the r107n/o runbooks indexed + 3 dangling backticked tokens fixed); Protocol 154, Tether 19, Services, Store green; Server 3/4 (the known live-only ClearTextGrpc). THE ARC THIS ROUND: r107n/r107o x64dbg traces (client-side, log-only pins) root-caused the tag as a stale paint (above row), and r107p shipped the fix default-ON with a LIVE PASS the same day (tag 'boonthug', baseline error profile). x64dbg TOOLCHAIN LAWS LEARNED: the `{w:}` string operator is DEAD in this build (proves '[Formatting Error]' even on valid data - read FStrings as `{p:[x]}` Data ptr + `{d:[x+8]}` Num/Max qword, e.g. 34359738375 = Num7/Max8); tail-jmp'd functions' `[rsp]` ret logs show the OUTER frame, not a call site. Stamp r107p.
 - **2026-11-21 (r106, G5 CLOSED - rollback machinery deleted):** `Aoc.GameServer.Tests` **650 passed /
   5 skipped / 0 failed (655 total)** + `Aoc.DocTests` **9/9** + Protocol 154 / Services 37 / Store 6 /
@@ -5700,6 +5718,727 @@ NEXT: the user VALIDATION RUN - fresh console, ONLY AOC_WORLD_STATE_FIDELITY_WAR
 
 THE USER RUN (fresh console, ONLY `AOC_WORLD_STATE_FIDELITY_WAR=1`, stamp r110): "the client made it into the world in the expected state." THE CLIENT LOG CONFIRMS CONSUMPTION: `AddPropertyCmd` WarDisplayData:WarRecordID / DeclaringOrgScore / TargetOrgScore registered (frame 499, 01:52:25Z) - the client's OWN RPC-param deserializer walked our law-form records (the identical signature the genuine CONTROL pair produced in the r109 trace); the player then sent `ServerGetAllOrgWarStats` in-world (frame 365 @ 01:52:59Z). ZERO `ReadContentBlockPayload FAILED`, ZERO `BunchIsError`, ZERO `ConnectionLost` (the r108 fatal line is GONE); error profile = baseline (BitsLeft 6 / corrupted 7 / PVP 2 - all pre-existing families). FLIP (stamp r110b): the sequencer `_WAR` read default `false` -> `true` (the emitter's own `worldStateWar` param stays false - callers opt in; the gate lives in the sequencer); `=0` restores the no-war-push baseline. Comments + enum doc refreshed (the dead sub_4230D50/HDR-ENUM theory text swept out of the production path; the trace instrument stays kept-for-re-use, closed). Gates: full suite re-run with this round. THE WORLD-STATE FIDELITY PROGRAM IS NOW COMPLETE ON ITS B-MINIMAL SCOPE: ch3 node summaries (r108c) + ch19 war/org law-form records (r110b) DEFAULT ON, zero captured bits; OPEN LEFTOVERS unchanged: UpdateGroup parked (483b), NodeAudio = ch14 streaming-depth backlog, siege loops = refresh cadence (refuted).
 
+### 2026-11-29 - round 111 (GAMEPLAY REPLY G2-1+G2-2 SHIPPED gate-OFF: the ch77 design-actor mint registry + the GENERATIVE identity window)
+
+THE USER SIGNED OFF content model (b) 2026-11-29 (identity window + per-cast stat deltas; 958/map
+sparse-omitted). G2-1: `src/Aoc.GameServer/World/GameplayActorRegistry.cs` - the design-actor +
+six-component MINT TABLE (player-block slots +26..+38 in `NetGuidAllocator`, our ServerId +
+`RandomHash` randomizers - never the genuine 60|0x6EE87EE4 family, checksums 0 = the skip
+sentinel (M6->r17 law, PLAN S4 Q-CHECK CLOSED), pawn-CDO archetype in the static 0|0 form the
+r59/r63 run PROVED on ch77) + `GameplayActorRegistryTests` 4/4 (slot discipline / mint law /
+checksum law / export-section writer-reader round-trip). G2-2:
+`src/Aoc.GameServer/Protocol/Emit/GameplayActorEmitter.cs` - the TWO-BUNCH r58b-v4 window on ch77
+(INIT = control+open+partial-initial+PME, content = the export section ONLY; CLOSER =
+partial-final, SNA (actor/archetype/level + the pawn-shaped transform tail) + the 9-bit A1
+actor-root empty changelist + six component blocks (5 stably + Stats dynamic, all SIP(0) =
+identity only); wiring rides AFTER the ch3/ch19 post-init tracks, seqs via
+`NextReliableChSeq(77)`, marker `ch77 design-actor window GENERATIVE r111`; gate
+`AOC_CH77_GENERATIVE` DEFAULT OFF). OFFLINE ARBITRATION (`GameplayActorEmitterTests` 3/3): the
+artifact walks with the PRODUCTION readers - both headers flag-exact (51/49 bits, the same
+sizes as the genuine 954/955), export section consumed EXACTLY, SNA + 7-block walk ends EXACTLY
+at the bunch end, fragment cap held. NEW READER LAW PINNED: client-model walks need
+`ContentBlockReader.ReadBlock(forceUnconditionalGuid: true)` (raw-128 `SerializeObject` =
+sub_141E960) - the default SIP-peek heuristic desyncs on our own raw-128 streams (same symptom
+family as Q2's fixture-walk stop). Provenance region `ch77-gameplay-actor` (100% generated).
+Suite: GameServer 706/711 0-fail (+7 new), DocTests 9/9, lone red = the known live-only
+ClearTextGrpc baseline. LIVE A/B OWED: `docs/RUNBOOK-batch-r111.md` (stamp r111 +
+`AOC_CH77_GENERATIVE=1`; PASS = world entry + zero NetChecksumMismatch/ReadContentBlockPayload/
+BunchIsError/ConnectionLost + the server marker, profile = baseline). Next on a PASS: G2-3 the
+per-cast 602 FastArray deltas off the live ServerTriggerAbility detector (128-bit element law,
+design-row keys), same gate.
+
+
+### 2026-11-29 - round 111c (r111 LIVE A/B: WINDOW PERFECT + GHOST PAWN -> THE GHOST LAW + CLASS-REVEAL RUN OWED)
+
+THE USER RUN (stamp r111, `AOC_CH77_GENERATIVE=1`, `ClientLogs/AOC.log` 2026-11-29 23:10): world entry
+in the expected state AND the window did its job end to end - INIT logged `Received New partial bunch.
+It only contained NetGUIDs` (the genuine signature), closer `Completed Partial Bunch ... Total: 1533`
+(our exact emitted size), `SerializeNewActor END` + replicator, ALL SIX components resolved by real
+class name (AlignmentComponent / CharacterSecondaryInfo / PlayerInfo / PlayerCombatInfo /
+AoCAbilityComponent / AoCStatsComponent); checksum-0 PASS, stably-form PASS; ZERO ch77 errors (the six
+`Bunch.IsError()` lines = the baseline ch3/ch19 residual, count-identical to AOC-r107p-tag-fix.log).
+G2-2 = LIVE-VERIFIED-GOOD on the identity half. THE ARTIFACT: a visible second pawn (unarmored, tag
+'Player', class readout mage/elementalist) - OUR design actor rendered by the pawn-CDO archetype.
+THE GHOST LAW (forensics banked in PLAN S2.5-S2.6): the genuine archetype 0x1CB486316E8BBB21|0|0 is a
+client-known STATIC /Script class - 11 actor SNAs in the July capture share it (objects 560/586/750/802/
+828/880/3376/3402/3428/3454/3610, family 60|0x6EE87EE4, all Verra PersistentLevel, normal coords) and
+NO path registration for it exists anywhere in replay_data.bin -> the client already knows the class;
+invisibility = a bare C++ character CDO (no skeletal-mesh asset). The SDK puts the six component members
+on C++ BaseCharacter (PlayerCharacter inherits) -> the two candidates. R111C SHIPPED (same gate):
+(1) the design actor spawns +200,000 Z (2 km above the spawn point; no movement stream -> stands still);
+(2) the INIT export section grew 6 -> 9 with the CLASS-REVEAL trio (module entry + PlayerCharacter +
+BaseCharacter leaves, NoLoad chain form = the live-harmless r61 LevelingComponent precedent) - the
+client's RegisterNetGUIDFromPath_Client LOGS its own deterministic ObjectId per path (the r41
+ResourceStorage reveal pattern; the mint mixer is NOT cracked - CityHash64/FNV-1a/Murmur64A/xxHash64/
+crc32c all refuted against the known pairs, IDA sub_427EF30 chain too deep). TESTS UPDATED 7/7 (INIT
+9-withPath export order pin + Z-offset pin). THE r111c RUN IS OWED (runbook 'r111c run' section):
+grep RegisterNetGUIDFromPath for the two leaf mints; match == 2068425675736070945 (0x1CB486316E8BBB21)
+-> r111d flips GameplayActorRegistry.ArchetypeGuid to the revealed class (named client-known constant,
+like ResourceStorageBind.ClientClassObjId), keeps the reveal chain, optionally restores near-spawn
+coords, then G2-3. NO match -> the pair still maps candidate->mint; next candidates off the SDK dump.
+
+
+### 2026-11-30 - round 111d (r111c RUN: ECHO LAW + Q9 CLOSED via the GENUINE LOG -> archetype flip to meshless BaseCharacter, RUN OWED)
+
+THE USER RUN (stamp r111c, `AOC_CH77_GENERATIVE=1`): "client behavior was consistent with the
+expected 'normal' state" - profile = baseline (ZERO fatal families; the 6 `Bunch.IsError` = known
+residual; ch77 closer `Completed Partial Bunch ... Total: 1533` again). THE REVEAL DATA (the log
+lines we shipped the trio for): `PlayerCharacter` -> ObjectId 5884483732493103361 and
+`BaseCharacter` -> 5884483732493103362, OuterGUID 5139539887107604481 - ALL THREE are OUR OWN
+declared constants (`0x51A9E2C701D0F101/F102`; `SpawnEmitters.GameSystemsPluginModuleObj` =
+"GSPL"+1). THE ECHO LAW: the client registers a not-yet-known path under the SERVER-DECLARED
+ObjectId verbatim; there is NO client-side mint mixer - the r41-era "client mints" all trace to
+values WE declared or the splice-era genuine streams (second module value 158953490572197689 =
+`AssetStrings.GmCommandOuter`; `ResourceStorageBind.ClientClassObjId` 11144499416456600109 =
+captured-header constant; the r107p log's "pre-echo" registrations = our own ch3 warm-up first).
+Capability unlocked: WE mint any client-loadable path at any ObjectId. Q9 CLOSED a DIFFERENT way:
+`ClientLogs/AOC_replay.log` (2026-10-09 genuine session, frame 543) registers
+`2068425675736070945 | 0 | 0 = Default__Node_Villager_F_C` (outer 10364690816643129101 = the asset
+package) then loads `Node_Villager_F_C /Game/DesignAssets/Population/NPC/PCRaces/Node/Filler/
+Node_Villager_F.Default__Node_Villager_F_C` - the genuine ch77 "design actors" are POPULATION-NPC
+villager Blueprint instances (visible fillers; the July capture just missed their export bunch).
+The emulator deliberately does NOT copy that: r111d flips `GameplayActorRegistry.ArchetypeGuid` to
+`BaseCharacterClassObjId` (0x51A9E2C701D0F102|0|0 - the meshless C++ class whose CDO carries no
+skeletal-mesh asset and which declares the six component members; registered by the INIT trio,
+r61 ordering, echo-proven by this very run), restores GROUND coords (2 km mitigation retired), and
+renames the trio to `BuildClassRegistrationExports` (LOAD-BEARING - never renumber). Marker
+`GENERATIVE r111d`. Tests 7/7 updated (archetype pin + static form + registration-coverage pin +
+ground-Z pin). Fallback if `Unresolved Archetype`/`Failed to load path name`: one-line revert to
+`PawnArchetypeObj` + re-apply the altitude. THE r111d RUN OWED (runbook): decisive positive grep =
+`SerializeNewActor END ... Channel: 77` must say `BaseCharacter_<n>` (r111/r111c said
+`PlayerPawn_C_...`); decisive visual = no entity beside the avatar. Then G2-3.
+
+
+### 2026-11-30 - round 111e (r111d LIVE CRASH -> minidump ROOT-CAUSE -> REVERT to the r111c-PROVEN geometry; CONFIRMATION RUN OWED)
+
+THE USER RUN (stamp r111d, BaseCharacter archetype + ground coords): "game client crashed completely
+when trying to enter the gameworld." MINIDUMP TRIAGE (new tools `Debugging/mp_triage.py` +
+`Debugging/mp_stack.py` on the Sentry dump `%LOCALAPPDATA%/AOC/.sentry-native/reports/de274fcc-...dmp`):
+`EXCEPTION_ACCESS_VIOLATION_READ` of `0xFFFFFFFFFFFFFFFF` at `AOCClient-Win64-Shipping.exe+0x269B8DE`
+inside `sub_269B8C0` (component/render-init: reads `this + 0x1A8`/`this + 0x1B8`, 360-degree angle
+wrapping, tail-calls `sub_3EB1F10`) with a GARBAGE `this`; the client log shows the ch77 INIT+closer
+parsed AND `InternalLoadObject loaded Class /Script/GameSystemsPlugin.BaseCharacter from NetGUID
+5884483732493103362|0|0` - the ECHO-LAW registration RESOLVED (PLAN S2.7 mechanism SOUND) - but
+`SerializeNewActor END` NEVER printed: death INSIDE actor construction. TWO LAWS BANKED (PLAN S2.8):
+(1) BARE-C-CHARACTER-NETSPAWN LAW - the genuine only net-spawns BLUEPRINT classes (all 11 ch77 actors:
+villager BP CDO); raw native classes lack what the construction/render-init path assumes -> raw-C++
+invisibility route DEAD (a BP route = eager /Game asset loads = r42/r45 territory, not worth it).
+(2) STABLY-NAMED BINDING LAW - the six component blocks (bStablyNamed=1, no class on the wire) bind to
+the OWNER CLASS'S CDO subobjects by name -> the host must be BaseCharacter-derived regardless. r111e
+SHIPPED = exact r111c geometry restored: `ArchetypeGuid` -> pawn CDO, `GhostAltitudeOffset` re-applied
+(2 km), scale back to (1,1,1), INIT export section back to the 6 minted components (the class-
+registration trio removed - no longer load-bearing; the ECHO-LAW findings stay banked). ZERO-SCALE
+mesh-killer considered + DEFERRED (unverified; engine transform math divides by scale; the altitude
+already delivers the user-verified 'normal state'). Tests 7/7 updated (6-export INIT pin, pawn-CDO
+archetype pin, altitude + scale-1 geometry pins); GameServer 706/711 0-fail, DocTests 9/9 (learned:
+backticked slashy offset tokens trip the DocTests path-token scanner - separate the slashes). THE
+r111e CONFIRMATION RUN OWED (stamp r111e; expect = r111c result: world entry clean, marker
+`GENERATIVE r111e`, `SerializeNewActor END ... Channel: 77` says `PlayerPawn_C_*` again). On a PASS:
+G2-3 (component-GUID-targeted deltas - archetype-independent, this detour does not block it).
+
+LIVE VERDICT (user run 2026-11-30, stamp r111e): PASSED - "client behavior was consistent with the expected 'normal'
+state." Log proof: ZERO crash/fatal families (Screenshot/ConnectionLost/NetChecksumMismatch/ReadContentBlockPayload/
+Unresolved Archetype all 0), Bunch.IsError 6 = baseline residual, ch77 `Completed Partial Bunch ... Total: 1533`, and
+`SerializeNewActor END ... Channel: 77` = `PlayerPawn_C_2147474099` at our design-actor mint 16777242|60 (the client
+names the instance after the archetype class - the construct-proven pawn CDO). **G2-2 identity half CLOSED-STABLE.**
+Next = G2-3 (the deltas), first step the offline Q2 walk of the 602 block prefix from the fixture anchors.
+
+### 2026-11-30 - round 111f (G2-3: THE 602 DELTA LAW - Q2 CLOSED + THE PER-CAST PULSE EMITTER SHIPPED gate-OFF; LIVE RUN OWED)
+
+- Q2 WALK CLOSED (offline, fixture only; pinned by the 8th Ch77GameplayReplyLawTests test
+  Payload_of_the_602_block_is_the_r90_property_stream_to_the_block_end). The mystery 22-bit prefix
+  = the r90 Stats property-stream ENTRY FRAMING: the 602 block ([hasRep 0][isActor 0][raw-128
+  602][stably 1][SIP 1563] @3095) carries [SerializeInt(handle,24)][SIP(windowBits)][window] per
+  entry with NO terminator - handle 6 -> window 3263..4544 (the pinned 9 ops), handle 10 -> window
+  4564..4805 FLUSH with the block end. The '261-bit tail' = the h10 special-member entry (112-bit
+  element; its record decodes to 0x5429E401E1D60000 = r90's OWN captured h10 key - independent
+  confirmation of the bit model). WINDOW FORM = [1b=1][u32 alloc][u32 0][u32 0][u32 changed] +
+  changed x [u32 key][u64 design-record][f32 value]; the 1b is LEADING (the dword alignment -
+  alloc @3264, ops @3392 - forces it; r90's 'trailing delta-kind bit' is the shift-equivalent
+  reading of the SAME 129-bit header, so the shipped ch19 wire stays byte-identical either way -
+  ch19 untouched; only FRESH windows must place the bit first). Client cross-check (AOCClient IDB:
+  IntrepidRepKeyComponent wrapper readers, stats instantiation sub_5C59110 + foliage template
+  cousin sub_33CD100): four u32 header fields bounded by GetMaxNumberOfAllowedChangesPerUpdate
+  cvars, ops consumed to the SIP window end (r90 exhaustion law; A/D advisory bookkeeping).
+- SHIPPED (gate AOC_CH77_GENERATIVE still DEFAULT OFF): src/Aoc.GameServer/Protocol/Emit/
+  GameplayStatDeltaEmitter.cs - ONE plain reliable ch77 bunch per detected cast (the r110-live-
+  proven plain-bunch grammar): our OWN StatsComponent block (the closer's mint - one guid one
+  client object) + one h6 window = the genuine closer's own APPLY +1.0 (record 0x5429E7C0562F018E,
+  key 24) then REMOVE -1.0 (record 0x5429E594439B0079, key 25), alloc bookkeeping 25, changed 2.
+  TRANSIENT NET-ZERO PULSE - no fabricated durations, no cooldown authority (PLAN S2.10 semantics;
+  the sustained-effect upgrade waits for a genuine sustained record). Wiring: the sequencer arms
+  ClientSession.Ch77StatsComponent (the mint triple) when the window is sent; the GameServer
+  ServerTriggerAbility detector fires NextReliableChSeq(77) + ReliableDelivery.SendReliable and
+  logs '>> ch77 stat-effect pulse GENERATIVE r111f'. BUILD STAMP r111f.
+- OFFLINE ARBITRATION: GameplayStatDeltaEmitterTests 3/3 (plain-reliable ch77 header - no open no
+  partial; block walk to the EXACT bunch end, forceUnconditionalGuid; stream + window re-parse
+  with ZERO slack; net-zero sign-flip pin) + the Q2 law test (walks 3095 -> 4805 EXACT, meets the
+  pinned op anchors mid-way); suite GameServer 710/715 0-fail, DocTests 9/9 (Aoc.Server 3/4 = the
+  live-only ClearTextGrpc test - needs a running host on 5001, environmental, unchanged).
+- NEXT (user run, runbook r111f section): stamp check r111f, AOC_CH77_GENERATIVE=1, world entry,
+  2-3 casts. PASS = baseline behavior + ONE pulse console line per cast + ZERO new error families
+  (esp. no ReadContentBlockPayload FAILED on ch77, no checksum fatal, Bunch.IsError 6 = baseline).
+  Then G2-4 (flip the model-(b) gate default ON + close-out docs).
+
+LIVE VERDICT (user run 2026-11-30, stamp r111f): PLUMBING PASSED / SEMANTICS OVERTURNED - window identical to
+r111e, error profile = baseline; every pulse bunch consumed CLEAN client-side (LogNetFastTArray 'Received [25/0]',
+first press 'New. ID: 24' + 'New. ID: 25', later presses 'Changed. ID: 24 -> Idx: 0' = idempotent re-assert - the
+pulse was EXONERATED as corruption). But QuickWit was castable ONCE, then the action bar froze at max 8 s (the
+FIRST round the cooldown UI engaged at all - the ch77 view made casts server-authoritative). The 602 pair = the
+closer's SESSION-START STAT SNAPSHOT, not a cast recipe (r104's lesson relived); the frozen sweep is the client's
+PREDICTED cooldown awaiting a server Cooldowns entry. Root cause + cracked law + replacement = round 111g / PLAN
+S2.11. The stat pulse moved behind AOC_CH77_STAT_PULSE=1 (emitter + law tests kept as diagnostic).
+
+### 2026-11-30 - round 111g (G2-3 Q3 CRACKED: THE COOLDOWNS FAST-ARRAY LAW + THE PER-CAST COOLDOWN REPLY SHIPPED; LIVE RUN OWED)
+
+- ROOT CAUSE (SDK GameSystemsPlugin): UAoCAbilityComponent.Cooldowns (FCooldownInstArray, Net @0x630 - the net
+  member right after the live-proven KnownAbilities @0x620) with RepNotifies OnPostReplicatedCooldownAdd/Change/
+  Remove; FCooldownInst (0x38) = AbilityGuid i64 @0x10, bCooldownTriggered bool @0x18, InitialCooldown f32 @0x1C,
+  CooldownSynchronizedStartTime f64 @0x20, CooldownSynchronizedEndTime f64 @0x28, Charges i32 @0x30;
+  bExpiredOnClient @0x34 / EPredictedCooldownState @0x35 = RepSkip, NEVER on the wire. No server entry -> the
+  predicted cooldown never resolves -> sweep frozen at max.
+- THE DELTA LAW (from the CLIENT'S OWN reader - IDA clones: generic FastArray delta serializer sub_1D43620,
+  Cooldowns instantiation sub_59D0030 -> sub_59D6960; log tells 'Received [A/B].' / 'Read NumChanged: %d
+  NumDeletes: %d.' / 'New. ID: %d. New Element!' / 'Changed. ID: %d -> Idx: %d'): window = [1b=1][u32 A Max]
+  [u32 B][u32 C NumDeletes][u32 D NumChanged] + C x [u32 deletedElementId] (AFTER the four u32s, BEFORE the ops)
+  + D x [u32 elementId][element struct] consumed to SIP EXHAUSTION. ElementIds are SERVER-ASSIGNED (client
+  MaxAssignedId = max(existing, received); deletes resolve via the client rep-id hash -> OnPreReplicatedCooldown
+  Remove). C/D bounded by the GetMaxNumberOfAllowedChangesPerUpdate cvars; any element-layout error stays
+  CONTAINED inside the SIP-bounded window (never a stream desync).
+- TARGETING: our ch77 600 AbilityComponent. The GENUINE 600 payload is ZERO bits (new closer-walk probe:
+  598@2799 h=20 sip=0, 600@2956..3095, 602@3095, 958@4805->6905) -> NO genuine Cooldowns capture EXISTS anywhere
+  -> pure law-form emission (G5-clean by construction). Property stream = r90 dialect [SI(ordinal,bound)][SIP]
+  [window]; ordinal 4 (KnownAbilities = 3 live-proven via ComponentChainEmitter.AbilityVisitKnownAbilities;
+  Cooldowns is the next declared net member); bound 24 = in-bucket (our WriteSerializeInt math matches any
+  client bound in (20,36]; v80 builder LIST cnt 0x1E/0x1C suggests 28/30; per-class bounds are REAL - Stats 24,
+  958 only 32).
+- SHIPPED (gate AOC_CH77_GENERATIVE still DEFAULT OFF): src/Aoc.GameServer/Protocol/Emit/GameplayCooldownReply
+  Emitter.cs - per detected ServerTriggerAbility ONE plain reliable ch77 bunch = 600 block + one ADD window:
+  element [u32 fresh id][i64 designGuid | u8 Triggered=1 | f32 InitialCooldown 8.0 | f64 start | f64 end |
+  i32 Charges=1]; designGuid = predicted + 0x20000100<<32 (prediction law; QuickWit 0x1EF0199DF10F73BC ->
+  0x3EF01A9DF10F73BC); times off session epoch Ch77EpochMs (wrong basis = self-reporting artifact: instant-clear
+  vs frozen). Expiry REMOVE (C=1 D=0, the elementId) ~8.2 s later from the post-spawn keepalive drain
+  (ClientSession: Ch77AbilityComponent armed from the closer mint slot +4, Ch77EpochMs, element counter,
+  pending-removals queue under Ch77CooldownLock; chSeqs under _reliableLock). Markers '>> ch77 COOLDOWN ADD
+  GENERATIVE r111g' / '>> ch77 cooldown REMOVE GENERATIVE r111g'. BUILD STAMP r111g.
+- OFFLINE ARBITRATION: GameplayCooldownReplyEmitterTests 4/4 (prediction law; ADD/REMOVE plain-reliable ch77
+  <= 7616; block walk EXACT to bunch end forceUnconditionalGuid; full element re-parse incl. window exhaustion;
+  REMOVE walk). Suite GameServer 715 passed/5 skipped/0-fail, DocTests 9/9.
+- NEXT (user run, runbook r111g section): stamp check r111g, AOC_CH77_GENERATIVE=1, world entry, QuickWit 3+
+  casts spaced a few seconds apart + ~10 s tail. PASS = baseline profile + ONE ADD per cast + ONE REMOVE ~8 s
+  later + (UX) the sweep RUNS and QuickWit RECASTABLE after ~8 s. Triage: zero ADD = casts not reaching server;
+  consumed-but-stuck = bar binds the POSSESSED PAWN's component -> r111g.2 carrier move (ch19 pawn walk
+  dialect); instant-clear/frozen = time basis; FastArray truncation warnings = OrdinalBound bisect 24->28->32;
+  element read error = bool width (1-byte assumption). Then G2-4 (flip default ON + close-out docs).
+
+LIVE VERDICT (user run 2026-11-30, stamp r111g, ClientLogs/AOC.log): THE WHOLE MECHANICS CHAIN PROVEN - 'Received: Channel[77]. Seq 73' -> our 600
+guid RESOLVED (InternalLoadObject loaded AoCAbilityComponent ...PlayerPawn_C_2147474205.AbilityComponent) -> CreateReplicator -> the window CONSUMED
+as a FastArray delta ('Received [8/0].' / 'Read NumChanged: 1 NumDeletes: 0.' / 'New. ID: 1. New Element!') -> the REMOVE arrived at Seq 74 ~9 s
+later -> error profile = baseline (ZERO fatal families); the element read error stayed CONTAINED inside the SIP window exactly as modeled. The sweep
+still froze; the log named BOTH defects: (a) WRONG ARRAY - 'FastArrayDeltaSerialize for ReplicatedAbilityInfo' + the contained 'NetSerializeStruct:
+Reader.IsError()' = handle 4 resolved to ReplicatedActiveAbilities, not Cooldowns; (b) WRONG CARRIER - the cast is SENT FROM PlayerPawn_C_2147479153
+.AbilityComponent (the ch19 PAWN component, block+6): the action bar binds the CASTING pawn's component, the ghost's is inert for the UI. Both CLOSED
+as laws (PLAN S2.11): HANDLE LAW = CPF_Net decl order sans bReplicates (bIsActive=1, KnownAbilities=2 [v81b cmdIdx 2], Cooldowns=3,
+ReplicatedActiveAbilities=4 [live-probed]; reproduces XPTracker 2..6 + r111f 602 h6/h10; the off-by-one source: AbilityVisitKnownAbilities=3 is the
+WALK visit-count, not a handle); CARRIER LAW = write the ch19 pawn's component. Round 111h implements both.
+
+### 2026-11-30 - round 111h (G2-3 Q3 LIVE-VERDICT FIXES: HANDLE 3 + DUAL CARRIER ch19-PAWN-PRIMARY; LIVE RUN OWED)
+
+- HANDLE LAW (above): GameplayCooldownReplyEmitter.CooldownsOrdinal 4 -> 3. The r111g handle-4 probe (consumed as ReplicatedAbilityInfo) + the v81b
+  cmdIdx 2 for KnownAbilities + the jsonl net-decl order + the XPTracker/r111f anchors all agree.
+- CARRIER LAW (above): r111g wrote ONLY the ch77 ghost 600 (read clean, UI inert); the binding component = the ch19 CASTING pawn's AbilityComponent
+  (client log: the ServerTriggerAbility sender). r111h DUAL-FIRES every cast: ch19 PRIMARY + ch77 ghost CONTROL - same handle-3 window, same element
+  ids (independent per-array id spaces), per-carrier chSeqs; the expiry REMOVE fans out to both from the keepalive drain.
+- SHIPPED (gate AOC_CH77_GENERATIVE still DEFAULT OFF): emitter gains a channel parameter + PawnChannel(19); ClientSession.Ch19PawnAbilityComponent =
+  (block.AbilityComponent, ServerId, SpawnEmitters.RandomHash) armed beside the ghost triple; NativeConnectSequencer.CooldownCarriers(session) shared
+  by the detector fire + the drain; markers '>> ch19 COOLDOWN ADD GENERATIVE r111h' + '>> ch77 COOLDOWN ADD GENERATIVE r111h' (+ the two REMOVE
+  forms). Provenance: pawn-carrier bits ledger under ch19-pawn-delta (generated). BUILD STAMP r111h.
+- OFFLINE ARBITRATION: GameplayCooldownReplyEmitterTests 6/6 (+ handle-law pin =3/+PawnChannel=19; + pawn ADD/REMOVE plain-reliable ch19 bunches
+  walking EXACT to bunch end with the full element re-parse + REMOVE delete-window).
+- NEXT (user run, runbook r111h section): stamp check r111h, AOC_CH77_GENERATIVE=1, QuickWit 3+ casts spaced + ~10 s tail. PASS = baseline profile +
+  2 ADD lines per cast (ch19 + ch77) + 2 REMOVEs ~8 s later + (UX) the sweep RUNS and QuickWit RECASTABLE after ~8 s; positive client greps:
+  'CooldownInst' delta lines (NOT ReplicatedAbilityInfo) + New. ID. Triage: CooldownInst-consumed-but-stuck = predicted-resolution gap (banked ->
+  offline trace of OnPostReplicatedCooldownAdd consumers); IsError with CooldownInst = ELEMENT LAYOUT (bool 1-byte vs 1-bit, contained, flip+rerun);
+  instant-clear/frozen = TIME BASIS; truncation = OrdinalBound bisect. PASS -> G2-4 flip default ON + close-out (+ trim the unused control carrier).
+
+LIVE VERDICT (user run 2026-11-30, stamp r111h, ClientLogs/AOC.log): HANDLE + CARRIER LAWS CONFIRMED - 'Received: Channel[19]. Seq 107' + ch77
+Seq 79, BOTH read 'FastArrayDeltaSerialize for CooldownInst' + 'Received [8/0].' + 'Read NumChanged: 1 NumDeletes: 0.' + 'New. ID: 1. New
+Element!' - no FastArray-layer error. The sweep still froze via ONE residual: LogNet Error 'FRepLayout::ReceiveCustomDeltaProperty:
+NetDeltaSerialize - Mismatch read. Property: Cooldowns, Object: AoCAbilityComponent' + 'FieldCache->bIncompatible' = the element struct's bit
+count was wrong: the reader stopped 7 bits SHORT of our window end = exactly the 8-byte bCooldownTriggered (native bool = 1 BIT in net
+serialization); RePlayout rejected the property write (contained - profile = baseline otherwise). THE ELEMENT LAW CLOSED: every numeric is FIXED
+RAW width (r90 stat fixture rows pin it: 128-bit op = id32+i64+i32 EXACT, 112-bit h10 = id32+i64+u16 EXACT) - no zero-bit optimizations; bool is
+the only variable. The op loop is COUNT-driven (D ops) so surplus bits surface exactly as this Mismatch-read. Round 111i implements the 257-bit
+element.
+
+### 2026-12-01 - round 111i (G2-3 Q3 ELEMENT LAW fix: bool = 1 BIT, element 257 / window 418 pinned; LIVE RUN OWED)
+
+- ELEMENT LAW (above): element = i64 designGuid (64) + 1b Triggered + f32 InitialCooldown (32) + f64 SyncStart (64) + f64 SyncEnd (64) + i32
+  Charges (32) = 257 bits; 1-op ADD window = 1 + 4x32 + 32 + 257 = 418 bits (pinned). The r111h 'Mismatch read' arithmetic (264-257 = 7) IS the
+  proof; the SerializeInt-bucket risk is RETIRED (r111h consumed the property-stream header clean on both carriers).
+- SHIPPED (gate AOC_CH77_GENERATIVE still DEFAULT OFF): GameplayCooldownReplyEmitter element write WriteBits(1,8) -> WriteBit(1); markers now
+  '>> {ch19|ch77} COOLDOWN ADD/REMOVE GENERATIVE r111i'. BUILD STAMP r111i.
+- OFFLINE ARBITRATION: GameplayCooldownReplyEmitterTests 6/6 (bool re-parse 1 bit; explicit 418-bit window pin). Suite GameServer 717/5-skip
+  0-fail, DocTests 9/9.
+- NEXT (user run, runbook r111i section): stamp check r111i, AOC_CH77_GENERATIVE=1, QuickWit 3+ casts spaced + ~10 s tail. PASS = baseline
+  profile + NO 'Mismatch read. Property: Cooldowns' lines + 2 ADDs per cast + 2 REMOVEs ~8 s later + (UX) the sweep RUNS ~8 s and QuickWit
+  RECASTABLE. Triage: accepted-but-frozen = TIME BASIS (or the Add-notify consumer trace next); instant-clear = basis the other way; Mismatch
+  again = element law still off -> x64dbg trace of the serializer callback; sweep-runs-but-blocked = prediction reconciliation. PASS -> G2-4
+  flip default ON + close-out (+ trim the unused control carrier).
+
+### 2026-12-01 - round 111j (G2-3 Q3 payload SEMANTICS: canonical design guid + boot-seconds time basis; LIVE RUN OWED)
+
+- r111i LIVE VERDICT (ELEMENT LAW CONFIRMED above): residual = NEVER cooled. Both root causes read
+  straight off the round's server output: (A) confirmed presses arrive carrying
+  abilityGuid=0x3EF01A9DF10F73BC (already the design guid) and the detector applied the prediction
+  offset AGAIN -> phantom designGuid=0x5EF01B9DF10F73BC (the bar's OnPostReplicatedCooldownAdd
+  cannot resolve it = no cooldown ever painted); (B) the sync doubles rode (TickCount64 -
+  Ch77EpochMs) near-zero = ancient past in the client's comparison clock -> instant expiry.
+  Decisive tell: element 1 (first press, CORRECT guid) still never blocked - six presses inside 8 s.
+- LAWS: THE CANONICAL-GUID LAW - the Cooldowns array is keyed by the confirmed DESIGN guid; a
+  trigger arrives as the predicted first-press (design - 0x20000100<<32) OR the design itself;
+  both map to design; emission GATED on resolution (never fabricate a key; bar-cooldown set =
+  {QuickWit} until design cooldown data lands). TIME BASIS (boot-seconds - hypothesis pinned for
+  live arbitration): CooldownSynchronized* ride seconds-since-boot (client FPlatformTime::Seconds
+  = Windows QPC, same origin as GetTickCount64; client + emulator share the machine) ->
+  Environment.TickCount64/1000 absolute.
+- SHIPPED (gate AOC_CH77_GENERATIVE still DEFAULT OFF): Abilities.TryGetCooldownDesignGuid
+  (World/Abilities.cs); the GameServer detector gates on it + emits the canonical guid;
+  boot-seconds basis at the call site; Ch77EpochMs RETIRED (ClientSession + sequencer); markers
+  r111j (ADD prints start=/end= for the round read); BUILD STAMP r111j. Wire form + element +
+  handle + dual carrier UNCHANGED from the live-proven r111i.
+- OFFLINE ARBITRATION: new pin CanonicalGuid_Law_Confirmed_And_Predicted_Triggers_Both_Map_To_
+  The_Design_Guid (confirmed idempotent, predicted maps once, phantom + sprint + dodge resolve
+  to NOTHING); GameplayCooldownReplyEmitterTests 7/7; suite GameServer 718/5-skip 0-fail.
+- NEXT (user run, runbook r111j section): stamp check r111j, AOC_CH77_GENERATIVE=1, QuickWit 3+
+  casts spaced + ~10 s tail. PASS = every ADD carries designGuid=0x3EF0... + start/end in the
+  thousands (boot-seconds) + the sweep RUNS ~8 s, QuickWit BLOCKED during it, RECASTABLE after.
+  Triage: instant-clear again / frozen forever = the boot-seconds domain is wrong -> consumer
+  clock trace (IDA/x64dbg); sweep-runs-but-press-during-it-casts = prediction reconciliation.
+  PASS -> G2-4 flip default ON + close-out (+ trim the unused control carrier).
+
+### 2026-12-08 - round r120 (G2-4 CLOSED: THE ONE-CLOCK LAW LIVE-PROVEN -> AOC_CH77_GENERATIVE FLIPPED DEFAULT ON; GAMEPLAY REPLY ch77 PROGRAM COMPLETE)
+
+THE r119 LIVE PASS (user run 2026-12-08 00:04 UTC, ClientLogs/AOC.log): GENERATIVE=1 + design cooldown
+120 s -> the bar showed a TRUE 2-MINUTE cooldown on Quick Wit. THE DECADE-OLD CLOCK SAGA ENDS: the root
+cause of every prior failure was the pushed-clock VALUE SCALE - the genuine stamps everything (h260 x2,
+ch6 ord23, the cooldown doubles) with ONE server world-uptime clock, and SharedWorldClock now feeds all
+three sites so end - clientNow == duration by construction. Error profile = baseline: 0 fatal families;
+the 6 corrupt lines at world entry (frames 202-213, seqs 3570/3573/3577) are the known load-storm/r46
+warm-up trio; 45 CooldownInst FastArrayDeltaSerialize reads (casts 00:05:45/00:07:33, last clear 00:09:44).
+
+THE r120 SHIP - G2-4 flip: NativeConnectSequencer gate AOC_CH77_GENERATIVE default false -> true
+(kill-switch =0 restores the byte-identical baseline; blast radius = the ch77 identity window + carriers,
+r111e CLOSED-STABLE); EFFECTIVE COOLDOWN line prints the resolved GENERATIVE value; stamp r120. Plain run
+= server-authoritative cooldowns at the design 8 s. Pins updated in place (EffectiveSettingsLine asserts
+GENERATIVE=True with env clean). Suite GameServer 736/5/0, DocTests 9/9 - the whole r111-r120 batch green.
+
+PROGRAM STATE: ch77 GAMEPLAY REPLY CLOSED - G2-1/2 window+identity+echo laws (r111c-e), mechanics chain
++ handle/carrier (r111g-h), the KEY = design AbilityId (r113), the CLOCK (r114-r119, one-clock law), the
+FLIP (r120). Backlog (non-blocking, on docs/plans/PLAN - Gameplay Reply ch77.md): real per-spell design
+cooldown seconds (currently the server pushes 8 s; the client display is PROVEN to follow the pushed
+value), cooldowns for the other bar spells, ch77 stat-delta rows on real gameplay events.
+
+### 2026-12-07 - round r119 (THE ONE-CLOCK LAW: THE GENUINE CLOCK FULLY EXCAVATED FROM THE CAPTURE - 8 ClientSetTime PAIRS, PERIOD 120.0 s, sync = WORLD-UPTIME SECONDS, game = 9x + 39,389,244.94; h260 + ch6 ord23 + cooldown doubles now ride ONE SharedWorldClock)
+
+THE USER'S QUESTION (2nd clock question): "do we know if the captured data used for replay contains
+any of this data?" TWO ANSWERS, BOTH DECISIVE. (1) NO GENUINE COOLDOWN ROWS: a shape-scan of the
+capture master AOC-ROTP/fixtures/replay_data.bin (29,010 pkts, YLPR container) found ZERO
+design-id-keyed double pairs + ZERO Quick Wit guid (0x5429E58601CD0000) + no CooldownInst fixture -
+the capture session never entered a cooldown (why this field was guesswork since r111). (2) THE CLOCK
+ITSELF: the h260 value region = [1b][f64 NewGameTime][1b][f64 NewSynchronizedTime] (130 bits). A
+two-double bit-window scan found ALL EIGHT pushes (ch3 bunch bit 252; pkts 23/5128/8807/12400/15994/
+19587/23179/26773). THE LAWS: period 120.0 s EXACTLY (r118's guessed 10 superseded); sync = SERVER
+WORLD-UPTIME seconds (~15.06e6 = 174 days shard uptime) rate exactly 1.0 (not epoch/boot/session);
+game = 9.0 x sync + 39,389,244.94 (mean 8.9998 + sub-second sim skew; NOT the ini 6.0). Cross-
+confirmed in-capture: ch6 GameState window @13957 = 15,055,990.515 (ReplicatedWorldTimeSecondsDouble,
+ord 23, same domain) + StatInt32InstRep rows stamp 15,061,647.568 = THE SAME SECOND as the login h260
+- the genuine stamps EVERYTHING with this one clock.
+
+THE r118 LIVE VERDICT (ClientLogs/AOC.log): pushes SENT + PARSED - the 6-error corrupted burst
+(02:09:47-48, seqs 5004-5039) is the load-storm trio family (r46 warm-up corrupt-then-retransmit),
+NOT push cadence, and NO ch3 cursor collision (flush seeds before the pump starts). Yet display
+stayed frozen '2,784m'. Conclusion: the client ignored our SESSION-SCALE clock claims; the never-
+tried experiment is the GENUINE SCALE.
+
+THE r119 SHIP - ONE-CLOCK LAW: new World/SharedWorldClock.cs (sync = 15,000,000 + host wall seconds,
+rate 1.0; game = 9.0 x sync + 39,389,244.9399627; PushPeriodSecondsGenuine = 120). Wired into ALL
+THREE sites so end - clientNow == duration by construction: (a) h260 BuildSetTimeContent x2 doubles;
+(b) ch6 GameState ord 23 default BuildGenerative paths (GameStateChainEmitter now reads the clock);
+(c) cooldown clock DEFAULT RUNG 'world' (AOC_CH77_COOLDOWN_CLOCK; legacy bootwall/boot/sync/epoch/
+bracket/ladder stay for A/B, no margins on 'world'). Push period DEFAULT now 120 s (knob override;
+0/negative off). Marker bumped to PUSH r119. Pins: SharedWorldClockTests x4 (the law fits the 8-pair
+table itself); rewrote default-rung (world, genuine scale) + SetTime-content (9x+offset law, in-range
+sync) + push-default (120 unset) tests. Stamp **r119**; suite GameServer 736/5/0 (+4), DocTests 9/9.
+NEXT RUN (defaults): GENERATIVE=1 SECONDS=120 -> expect ~'0,120m' + reset 2min = G2-4 CLOSED; if the
+display is STILL frozen-scale-wrong despite genuine-scale pushes, the comparator is client-local for
+the cooldown path -> the banked x64dbg read-BP (I drive, software BPs only) is the one-shot arbiter.
+
+### 2026-12-07 - round r118 (THE USER'S QUESTION FOUND THE MISSING MECHANISM: THE SHARED CLOCK IS A STREAM - FIXTURE h=260 x8 ClientSetTime ON ch3; WE SENT ONCE PER SESSION SINCE PHASE D - NEW KNOB AOC_SETTIME_PUSH_SECONDS)
+
+THE ARCHITECTURAL INSIGHT (user: "the client & server have a shared clock on connection, yes? is
+that timer supposed to be updated, and are we doing that?"): the fixture's ch3 per-channel handle
+tally (phased_responses_decode.txt) reads **h=260 x8 ClientSetTime** across the capture window - the
+genuine re-pushes the shared clock repeatedly. Our emu sends it EXACTLY ONCE at login (Phase D,
+chSeq 959 shape) and never again. The r117 anomaly - the client's comparator clock frozen at a stale
+value the send-moment anchor could not move (error ~51.6k unchanged between runs) - is exactly what
+a never-refreshed sync clock predicts. Engine corroboration: UE's own GameState.
+ReplicatedWorldTimeSecondsDouble/GetServerWorldTimeSeconds + ServerWorldTimeSeconds UpdateFrequency/
+Delta cvars - clock sync is a stream by design. (This does not fully explain the "survives fresh
+logins" strength of the staleness - the read-BP stays banked - but it is the FIRST mechanism that
+predicts the observed insensitivity AND is fixable server-side.)
+
+THE SHIP: knob AOC_SETTIME_PUSH_SECONDS (default 0/off). Post-spawn keepalive pump (1 Hz) re-emits
+BuildSetTimeContent on ch3 every N s (ReliableDelivery + NextReliableChSeq - the spawn-route flush
+already maintains the ch3 cursor). Each push RE-ANCHORS the client clock and refreshes the bootwall
+model ATOMICALLY (BuildSetTimeContent re-records sync + boot-wall at the same instant) so cooldown
+comparisons ride the FRESHEST push. Pin SetTimePushSeconds_Defaults_0_And_The_Knob_Enables_r118;
+stamp r118; suite GameServer 732/5/0 (+1), DocTests 9/9. NEXT RUN (warm client fine):
+GENERATIVE=1 SECONDS=120 CLOCK=bootwall AOC_SETTIME_PUSH_SECONDS=10; wait ~30 s in-world (>=2 pushes
+per the new [Sequencer] >> ClientSetTime PUSH r118 lines), cast twice (>130 s): '0,120m' + reset ~2
+min = G2-4; '0,8XXm' despite push lines => banked x64dbg read-BP as arbiter.
+
+### 2026-12-07 - round r117 (BOOTWALL LIVE: COOLDOWN ENTERS + CLEARS AT EXACTLY 60 s - THE MECHANISM IS PROVEN; '0,862m' DECODED AS THE LAST ERROR TERM (BOX SLEEP SINCE THE CLIENT'S LAUNCH-MOMENT CLOCK FREEZE); ANCHOR MOVED TO THE h260 SEND)
+
+THE r116 LIVE RESULT (user, 2 casts): both entered cooldown and reset at the 60 s mark - the
+server-driven LOCKOUT WORKS end-to-end (ADD paints, frozen comparator accepts the window, scheduled
+REMOVE clears on duration). The display read '0,862m' identically both times. FORMAT LAW nailed from
+the r115 corpus: the bar prints a zero-filled two-group 'N,NNNm' ('0,438m' WAS 438 min; a
+decimal-seconds reading never fits the r115 cluster, integer minutes always does). So remaining =
+862 min => C_model ran 60*862-60 = 51,660 s ~ 14 h 21 m ahead of client-now - the identity of the
+term: the client freezes (wall - QPC) ONCE at ITS PROCESS LAUNCH; r116 sampled the same expression at
+CAST time and ate the overnight sleep (constant within the session because the box stayed awake -
+consistent with everything).
+
+THE SHIP: BuildSetTimeContent ALSO records LastSetTimeBootWallSeconds = (UtcNow - TickCount64/1000)
+AT THE SEND; the bootwall rung prefers the RECORDED anchor (live fallback only pre-login); pin made
+anchor-aware in place. Stamp r117; suite GameServer 731/5/0, DocTests 9/9.
+
+R117 LIVE FOLLOW-UP (2026-12-07, SECONDS=20 per user): BOTH casts entered cooldown and reset at the
+20 s mark - mechanism re-verified at a second duration (ADD paints, scheduled REMOVE clears on the
+server's number). BUT the display read '0,860m' = 860 min AGAIN (862 at the r116 run): the r117
+anchor-at-send moved the error term E by only ~80 s, NOT by the 14 h it was supposed to cancel -
+so the client's frozen clock is NOT anchored at today's h260 push: something stale carries into the
+session (the client process being up across server sessions is the prime suspect - a survives-
+reconnect state exactly like the r107p nameplate paint). Consistency: E(r116) 51,660 vs E(r117)
+51,580 s across runs hours apart also says the error is ~session-invariant, not sleep-accumulating
+this session. DECISIVE NEXT TEST (no code): COLD-START THE CLIENT (fully quit the process), relaunch,
+enter world, cast with SECONDS=120 - if the frozen clock anchors at launch the display must read
+'0,120m' (2 min) and reset at ~2 min; if it reads '0,8XXm' again, the staleness survives process
+restart and the banked x64dbg read-BP on the element fires as the one-shot arbiter. NEXT = THE RE-RUN
+(runbook r117): same command -> expect '0,001m' (1 min in the bar's format; any small residual group
+= launch-to-login sleep, harmless if minutes) + reset at ~60 s. PASS => flip DEFAULTS (clock
+bootwall + AOC_CH77_GENERATIVE ON) + G2-4 close-out: the ch77 GAMEPLAY REPLY program ends with a
+server-authoritative, generative, live-verified cooldown.
+
+### 2026-12-06 - round r116 (THE LADDER CRACKED THE CLOCK: 7 PROBES AGREE +-60s - CLIENT COOLDOWN-NOW = MACHINE BOOT WALL + OUR h260 SYNC PUSH, FROZEN; 'bootwall' CLOCK SHIPPED; ONE VERIFICATION RUN = G2-4)
+
+THE r115 LADDER RUN (user, 8 casts - textbook): all 8 probes PAINTED, every row cleared at exactly
+60 s (the scheduled REMOVE). Solving C = end - 60*displayed-minutes per cast from the MARKER end=
+values: casts 1,2,4,5,6,7,8 land on 1,795,915,057..1,795,915,189 - SEVEN independent probes agreeing
+to +-60 s with NO time trend over the session (514 s of casts) = client-now C is FROZEN. Identification:
+UtcNow - TickCount64/1000 on this box = the machine's boot wall-time (2026-11-28 ~21:40Z) - and C is
+that anchor plus a small offset = EXACTLY the sync double ClientSetTime h260 pushes at login
+(session uptime at the push). THE K-SAGA DECODES COMPLETELY: every r113/r114 'K' (578-640k) was
+machine-uptime-minus-anchor, advancing only while the box stayed AWAKE (the 4.63 h growth over 11.0 h
+was sleep) - which is why no wall/epoch/boot/sync domain ever matched and the anchors never re-seated
+consistently. Cast 3 (bd 700k) painted ~14k past the cluster without solving - banked as a clipped-
+digits artifact (its probe was BEYOND the paint boundary per the cluster; boundary semantics revisited
+only if the bootwall run misses).
+
+THE SHIP: `PcPostOpenPropertyEmitter.LastSetTimeSyncSeconds` (the h260 push value, RECORDED at
+emission) + clock mode `bootwall`: C_model = (UtcNow - TickCount64/1000) + LastSetTimeSyncSeconds -
+both terms server-side on the shared box, NO margin (start never gates the paint; display lands ON
+the duration). Pin `Bootwall_Clock_Is_BootWall_Plus_The_Pushed_SetTime_Sync_r116`; stamp r116; suite
+GameServer 731/5/0 (+1), DocTests 9/9 (after un-backticking one token in a doc note). NEXT = THE FINAL VERIFICATION RUN (runbook r116):
+CLOCK=bootwall SECONDS=60, two casts -> ~1m display + ready at ~60 s = PASS -> flip the DEFAULT to
+bootwall + G2-4 close-out (default ON at the real duration + PLAN/STATUS/memory). The ch77 GAMEPLAY
+REPLY program (r111-r116) closes one run away.
+
+### 2026-12-06 - round r115 (REGROUP AT THE USER'S CALL: CAST 5 ELIMINATED BOOT - 6th DOMAIN; THE BAR-TEXT CHANNEL IS RETIRED AS EVIDENCE; THE PROBE LADDER MEASURES K MODEL-FREE FROM PAINT/NO-PAINT ONLY)
+
+THE LEDGER (honesty first, per the user's "we're not making progress - regroup?"): five live rounds
+(r114..r114e) tried to infer ONE scalar - the client cooldown comparator-now C - from clipped bar
+digits against shifting offline models. Cast 5 (CLOCK=boot PROVEN on the server via the truth lines)
+painted NOTHING = boot eliminated; the pipeline itself was again PERFECT (consumed +18 ms, zero real
+errors). The digits cannot carry this weight: clipped containers, transcription, per-session anchor
+re-seating, and my r114d "8-digit" reinterpretation was itself WRONG (cast 1's visible tail '0,382'
+fits '10,382' exactly). WHAT STANDS THROUGH ALL OF IT: the KEY law (design-AbilityId rows consumed;
+ADD paints / REMOVE clears - r113 live), the full generative wire mechanics (element/window/handle/
+carrier), the ch77 identity half (G2-2), the CLI knobs + truth lines, and a 729/5/0 green suite.
+
+THE r115 PIVOT (user chose it): measure C with the ONE signal that never lies - PAINTS vs NOT (a
+single comparison C < end). NEW clock mode `ladder`: start = 0 ALWAYS (re-read of the matrix: casts
+1-3 painted with start far ABOVE C, so start never gates the paint), and the Nth cast emits
+end = epoch_now - table[N]; the paint set {bd < K = epoch - C} is MONOTONE in the backdate, so the
+Y/N pattern BOUNDS K with zero arithmetic against rendered numbers. Default table 0/400k/700k/550k/
+625k/660k/640k/630k bisections the cast 1-3 anchor zone; probe 0 is the CONTROL (must paint or the
+session regressed - abort + report). `AOC_CH77_COOLDOWN_LADDER=0,400000,...` overrides the table for
+round 2 with NO rebuild. THE RUN: one world entry, 8 casts >=70 s apart (scheduled REMOVE clears each
+row at 60.2 s), report only the Y/N sequence (+ the marker end= values from the console if handy) -
+docs/RUNBOOK-batch-r111.md r115 section. NEXT after the bound: emit end = C + 60 -> a REAL ~1-minute
+sweep = G2-4 (default ON + close-out). If K lands outside the grid: round-2 ladder, one knob change.
+Stamp r115; suite GameServer 730/5/0 (+1 pin), DocTests 9/9 (after the backtick-path hygiene fix).
+
+### 2026-12-06 - round r114e (CAST 4: SYNC DOMAIN ELIMINATED - NOTHING PAINTED WITH CLOCK=sync PROVEN ON THE SERVER; SURVIVING MODEL = MACHINE BOOT SECONDS, THE ONLY CLOCK THAT FITS ALL FOUR ABILITYID-KEYED CASTS; DEFAULT -> 'boot' + WINDOW-ENTRY MARGIN)
+
+THE CAST-4 DATA (user): truth lines proved `CLOCK=sync EPOCH_OFFSET=0` on the server process; the
+spell NEVER entered cooldown. A CLEAN elimination: the sync window [~uptime, +60] does not contain
+the client's comparator-now. THE MATRIX (only the ABILITYID-keyed rounds count - r113 closed the key
+law; all r111i-l clock verdicts ran guid-keyed = INERT, including r111j's boot-seconds DEATH): with
+client-now ~= MACHINE BOOT SECONDS (~622k s, box booted ~Nov 29) every observation fits AT ONCE -
+epoch windows PAINT with display (end-C)/60 ~ 29.9 MILLION min = the clipped 8-digit tails the user
+read three times (offset shifts stay invisible inside 8 digits - why cast 3 looked offset-invariant);
+the sync window is FAR past (C ~ 622k >> 260) = nothing; the bracket paints forever until our REMOVE.
+(The ClientSetTime domain insight of r114d STANDS as a finding about the world clock - it just is not
+the cooldown comparator's clock.)
+
+THE SHIP: `AOC_CH77_COOLDOWN_CLOCK` default `sync` -> **`boot`** (TickCount64/1000 - same box, same
+origin as UE `FPlatformTime::Seconds`) + `WindowEntryMarginSeconds = 10.0` backdating the boot/sync
+start (receipt can never read "not started yet", r111o law; a 60 s sweep displays ~50 s). Pins
+re-pinned: `SyncNowSeconds_Defaults_To_Boot_Seconds_r114e_And_Sync_Explicit_Rung_Honors_The_Margin`,
+the sync-arm margin fix in `EpochOffsetSeconds_...`, `CLOCK=boot` in `EffectiveSettingsLine_...`.
+Stamp r114e (short); suite GameServer 729/5/0 (unchanged - pins re-pinned in place), DocTests 9/9, Protocol 154, Services 45, Store 6, Tether 19. NEXT = BOOT-DISCRIMINATOR RUN
+(runbook r114e): ~50-60 s TICKING sweep = BOOT IS THE DOMAIN + first-ever client-side expiry datum
+(does it self-clear before the 60.2 s REMOVE?) -> G2-4; clipped digits = filetime ladder re-opens
+KEY-VALID (`CLOCK=filetime_ms`); nothing = report verbatim (window-semantics revisit).
+
+### 2026-12-06 - round r114d (CAST 3: PARAMS PROVEN ON THE SERVER, STILL CLIPPED -> DIGIT FORENSICS CLOSED; THE CLOCK DOMAIN ROOT-CAUSED TO OUR OWN ClientSetTime PUSH; COOLDOWN NOW EMITS IN THAT DOMAIN, DEFAULT `sync`; STAMP COMPACTED)
+
+CAST 3 VERDICT (r114c): the TRUTH LINES did their job - `CMDLINE:` carried all three tokens and
+`EFFECTIVE COOLDOWN: ... SECONDS=60.0 CLOCK=epoch KEY=abilityId EPOCH_OFFSET=639540` proved the
+server resolved them - yet the bar read a clipped "?0,438m" AGAIN. The "read M off the bar" program
+is EXHAUSTED: three readings (~10,382m / ~10,660m / ~10,438m) were offset-INVARIANT to a degree no
+anchor model fits.
+
+THE INSIGHT (offline, same night): the container clips the LEADING digits and we kept interpreting
+"?0,382m" as ~10,382 MINUTES - the user's own report was "the FIRST PART of the number is cutoff".
+Refit as EIGHT-digit values: remaining = (epoch_end - C)/60 ~ 19-30 MILLION min for C ~ small - every
+reported clipped shape is consistent within transcription error, while the "K ~ 620k min invariant"
+reading never was. And C ~ small is no coincidence: the client's `GetSynchronizedTimeSeconds` IS OUR
+OWN `ClientSetTime` (h260, `BuildSetTimeContent`, generative since r63): sync = session uptime
+seconds (the genuine fixture's 15,061,647 = a world-uptime value, same DOMAIN, never wall-clock; the
+ch6 GameState clock shares the source via `SessionUptimeSeconds`). Our cooldown doubles rode
+Unix-epoch the whole program: every "K" was the gap between OUR OWN two pushes, re-anchored at every
+host restart - unmodelable BY CONSTRUCTION (retroactively voids the r111i-l ladder AND the r114
+calibration design - historical evidence stands, their interpretation is superseded).
+
+THE SHIP: `AOC_CH77_COOLDOWN_CLOCK` default `epoch` -> **`sync`** in `SyncNowSeconds` /
+`DurationInClockUnits` / `EffectiveSettingsLine` (start = `PcPostOpenPropertyEmitter.SessionUptimeSeconds`,
+end = start + duration, x1 scale; bracket/epoch/boot/filetime* stay explicit rungs);
+`EpochOffsetSeconds` doc RETIRED (knob kept, default 0); BUILD STAMP COMPACTED to one line per user
+feedback (round history lives here, not in the stamp). Tests re-pinned in place:
+`SyncNowSeconds_Defaults_To_The_ClientSetTime_Sync_Domain_r114d`, the sync-scale offset arm in
+`EpochOffsetSeconds_Defaults_0_...`, and `CLOCK=sync` in `EffectiveSettingsLine_...`.
+NEXT = VERIFICATION RUN (runbook r114d section): `AOC_CH77_GENERATIVE=1 AOC_CH77_COOLDOWN_SECONDS=60`
+(no offset, no clock arg) -> expect ~`1m` TICKING down to ready at ~60 s = the sweep is server-driven
+in the client's OWN clock domain -> G2-4 (flip default ON + close-out). Paints-but-static = report
+(pins the per-frame-clock half); a wall of digits STILL = report verbatim -> banked x64dbg read-BP on
+CooldownSynchronizedEndTime. Stamp r114d; suite GameServer 729/5/0 (unchanged - pins re-pinned in place), DocTests 9/9.
+
+### 2026-12-05 - round r114 (THE COOLDOWN KEY IS CLOSED - DESIGN ABILITYID CONFIRMED LIVE; the CLOCK gets a self-calibrating offset; ALL ch77 knobs unified onto the command line)
+
+THE r113 LIVE VERDICTS (user, three legs): B (AbilityId key + epoch + 60 s) displayed cooldown "9644m",
+never returned (the 60.2 s REMOVE was not waited out); A (AbilityId key + bracket) PAINTED the cooldown
+("7968m" - bracket length is meaningless by design) and returned to ready AFTER 8 SECONDS = our REMOVE;
+C (guid key + bracket) showed nothing. **KEY LAW CLOSED: the client's Cooldowns array consumes rows
+keyed by the CLIENT'S OWN DESIGN AbilityId (0x5429E58601CD0000) - our ADD paints the bar and our REMOVE
+clears it: the FULL server-driven cooldown lifecycle WORKS. Runtime-guid-keyed rows are inert** (two
+witnesses: Leg C + the r111q guid-keyed bracket; A alone clinches engagement even if C's session missed
+the BC730FF1 grep and emitted nothing). THE CLOCK FINDING: displayed_remaining = our_end - client_now;
+B's 9644m for end = epoch + 60 s puts client_now ~= epoch - 578,580 s (~6.7 days, fits a boot-epoch
+anchor: displayed = uptime + duration) - every r111i-l clock-domain verdict was measured under the
+INERT guid key and is moot. THE r114 SHIP: (1) PARAMETER UNIFICATION (user standing instruction 2026-12-05:
+command-line args, not env vars, so no clean-console sessions are needed): all five cooldown knobs
+(SECONDS/CLOCK/KEY/REMOVE/EPOCH_OFFSET) become CommandLineArgs entries read via GetCommandLineArg
+(precedence CLI > env > default; env fallback retained for historical runbook lines);
+`CooldownSecondsFromEnv()` -> `CooldownSeconds()`; every active arg echoes at startup
+`[HOST] NAME -> value`. (2) `AOC_CH77_COOLDOWN_EPOCH_OFFSET` (seconds, subtracted from SyncStart/End,
+domain-scaled; bracket mode unaffected) = SELF-CALIBRATION: cast 1 at offset 0 READS the error K off
+the bar (displayed minutes M), restart with offset = M*60 - duration; a ~60 s sweep on cast 2 =
+SERVER-AUTHORITATIVE COOLDOWN ACHIEVED -> G2-4 (default-ON at the real 8 s duration + close-out);
+8 s = prediction drives after all; any other number = the two displayed values pin the domain RATE.
+Pins: `EpochOffsetSeconds_Defaults_0_Shifts_The_Sync_Clock_Bracket_Ignores_r114`,
+`CooldownSeconds_Defaults_To_8_And_The_Knob_Overrides_r112_r114` (renamed). Stamp r114; suite GameServer
+727/5/0, DocTests 9/9. CAST 1 RAN 2026-12-06 06:20Z (r114 build): the CLIENT LOG closed the loop - `Sent RPC ...
+ServerTriggerAbility [76.6 bytes]` -> **+17 ms** `FastArrayDeltaSerialize for CooldownInst` (both
+carriers) + `Recreating Items map ... Items.Num: 1` + ZERO `Mismatch read`; the bar displayed
+"?0,382m" (leading digit clipped) = **10,382 m** => K ~ 622,860 s (grew from r113 Leg B's 578,580 as
+the anchor model predicts; anchor identity stays empirical - the calibration does not depend on it).
+r114b FOLLOW-UP: the user's cast-2 start failed on the `<M*60-60>` FORMULA PLACEHOLDER in the runbook
+(my fault) AND the pair-only `NAME value` parsing ignored `NAME=value` - shipped
+`GameServerHost.FindArgValue` (accepts BOTH spellings, pair wins, exact case) + `GameServerHostArgTests`
+pin + startup echo verification; stamp r114b; suite GameServer 728/5/0, DocTests 9/9. NEXT = CAST 2:
+`dotnet run --project src/Aoc.Server -- AOC_CH77_GENERATIVE=1 AOC_CH77_COOLDOWN_SECONDS=60
+AOC_CH77_COOLDOWN_EPOCH_OFFSET=622860` - ~1 m displayed + cleared on our 60.2 s REMOVE =
+SERVER-AUTHORITATIVE COOLDOWN ACHIEVED -> G2-4 (default-ON at the real 8 s duration + close-out);
+any D minutes = iterate (new offset = previous + D*60 - 60).
+CAST 2 RAN 2026-12-06 17:21Z (r114b, client log mined): row pipeline PERFECT again (`Sent RPC ...
+ServerTriggerAbility [76.6 bytes]` -> +16 ms `FastArrayDeltaSerialize for CooldownInst` both carriers +
+`Items.Num: 1` + ZERO `Mismatch read`) BUT the bar still showed a clipped 5+-digit number - the display
+was the UNSHIFTED `K + duration` (with offset 622,860 applied it would have read ~279 m, no clipping) =>
+**EPOCH_OFFSET never reached the server process** (GENERATIVE still reaching it - a stale env leak, which
+is exactly what masked the failure). Also learned the anchor is NOT wall-1:1 (K grew 4.63 h over 11.0 h
+real between casts) -> re-read M every session before computing the offset. **r114c SHIPPED: the two
+TRUTH LINES** - `[HOST] CMDLINE:` (the exact process command line; args sent to the wrong process - e.g.
+the game launcher's client args - simply are not there) and `[HOST] EFFECTIVE COOLDOWN: GENERATIVE=..
+SECONDS=.. CLOCK=.. KEY=.. REMOVE=.. EPOCH_OFFSET=..` (the RESOLVED set after CLI>env>default, so leaks
+are visible too); pin `EffectiveSettingsLine_Reflects_The_Resolved_Knobs_r114c`; stamp r114c; suite
+GameServer 729/5/0, DocTests 9/9. NEXT = calibration re-run (docs/RUNBOOK-batch-r111.md r114c section):
+paste the 4 verification lines (STAMP r114c / CMDLINE has all three AOC_CH77_* tokens / EFFECTIVE
+EPOCH_OFFSET=<N> / the bar), then ~1 m + on-schedule clear = SERVER-AUTHORITATIVE COOLDOWN -> G2-4.
+
+### 2026-12-04 - round r113 (THE r112 RUN STILL MEASURED THE OLD KEY: SHADOWING + SESSION-VARIABLE runtime guids; priority inverted - the AbilityId key NOW gets tested)
+
+THE RESULT (user, r112 legs A+B): the spell never entered cooldown. The server console proved WHY: every
+cast was caught by the OLD r29 guid detector (`<< ** ServerTriggerAbility ... abilityGuid=0x3EF01A9DF10F73BC`)
+and both legs emitted `COOLDOWN ADD GENERATIVE r112 (key=0x3EF01A9DF10F73BC designGuid ...)` - the new
+AbilityId path NEVER RAN (the guid loop matched first and the `!emittedCooldown` guard silenced it):
+**the key hypothesis was never exercised**. THE TWO NEW LAWS, pinned from the verbatim seq-862/863/918 hex
+(`RealBarCast_Carries_Both_Ids_And_Runtime_Guid_Is_SessionVariable_r113`): (1) COEXISTENCE - the real
+bar-cast bunch carries the runtime ability guid at byte 12 AND the stable DESIGN AbilityId
+0x5429E58601CD0000 at byte 21 (instance dword 29; the 3->5->7->9->11 step law re-confirmed deep in the
+session) - the two "trigger-id forms" are NOT disjoint. (2) SESSION-VARIABILITY - the byte-12 guid's LOW
+DWORD IS PER-SESSION (0x3EF01A9C230AB47C in the earlier client-log session vs 0x3EF01A9DF10F73BC in this
+one; the r29f "per-weapon, re-arm" note was really per-session): the `BC 73 0F F1` grep is
+session-fragile, AND whenever the family DID match, r29 echoed the guid THE CLIENT ITSELF SENT - so the
+r111i-l clock verdicts were measured under the RUNTIME-GUID hypothesis (P2) and their elimination logic
+may stand (r112 validly adds epoch-seconds-dead under P2, 8 s AND 60 s durations); the DESIGN-ABILITYID
+hypothesis (P1 - r112's actual bet) remains UNTESTED. THE FIX SHIPPED (all behind AOC_CH77_GENERATIVE,
+default off): `GameServer.cs` PRIORITY INVERT (TryDetectBarTriggerAbilityId checked FIRST, the guid loop
+is the guid-only-bunch fallback) + env `AOC_CH77_COOLDOWN_KEY=guid` (`CooldownKeyPrefersGuid()`) forces P2
+keying in the same build - the two keying hypotheses are now ONE ENV APART and bracket mode arbitrates
+engagement for each. Marker `COOLDOWN ADD GENERATIVE r113 (key=... abilityId ...` = proof-of-run. Stamp
+r113; +2 pins (coexistence/session-variability + the env override), stale `..._Disjoint_From_GuidFamily`
+name retired; suite GameServer 726/5/0, DocTests 9/9. NEXT = the r113 three-leg run in
+docs/RUNBOOK-batch-r111.md (Leg B authority / Leg A bracket-P1 / Leg C bracket-P2; the verdict matrix ends
+in either G2-4 server-authority, a bounded domain hunt, or the client-local close-out).
+
+### 2026-12-04 - round r112 (THE SERVER WAS NEVER SILENT - DETECTOR BLINDNESS + the cooldown KEY was an uncaptured inference; fixes shipped, discriminator run owed)
+- USER CORRECTION + client LogNetTraffic proof (ClientLogs/AOC.log): every cast reached the server as a ch19
+  reliable AoCAbilityComponent::ServerTriggerAbility ([76.6B]=613b seq 469/470/471 = the '1'-key casts,
+  [54.6B]=437b seq 468 first-press), right after ServerClientIsReadyToPhaseIn seq 467. The r111q 'server
+  silent' matrix was WRONG - it was DETECTOR BLINDNESS (the entry below is kept only as a superseded record).
+- DECODE (Debugging/r112_trigger_decode.py): the 613b trigger names Quick Wit by DESIGN AbilityId
+  0x5429E58601CD0000 = u64 at byte 21 (ActionbarSlotTable e0; design family 0x5429E586...), instance id in the
+  dword right after (steps 3/5/7). The BC730FF1 runtime-guid family is ABSENT at every byte/bit offset in both
+  bit orders -> the r29 byte-grep never fired on a real bar-spell cast, so GENERATIVE never emitted on the
+  sweeping casts (it only ever fired on the seq-958 first-press F10F73BC form).
+- KEY FINDING: the genuine Cooldowns capture is ZERO bits (law-form), so CooldownInst:AbilityGuid =
+  0x3EF01A9DF10F73BC was an r49 INFERENCE, never captured. Live trigger + action-bar key Quick Wit by the
+  AbilityId -> every r111 ADD was likely mis-keyed (the fast-array delta was accepted structurally, Items.Num++
+  but never matched the predicted entry = 'never cools'). This VOIDS the r111i-l clock-domain eliminations
+  (they measured a mis-keyed no-op, not the domain).
+- CLIENT CooldownInst schema CONFIRMED (LogRep AddPropertyCmd): {Int64Property AbilityGuid, DoubleProperty
+  CooldownSynchronizedStartTime, DoubleProperty CooldownSynchronizedEndTime} - our element shape is right.
+- SHIPPED r112 (ALL behind AOC_CH77_GENERATIVE default OFF): Abilities.TryDetectBarTriggerAbilityId (byte-scan
+  the design-AbilityId form; disjoint from BC730FF1) + GetDesignAbilityName; GameServer.cs SINGLE emission path
+  EmitGenerativeCooldownReply(cooldownKey) fired by EITHER trigger form (per-bunch emittedCooldown guard); the
+  design-AbilityId form ECHOES the client's OWN AbilityId (no canonicalization - design ids carry no prediction
+  offset); AOC_CH77_COOLDOWN_SECONDS env (default 8) + the expiry REMOVE delay now follows it; stamp r112.
+  Pins: GameplayCooldownReplyEmitterTests +2 (AbilityId detected @byte21 + disjoint-from-guid; CooldownSecondsFromEnv).
+- USER FORK DECISION: (B) SERVER-AUTHORITATIVE (not the client-local close-out).
+- NEXT (runbook r112 section): Leg A AOC_CH77_GENERATIVE=1 only -> expect NEW 'ServerTriggerAbility
+  (design-AbilityId form)' + 'COOLDOWN ADD GENERATIVE r112 (key=0x5429E58601CD0000 abilityId ...)' lines (proves
+  the detector now sees the real casts). Leg B discriminator AOC_CH77_COOLDOWN_SECONDS=60 -> bar 60s = OUR row
+  drives the sweep (authority achieved + epoch domain right -> G2-4 flip ON); bar still 8s = client prediction
+  overrides; instant-clear/error = right key wrong domain, resume the ladder WITH the corrected key.
+- HONESTY: November no-rows baseline also showed no sweep (state delta unknown); the r111o heap datum
+  (bExpiredOnClient=0 on every element) still argues the array may not be the sweep source at all - Leg B is the clean arbiter.
+
+<!-- SUPERSEDED 2026-12-04 by r112: the 'ZERO server participation / server silent' framing below is WRONG. The casts arrived as ch19 ServerTriggerAbility EVERY time; the r29 BC730FF1 detector was simply blind to the design-AbilityId trigger form. Kept as a record, not truth. -->
+### 2026-12-04 - round r111q-live2 (BEHAVIOR MATRIX: the working sweep had ZERO server participation - cooldown looks CLIENT-LOCAL; keepalive-crash hotfix)
+
+- Matrix (one night): the ONLY cast where the server detected the trigger and emitted a Cooldowns
+  row (clean epoch, end-start EXACTLY 8.000) showed NO cooldown - and that session later timed out
+  to char select. Every cast that DID sweep (stuck-8s once, then PERFECT 8->0 twice) had the server
+  silent: no ServerTriggerAbility received, nothing emitted. Leading hypothesis (pending the clean
+  GENERATIVE 0/1 A/B): the Quick Wit sweep is client-local, and our replicated row was actively
+  suppressing it - retroactively explaining r111i-r111q ("every round we emitted, every round no
+  cooldown"). Kept honest by the November baseline (no rows EVER, also no sweep) - an open
+  contradiction: something in current client/account state differs.
+- x64dbg session 2 (software BPs only, anchors live-byte-verified): the two AoCExpression cooldown
+  tails (0x6A56F2C/F41 + f32 result 0x6A56F2E; mirror 0x6A486CC/E1/CE) - ZERO hits on cast+hover =
+  the bar does NOT consume via AoCExpression. The CooldownInst delta serializer sub_59D0030
+  (thunk: Cooldowns member @ component+0x108) also zero hits even on an emitted cast.
+- SERVER BUG FIXED: the post-spawn keepalive loop `break`ed on ANY exception - one transient fault
+  permanently stopped keepalives -> client timed out to char select (observed live). Now
+  logs-and-continues. GameServer builds 0 errors (full suite rerunning).
+- RUNBOOK "r111q-LIVE2 + DEBUG SESSION 2" carries the matrix table, the forensics and the decisive
+  A/B procedure. G2-3 is now an EMPIRICAL question (does the client need us at all?), not a
+  clock-domain question.
+
+### 2026-12-03 - round 111q (offline ship between live rounds: BRACKET engage detector + r111p_drive.py software-BP automation)
+
+- r111q SHIPPED (stamp r111q): env `AOC_CH77_COOLDOWN_CLOCK=bracket` emits the element window
+  [0, `BracketWindowEnd` = 1e19) - CONTAINS every candidate clock (QPC/TSC 7e12-2e15, FT-ms/us,
+  epoch-us, FT-ns 1.344e18, epoch-ns 1.796e18) - so the verdict is TWO-SIDED by construction (the
+  r111o window-semantics law made the point ladder un-convergeable): bar grays/holds = the consumer
+  DOES evaluate our replicated rows -> bracket-halving bounds the domain run by run; bar unchanged =
+  second witness (with the r111o bExpiredOnClient=0 heap datum) that the array is NOT the sweep
+  source -> the resource theory + the r111p virtual body become decisive. Pin
+  `Bracket_Mode_Is_A_Whole_Domain_Engage_Detector_r111q`; runbook section "r111q ALTERNATIVE
+  INSTRUMENT" carries the procedure.
+- r111p automation: `Debugging/r111p_drive.py` drives the software-BP session over the x64dbg-MCP
+  HTTP endpoint (hello/base/arm/wait/harvest -> prints "VIRTUAL RVA = RDI - base"/armvirtual/
+  harvest2/run/clear/raw); SOFTWARE breakpoints only (the r111o crash law) + UE4SS inert mandate.
+  `x64_http.py` copied into the repo Debugging/ dir (both drivers version-kept).
+- Hygiene: the dead r111o watchpoint-watcher shell stopped. Suite GameServer 722/5/0
+  (the +1 = the bracket pin), DocTests 9/9.
+
+- **r111q LIVE VERDICT 2026-12-03 = NOT ENGAGED (the two-sided verdict delivered its negative).**
+  Wire exact (`start=0.000 end=1e19 endLE=003D9160E458E143`, fresh binary proven by the bracket
+  values themselves). User: "spell greyed out momentarily ~1 second, no timer" - but an engaged
+  bracket MUST STICK (1e19 unreachable), so the flicker cannot come from our doubles; reading =
+  client press-prediction, second witness (with bExpiredOnClient=0) that the bar never consumes
+  our rows. Prime suspect reframed = LOOKUP-KEY MISMATCH: the IDA-verified expression call sites
+  pass RDX = a resolved key into the +0x648/+0x650 virtuals - our design-guid rows may simply be
+  queried under a different key domain. Bracket CLOSED. ANCHOR FIX (prevented a burned session):
+  the banked call-site 0x6A57481 was WRONG (epilogue); real = 0x6A56F2C/0x6A56F41 calls +
+  0x6A56F2E XMM0 float result (mirror 0x6A486CC/0x6A486E1/0x6A486CE); r111p_drive.py arms all six
+  and captures RDI-virtual-RVA + 32B key dump + XMM0 in ONE pause.
+
+### 2026-12-03 - round 111o-live (HW-READ session: elements CAPTURED in heap + verified vs SDK; debugger itself aborted; r111p redo = software-BP plan banked)
+
+- Live heap proof: both carrier arrays held the elements at 0x38 stride; EVERY field read back byte-exact (guid/Triggered=1/Initial=8e7/start/end/Charges=1). KEY SEMANTIC DATA: bExpiredOnClient stayed 0 on all elements ~20 min after cast — no expiry verdict ever ran over the rows (consistent with not-started-or-unwatched); PredictionState 1 on the pawn comp vs 0 on the ghost (per-carrier local residue).
+- CRASH FORENSICS: CrashDumps/x64dbg.exe.39504.dmp = 0xC0000409 fastfail-code-1 = x64dbg called abort() itself; the game died on detach with the debugger — our wire data exonerated; suspects = the 4 hardware DR watchpoints x MCP event path (historic UE4SS VEH/DR interference pattern). UE4SS proxy now INERTED for all debugger sessions (also closes the dead probe program).
+- r111p REDO (runbook): software-BP ONLY — BP module+0x6A57481 (the call to vtable+0x648 inside expression get_remaining_ability_cooldown; RDI = the runtime virtual) -> one cast/hover names the virtual RVA -> BP the virtual -> RIP+xmm capture -> IDA decompile = the FULL clock + expiry law in one function. Driver: Debugging/x64_http.py (plugin HTTP 10.10.10.10:3000/mcp). UTF-16 + FName-index static pinning re-confirmed dead (pool-neighbor hits only).
+
+### 2026-12-02 - round 111o (LADDER RETIRED via IDA dig; x64dbg HW-READ instrument shipped)
+
+- RUNG 2 FORENSICS: the filetime_ms paste was TICKS-scale (start 1.344e17, gap 8e7) = rung 3 ran accidentally and DIED (consumed clean, no sweep); filetime_ms never delivered; NOT re-run.
+- SEMANTICS LAW: a dead rung proves only client-now NOT-IN [start,end) - a start ABOVE the clock (not-started) ALSO paints nothing; the ladder cannot decide WHICH -> point-sampling retired at six domains.
+- IDA DIG (AOCClient .i64 on disk, imagebase 0): property names exist only as embedded FName-pool strings (CooldownSynchronizedEndTime 0xb29f068, bExpiredOnClient 0xb29f178, GetSynchronizedTimeSeconds 0xb398dc8), ZERO code xrefs; reflection tables 0xd3xxxxx = {classStaticGetter, name, meta} with NO native pointers (UTF-16 + FName-index-immediate scans also empty) -> comparator not statically pinnable. Consumer chain mapped: AoCExpression registry sub_63E82A0 registers get_remaining_ability_cooldown = sub_6A56D80 / get_initial_ability_cooldown = sub_6A48520; both call AbilityComponent VTABLE +0x648 (remaining) / +0x650 (initial); bar path = AAoCPlayerController::GetActionbarCooldownPercent + UActionBarSlotBase::HandleCooldown (BP).
+- r111o SHIPPED (stamp r111o): markers print startLE/endLE (little-endian double = paste-ready x64dbg heap-search pattern, WireHex + pin WireHex_Is_The_LittleEndian_Bytes...); AOC_CH77_COOLDOWN_REMOVE=0 suppresses the +8.2 s REMOVE so the element survives the session; runbook r111o section = full HW-READ session procedure (bphws A,r,8 on the endLE hits; log RIP+compared-operand+stack; the compared value NAME the domain). Cooldown suite 10/10.
+
+### 2026-12-02 - round 111n-live RUNG 1 (epoch_ms) RAN + DIED CLEAN — the valid ms test: markers showed start=1.796e12 and end-start=8000.000 exactly (duration scaling proven live, fresh binary), consumed clean on both carriers, bar UNCHANGED — client sync-now EXCEEDS 1.796e12. Five domains dead (session-~0/boot/epoch-s/FT-s/epoch_ms); NEXT = env-only rung 2 filetime_ms (~1.344e13, gap 8000), then rung 3 filetime_ticks (~1.344e17, gap 8e7); both dead = wire-value space formally EXHAUSTED — offline IDA dig (bExpiredOnClient writer via the sub_59D0030 caller chain, .i64 on disk at Win64/AOCClient-Win64-Shipping.exe.i64) + at most one x64dbg BP session
+
+### 2026-12-01 - round 111n (G2-3 Q3 ladder VOID-CHECK: the r111m epoch_ms round shipped end=start+8 UNITS = an 8-MILLISECOND cooldown — its instant-clear proved nothing; duration now scales with the clock units + filetime_ticks (1.344e17) added; pins 9/9, stamp r111n; ladder epoch_ms -> filetime_ms -> filetime_ticks, all env-only on this build; all dead -> IDA dig + one x64dbg BP)
+
+ r111l filetime-seconds DEAD too = FOUR seconds domains eliminated LIVE; MILLISECONDS family shipped into the env switch)
+
+- r111l RAN (filetime, start/end ~1.337e10 delivered exactly, consumed clean, zero Mismatch): bar behavior UNCHANGED — client "now" exceeds 1.337e10. Re-audit: every observation is ALSO true for a MS-scale sync clock (epoch-s/FT-s/boot/session are all ancient past at ms-now) — the MILLISECONDS family was never sent. ICS flavor supports it (the entire launcher web API is ms-stamped).
+- r111m SHIPPED: SyncNowSeconds env now epoch|boot|filetime|epoch_ms|filetime_ms (pins extended, cooldown suite 8/8; stamp r111m; markers r111m). NOTHING else touched — carrier/element/guid laws stay CONFIRMED, client tree untouched, no probe tooling this round.
+- LADDER: (1) epoch_ms run -> sweep = domain found, flip default + G2-4; (2) dead -> filetime_ms rerun (env-only); (3) both dead = wire-value space FORMALLY EXHAUSTED -> offline IDA dig (bExpiredOnClient writer via sub_59D0030 caller chain; no log-string breadcrumbs exist) + at most ONE x64dbg BP session. ZERO further live guessing.
+
+round 111k-live + PROBE CLOSE (G2-3 Q3: epoch delivered EXACTLY, behavior unchanged; in-process UE4SS measurement abandoned)
+
+- r111k RAN three times (4 rounds total counting the i6 crash): every COOLDOWN ADD carried the canonical guid + epoch doubles (start=1796151742.214); QuickWit still instantly recastable; wire layer stays PERFECT (24 consumptions/session, zero Mismatch, clean exits).
+- THE PROBE PROGRAM (R111KCooldownProbe, 7 iterations i1-i6): v4.0.0 migration fully mapped (scripts/main.lua layout, RegisterTimerCallback/import gone, async ENUMERATION-ONLY law) but the game-thread path AVs TWICE at the identical UE4SS.dll+0xB0C10E while entering the world (i3: mid spawn after 52 s of working reads; i6: first worker tick, settled-heuristic defeated by mid-load component counts). Deterministic fork incompatibility — in-process probing PERMANENTLY DEAD HERE.
+- GAME TREE RESTORED: mods.txt probe : 0 (dir kept for the record until close-out), HookEngineTick=0 both settings.ini copies, console 0; optional: rename dwmapi.dll back to inert.
+- NEXT (r111l, runbook r111l section): AOC_CH77_COOLDOWN_CLOCK=filetime ladder run (NO rebuild, NO client tooling). Sweep engages => FILETIME is the domain (flip default, G2-4). Instant-clear => all named domains eliminated LIVE; move to the offline IDA dig (OnPostReplicatedCooldownAdd / bExpiredOnClient writer; name strings survive in this build) and at most ONE x64dbg BP session.
+
+round 111k (G2-3 Q3 cooldown CLOCK: epoch basis + UE4SS clock probe; domains boot/world ELIMINATED; LIVE RUN OWED)
+
+- r111j LIVE VERDICT (above): canonical guid DELIVERED EXACTLY (zero phantoms - CANONICAL-GUID   LAW CONFIRMED at the wire layer) + boot-seconds doubles in the thousands + behavior UNCHANGED   (4 casts in ~13 s, no sweep, no block). Decisive elimination: the element now reaches a clock   comparison and EXPIRES -> client sync-now > boot-seconds(740,630+).
+- CLOCK SURFACE pinned offline: `GetSynchronizedTimeSeconds` string -> UAoCGameplayStatics   (BlueprintFunctionLibrary, BlueprintCallable, takes WorldContextObject); engine-side   GetServerWorldTimeSeconds + cvars ServerWorldTimeSecondsDelta/UpdateFrequency (the ack-header   server-time protocol); FCooldownInst fields bExpiredOnClient + PredictionState (RepSkip = the   client's own expiry/merge state). bCooldownPersistenceDirty => wall-clock domain.
+- STATIC-ADDRESS routes CLOSED (banked so we do not retry): the repo-root idc/dd64 'symbols' are   heap-object/script-bytecode pointers from the dumper run (idc functions = UFunction::Script   arrays - NOT code; dd64 = heap-minus-base offsets), the mirror table entries near the name   strings carry no code pointers, and UE4SS RegisterHook is BROKEN on this fork (mods.txt   2026-11-23 law). The decisive instrument = poll-only UE4SS Lua.
+- SHIPPED r111k (gate AOC_CH77_GENERATIVE still DEFAULT OFF): GameplayCooldownReplyEmitter.  SyncNowSeconds() default UNIX EPOCH SECONDS + env AOC_CH77_COOLDOWN_CLOCK=epoch|boot|filetime   kill-switch (domain reruns WITHOUT rebuild); call-site + markers r111k (start/end printed);   BUILD STAMP r111k; UE4SS mod R111KCooldownProbe INSTALLED+ENABLED (Mods/R111KCooldownProbe/  mod.lua + enable.txt + mods.txt line; READ-ONLY 400ms poller, every call pcall-wrapped, no   hooks; logs [R111KP] ARRAY ... EXPIRED=/PRED= on change + [R111KP] CLOCKS sync= srvWorld=   ~5s heartbeat into UE4SS.log).
+- OFFLINE ARBITRATION: new pin SyncNowSeconds_Defaults_To_Unix_EPOCH_Seconds_And_The_Kill_  Switch_Selects_Boot (epoch range + boot<epoch/100 domain-distinctness); GameplayCooldownReply  EmitterTests 8/8; suite GameServer 719/5-skip 0-fail.
+- NEXT (user run, runbook r111k section): stamp r111k check; PROBE CHECK = UE4SS.log shows   '[R111KP] R111KCooldownProbe loaded' at startup; cast QuickWit 3+ spaced + ~10 s tail; after   exit save BOTH ClientLogs/AOC-r111k-cooldown.log and the UE4SS.log -> ClientLogs/  UE4SS-r111k.log. PASS = sweep ~8 s + blocked-during + recastable-after (epoch law banked ->   G2-4 flip + probe retirement). FAIL = the CLOCKS line pins the domain outright (e.g. ~1.33e10   = FILETIME -> rerun with AOC_CH77_COOLDOWN_CLOCK=filetime, no rebuild) and the ARRAY lines   show the client's per-element verdict. If UE4SS itself faults: remove the mods.txt line and   run probe-less (still valid).
+
+### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
+
 **Schema source found (no more guessing):** the Dumper-7 live dump
 Extracted/AOCClient-Win64-Shipping-dump-20260801-154126.jsonl (repo-external) (7,806 classes with
 raw property flags; `CPF_Net = 0x20` calibrated against ResourceContainers/Pawn.PlayerState/
@@ -5768,8 +6507,6 @@ output `Debugging/output/morph_block_decode.txt`), `Debugging/output/schema_net_
 **E-C impact:** the synthetic emitters can emit flag=0 chains (the 32-bit skip fields
 and the high-command expansions are all avoidable); the walk values follow the pinned
 serializer widths; the changelist entry framing is the last structural gate.
-
-### 2026-10-16a — E-B: the SCHEMA-DRIVEN + IDA-GROUNDED component-state grammar (the morph block cracked)
 
 ### 2026-10-16b — E-B: the changelist + the morph-map count CLOSED (varint counts; the S=168 raw model disproven)
 

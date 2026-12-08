@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x7204A70",
+   "enabled": true,
+   "oldbytes": "0x3a51",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDA1 SET",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDA1 SET val={p:rdx} old={d:byte:[rcx+0x30]} own={p:[rcx-0x2F8]} vt={x:qword:[rcx]} ret={p:[rsp]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x7204A84",
+   "enabled": true,
+   "oldbytes": "0x8890",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDA1 W",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDA1 W hud={p:rax} val={p:rdx} ret={p:[rsp]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x7204A90",
+   "enabled": true,
+   "oldbytes": "0x4053",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDA2 SET",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDA2 SET val={p:rdx} ret={p:[rsp]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  },
+  {
+   "address": "0x71EEB60",
+   "enabled": true,
+   "oldbytes": "0x4889",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDAFACTORY",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDAFACTORY prev={d:byte:[rcx+0x698]} f2={d:byte:[rcx+0x699]} src={d:byte:[rcx+0x678]} ret={p:[rsp]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": false,
+   "silent": false
+  }
+ ]
+}
