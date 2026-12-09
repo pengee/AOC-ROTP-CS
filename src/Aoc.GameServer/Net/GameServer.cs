@@ -52,6 +52,11 @@ namespace Aoc.GameServer.Net
         /// </summary>
         public Action<ClientSession, byte[]>? SendPacket;
 
+        // The generic ability design catalog snapshot (round 121 - Generic Ability Catalog;
+        // set by the host right after construction). null or empty = the statics + knobs
+        // carry (byte-identical baseline for every catalog seam).
+        public AbilityCatalog? Catalog { get; set; }
+
         // Fired when a client completes the NMT handshake (nmt_state==4).
         public Action<ClientSession>? NmtComplete;
 
@@ -211,7 +216,11 @@ namespace Aoc.GameServer.Net
 
             uint elementId = clientSession.NextCh77CooldownElementId();
             double nowSeconds = GameplayCooldownReplyEmitter.SyncNowSeconds();
-            double cooldownSeconds = GameplayCooldownReplyEmitter.CooldownSeconds();
+            // r121 (Generic Ability Catalog): the per-cast sweep length rides the EFFECTIVE
+            // source - EXPLICIT knob > catalog resolved base (gate AOC_CH77_COOLDOWN_FROM_CATALOG)
+            // > 8 s default. Gate off + no knob = CooldownSeconds() exactly as before.
+            (double cooldownSeconds, string cooldownSource) =
+                GameplayCooldownReplyEmitter.CooldownSecondsResolved(Catalog, cooldownKey);
             // r111n law: duration rides the CLOCK'S UNITS (DurationInClockUnits), never raw seconds.
             double durationUnits = GameplayCooldownReplyEmitter.DurationInClockUnits(cooldownSeconds);
             foreach ((var comp, uint ch, string tag) in carriers)
@@ -225,6 +234,7 @@ namespace Aoc.GameServer.Net
                     ch, cseq, addBunch, Environment.TickCount64);
                 Console.Error.WriteLine(
                     $"[GameServer] >> {tag} COOLDOWN ADD GENERATIVE r113 (key=0x{cooldownKey:X16} {keyKind} " +
+                    $"seconds={cooldownSeconds:F1} src={cooldownSource} " +
                     $"start={nowSeconds:F3} end={nowSeconds + durationUnits:F3} " +
                     $"startLE={GameplayCooldownReplyEmitter.WireHex(nowSeconds)} " +
                     $"endLE={GameplayCooldownReplyEmitter.WireHex(nowSeconds + durationUnits)} " +
@@ -439,14 +449,14 @@ namespace Aoc.GameServer.Net
                             // fallback even when a design id is present (tests the OTHER keying
                             // hypothesis in the same build - see CooldownKeyPrefersGuid).
                             if (!GameplayCooldownReplyEmitter.CooldownKeyPrefersGuid() &&
-                                Abilities.TryDetectBarTriggerAbilityId(payload, out ulong abilityId, out int aoff))
+                                Abilities.TryDetectBarTriggerAbilityId(payload, Catalog, out ulong abilityId, out int aoff))
                             {
                                 int ainst = aoff + 8 + 4 <= payload.Length
                                     ? BitConverter.ToInt32(payload, aoff + 8) : -1;
                                 Console.Error.WriteLine(
                                     $"[GameServer] << ** ServerTriggerAbility (design-AbilityId form) " +
                                     $"ch={bs.Channel} seq={bs.CheckSequence} abilityId=0x{abilityId:X16} " +
-                                    $"({Abilities.GetDesignAbilityName(abilityId)}) clientInstanceId={ainst} @byte{aoff}");
+                                    $"({Abilities.GetDesignAbilityName(abilityId, Catalog)}) clientInstanceId={ainst} @byte{aoff}");
                                 EmitGenerativeCooldownReply(clientSession, abilityId, "abilityId");
                                 emittedCooldown = true;
                             }

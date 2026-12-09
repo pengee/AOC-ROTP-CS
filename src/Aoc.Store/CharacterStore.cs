@@ -268,6 +268,43 @@ namespace Aoc.Store
             return context.Races.AsNoTracking().OrderBy(r => r.RaceId).ToList();
         }
 
+        // ── Abilities (round 121 - the generic ability catalog) ──
+
+        /// <summary>
+        /// Batch upsert of ability design rows keyed by RecordName (the host's one-shot
+        /// import-abilities command re-imports SeedData/abilities.json on demand -
+        /// idempotent; the whole table is a
+        /// handful of thousand rows, so it is loaded once rather than IN-filtered).
+        /// </summary>
+        public void UpsertAbilities(IEnumerable<Ability> abilities)
+        {
+            List<Ability> incoming = abilities.ToList();
+            if (incoming.Count == 0) { return; }
+            using EmulatorDbContext context = Open();
+            Dictionary<string, Ability> existing = context.Abilities.ToDictionary(a => a.RecordName);
+            foreach (Ability ability in incoming)
+            {
+                if (existing.TryGetValue(ability.RecordName, out Ability? row))
+                {
+                    context.Entry(row).CurrentValues.SetValues(ability);
+                }
+                else
+                {
+                    context.Abilities.Add(ability);
+                }
+            }
+            context.SaveChanges();
+        }
+
+        /// <summary>
+        /// Retrieves all ability design rows (ordered by RecordName; no-tracking).
+        /// </summary>
+        public IReadOnlyList<Ability> GetAbilities()
+        {
+            using EmulatorDbContext context = Open();
+            return context.Abilities.AsNoTracking().OrderBy(a => a.RecordName).ToList();
+        }
+
     /// <summary>
     /// Brings an existing database file up to the current schema without EF migrations:
     /// adds Characters.LastPlayedMs when missing (round 36) and drops the retired
@@ -321,6 +358,7 @@ namespace Aoc.Store
             // (the creation flow upserts as characters arrive).
             bool hasArchetypes = false;
             bool hasRaces = false;
+            bool hasAbilities = false;
             using (var cmd = connection.CreateCommand())
             {
                 cmd.CommandText = "SELECT name FROM sqlite_master WHERE type='table'";
@@ -330,6 +368,7 @@ namespace Aoc.Store
                     string name = reader.GetString(0);
                     if (name == "Archetypes") { hasArchetypes = true; }
                     if (name == "Races") { hasRaces = true; }
+                    if (name == "Abilities") { hasAbilities = true; }
                 }
             }
             if (!hasArchetypes)
@@ -355,6 +394,21 @@ namespace Aoc.Store
                     seed.CommandText = "INSERT OR IGNORE INTO Races (RaceId, Name) SELECT DISTINCT RaceId, RaceName FROM Characters WHERE RaceName IS NOT NULL AND RaceName != '' AND RaceId > 0";
                     seed.ExecuteNonQuery();
                 }
+            }
+
+            // Round 121: the generic ability catalog table. Fresh databases get it from
+            // EnsureCreated (DbSet + the unique DesignGuid index in OnModelCreating);
+            // legacy databases get it here - the DDL mirrors what EnsureCreated generates
+            // so EF reads both alike. Rows are seeded by the HOST at startup (the store
+            // never reads the dbc/JSON - seeding is Aoc.Server's job, store DOX).
+            if (!hasAbilities)
+            {
+                using var cmd = connection.CreateCommand();
+                cmd.CommandText = "CREATE TABLE Abilities (RecordName TEXT NOT NULL PRIMARY KEY, ClassKey TEXT NOT NULL, Name TEXT NOT NULL, DisplayName TEXT NULL, Description TEXT NULL, DesignGuid INTEGER NULL, CooldownExpr TEXT NULL, CooldownSeconds REAL NULL, DetailJson TEXT NOT NULL)";
+                cmd.ExecuteNonQuery();
+                using var idx = connection.CreateCommand();
+                idx.CommandText = "CREATE UNIQUE INDEX IX_Abilities_DesignGuid ON Abilities (DesignGuid)";
+                idx.ExecuteNonQuery();
             }
 
             // The gender bit: the legacy rows carry the truth in GenderName (the GenderId

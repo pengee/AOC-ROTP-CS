@@ -116,6 +116,43 @@ public static class GameplayCooldownReplyEmitter
             : DefaultCooldownSeconds;
     }
 
+    /// <summary>r121 GENERIC ABILITY CATALOG gate (PLAN - Generic Ability Catalog.md): the
+    /// per-cast duration + the extended bar-trigger set come from the catalog. DEFAULT FALSE;
+    /// =0 (or unset) keeps the byte-identical baseline.</summary>
+    public static bool FromCatalogEnabled() =>
+        GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_COOLDOWN_FROM_CATALOG, false);
+
+    /// <summary>THE PURE RESOLUTION CORE (r121, testable without env mutation): the per-cast
+    /// sweep length. PRECEDENCE (the r121 law): EXPLICIT knob > catalog > default - the
+    /// operator knob stays the live discriminator (the r119 120 s proof rides it), the catalog
+    /// fills the default. Gate off (or no catalog row / no resolved base / non-positive) =
+    /// exactly today's CooldownSeconds(). Returns the value AND its source for the marker line.
+    /// NOTE (PLAN M5): the catalog's cooldown base is parsed from the record's PRIMARY
+    /// expression - field attribution UNVERIFIED offline; the live run arbitrates values, the
+    /// IDB schema dig arbitrates the law.</summary>
+    public static (double Seconds, string Source) CooldownSecondsResolved(
+        Aoc.GameServer.World.AbilityCatalog? catalog, ulong designGuid, bool gateEnabled, double knobExplicitOrZero)
+    {
+        if (knobExplicitOrZero > 0) { return (knobExplicitOrZero, "knob"); }
+        if (gateEnabled && catalog is not null)
+        {
+            double? cat = catalog.GetCooldownSeconds(designGuid);
+            if (cat is > 0) { return (cat.Value, "catalog"); }
+        }
+        return (DefaultCooldownSeconds, "default");
+    }
+
+    /// <summary>r121 call-site wrapper: reads the gate + knob exactly once (CLI &gt; env &gt;
+    /// default), then delegates to the pure core.</summary>
+    public static (double Seconds, string Source) CooldownSecondsResolved(
+        Aoc.GameServer.World.AbilityCatalog? catalog, ulong designGuid)
+    {
+        string knob = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_COOLDOWN_SECONDS, string.Empty);
+        double knobValue = double.TryParse(knob, System.Globalization.CultureInfo.InvariantCulture, out double v) && v > 0
+            ? v : 0.0;
+        return CooldownSecondsResolved(catalog, designGuid, FromCatalogEnabled(), knobValue);
+    }
+
     /// <summary>r113: env override AOC_CH77_COOLDOWN_KEY=guid FORCES the CooldownInst key back to the
     /// runtime ability guid (the r29 loop's canonical-design-guid path), skipping the design-AbilityId
     /// priority. One-console access to the OTHER keying hypothesis (the client may key its Cooldowns by
@@ -304,6 +341,7 @@ public static class GameplayCooldownReplyEmitter
         $"CLOCK={GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_COOLDOWN_CLOCK, "world")} " +
         $"KEY={(CooldownKeyPrefersGuid() ? "guid" : "abilityId")} " +
         $"REMOVE={(GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_CH77_COOLDOWN_REMOVE, string.Empty) != "0" ? "scheduled" : "resident")} " +
+        $"FROM_CATALOG={(FromCatalogEnabled() ? "ON" : "off")} " +
         $"EPOCH_OFFSET={EpochOffsetSeconds().ToString("F0", System.Globalization.CultureInfo.InvariantCulture)}";
 
     /// <summary>r111q bracket upper bound: finite, ~1e19 - above EVERY candidate clock magnitude

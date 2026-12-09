@@ -104,6 +104,29 @@ namespace Aoc.GameServer.World
             (0x5429E58601CD0000UL, "Quick Wit"),
         };
 
+        /// <summary>THE EFFECTIVE BAR-TRIGGER SET (round 121 - the Generic Ability Catalog seam):
+        /// the r112 statics (always, the fallback + the live-PROVEN Quick Wit row) UNION the
+        /// catalog's resolved-cooldown rows - ONLY when catalogEnabled (AOC_CH77_COOLDOWN_FROM_
+        /// CATALOG, default OFF = byte-identical baseline). The catalog rows' cooldown-field
+        /// attribution is UNVERIFIED offline (PLAN M5) - a cast of a non-bar ability cannot
+        /// arrive as its design id in practice (the client names what its bar fires), so the
+        /// extension adds ids the client would echo only for real casts; a wrong DURATION for a
+        /// hit row stays the honest caveat of the same M5 dig.</summary>
+        public static IReadOnlyList<(ulong AbilityId, string Name)> BarTriggerSet(AbilityCatalog? catalog, bool catalogEnabled)
+        {
+            if (catalog is null || !catalogEnabled) { return BarCooldownAbilityIds; }
+            var set = new List<(ulong, string)>(BarCooldownAbilityIds);
+            var known = new HashSet<ulong>(BarCooldownAbilityIds.Select(t => t.AbilityId));
+            foreach (Store.Ability row in catalog.ResolvedCooldownRows)
+            {
+                if (row.DesignGuid is ulong guid && known.Add(guid))
+                {
+                    set.Add((guid, row.DisplayName is { Length: > 0 } dn ? dn : row.Name));
+                }
+            }
+            return set;
+        }
+
         /// <summary>r112: byte-scan a reliable ServerTriggerAbility payload for a bar-spell DESIGN
         /// AbilityId. The id sits at a variable offset (bit-packing shifts the param), so this scans
         /// every byte offset (the id itself is stored byte-aligned within the param stream). Returns
@@ -112,9 +135,23 @@ namespace Aoc.GameServer.World
         /// site checks it FIRST (the BC730FF1 low dword is session-variable - never key on it when
         /// a design id is present).</summary>
         public static bool TryDetectBarTriggerAbilityId(byte[] payload, out ulong abilityId, out int offset)
+            => TryDetectBarTriggerAbilityId(payload, catalog: null, out abilityId, out offset);
+
+        /// <summary>r121 catalog-aware form: scans the EFFECTIVE trigger set (statics, plus the
+        /// catalog's resolved-cooldown rows under AOC_CH77_COOLDOWN_FROM_CATALOG). Single pass:
+        /// every byte-aligned u64 is tested against the id set (the set membership replaces the
+        /// per-id scans - same first-match semantics for the static-only baseline? NO - the
+        /// baseline returns the FIRST ID's earliest offset; with a set, the earliest OFFSET wins.
+        /// For the single-row statics the two are identical (one id); with the extension the
+        /// earliest-offset rule is the natural scan law).</summary>
+        public static bool TryDetectBarTriggerAbilityId(byte[] payload, AbilityCatalog? catalog, out ulong abilityId, out int offset)
         {
-            foreach ((ulong id, _) in BarCooldownAbilityIds)
+            IReadOnlyList<(ulong AbilityId, string Name)> set =
+                BarTriggerSet(catalog, Protocol.Emit.GameplayCooldownReplyEmitter.FromCatalogEnabled());
+            if (set.Count == 1)
             {
+                // baseline fast path: exact r112 semantics (single id)
+                ulong id = set[0].AbilityId;
                 for (int off = 0; off + 8 <= payload.Length; off++)
                 {
                     if (BitConverter.ToUInt64(payload, off) == id)
@@ -124,6 +161,19 @@ namespace Aoc.GameServer.World
                         return true;
                     }
                 }
+                abilityId = 0;
+                offset = -1;
+                return false;
+            }
+            var ids = new HashSet<ulong>(set.Select(t => t.AbilityId));
+            for (int off = 0; off + 8 <= payload.Length; off++)
+            {
+                if (ids.Contains(BitConverter.ToUInt64(payload, off)))
+                {
+                    abilityId = BitConverter.ToUInt64(payload, off);
+                    offset = off;
+                    return true;
+                }
             }
             abilityId = 0;
             offset = -1;
@@ -131,8 +181,17 @@ namespace Aoc.GameServer.World
         }
 
         /// <summary>r112: name a bar-spell DESIGN AbilityId for the detector marker line.</summary>
-        public static string GetDesignAbilityName(ulong abilityId)
+        public static string GetDesignAbilityName(ulong abilityId) => GetDesignAbilityName(abilityId, null);
+
+        /// <summary>r121: catalog-first naming (diagnostic only - no wire effect): a resolved
+        /// catalog row names by DisplayName (fallback the record tail), else the statics, else
+        /// the generic unknown marker.</summary>
+        public static string GetDesignAbilityName(ulong abilityId, AbilityCatalog? catalog)
         {
+            if (catalog is not null && catalog.TryGetByDesignGuid(abilityId, out Store.Ability? row))
+            {
+                return row.DisplayName is { Length: > 0 } dn ? dn : row.Name;
+            }
             foreach ((ulong id, string n) in BarCooldownAbilityIds)
             {
                 if (id == abilityId) return n;

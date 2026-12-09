@@ -27,14 +27,25 @@ namespace Aoc.Store
         public DbSet<Archetype> Archetypes => Set<Archetype>();
         public DbSet<Race> Races => Set<Race>();
 
+        // The generic ABILITY DESIGN catalog (round 121): one row per CacheDB record,
+        // seeded by the host from SeedData/abilities.json; the wire emitters read it through
+        // the Aoc.GameServer AbilityCatalog snapshot.
+        public DbSet<Ability> Abilities => Set<Ability>();
+
 
         /// <summary>
         /// Configures the database schema: unique index on Character.CharacterId,
+        /// the natural-text-PK + unique nullable DesignGuid on Ability.
         /// </summary>
         /// <param name="builder">The ModelBuilder to configure</param>
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<Character>().HasIndex(c => c.CharacterId).IsUnique();
+            // The ability row is keyed by the design record name (no surrogate id - the
+            // record name IS the stable design key). DesignGuid is unique WHEN PRESENT
+            // (SQLite treats the NULLs as distinct - the unresolved rows coexist).
+            builder.Entity<Ability>().HasKey(a => a.RecordName);
+            builder.Entity<Ability>().HasIndex(a => a.DesignGuid).IsUnique();
         }
     }
 }

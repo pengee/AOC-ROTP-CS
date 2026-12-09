@@ -161,5 +161,90 @@ namespace Aoc.Store.Tests
             _store.MarkPlayed("does-not-exist");
             Assert.Null(_store.GetLatestPlayedCharacter());
         }
+
+        // ── Abilities (round 121 - the generic ability catalog) ──
+
+        /// <summary>
+        /// Factory for an ability design row (the Quick Wit shape: guid-resolved).
+        /// </summary>
+        private static Ability SampleAbility(string recordName, ulong? designGuid = null) => new()
+        {
+            RecordName = recordName,
+            ClassKey = recordName.Split('_')[0],
+            Name = recordName.Contains('_') ? recordName.Split('_', 2)[1] : recordName,
+            DisplayName = recordName,
+            Description = "desc of " + recordName,
+            DesignGuid = designGuid,
+            CooldownExpr = "SelectFloat(upgraded, 2.0, 1.0)",
+            CooldownSeconds = 1.0,
+            DetailJson = "{\"assets\":[]}",
+        };
+
+        /// <summary>
+        /// The Abilities table starts empty (rows are seeded by the HOST, never the store)
+        /// and the batch upsert round-trips every typed field (round 121).
+        /// </summary>
+        [Fact]
+        public void Abilities_Start_Empty_And_Upsert_RoundTrips()
+        {
+            Assert.Empty(_store.GetAbilities());
+
+            Ability qwIn = SampleAbility("Bard_QuickWit", 0x5429E58601CD0000UL);
+            qwIn.DisplayName = "Quick Wit";
+            _store.UpsertAbilities([
+                qwIn,
+                SampleAbility("Mage_IceShard"),
+            ]);
+
+            var all = _store.GetAbilities();
+            Assert.Equal(2, all.Count);
+            Assert.Equal("Bard_QuickWit", all[0].RecordName); // ordered by RecordName
+            Assert.Equal("Mage_IceShard", all[1].RecordName);
+
+            Ability qw = all[0];
+            Assert.Equal("Bard", qw.ClassKey);
+            Assert.Equal("QuickWit", qw.Name);
+            Assert.Equal("Quick Wit", qw.DisplayName);
+            Assert.Equal(0x5429E58601CD0000UL, qw.DesignGuid);
+            Assert.Equal(1.0, qw.CooldownSeconds);
+            Assert.Equal("{\"assets\":[]}", qw.DetailJson);
+            Assert.Null(all[1].DesignGuid); // unresolved rows coexist
+        }
+
+        /// <summary>
+        /// Re-upsert of an existing RecordName updates in place (the host re-imports the
+        /// artifact at every startup - idempotent, no duplicates).
+        /// </summary>
+        [Fact]
+        public void UpsertAbilities_Updates_In_Place()
+        {
+            _store.UpsertAbilities([SampleAbility("Bard_QuickWit")]);
+            Ability changed = SampleAbility("Bard_QuickWit", 0x5429E58601CD0000UL);
+            changed.DisplayName = "Renamed Wit";
+            changed.CooldownSeconds = 2.0;
+            _store.UpsertAbilities([changed]);
+
+            var all = _store.GetAbilities();
+            Assert.Single(all);
+            Assert.Equal("Renamed Wit", all[0].DisplayName);
+            Assert.Equal(2.0, all[0].CooldownSeconds);
+            Assert.Equal(0x5429E58601CD0000UL, all[0].DesignGuid);
+        }
+
+        /// <summary>
+        /// DesignGuid is unique WHEN PRESENT: two unresolved rows coexist, but a second
+        /// record claiming an already-owned guid violates the unique index.
+        /// </summary>
+        [Fact]
+        public void Abilities_DesignGuid_Unique_When_Present()
+        {
+            _store.UpsertAbilities([SampleAbility("A_One"), SampleAbility("B_Two")]);
+            _store.UpsertAbilities([SampleAbility("C_Three", 0x5429E58601CD0000UL)]);
+            Assert.Equal(3, _store.GetAbilities().Count);
+
+            Exception ex = Assert.ThrowsAny<Exception>(
+                () => _store.UpsertAbilities([SampleAbility("D_Four", 0x5429E58601CD0000UL)]));
+            Assert.Contains("UNIQUE", ex.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

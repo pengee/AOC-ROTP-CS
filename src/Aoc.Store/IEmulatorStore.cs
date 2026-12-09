@@ -98,6 +98,22 @@ namespace Aoc.Store
         IReadOnlyList<Race> GetRaces();
         #endregion
 
+        #region Abilities (round 121 - the generic ability catalog)
+        /// <summary>
+        /// Inserts or updates ability design rows keyed by RecordName (batch upsert - the
+        /// host's ONE-SHOT `import-abilities` command calls it from SeedData/abilities.json,
+        /// r121b; re-import is idempotent).
+        /// </summary>
+        /// <param name="abilities">The rows to insert or update</param>
+        void UpsertAbilities(IEnumerable<Ability> abilities);
+
+        /// <summary>
+        /// Retrieves all ability design rows (ordered by RecordName). The consumers build
+        /// in-memory indexes over this once (the AbilityCatalog); nobody hits SQLite per cast.
+        /// </summary>
+        IReadOnlyList<Ability> GetAbilities();
+        #endregion
+
         #region Played
         /// <summary>
         /// Marks the character as played NOW (Unix ms). Written when the player enters the

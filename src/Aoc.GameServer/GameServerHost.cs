@@ -132,12 +132,33 @@ namespace Aoc.GameServer
         AOC_CH77_COOLDOWN_REMOVE,
         AOC_CH77_COOLDOWN_EPOCH_OFFSET,
         AOC_CH77_COOLDOWN_LADDER,
+        // r121 GENERIC ABILITY CATALOG seam (docs/plans/PLAN - Generic Ability Catalog.md):
+        // per-cast cooldown DURATION comes from the catalog's resolved base for the cast's
+        // design guid (SeedData/abilities.json -> store Abilities -> AbilityCatalog). PRECEDENCE:
+        // EXPLICIT AOC_CH77_COOLDOWN_SECONDS > catalog > 8 s default (the operator knob stays
+        // the live discriminator - the r119 120 s proof rides it). ALSO extends the bar-trigger
+        // SET to catalog rows with a resolved cooldown (the statics stay the fallback). DEFAULT
+        // FALSE (flip policy: gate-OFF ship -> user live run -> ON); =0 restores the byte-
+        // identical baseline. Cooldown-field ATTRIBUTION is unverified offline (PLAN M5: the IDB
+        // schema dig / one live read) - a SelectFloat-shaped row may NOT be the Cooldown field;
+        // the live run arbitrates the value, the dig arbitrates the law.
+        AOC_CH77_COOLDOWN_FROM_CATALOG,
         // r118 PERIODIC ClientSetTime: seconds between ch3 h260 re-pushes after world entry
         // (0/off default). THE GENUINE PUSHES IT REPEATEDLY - the fixture's ch3 handle tally
         // shows h260 x8 across the capture window; we pushed once at login ever since Phase D.
         // Each push re-anchors the client's synchronized clock AND refreshes the bootwall model
         // atomically (BuildSetTimeContent records sync + boot-wall at the same instant).
-        AOC_SETTIME_PUSH_SECONDS
+        AOC_SETTIME_PUSH_SECONDS,
+        // r121 GENERIC ABILITY CATALOG (docs/plans/PLAN - Generic Ability Catalog.md): the
+        // path of the extraction artifact SeedData/abilities.json (Debugging/dbc_export_abilities.py
+        // generates it from the client's CacheDB.dbc; it is the HAND-OFF - the store's
+        // Abilities table is the runtime store, the AbilityCatalog snapshot the read path).
+        // r121b: importing is the ONE-SHOT `Aoc.Server import-abilities [path]` command
+        // (user decision - import must not be part of running the server); this knob is
+        // that command's fallback path (a positional arg beats it). The server boot itself
+        // NEVER imports - it reads the table and hints when empty. Absolute or relative
+        // (CWD, then AppContext.BaseDirectory). Default <content root>/SeedData/abilities.json.
+        AOC_ABILITY_CATALOG_PATH
     }
     
     /// <summary>
@@ -149,6 +170,12 @@ namespace Aoc.GameServer
     {
         // The UDP port the game server is listening on (7229 by default).
         public int Port => _transport.Port;
+
+        // The generic ability design catalog snapshot (round 121; built in the ctor from
+        // the store - the table is filled by the one-shot import-abilities command, r121b,
+        // never at boot). Null without a store; consumers treat "null or empty" as
+        // "statics + knobs carry".
+        public World.AbilityCatalog? Catalog { get; }
     
         // Shared NetGUID allocator for player blocks.
         private readonly NetGuidAllocator _alloc = new();
@@ -185,13 +212,20 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r120 - G2-4 CLOSED: AOC_CH77_GENERATIVE FLIPPED DEFAULT ON (r119 LIVE PASS 2026-12-08: Quick Wit showed a TRUE 2-MINUTE cooldown - the one-clock law works, clean error profile). Plain run = server-authoritative cooldowns at the design 8 s; kill-switch AOC_CH77_GENERATIVE=0. Knobs CLI>env>default. History: docs/STATUS.md.");
+            Console.WriteLine("[HOST] BUILD STAMP: r121b - GENERIC ABILITY CATALOG: dbc extraction -> SeedData/abilities.json -[import-abilities one-shot]-> store Abilities table -> AbilityCatalog snapshot; cooldown-from-catalog seam behind AOC_CH77_COOLDOWN_FROM_CATALOG (default OFF). Knobs CLI>env>default. History: docs/STATUS.md.");
             // r114c TRUTH LINES (the cast-2 incident: args set on the wrong side of the process
             // looked identical from the bar). (1) the EXACT command line this process was started
             // with - settles "did the args reach the server?" outright; (2) the RESOLVED cooldown
             // settings (CLI > env > default applied) - an env leak shows up here too.
             Console.WriteLine($"[HOST] CMDLINE: {Environment.CommandLine}");
             Console.WriteLine($"[HOST] {Protocol.Emit.GameplayCooldownReplyEmitter.EffectiveSettingsLine()}");
+            // r121 ABILITY CATALOG truth line: the snapshot of the store's Abilities table
+            // (Program.cs imported the artifact BEFORE this ctor). 0 rows = the import was
+            // missing/off - consumers run on their statics + knobs (byte-identical baseline).
+            Catalog = store is null ? null : World.AbilityCatalog.FromStore(store);
+            Console.WriteLine(Catalog is null
+                ? "[HOST] ABILITY CATALOG - no store (empty; statics carry)"
+                : $"[HOST] ABILITY CATALOG - {Catalog.Count} rows, {Catalog.ResolvedGuidCount} guid-resolved, {Catalog.CooldownResolvedCount} cooldown-resolved");
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
@@ -202,6 +236,7 @@ namespace Aoc.GameServer
             }
             
             Net.GameServer server = new Net.GameServer(config ?? new GameServerConfig());
+            server.Catalog = Catalog; // r121: the catalog snapshot (the truth line above)
             _transport = new UdpGameTransport(server);
             _sequencer = new NativeConnectSequencer(server, _alloc, _transport, store, xclient);
             _registry = new ActorRegistry(_bus, _clock);

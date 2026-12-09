@@ -3,6 +3,7 @@ using Aoc.Services.Tether;
 using Aoc.Services.XClient;
 using Aoc.Services.Auth;
 using Aoc.GameServer;
+using Aoc.GameServer.World;
 using Aoc.Tether;
 using Aoc.Store;
 
@@ -34,7 +35,39 @@ builder.Services.AddGrpc(options =>
 string dbFile = builder.Configuration["EmulatorDb"] ?? Path.Combine(builder.Environment.ContentRootPath, "data", "emulator.db");
 Directory.CreateDirectory(Path.GetDirectoryName(dbFile)!);
 CharacterStore store = new CharacterStore($"Data Source={dbFile}");
+store.Initialize(); // idempotent; schema + default world guaranteed at boot (before r121b
+                    // the every-boot catalog import did this implicitly)
 builder.Services.AddSingleton<IEmulatorStore>(store);
+
+// r121 GENERIC ABILITY CATALOG (docs/plans/PLAN - Generic Ability Catalog.md), r121b
+// ONE-SHOT IMPORT COMMAND (user decision: importing must not be part of running the
+// server): `dotnet run --project src/Aoc.Server -- import-abilities [path]` imports the
+// extraction artifact (Debugging/dbc_export_abilities.py generates SeedData/abilities.json
+// from the client's CacheDB.dbc; the CHECKED-IN SeedData/ dir, NOT the git-ignored
+// runtime data/) into the store's Abilities table and EXITS before any port binds. Re-run
+// it after regenerating the artifact (idempotent upsert). Path precedence for the command:
+// positional arg > AOC_ABILITY_CATALOG_PATH (CLI > env) > content-root/SeedData default.
+// The artifact is the hand-off; SQLite is the only runtime store (the server reads the
+// table via the AbilityCatalog snapshot, never the JSON).
+string catalogDefault = Path.Combine(builder.Environment.ContentRootPath, "SeedData", "abilities.json");
+if (AbilityCatalogImport.IsImportCommand(args))
+{
+    AbilityCatalogImport.Result imported = AbilityCatalogImport.Run(store,
+        AbilityCatalogImport.ImportPathFrom(args,
+            GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_ABILITY_CATALOG_PATH, catalogDefault)));
+    Console.Error.WriteLine(imported.Found
+        ? $"[IMPORT] ABILITY CATALOG: {imported.Imported} rows from {imported.ResolvedPath} ({imported.GuidResolved} guid-resolved, {imported.CooldownResolved} cooldown-resolved, {imported.GuidConflictsDropped} guid conflicts downgraded) - server NOT started"
+        : $"[IMPORT] ABILITY CATALOG: artifact NOT FOUND at {imported.ResolvedPath} - nothing imported");
+    // Nothing is live yet (no ports bound, no services): Exit is safe, and it keeps the
+    // top-level body reachable to the compiler (a mid-file `return` = CS0162 everywhere).
+    Environment.Exit(imported.Found ? 0 : 1);
+}
+// Server mode: boot NEVER imports. An empty table is a valid state (statics + knobs
+// carry, byte-identical baseline) - point at the one-shot command anyway.
+if (store.GetAbilities().Count == 0)
+{
+    Console.Error.WriteLine("[HOST] ABILITY CATALOG: store EMPTY (statics + knobs carry) - seed once with: dotnet run --project src/Aoc.Server -- import-abilities");
+}
 
 // Register all emulators as singletons — stateless and cheap to construct.
 builder.Services.AddSingleton<AuthEmulator>();

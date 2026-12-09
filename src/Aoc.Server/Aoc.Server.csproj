@@ -29,6 +29,13 @@
     <None Include="certs\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- r121: the checked-in ability-catalog extraction artifact. Program.cs defaults to
+       <content root>/SeedData/abilities.json; copying it out keeps a bin-run (exe from
+       build output, content root = bin dir) importing the same artifact. -->
+  <ItemGroup>
+    <None Include="SeedData\abilities.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <!-- Copy the captured spawn-bunch fixtures next to the output; NativeConnectSequencer
        reads them from Resources\ under AppContext.BaseDirectory (see wire-fidelity point 9). -->
   <ItemGroup>
