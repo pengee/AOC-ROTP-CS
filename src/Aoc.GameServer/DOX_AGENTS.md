@@ -10,7 +10,7 @@ UE5 game server emulation. Handles StatelessConnect handshake (HMAC-SHA1 cookie)
 - `Wire/` — S→C game packet framer (GamePacketBuilder/Parser), FIntrepidNetworkGUID, NMT bunch builders, PackageMap exporter
 - `Protocol/` — Schema-driven actor builder (Emit/ + Schema/), PlayerPawnSplicer, NameUpdateBunch, SpawnEmitters
 - `Replication/` — BroadcastManager (20 Hz tick), VisibilityManager (flat all-see-all), PacketEmitter interface
-- `World/` — WorldClock, EventBus, ActorRegistry, SimulationActor
+- `World/` — WorldClock, EventBus, ActorRegistry, SimulationActor; SHARED STATE: `SharedWorldClock.cs` (the ONE-CLOCK LAW - h260 + ch6 ord23 + CooldownInst ride it), `Abilities.cs` (trigger grammar: prediction math, statics fallback) + `AbilityCatalog.cs`/`AbilityCatalogImport.cs` (round 121 Generic Ability Catalog: the immutable design-state snapshot from the store + the artifact import; per-spell FACTS are catalog queries, per-spell GRAMMAR stays with the emitters - the grammar-vs-state boundary), `LevelingDesignMaps.cs`, `GameplayActorRegistry.cs`
 
 ## Local Contracts (Critical Wire-Format Rules)
 
