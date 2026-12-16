@@ -91,7 +91,7 @@
 | `reference/client_log_categories.txt` | AOC.log NDJSON log category reference |
 | `reference/fname_dictionary.json` | FNamePool dictionary — 851,279 unique FNames (flat `{index: name}`), bidirectional resolve table consumed by `Aoc.Protocol.Wire.FNameResolver` |
 
-## Archive (read-only) — 34 files, byte-identical
+## Archive (read-only) — 35 files, byte-identical
 
 Every file under `archive/`, with its disposition:
 
@@ -154,6 +154,7 @@ Every file under `archive/`, with its disposition:
 - `archive/PLAN - Gameplay Reply ch77.md` — CLOSED (r120, 2026-12-08): G2-4 DONE, `AOC_CH77_GENERATIVE` default ON after the r119 live PASS.
 - `archive/PLAN - World-State Fidelity.md` — COMPLETE (r110b, 2026-11-29): node summaries + zero-war/org answers both default ON.
 - `archive/PLAN - Realm Environment Watermark Review.md` — CLOSED (r129, 2026-12-14): NDA watermark eliminated by the release-shaped `RealmWorldId.Default`; env-var gates deleted.
+- `archive/STATUS-round-log-r131.md` — retired STATUS round log (archived 2026-12-16): dated Updated banners, round logs (2026-08-24 -> r131; r24–r111n), closed/resolved open-item rows, Resolved (recent), and pre-2026-12-16 Test status history, all verbatim; current state is owned by `STATUS.md`.
 
 ## Conventions (binding — enforced by `Aoc.DocTests`)
 
