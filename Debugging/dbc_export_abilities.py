@@ -26,11 +26,22 @@
 #    defs, sec004 passives): [u32 len]name[0] [namespace] [keyhash] [description...]
 #    followed by a binary cross-ref tail that carries the raw LE design guid within a
 #    short window (verified: 'Quick Wit' @667220 -> 0x5429E58601CD0000 @667774).
-#  - DESIGN GUIDS ARE NOT STORED PLAIN AS RECORD KEYS (the r33 finding stands) - so a
-#    row's guid is a RESOLVED CANDIDATE from: named constants (the ini-style
-#    DefaultAoCRecordConstants), the sec000 window scan, or unresolved (null). The full
-#    IDB property schema (which expression = Cooldown) is the M5 dig (IDA on
-#    CacheDesignDataProvider, or one live read) - everything here labels its confidence.
+#  - THE KEYED-HEADER LAW (r122 C1 - SUPERSEDES the r121 window law): every ABILITY
+#    record body in the section region ENDS with a keyed header
+#      [u64 ABILITY_TYPE_ID][u64 99][u8 0x43][pad][u64 wire guid @ hdr+26]
+#    (2,113 records this build; the TAG is the SAME 0x198CB7F1DD552CB7 the wire ch19
+#    AbilityGroupTag carries = the design-provider map key). Bare family u64s elsewhere
+#    (index regions, cross-ref tails) carry NO header - that prefix IS the discriminator
+#    r121's "first family u64 after the description" lacked (its audit: only 1/57
+#    wire-proven bard KnownAbilities ids matched the r121 column). Row pairing: the
+#    display FText entry belongs to the NEXT keyed header after it (measured 2026-12-08:
+#    gap p50 281 / p95 601, cap 2048). Pinned: all 57 wire ids of
+#    ComponentChainEmitter.AbilityKnownDesignIds are keyed guids; Quick Wit exact.
+#  - DESIGN GUIDS ARE NOT STORED PLAIN AS RECORD KEYS (the r33 finding stands for the
+#    record store) - the keyed header above is the client-side KEY. A row's guid comes
+#    from: named constants (DefaultAoCRecordConstants, name-matched), the keyed header of
+#    its display entry, or null. The full IDB property schema (which expression =
+#    Cooldown) stays the M5/D3 dig - everything here labels its confidence.
 #
 # Usage:
 #   python -I Debugging/dbc_export_abilities.py            # emit with timestamp
@@ -47,8 +58,11 @@ DB_PATH = dbc_dump.P
 CONSTANTS_PATH = r'D:/DEV/AOC/Extracted/Exports/AOC/Config/DefaultAoCRecordConstants.json'
 OUT_PATH = os.path.normpath(os.path.join(HERE, '..', 'src', 'Aoc.Server', 'SeedData', 'abilities.json'))
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2   # v2 (r122 C1'): designGuid is the WIREFRAME design id via the keyed-header law
 ABILITY_TYPE_ID = 0x198CB7F1DD552CB7   # sec000 table mid8 = the wire ch19 AbilityGroupTag
+KEYED_SHAPE_U64 = 99                   # keyed header: the u64 right after the TAG
+KEYED_SHAPE_BYTE = 0x43                # keyed header: the shape byte at +16 (guid at +26)
+KEYED_MAX_GAP = 2048                   # display-entry -> next keyed header cap (measured p95 601)
 FAMILY_HIGH = (0x5429, 0x542A)         # the design-id family high16 (the r53-E family)
 CLASS_PREFIXES = ('Ranger', 'Bard', 'Cleric', 'Fighter', 'Rogue', 'Summoner', 'Tank',
                   'Mage', 'Assassin', 'Weaponmaster', 'Guardian', 'None')
@@ -118,6 +132,26 @@ def family_hits(data):
     return hits
 
 
+def keyed_records(data, store_start):
+    """THE KEYED-HEADER LAW (r122 C1). Every ABILITY record body ends with
+    [TAG][u64 99][u8 0x43][pad][u64 wire guid @ hdr+26]. Scan ONLY the section-body region
+    (< store_start): the record store's bare family u64 cross-refs carry no header.
+    Returns offset-sorted [(hdr_off, guid)]. 2,113 on this build."""
+    tag = struct.pack('<Q', ABILITY_TYPE_ID)
+    out = []
+    i = data.find(tag, 0, store_start)
+    while i != -1:
+        if (i + 34 <= store_start and
+                struct.unpack_from('<Q', data, i + 8)[0] == KEYED_SHAPE_U64 and
+                data[i + 16] == KEYED_SHAPE_BYTE):
+            g = struct.unpack_from('<Q', data, i + 26)[0]
+            if g:
+                out.append((i, g))
+        i = data.find(tag, i + 1, store_start)
+    out.sort()
+    return out
+
+
 def parse_constants():
     rows = []
     txt = open(CONSTANTS_PATH, encoding='utf-8-sig').read()
@@ -160,6 +194,17 @@ def main():
     stable = '--stable' in sys.argv
     data = open(DB_PATH, 'rb').read()
     secs, store_start = section_table(data)
+    keyed = keyed_records(data, store_start)          # r122 C1: the keyed-header wire-guid table
+    keyed_offs = [h for h, _ in keyed]
+
+    def keyed_guid_after(eoff):
+        """The keyed header closing the body that contains pool entry eoff: the NEXT header
+        after it, accepted within KEYED_MAX_GAP (measured p50 281 / p95 601; beyond that the
+        entry is not a body's FText). Returns guid or None."""
+        k = bisect.bisect_right(keyed_offs, eoff)
+        if k < len(keyed) and keyed[k][0] - eoff <= KEYED_MAX_GAP:
+            return keyed[k][1]
+        return None
     records = [r for r in dbc_dump.scan(data) if r[0] >= store_start]
     rec_offs = [r[0] for r in records]
 
@@ -292,9 +337,14 @@ def main():
                     refs.append({'typeId': tpe, 'objectId': obj})
         row['refs'] = sorted(refs, key=lambda r: (r['typeId'], r['objectId']))
         kinds, _ = resolve_expr(row['expr'])
-        row['cooldownKinds'] = kinds
-        base = next((k['base'] for k in kinds), None)
-        row['cooldownSecondsBase'] = base
+        row['cooldownKinds'] = kinds  # parse SHAPE only - diagnostic, never consumed for the wire
+        # r122 NULL-OUT (was: base = the SelectFloat false-branch): r121 D2 PROVED the
+        # primary-expr -> Cooldown field attribution WRONG (QW: this expr parses 1.0, the
+        # tooltip + native show 8 s = the CHARACTER GlobalCoolDown, and Cooldown @record+0x298
+        # is a COMPILED FAoCExpression the sec000 stream never stores as plain text). Until the
+        # D3 provider-schema dig resolves expr -> field, NO per-ability seconds are claimed.
+        # The wire knob AOC_CH77_COOLDOWN_SECONDS (default 8.0 = the GCD) stays authoritative.
+        row['cooldownSecondsBase'] = None
         # display/description match on the normalized tail (claim-once, see above)
         cands = ent_norm.get(norm(row['name']), [])
         if not cands:
@@ -324,15 +374,14 @@ def main():
                  c['typeId'] == ABILITY_TYPE_ID]
         if named and named[0]['guid'] not in claimed_guids:
             guid, src = named[0]['guid'], 'constants'
-        elif pick and pick['guidCandidates']:
-            # empirical (r121): the entry's OWN guid is the FIRST family u64 after the
-            # description chunk; later ones are the 24-byte cross-ref tables of the
-            # neighbourhood (QW: own 0x5429E58601CD0000 first, rank/refs follow). The
-            # full ordering law is the M5 dig; candidates stay listed for arbitration.
-            for cand in pick['guidCandidates']:
-                if cand not in claimed_guids:
-                    guid, src = cand, 'sec000-window-first-unclaimed'
-                    break
+        elif pick:
+            # r122 C1 KEYED-HEADER LAW (supersedes the r121 window law - that one grabbed
+            # bare family-u64 CROSS-REFS: audit 2026-12-08 found only 1/57 wire-proven bard
+            # KnownAbilities ids in its 202 resolved). The display FText entry belongs to
+            # the record body ending at the next keyed header within KEYED_MAX_GAP.
+            kg = keyed_guid_after(pick['offset'])
+            if kg is not None and kg not in claimed_guids:
+                guid, src = kg, 'keyed-header'
         if pick and pick['guidCandidates']:
             row['guidCandidates'] = ['0x%016X' % g for g in pick['guidCandidates']]
         if guid is not None:
@@ -377,12 +426,22 @@ def main():
         'abilities': [rows[k] for k in sorted(rows)],
         'skillTablesShapeOnly': {'sec272SkillEntries': sec272, 'sec270SkillRankEntries': sec270},
         'notes': [
-            'cooldownSecondsBase is parsed from the PRIMARY record expression (the SelectFloat '
-            'false-branch = unupgraded). FIELD ATTRIBUTION IS UNVERIFIED offline (the IDB '
-            'property schema dig = PLAN M5); the wire knob AOC_CH77_COOLDOWN_SECONDS stays '
-            'authoritative until the live run arbitrates.',
+            'cooldownSecondsBase is NULL by design since r122: r121 D2 disproved the primary-'
+            'expr -> Cooldown attribution (Quick Wit parses 1.0 from SelectFloat but the true '
+            '8 s is the CHARACTER GlobalCoolDown - Cooldown @record+0x298 is a COMPILED '
+            'FAoCExpression, never plain text in the dbc; see docs/plans/PLAN - Generic '
+            'Ability Catalog.md sec 5a). cooldownKinds keeps the parse SHAPE as diagnostic '
+            'only. Re-pin per-ability seconds ONLY after the D3 provider-schema dig. The wire '
+            'knob AOC_CH77_COOLDOWN_SECONDS (default 8.0 = the GCD) stays authoritative.',
             'designGuid null rows are honest unresolved entries; guidCandidates lists them.',
             'assets are POSITIONAL (the store string-chain order); expr texts are VERBATIM.',
+            'r122 C1 (schemaVersion 2): designGuid follows the KEYED-HEADER law - every '
+            'ABILITY record body ends [ABILITY_TYPE_ID][u64 99][0x43][guid @+26] (2,113 '
+            'records; the TAG is the wire ch19 AbilityGroupTag). Pairing: the display FText '
+            'entry maps to the next keyed header within 2048 B. The r121 window law is '
+            'RETIRED - it grabbed bare family-u64 cross-refs (1/57 wire hits in the C1 '
+            'audit). CERTIFIED EVERY RUN: all 57 ComponentChainEmitter/ArchetypeProfile '
+            'wire-proven KnownAbilities ids are keyed guids; Quick Wit numerically exact.',
         ],
     }
     os.makedirs(os.path.dirname(OUT_PATH), exist_ok=True)
@@ -398,19 +457,37 @@ def main():
     assert qw['displayName'] == 'Quick Wit', 'QW display name mismatch: %r' % qw['displayName']
     assert qw['description'] and 'Bard_QuickWit_Apply' in qw['description'], 'QW description mismatch'
     assert qw['designGuid'] == '0x5429E58601CD0000', 'QW guid mismatch: %r' % qw['designGuid']
+    assert qw['designGuidSource'] == 'keyed-header', 'QW guid not via the keyed law: %r' % qw['designGuidSource']
     assert len(rows) >= 1000, 'row sanity: %d' % len(rows)
+    # r122 C1 THE WIRE CROSS-PIN: every wire-proven KnownAbilities design id (the C# profile
+    # list, capture-anchored since r96) MUST be a keyed guid of this file - the law bridges
+    # the client design cache and our emitted wire ids. Parsing the C# source keeps ONE truth.
+    ap_path = os.path.normpath(os.path.join(HERE, '..', 'src', 'Aoc.GameServer', 'World', 'ArchetypeProfile.cs'))
+    ap_src = open(ap_path, encoding='utf-8').read()
+    mlist = re.search(r'KnownAbilitiesIds:\s*\[(.*?)\]', ap_src, re.S)
+    assert mlist, 'KnownAbilitiesIds list missing from ArchetypeProfile.cs'
+    wire_ids = [int(x, 16) for x in re.findall(r'0x([0-9A-Fa-f]{6,})UL', mlist.group(1))]
+    assert len(wire_ids) == 57, 'wire-known list size %d (expected 57)' % len(wire_ids)
+    keyed_set = set(g for _, g in keyed)
+    missing = [i for i in wire_ids if i not in keyed_set]
+    assert not missing, 'wire-known ids MISSING from keyed table: %s' % [hex(i) for i in missing]
     resolved = [r['designGuid'] for r in rows.values() if r['designGuid']]
     assert len(resolved) == len(set(resolved)), 'duplicate designGuid in artifact'
     named_qw = sum(1 for r in rows.values() if r['designGuid'])
+    src_counts = {}
+    for r in rows.values():
+        if r['designGuid']:
+            src_counts[r['designGuidSource']] = src_counts.get(r['designGuidSource'], 0) + 1
     print('wrote', OUT_PATH, '(%d bytes)' % len(js))
-    print('rows: %d | guid-resolved: %d | display-matched: %d | expr-rows: %d | '
-          'expr-family: %d | localizable: %d | constants: %d' %
-          (len(rows), named_qw,
+    print('rows: %d | guid-resolved: %d %s | display-matched: %d | expr-rows: %d | '
+          'expr-family: %d | localizable: %d | constants: %d | keyed-records: %d' %
+          (len(rows), named_qw, src_counts,
            sum(1 for r in rows.values() if r['displayName']),
            sum(1 for r in rows.values() if r['expr']),
            sum(len(r['exprFamily']) for r in rows.values()),
-           len(entries), len(constants)))
-    print('PINS OK: Quick Wit expr+refs+display+description+guid; rows >= 1000')
+           len(entries), len(constants), len(keyed)))
+    print('PINS OK: Quick Wit keyed-law guid; 57/57 wire KnownAbilities ids in the keyed '
+          'table; refs+display+description; rows >= 1000; guid-uniqueness')
 
 
 if __name__ == '__main__':

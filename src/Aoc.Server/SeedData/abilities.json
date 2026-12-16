@@ -403,7 +403,7 @@
     "Applies $hit1.apply1$ if the target is $effect:Status_Demoralized$."
    ],
    "designGuid": "0x5429E5C37BC2000B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Clever Retort",
    "expr": null,
    "exprFamily": [],
@@ -1006,7 +1006,7 @@
     "Instantly inspire a target for testing purposes"
    ],
    "designGuid": "0x5429E5A1886A1C1D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Debug Inspire",
    "expr": null,
    "exprFamily": [],
@@ -1107,8 +1107,8 @@
    "descriptionParts": [
     "Your next weapon attack will launch a discordant note at the hit target dealing $hit:Bard_Misc_Discordance_Hit1$ and applying $hit:Bard_Misc_Discordance_Hit1.apply0$. The note will bounce to a random nearby enemies dealing reduced damage."
    ],
-   "designGuid": "0x5429E437D6330A09",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Discordant Note",
    "expr": null,
    "exprFamily": [],
@@ -1424,7 +1424,7 @@
     "{skill:Bard:Bard_Passive_Dance_Energy:{effect:Bard_Passive_Dance_Energy.inline}}{skill:Bard:Bard_Passive_Dance_Power:{effect:Bard_Passive_Dance_Power.inline}}"
    ],
    "designGuid": "0x5429E5A6AA62D276",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Flourish",
    "expr": null,
    "exprFamily": [
@@ -1493,7 +1493,7 @@
     "Gain $effect1.inline$"
    ],
    "designGuid": "0x5429E78E7D716775",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Fortissimo",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -1583,7 +1583,7 @@
     "The character that loses life in this exchange gains $hit1.apply0$."
    ],
    "designGuid": "0x5429E59888EF0287",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Gambit",
    "expr": null,
    "exprFamily": [
@@ -1623,7 +1623,7 @@
     "Also applies $effect:Status_Disarmed$ to targets with $effect:Status_Staggered$."
    ],
    "designGuid": "0x5429E5C379600003",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Get Off The Stage",
    "expr": null,
    "exprFamily": [],
@@ -1652,8 +1652,8 @@
    "descriptionParts": [
     "You are amused by the wit of a bard. Gain $statmod0.%F$. Heal for $tick0$ every $tick$. Lasts $duration$ and can be extended up to 30 seconds."
    ],
-   "designGuid": "0x5429E58B485A02AE",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Glee",
    "expr": null,
    "exprFamily": [
@@ -1992,8 +1992,8 @@
    "descriptionParts": [
     "You are becoming inspired by a nearby bard"
    ],
-   "designGuid": "0x5429E59D95C20AB0",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Inspiration",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -2021,8 +2021,8 @@
    "descriptionParts": [
     "You are inspired by a nearby bard. You can receive the powerful effects of a story."
    ],
-   "designGuid": "0x5429E59D98E20B9F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Inspired",
    "expr": null,
    "exprFamily": [],
@@ -2324,8 +2324,8 @@
     "{effect:Bard_Passive_Dance_Maddening_Avert.inline}",
     "$flavor:To your allies, this dance merely looks silly, but to your enemies, it is a maddening, horrific sight.$"
    ],
-   "designGuid": "0x5429E697E4BF0D1B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E585B3530000",
+   "designGuidSource": "keyed-header",
    "displayName": "Maddening Dance",
    "expr": null,
    "exprFamily": [],
@@ -2361,7 +2361,7 @@
     "$flavor:\"How embarrassing...\"$"
    ],
    "designGuid": "0x5429E5C37ABC0007",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Marionette",
    "expr": null,
    "exprFamily": [],
@@ -2797,7 +2797,7 @@
     "Additionally breaks all disabling effects on the caster."
    ],
    "designGuid": "0x5429E5C37532EF8A",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Misdirection",
    "expr": "GetEffectCount(GetTarget(), $#3377240744094973029:6064631034492880805$) > 0 ||\r\nGetEffectCount(GetTarget(), $#3377240744094973029:6064632971637050133$) > 0",
    "exprFamily": [],
@@ -3947,7 +3947,7 @@
      "upgraded": 2.0
     }
    ],
-   "cooldownSecondsBase": 1.0,
+   "cooldownSecondsBase": null,
    "description": "Jest with target ally, healing for {hit:Bard_QuickWit_Apply} and applying {effect:Bard_Glee}{skill:Bard:Bard_Passive_QuickWit_Jest: and {effect:Bard_Pep}}. Ridicule target enemy, damaging them for {hit:Bard_Mockery_Apply} and applying {hit:Bard_Mockery_Apply.apply0}. {skill:Bard:Bard_Passive_QuickWit_Fierce:{effect:Bard_Passive_QuickWit_Fierce.inline}}",
    "descriptionParts": [
     "Jest with target ally, healing for {hit:Bard_QuickWit_Apply} and applying {effect:Bard_Glee}{skill:Bard:Bard_Passive_QuickWit_Jest: and {effect:Bard_Pep}}.",
@@ -3955,7 +3955,7 @@
     "{skill:Bard:Bard_Passive_QuickWit_Fierce:{effect:Bard_Passive_QuickWit_Fierce.inline}}"
    ],
    "designGuid": "0x5429E58601CD0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Quick Wit",
    "expr": "const upgraded = GetSkillPurchased(GetInstigator(), $#297887639323616934:6064629885900499588$, $#4146438674247114715:6064630797995540482$);\r\nSelectFloat(upgraded, 2.0, 1.0)",
    "exprFamily": [
@@ -4243,8 +4243,8 @@
     "Casting non-melody abilities will grant you 1 stack of $effect:Bard_Resonance.hide$. Additionally, the longer casted songs and dances will grant an additional stack upon completion. Stacks up to 10 times.",
     "$effect:Bard_Resonance.inline$"
    ],
-   "designGuid": "0x5429E71942CF3853",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Resonant Weapon",
    "expr": null,
    "exprFamily": [
@@ -4436,8 +4436,8 @@
     "Apply status effects related to your target's primary archetype to all nearby enemies around your target. Also grants the bard $hit:Bard_Saga_MOC_Resonance.hideapply0$.",
     "<Flavor>Together they conjured worlds, uncharted.</>"
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x5429E5CF4B111261",
+   "designGuidSource": "keyed-header",
    "displayName": "Saga",
    "expr": null,
    "exprFamily": [
@@ -4625,8 +4625,8 @@
    "descriptionParts": [
     "You gain scorn for your enemies. Can be used to cast powerful debilitating abilities."
    ],
-   "designGuid": "0x5429E58601CD0002",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Scorn",
    "expr": null,
    "exprFamily": [],
@@ -5845,7 +5845,7 @@
     "Sacrifice 25% of your maximum health and apply that much temporary health to target ally for 10 seconds. Does not stack."
    ],
    "designGuid": "0x5429E44699C8153B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Barrier",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -5878,7 +5878,7 @@
     "Apply a Beacon to an ally. 10% of all healing done is duplicated to your Beacon target as well."
    ],
    "designGuid": "0x5429E45388E00000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Beacon",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -5916,8 +5916,8 @@
    "descriptionParts": [
     "Weapon combo finishers deal an additional $hit:Cleric_BlessWeapon_Damage$ and apply $effect:Cleric_BlessWeapon_Mana$"
    ],
-   "designGuid": "0x5429E78516B40000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Bless Weapon",
    "expr": null,
    "exprFamily": [
@@ -6104,8 +6104,8 @@
    "descriptionParts": [
     "Lashes your target with holy energy, dealing direct damage to the target and restoring health and mana to yourself over time."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000608FE3A75678",
+   "designGuidSource": "keyed-header",
    "displayName": "Castigation",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6163,8 +6163,8 @@
     "Conjure a circle of radiant chains at target location for $linger1.duration$ that deals $linger1:linger0$ every $linger1.tick$ and applies $linger1:beginOverlap0.apply0$ to targets within the area of effect.",
     "Each $effect:Status_Weakened.hide$ target hit by the initial pulse becomes $effect:Status_Rooted$."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000063457BC05678",
+   "designGuidSource": "keyed-header",
    "displayName": "Chains of Restraint",
    "expr": null,
    "exprFamily": [
@@ -6342,8 +6342,8 @@
    "descriptionParts": [
     "Restore health equal to $hit2$ to all party members in range and apply $hit1:apply0$."
    ],
-   "designGuid": "0x5429E3C1629C0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000634D76995678",
+   "designGuidSource": "keyed-header",
    "displayName": "Communal Restoration",
    "displayNameMatch": "ambiguous",
    "expr": "GetEffectCount(GetInstigator(), $#3377240744094973029:6064630701114654770$) == 1",
@@ -6406,7 +6406,7 @@
     "If the target is $effect:Status_Conflagrating.hide$, the target becomes $effect:Status_Stunned$ ($hit1.apply1dur$) instead."
    ],
    "designGuid": "0x5429E43D86A1027F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Condemn",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6465,7 +6465,7 @@
     "{skill:Cleric:Cleric_Passive_ConsecratingWave_Restorative:{effect:Cleric_Passive_ConsecratingWave_Restorative.inline}}"
    ],
    "designGuid": "0x5429E43E75AC07FC",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Consecrating Wave",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6556,8 +6556,8 @@
    "descriptionParts": [
     "All healing output increased by 1% per stack"
    ],
-   "designGuid": "0x5429E5D887720000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Conviction",
    "expr": null,
    "exprFamily": [
@@ -6702,7 +6702,7 @@
     "Held ability: Charges up healing energy that heals a target ally upon release, scaling in power the longer it is charged, up to $hit1.max$"
    ],
    "designGuid": "0x5429E43570640008",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Deliverance",
    "expr": null,
    "exprFamily": [
@@ -6753,8 +6753,8 @@
    "descriptionParts": [
     "Launch an orb of energy into the air that will fall upon your target, healing them."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006092D22D5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Devotion",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6778,8 +6778,8 @@
    "descriptionParts": [
     "Throws a radiant spear at the target, dealing damage."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006095412A5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Censure",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6801,7 +6801,7 @@
     "Your spells cannot be interrupted. Damage and healing spells are 30% more potent. Additionally, 50% all overhealing from your basic healing spells is converted into health shield on the target, up to a maximum of 30% of their maximum health. Consume up to 3 Divine Power charges, increases duration by 2 seconds per charge consumed. Instant cast, long cooldown."
    ],
    "designGuid": "0x5429E44005AB2551",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Concentration",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -6861,7 +6861,7 @@
     "Place a targeted area on the ground that heals all targets after several seconds. Heals for $hit:Cleric_DivineFlare_EndHit$ divided amongst each target hit."
    ],
    "designGuid": "0x5429E447BAB80000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Flare",
    "expr": null,
    "exprFamily": [
@@ -6952,7 +6952,7 @@
     "Replaces the caster's weapon with a healing symbol, allowing the caster to channel a heal."
    ],
    "designGuid": "0x5429E43681710000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Focus",
    "displayNameMatch": "ambiguous",
    "expr": "SelectFloat(GetSkillPurchased(GetInstigator(), $#297887639323616934:107281871623853$, $#4146438674247114715:6064630599383056830$),\r\nCalcEffectDuration(GetEffectRecordByName(\"Cleric_SoothingGlow\")),\r\nCalcEffectDuration(GetEffectRecordByName(\"Cleric_SoothingGlow\")) - \r\nGetEffectRemainingDuration(GetTarget(), $#3377240744094973029:6064629296141631490$)) ",
@@ -7008,7 +7008,7 @@
     "Consume Divine Power to instantly complete the remaining cast time of any spell currently being cast. The amount of Divine Power consumed is proportional to the amount of cast time remaining upon activation."
    ],
    "designGuid": "0x5429E482F78D5818",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Infusion",
    "expr": null,
    "exprFamily": [
@@ -7058,8 +7058,8 @@
    "descriptionParts": [
     "Heal your target with a flash of light."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006092AFD15678",
+   "designGuidSource": "keyed-header",
    "displayName": "Divine Light",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -7081,8 +7081,8 @@
     "Healing and damage dealt build up your Divine Power resource, which increases chance to critical hit with heals by up to 10% at full resource.",
     "{skill:Cleric:Cleric_DivineInfusion:Can spend Divine Power with <Highlight>Divine Infusion</>, to instantly complete the cast time of any spell currently being cast.}{skill:Cleric:Cleric_EssenceInfusion:Can spend Divine Power by toggling on <Highlight>Essence Infusion</>, which allows ability costs to be satisfied by Divine Power instead of mana or health.}"
    ],
-   "designGuid": "0x5429E48749335A0C",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Divine Power",
    "expr": "const gen = GetStat(GetInstigator(), $#5365104778484440215:6064629623761404733$);\r\n-gen*0.15",
    "exprFamily": [
@@ -7261,7 +7261,7 @@
     "Uses normal resource cost if insufficient Divine Power to cast."
    ],
    "designGuid": "0x5429E57DA4600030",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Essence Infusion",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -7318,7 +7318,7 @@
     "Cast a fast, powerful heal on target ally"
    ],
    "designGuid": "0x5429E437DE1A0112",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Essence Light",
    "expr": null,
    "exprFamily": [],
@@ -7500,7 +7500,7 @@
     "Instantly heal target ally for $hit1$. This may be used during other ability activations."
    ],
    "designGuid": "0x5429E435342A0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Flash Cure",
    "expr": "GetEffectCount(GetSelf(), $#3377240744094973029:6064631477873935123$) > 0",
    "exprFamily": [],
@@ -7542,8 +7542,8 @@
    "descriptionParts": [
     "Fills the surrounding area with radiant energy that damages enemies."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006092B2385678",
+   "designGuidSource": "keyed-header",
    "displayName": "Hallowed Ground",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -7616,7 +7616,7 @@
     "Heal target ally in melee range for $hit1$."
    ],
    "designGuid": "0x5429E4373C930000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Healing Touch",
    "expr": null,
    "exprFamily": [
@@ -7712,8 +7712,8 @@
     "If cast on an ally, restore health equal to {hit1} to the target.",
     "If cast on an enemy, deal {hit2} and apply $effect:Status_BurningStat$ for $hit:Cleric_Judgment_Enemy_Burn$ to the target. If the enemy target is $effect:Status_Shaken.hide$, the caster is healed for the damage dealt."
    ],
-   "designGuid": "0x5429E482D1CC0104",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000634ECFAC5679",
+   "designGuidSource": "keyed-header",
    "displayName": "Judgment",
    "expr": null,
    "exprFamily": [
@@ -7787,7 +7787,7 @@
     "Instantly launch a healing projectile toward target ally. Restores $hit:Cleric_Mend_Hit$ in health upon arrival."
    ],
    "designGuid": "0x5429E44914F428B2",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Mend",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8294,7 +8294,7 @@
     "Remove up to 3 dispellable debuffs from an ally."
    ],
    "designGuid": "0x5429E5C264DF066B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Purify",
    "expr": null,
    "exprFamily": [],
@@ -8329,8 +8329,8 @@
    "descriptionParts": [
     "Heals allies around you in a wide area for a large amount."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006082EB725683",
+   "designGuidSource": "keyed-header",
    "displayName": "Radiant Burst",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8352,7 +8352,7 @@
     "Channel to heal party members in an area around you periodically, costing increasing mana per tick channeled. Increased radius and potency with each tick, up to a maximum. "
    ],
    "designGuid": "0x5429E447F44C033B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Redemption",
    "expr": null,
    "exprFamily": [
@@ -8399,8 +8399,8 @@
    "descriptionParts": [
     "Bathe your target with restorative energy that heals them over time. This effect stacks up to 3 times."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006091CFA15679",
+   "designGuidSource": "keyed-header",
    "displayName": "Regeneration",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8424,8 +8424,8 @@
    "descriptionParts": [
     "Held ability: Fire a beam of healing energy toward a target ally. Charging this spell allows the beam to bounce to up to 4 additional friendly targets closest to the original target, based on how long it was charged. The initial hit heals for $hit1$ and reduces with each subsequent bounce."
    ],
-   "designGuid": "0x5429E436D3620580",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000635022975679",
+   "designGuidSource": "keyed-header",
    "displayName": "Resplendent Beam",
    "expr": null,
    "exprFamily": [
@@ -8504,7 +8504,7 @@
     "Resurrect target ally with 25% of their max health and mana."
    ],
    "designGuid": "0x5429E59FCF4A0041",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Resurrect",
    "expr": null,
    "exprFamily": [],
@@ -8537,8 +8537,8 @@
    "descriptionParts": [
     "Resurrects a dead ally with 25% health and 15% mana."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000609527EE5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Resurrection",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8594,7 +8594,7 @@
     "If the target is $effect:Status_BurningStat.hide$, it becomes $effect:Status_Conflagrating$."
    ],
    "designGuid": "0x5429E450E7540139",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Smite",
    "expr": null,
    "exprFamily": [
@@ -8642,8 +8642,8 @@
    "descriptionParts": [
     "Healing for $tick0$ every $tick$. Lasts $duration$."
    ],
-   "designGuid": "0x5429E436A03900BE",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Soothing Glow",
    "expr": null,
    "exprFamily": [],
@@ -8713,7 +8713,7 @@
     "Sprout phoenix-like wings and dash to target ally, granting $effect1$ to the caster and target on arrival."
    ],
    "designGuid": "0x5429E437ED15010D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Wings of Salvation",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8748,7 +8748,7 @@
     "Gain 5 Combat Momentum for each target $effect:Status_Riled.hide$ and each enemy target that was $effect:Status_Shaken.hide$."
    ],
    "designGuid": "0x5429E4E4E757ABD0",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Battle Cry",
    "expr": null,
    "exprFamily": [],
@@ -8786,7 +8786,7 @@
     "Must have at least 20 Combat Momentum to activate, and the effect ends when all Combat Momentum is fully depleted."
    ],
    "designGuid": "0x5429E4E3941228C8",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Berserk",
    "expr": null,
    "exprFamily": [
@@ -8831,7 +8831,7 @@
     "Charge directly toward target enemy, dealing $hit:Fighter_Blitz$ to the target on arrival. "
    ],
    "designGuid": "0x5429E4D36CCB0314",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Blitz",
    "expr": null,
    "exprFamily": [],
@@ -8861,7 +8861,7 @@
     "25% additional damage returned as health from $effect:Status_Bleeding.hide$ targets. This bonus is doubled against $effect:Status_Hemorrhage.hide$ targets."
    ],
    "designGuid": "0x5429E4D3A02904D7",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Blood Fusion",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -8923,7 +8923,7 @@
     "+10-20 Combat Momentum (based on number of targets hit)"
    ],
    "designGuid": "0x5429E4CCE0500000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Brutal Cleave",
    "expr": null,
    "exprFamily": [],
@@ -8982,8 +8982,8 @@
     "If the target is $effect:Status_Staggered.hide$, the effect is consumed and the target becomes $effect:Status_Tripped$.",
     "Deals 15% additional damage to $effect:Status_Chilled.hide$ targets. This bonus is doubled against $effect:Status_Frozen.hide$ targets."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000620FBE255678",
+   "designGuidSource": "keyed-header",
    "displayName": "Cataclysm",
    "expr": null,
    "exprFamily": [],
@@ -9215,7 +9215,7 @@
     "If the target is $effect:Status_Staggered.hide$, apply another stack of $hit1.apply0$ to the target."
    ],
    "designGuid": "0x5429E4D275D28F8D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Crippling Blow",
    "expr": null,
    "exprFamily": [],
@@ -9274,7 +9274,7 @@
     "Triggers cooldown for 10 seconds when deactivated."
    ],
    "designGuid": "0x5429E501B02A025B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Form Of Celerity",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -9309,7 +9309,7 @@
     "Triggers cooldown for 10 seconds when deactivated."
    ],
    "designGuid": "0x5429E501AF73018C",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Form Of Ferocity",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -9362,7 +9362,7 @@
     "Triggers cooldown for 10 seconds when deactivated."
    ],
    "designGuid": "0x5429E4FF358D8108",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Form Of Fluidity",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -9412,7 +9412,7 @@
     "Apply $hit1.apply0$ and $hit1.apply1$ to target enemy."
    ],
    "designGuid": "0x5429E5C6086400AF",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Knock Out",
    "expr": null,
    "exprFamily": [],
@@ -9676,8 +9676,8 @@
     "Leap to target location and deal $hit1$ around you while applying $hit1.apply0$ to targets hit.",
     "Apply 3 stacks of $effect:Status_Snared.hide$ to targets hit that were $effect:Status_Shaken.hide$."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000620D17625679",
+   "designGuidSource": "keyed-header",
    "displayName": "Leap Strike",
    "expr": null,
    "exprFamily": [],
@@ -9701,8 +9701,8 @@
     "Deal $hit1.min$ to target enemy, plus additional damage based on the target's missing health, up to a maximum total of $hit1.max$. ",
     "Chance to critically hit increased by 15% against $effect:Status_Bleeding.hide$ targets. This bonus is doubled against $effect:Status_Hemorrhage.hide$ targets."
    ],
-   "designGuid": "0x5429E4DFB33E38AD",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E4D12DC559B4",
+   "designGuidSource": "keyed-header",
    "displayName": "Lethal Blow",
    "expr": null,
    "exprFamily": [
@@ -9741,7 +9741,7 @@
     "The caster is immune to hard disabling effects while lunging."
    ],
    "designGuid": "0x5429E4DE11E1048D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Lunging Assault",
    "expr": null,
    "exprFamily": [],
@@ -9777,7 +9777,7 @@
     "Deals 20% additional damage to recently $effect:Status_Tripped.hide$ targets."
    ],
    "designGuid": "0x5429E4D24D555B58",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Maim",
    "expr": "DotProduct((GetLocation(GetSource()) - GetLocation(GetTarget())), GetActorRight(GetSource())) < 0.0",
    "exprFamily": [],
@@ -9862,7 +9862,7 @@
     "This ability shares a cooldown with Brutal Cleave, and hitting an enemy with a weapon combo finisher refreshes its cooldown."
    ],
    "designGuid": "0x5429E4CD169C5BF5",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Overpower",
    "expr": null,
    "exprFamily": [],
@@ -10322,7 +10322,7 @@
     "On the initial hit, if the target is $effect:Status_Bleeding.hide$, 1 stack is consumed and that target becomes $effect:Status_Hemorrhage$."
    ],
    "designGuid": "0x5429E4E77D7659C3",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Rupture",
    "expr": null,
    "exprFamily": [
@@ -10431,7 +10431,7 @@
     "Generates significant threat."
    ],
    "designGuid": "0x5429E59EF93E0414",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Wallop",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -10570,8 +10570,8 @@
     "Activate the ability again to end channeling early.",
     "Deals 20% additional damage to $effect:Status_Weakened.hide$ targets."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000622A21CF5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Whirlwind",
    "expr": null,
    "exprFamily": [],
@@ -11389,7 +11389,7 @@
     "Consumes all stacks of Elemental Amplification to conjure a magicked explosion around your target, dealing 100% damage of your current amplified element's type, plus an additional 25% for each additional stack consumed after the first."
    ],
    "designGuid": "0x5429E71A4CBA0468",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Amplified Explosion",
    "expr": null,
    "exprFamily": [
@@ -11494,7 +11494,7 @@
     "Deal $hit3$ to target enemy or a nearby enemy every $effect1.tick$ for $effect1.duration$. Each hit also restores $statmod:Mage_ArcaneBeam_Mana$."
    ],
    "designGuid": "0x5429E6229E2A0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Beam",
    "expr": null,
    "exprFamily": [
@@ -11591,7 +11591,7 @@
     "Place a powerful rune of magic upon the ground beneath you that grants you $effect1$ while standing within. Lasts $linger1.duration$."
    ],
    "designGuid": "0x5429E4074E650003",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Circle",
    "expr": null,
    "exprFamily": [
@@ -11636,7 +11636,7 @@
     "Save up Arcane Charges from casting normal abilities. Then activate Arcane Empowerment to spend various amounts of charges to ignore the cooldowns on your abilities."
    ],
    "designGuid": "0x5429E405C8FC0001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Empowerment",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -11684,7 +11684,7 @@
     "Conjure a magical eye above you, that applies $effect1$ to stealthed enemies within a 20 meter radius. Lasts $linger1.duration$."
    ],
    "designGuid": "0x5429E59EC97C02B5",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Eye",
    "expr": null,
    "exprFamily": [],
@@ -11740,7 +11740,7 @@
     "Fire a volley of 7 arcane missiles at your target, dealing $hit1$ each."
    ],
    "designGuid": "0x5429E3D8FABC0004",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Volley",
    "expr": null,
    "exprFamily": [
@@ -11777,7 +11777,7 @@
     "Create a large ball of charged electricity that travels slowly forward, rapidly dealing $hit1$ and applying $effect:Status_Volatile$ to enemies it overlaps with."
    ],
    "designGuid": "0x5429E3FCDFF70000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Ball Lightning",
    "expr": null,
    "exprFamily": [],
@@ -11832,8 +11832,8 @@
    "descriptionParts": [
     "Summon a black hole at the target location that reduces movement speed of enemies in the area."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006099114C5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Black Hole",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -11879,7 +11879,7 @@
     "Instantly teleport 20 meters in the direction you are moving. Breaks all rooting effects."
    ],
    "designGuid": "0x5429E3D7D5710000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Blink",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -11945,7 +11945,7 @@
     "Chilled enemies that are caught in the end of the blizzard are $effect:Status_Frozen$."
    ],
    "designGuid": "0x5429E3D8F8DA0003",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Blizzard",
    "expr": null,
    "exprFamily": [
@@ -12057,7 +12057,7 @@
     "{skill:Mage:Mage_Passive_ChainLightning_Earth:{effect:Mage_Passive_ChainLightning_Earth.inline}}"
    ],
    "designGuid": "0x5429E3D8EC3E0001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Chain Lightning",
    "expr": null,
    "exprFamily": [
@@ -12182,7 +12182,7 @@
     "Instantly combust your target, dealing $hit1$ and applying $effect:Status_Conflagrating$ if they are $effect:Status_BurningStat$."
    ],
    "designGuid": "0x5429E3F88DDB0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Combust",
    "expr": null,
    "exprFamily": [],
@@ -12241,7 +12241,7 @@
     "Blast a vortex of freezing wind in a cone in front of you, dealing $hit1$ and applying $effect:Status_Frozen$ to targets with $effect:Status_Chilled.hide$."
    ],
    "designGuid": "0x5429E3D8F09C0002",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Cone of Cold",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -12306,8 +12306,8 @@
    "descriptionParts": [
     "Drain your target for damage over time, and gain return mana to yourself over the duration. "
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000609142505679",
+   "designGuidSource": "keyed-header",
    "displayName": "Drain Essence",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -12664,7 +12664,7 @@
     "Remove your current elemental empowerment."
    ],
    "designGuid": "0x5429E3FF8D9C0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Elemental Empowerment",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -12702,8 +12702,8 @@
     "$effect:Mage_EE_Ice.inline$",
     "$effect:Mage_EE_Lightning.inline$"
    ],
-   "designGuid": "0x5429E400E0A50000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Elemental Empowerment",
    "expr": null,
    "exprFamily": [],
@@ -12846,7 +12846,7 @@
     "Enchant up to one ally's weapon to match your current set of elemental empowerments. The enchantment will favor the greater of their magical or physical power stat."
    ],
    "designGuid": "0x5429E6E9A0EC033C",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Enchant Weapon",
    "expr": null,
    "exprFamily": [],
@@ -12895,8 +12895,8 @@
     "Hurl a ball of fire toward your target, dealing $hit:Mage_Fireball_Projectile_Hit$ and applying $effect:Status_BurningStat$ for $hit:Mage_Fireball_Projectile_Burning$.",
     "{skill:Mage:Mage_Passive_Fireball:{effect:Mage_Passive_Fireball}: Fireball also applies {hit2:apply0}.}"
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000608AC39A5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Fireball",
    "expr": null,
    "exprFamily": [
@@ -12976,7 +12976,7 @@
     "{skill:Mage:Mage_Passive_Fireball:{effect:Mage_Passive_Fireball}: Firebolt also applies {hit1:apply0}.}"
    ],
    "designGuid": "0x5429E62BB34E07E4",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Firebolt",
    "expr": null,
    "exprFamily": [],
@@ -13021,7 +13021,7 @@
     "Call forth a line of jagged earthen spikes in a line in front of you, dealing $hit2$, applying $hit2:apply0$, and launching each enemy hit."
    ],
    "designGuid": "0x5429E3FF70670000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Fissure",
    "expr": null,
    "exprFamily": [
@@ -13125,7 +13125,7 @@
     "{effect:Mage_Passive_Frostbolt_Shard.inline}}"
    ],
    "designGuid": "0x5429E3D7E44E0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Frostbolt",
    "displayNameMatch": "ambiguous",
    "expr": "(15 * EvalFormula($#4547065559311335368:6064631874856222777$))  * (1 - (GetEffectCount(GetOwner(), $#3377240744094973029:6064632466815254532$) * 0.05))",
@@ -13215,8 +13215,8 @@
    "descriptionParts": [
     "Restores mana upfront, plus an additional amount over time, to you or a friendly target."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006092FFAD5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Gift of the Magi",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -13238,7 +13238,7 @@
     "Summons a void of ice at target location, pulling targets toward its center while dealing ice damage each tick and periodically applying a Chilled stack to targets within the area. "
    ],
    "designGuid": "0x5429E400BFD10000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Glacial Vortex",
    "expr": null,
    "exprFamily": [
@@ -13291,7 +13291,7 @@
     "Charge to unleash an icy hoarfrost of chilling cold"
    ],
    "designGuid": "0x5429E3E3AE3A0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hoarfrost",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -13338,7 +13338,7 @@
     "Summons forth an Ice Comet, tripping and damaging "
    ],
    "designGuid": "0x5429E3E0D9090000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Ice Comet",
    "expr": null,
    "exprFamily": [],
@@ -13395,7 +13395,7 @@
     "Conjure a circle of light around you that lights up your surroundings."
    ],
    "designGuid": "0x5429E67DB39001FF",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Illuminate",
    "expr": null,
    "exprFamily": [],
@@ -13538,8 +13538,8 @@
    "descriptionParts": [
     "Creates a pool of lava at the selected location, dealing damage periodically to enemies that remain in the area."
    ],
-   "designGuid": "0x5429E6A3CA360003",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x000060895C915678",
+   "designGuidSource": "keyed-header",
    "displayName": "Lavastorm",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -13634,7 +13634,7 @@
     "{skill:Mage:Mage_Passive_LightningStrike_Amplified:{effect:Mage_Passive_LightningStrike_Amplified.inline}}"
    ],
    "designGuid": "0x5429E3D8EBE80000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Lightning Strike",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -13823,7 +13823,7 @@
     "Hurl a glob of liquid fire at a target location. When it lands it will spread, burning everything in its path."
    ],
    "designGuid": "0x5429E3FDE8C60000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Liquid Fire",
    "expr": null,
    "exprFamily": [
@@ -13883,8 +13883,8 @@
     "Erupts the earth at target location, forming a boiling pool of lava that deals $hit:Mage_MagmaField_LingeringHit$ and applies $effect:Status_BurningStat$ at $hit:Mage_MagmaField_LingeringHitBurning$ power every {!skill:Mage:Mage_Passive_MagmaField_Pyromania:{linger:Mage_MagmaField_LingeringField.tick}}{skill:Mage:Mage_Passive_MagmaField_Pyromania:{linger:Mage_MagmaField_LingeringField_Pyromania.tick}} to enemies within the area. Lasts {!skill:Mage:Mage_Passive_MagmaField_Pyromania:{linger:Mage_MagmaField_LingeringField.duration}}{skill:Mage:Mage_Passive_MagmaField_Pyromania:{linger:Mage_MagmaField_LingeringField_Pyromania.duration}}.",
     "{skill:Mage:Mage_Passive_MagmaField_Pyromania:{effect:Mage_Passive_MagmaField_Pyromania.inline}}"
    ],
-   "designGuid": "0x5429E3FF8DFD0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E40078EB0000",
+   "designGuidSource": "keyed-header",
    "displayName": "Magma Field",
    "expr": null,
    "exprFamily": [
@@ -13933,7 +13933,7 @@
     "Conjures a massive flaming rock before sending it hurling toward target location. Upon impact, it deals $hit:Mage_Meteor_Landing_Hit_AOE$ and applies $effect:Status_Conflagrating$ to targets with $effect:Status_BurningStat.hide$"
    ],
    "designGuid": "0x5429E40888B80001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Meteor",
    "expr": null,
    "exprFamily": [],
@@ -13962,8 +13962,8 @@
    "descriptionParts": [
     "Summons forth a Meteor Storm, dropping 3 meteors in the target location."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006093C0EB5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Meteor Storm",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -13996,7 +13996,7 @@
     "Hurl a ball of fire toward your target, dealing damage upon impact."
    ],
    "designGuid": "0x5429E3FDD3C30014",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Nova",
    "expr": null,
    "exprFamily": [
@@ -14462,8 +14462,8 @@
    "descriptionParts": [
     "Spawns a gigantic prismatic beam of energy that can be aimed around you.  Deals large damage to enemy targets."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000609566C35679",
+   "designGuidSource": "keyed-header",
    "displayName": "Prismatic Beam",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -14604,7 +14604,7 @@
     "If enemies are $effect:Status_Staggered.hide$ or $effect:Status_Chilled.hide$ they become $hit1.apply0$."
    ],
    "designGuid": "0x5429E3FCC83C0008",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Quake",
    "expr": null,
    "exprFamily": [],
@@ -14637,7 +14637,7 @@
     "Summons a Ring of earthen shards around you, each shard increasing physical resistance.  Activate this ability again to fire a shard at a target, dealing earth damage and applying a stack of Earthen to the target."
    ],
    "designGuid": "0x5429E4144FA70000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Ring of Earth",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -14709,8 +14709,8 @@
    "descriptionParts": [
     "A protective magical shell surrounds you. Absorbs $statmod0.%magical$ worth of damage before breaking. Lasts $duration$."
    ],
-   "designGuid": "0x5429E4149A430001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Shell",
    "expr": "GetEffectCount(GetTarget(), $#3377240744094973029:6064628898975776769$) > 0",
    "exprFamily": [
@@ -14752,8 +14752,8 @@
    "descriptionParts": [
     "Applies $hit2.apply0fordur$ to all enemies in a $target2.radius$ around your target."
    ],
-   "designGuid": "0x5429E40078EB0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Slumber",
    "expr": null,
    "exprFamily": [],
@@ -14801,7 +14801,7 @@
     "Erupts a spike of stone from the ground from under the target, dealing direct damage and applying earthen to the target. Also staggers the target, and if the target is already staggered, knocks the target up in the air before landing in the tripped condition."
    ],
    "designGuid": "0x5429E3FC8B710000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Stalagmite",
    "expr": "Vector(160.0, 64.0, 200.0)",
    "exprFamily": [],
@@ -15831,8 +15831,8 @@
    "descriptionParts": [
     "Whenever you apply $effect:Status_Frozen$ to a target, refresh the duration of your applied $effect:Status_Conflagrating$ statuses on that target."
    ],
-   "designGuid": "0x5429E5F9A3F1003A",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Thermal Equilibrium",
    "expr": "5 * EvalFormula($#4547065559311335368:6064632664637833222$)",
    "exprFamily": [],
@@ -15867,8 +15867,8 @@
    "descriptionParts": [
     "Shoots forward a beam of lightning that damages enemies in a line in front of you."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060894A3D5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Thundershock",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -15890,7 +15890,7 @@
     "Summons a wave of water in front of the caster, pushing enemies away and applying the Wet status effect to enemies hit. Whenever an enemy gets Electrified, any Wet enemies near that target will also have a stack of Electrified applied to them."
    ],
    "designGuid": "0x5429E400D2D10002",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Torrent",
    "expr": null,
    "exprFamily": [
@@ -15934,8 +15934,8 @@
    "descriptionParts": [
     "Dealing damage to your target or the closest nearby enemy."
    ],
-   "designGuid": "0x5429E622AC9407F1",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Arcane Beam",
    "expr": null,
    "exprFamily": [],
@@ -15963,7 +15963,7 @@
     "Spell charges are generated whenever you cast an offensive mage spell while not under the effects of Arcane Empowerment. Each cast generates 1 charge, up to a maximum of 10 charges."
    ],
    "designGuid": "0x5429E40B39600000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Arcane Empowerment",
    "expr": null,
    "exprFamily": [],
@@ -16014,7 +16014,7 @@
     "Unleash a blast of icy wind at target location, dealing $hit1$ and applying $hit1.apply0$."
    ],
    "designGuid": "0x5429E41327A30000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hoarfrost",
    "expr": null,
    "exprFamily": [],
@@ -16073,7 +16073,7 @@
     "Creates a personal shield around the caster that consumes mana over time and on damage received. Throws the caster seamlessly into the air in the direction they were moving."
    ],
    "designGuid": "0x5429E419F0250000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Levitate",
    "expr": null,
    "exprFamily": [],
@@ -16193,8 +16193,8 @@
    "descriptionParts": [
     "Grants 5% Physical Mitigation per stack.  Can be consumed to fire an earthen projectile."
    ],
-   "designGuid": "0x5429E41B59A70002",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Ring Of Earth",
    "expr": null,
    "exprFamily": [],
@@ -16252,7 +16252,7 @@
     "Caster dodges in the direction of movement when activated and summons jagged rocks to form a small wall. This wall can be damaged and destroyed. It crumbles when timed out or bursts immediately if colliding with certain skills from other players."
    ],
    "designGuid": "0x5429E419D3E10000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Tectonic Dash",
    "expr": null,
    "exprFamily": [],
@@ -17316,8 +17316,8 @@
     "Leap a great distance forward and into the air while firing three projectiles in a line along the path, each dealing $hit3$ to targets hit. ",
     "Targets hit that are $effect:Status_Snared.hide$ become $effect:Status_Rooted$, and all $effect:Status_Snared.hide$ stacks on those targets are consumed."
    ],
-   "designGuid": "0x5429E4E79E393A72",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x00006308DFAC567A",
+   "designGuidSource": "keyed-header",
    "displayName": "Air Strike",
    "expr": null,
    "exprFamily": [],
@@ -17379,8 +17379,8 @@
    "descriptionParts": [
     "Instantly dispels all negative movement effects on the caster while granting a movement speed increase of 10% for 10 seconds. During this time, the caster cannot be affected by negative movement effects. Applies a buff to the caster, increasing range, attack speed, and physical penetration."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006363DFD35678",
+   "designGuidSource": "keyed-header",
    "displayName": "Aspect of the Pronghorn",
    "displayNameMatch": "ambiguous",
    "expr": "var Effect = GetEffect();\r\nIsDebuff(Effect) && (IsSnare(Effect) || IsRoot(Effect))",
@@ -17405,8 +17405,8 @@
     "Fires a continual barrage of arrows at your target for 1.5 seconds, dealing $hit1$ per arrow.",
     "Each hit against $effect:Status_Bleeding.hide$ targets reduces the cooldown of this ability by 0.1 seconds. Double this bonus against $effect:Status_Hemorrhage.hide$ targets."
    ],
-   "designGuid": "0x5429E5363A8D0146",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E4CAA9810030",
+   "designGuidSource": "keyed-header",
    "displayName": "Barrage",
    "expr": null,
    "exprFamily": [
@@ -17469,7 +17469,7 @@
     "Targets hit that are $effect:Status_Snared.hide$ become $effect:Status_Rooted.hide$ for 3 seconds, and all $effect:Status_Snared.hide$ stacks on those targets are consumed, increasing the rooted duration by 1 seconds per stack consumed."
    ],
    "designGuid": "0x5429E4A588C71742",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Bear Trap",
    "expr": null,
    "exprFamily": [
@@ -17570,7 +17570,7 @@
     "Remove all $effect:Status_Snared.hide$ and $effect:Status_Chilled.hide$ statuses from the caster, and increase movement speed by 20% while becoming immune to all movement impairing effects for 8 seconds."
    ],
    "designGuid": "0x5429E4C010D003AA",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Call of the Wild",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -17622,7 +17622,7 @@
     "Any actions besides sprint will cancel this effect, as well as incoming damage or other negative effects. This will trigger a 60 second cooldown."
    ],
    "designGuid": "0x5429E59D84B40000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Camouflage",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -17724,8 +17724,8 @@
    "descriptionParts": [
     "Dash a short distance in your movement direction. Available for 1s after completing a projectile attack."
    ],
-   "designGuid": "0x5429E3F4D0180000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E4E4FE4920AE",
+   "designGuidSource": "keyed-header",
    "displayName": "Dash",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -17796,7 +17796,7 @@
     "Quickly kick enemies in front of you while backflipping in the opposite direction. Targets hit by the strike take $hit1$ and acquire 1 stack of $effect:Status_Snared$ for 10 seconds."
    ],
    "designGuid": "0x5429E49DC1F3136B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Disengage",
    "expr": null,
    "exprFamily": [
@@ -17878,7 +17878,7 @@
     "Enemies hit by your {effect:Weapon_description_Finisher}s, {effect:Weapon_description_ExtendedFinisher}s, Salvo, or Scattershot become $effect:Status_Bleeding$."
    ],
    "designGuid": "0x5429E4A2DCA220C8",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Enhance Armament: Barbs",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -17923,7 +17923,7 @@
     "Enemies hit by your {effect:Weapon_description_Finisher}s, {effect:Weapon_description_ExtendedFinisher}s, Salvo, or Scattershot become $effect:Status_Dazed$."
    ],
    "designGuid": "0x5429E4A85547914B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Enhance Armament: Concussion",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18048,7 +18048,7 @@
     "Enemies hit by your {effect:Weapon_description_Finisher}s, {effect:Weapon_description_ExtendedFinisher}s, Salvo, or Scattershot become $effect:Status_Snared$."
    ],
    "designGuid": "0x5429E4A8441887CF",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Enhance Armament: Weight",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18129,8 +18129,8 @@
     "Ranger abilities deal up to 15% additional damage proportionate to how much Focus is stored, and consume Focus proportionate to the amount of damage that was dealt.",
     "Regenerate 3 Focus per second. Weapon combo finishers restore 10 Focus on hit."
    ],
-   "designGuid": "0x5429E52D6CF80001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Focus",
    "expr": null,
    "exprFamily": [
@@ -18192,7 +18192,7 @@
     "Physical penetration increased by 25% against $effect:Status_Dazed$ targets. This bonus is doubled against $effect:Status_Silenced$ targets."
    ],
    "designGuid": "0x5429E4BFC8C40000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Headshot",
    "expr": null,
    "exprFamily": [],
@@ -18276,7 +18276,7 @@
     "Only one Hunt may be active at a time, and Hunts may not be activated while a Mark is currently active."
    ],
    "designGuid": "0x5429E48C65600516",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hunt of the Bear",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18314,7 +18314,7 @@
     "Only one Hunt may be active at a time, and Hunts may not be activated while a Mark is currently active."
    ],
    "designGuid": "0x5429E48C65D60519",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hunt of the Raven",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18356,7 +18356,7 @@
     "Only one Hunt may be active at a time, and Hunts may not be activated while a Mark is currently active."
    ],
    "designGuid": "0x5429E48C5FB50000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hunt of the Tiger",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18426,7 +18426,7 @@
     "Grants a charge of Lightning Reload, allowing you to fire one ability Shot for free, ignoring it's cooldown and other costs."
    ],
    "designGuid": "0x5429E4DA3667130E",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Lightning Reload",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -18508,7 +18508,7 @@
     "Marks the target, reducing their mitigation by 25%."
    ],
    "designGuid": "0x5429E4C9743F0504",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Mark of the Bear",
    "expr": null,
    "exprFamily": [
@@ -18544,7 +18544,7 @@
     "Marks the target, triggering up to $hit2.max$ every time the target is hit, scaling based on the target's missing health %. "
    ],
    "designGuid": "0x5429E4C97AC70874",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Mark of the Raven",
    "expr": null,
    "exprFamily": [
@@ -18616,7 +18616,7 @@
     "A Hunt must be active to cast this ability."
    ],
    "designGuid": "0x5429E4C7D9A6035E",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Mark Prey",
    "expr": null,
    "exprFamily": [],
@@ -18645,7 +18645,7 @@
     "Increases ground movement speed of target by 10%."
    ],
    "designGuid": "0x5429E60B166E013D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Party Stride",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -19153,8 +19153,8 @@
    "descriptionParts": [
     "Fire a projectile that travels in a straight line, piercing through and dealing $hit1$ to enemies in its path."
    ],
-   "designGuid": "0x5429E627B59C00D6",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x00006363BEC75678",
+   "designGuidSource": "keyed-header",
    "displayName": "Piercing Shot",
    "expr": null,
    "exprFamily": [
@@ -19194,7 +19194,7 @@
     "Deal $hit:Ranger_PowerShot$ to target enemy. This ability generates 25 Focus and does not consume Focus when dealing damage."
    ],
    "designGuid": "0x5429E7ADDD222F3A",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Power Shot",
    "expr": null,
    "exprFamily": [],
@@ -19358,8 +19358,8 @@
    "descriptionParts": [
     "Quickly fire an arrow at a target. This ability has 3 cooldown charges, and a charge is also replenished whenever an active hunt is converted into a Mark."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000630391235678",
+   "designGuidSource": "keyed-header",
    "displayName": "Quick Shot",
    "expr": null,
    "exprFamily": [
@@ -19443,7 +19443,7 @@
     "Deals 20% additional damage to $effect:Status_Shocked.hide$ targets. "
    ],
    "designGuid": "0x5429E4DB7A9A0195",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Raining Death",
    "expr": null,
    "exprFamily": [
@@ -19547,8 +19547,8 @@
    "descriptionParts": [
     "Bathe your target with restorative energy that heals them over time. This effect stacks up to 3 times."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060DDACD8567B",
+   "designGuidSource": "keyed-header",
    "displayName": "Regeneration",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -19634,7 +19634,7 @@
     "Weapon combo finishers restore 1 charge of this ability."
    ],
    "designGuid": "0x5429E7ACB8D3AA47",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Salvo",
    "expr": null,
    "exprFamily": [
@@ -19678,8 +19678,8 @@
     "Fires a spread of projectiles, dealing $hit3$ to every enemy target in a cone area in front of the caster.",
     "Weapon combo finishers reduce this ability's cooldown by 3 seconds."
    ],
-   "designGuid": "0x5429E570AC5B3B42",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E4BA932006FA",
+   "designGuidSource": "keyed-header",
    "displayName": "Scatter Shot",
    "expr": null,
    "exprFamily": [],
@@ -20700,7 +20700,7 @@
     "If the target is $effect:Status_Bleeding.hide$, 1 stack is consumed and that target becomes $effect:Status_Hemorrhage$."
    ],
    "designGuid": "0x5429E532674E0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Snipe",
    "expr": null,
    "exprFamily": [
@@ -20774,7 +20774,7 @@
     "While Stalking, the Ranger has 10% additional increased damage per stack, up to a maximum of 50%."
    ],
    "designGuid": "0x5429E4C916B704DA",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Stalk",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -20860,7 +20860,7 @@
     "Can be maintained on one ally at a time and can not be applied to a target already affected by Thorns."
    ],
    "designGuid": "0x5429E60174E20000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Thorns",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -20927,7 +20927,7 @@
     "If the primary target is $effect:Status_Dazed.hide$, the effect is consumed and the target becomes $effect:Status_Silenced$."
    ],
    "designGuid": "0x5429E4D3C4260F8F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Thundering Shot",
    "expr": null,
    "exprFamily": [
@@ -21028,7 +21028,7 @@
     "For each target hit by the initial tick that is $effect:Status_Bleeding.hide$, 1 stack is consumed and that target becomes $effect:Status_Hemorrhage$."
    ],
    "designGuid": "0x5429E492DEF31280",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Vine Field",
    "expr": null,
    "exprFamily": [
@@ -21162,7 +21162,7 @@
     "If your target is facing you upon activation, gain $effect:Rogue_Advantage$."
    ],
    "designGuid": "0x5429E762F0E30FF2",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Acrobatic Strike",
    "expr": null,
    "exprFamily": [],
@@ -21195,7 +21195,7 @@
     "Usable without breaking Stealth."
    ],
    "designGuid": "0x5429E76046B87A8C",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Adrenaline",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -21239,8 +21239,8 @@
    "descriptionParts": [
     "I named this record stupidly incase you are using AddEffect and don't want to secretly accidentally add this hidden effect when adding normal Rogue_Advantage"
    ],
-   "designGuid": "0x5429E7C9AE9F03E3",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Advantage",
    "expr": null,
    "exprFamily": [],
@@ -21348,7 +21348,7 @@
     "Enemy mounts that take damage from this ability also have a 20% to become $effect:Rogue_Caltrops_Spooked$."
    ],
    "designGuid": "0x5429E763035A0068",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Caltrops",
    "expr": null,
    "exprFamily": [
@@ -21458,7 +21458,7 @@
     "Death's Mark is only usable while Stealthed and has a minimum range of 15 meters."
    ],
    "designGuid": "0x5429E78516F34385",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Death's Mark",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -21498,7 +21498,7 @@
     "Strike again with the last used melee ability from this list:"
    ],
    "designGuid": "0x5429E75C49FB1A77",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Doublestrike",
    "expr": null,
    "exprFamily": [],
@@ -21567,7 +21567,7 @@
     "{skill:Rogue:Rogue_Passive_Feint:{effect:Rogue_Passive_Feint.inline}}"
    ],
    "designGuid": "0x5429E75730AE03F3",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Feint",
    "expr": null,
    "exprFamily": [],
@@ -21611,7 +21611,7 @@
     "Flurry does not interrupt your weapon combo."
    ],
    "designGuid": "0x5429E78693450A26",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Flurry",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -21663,8 +21663,8 @@
    "descriptionParts": [
     "$statmod0.by%$. On your next weapon combo finisher, gain $effect:Rogue_Advantage$. Lasts $duration$."
    ],
-   "designGuid": "0x5429E7CB3D4902B0",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Guile",
    "expr": null,
    "exprFamily": [],
@@ -21705,7 +21705,7 @@
     "Consumes $effect1$ to instead hit all targets within melee range and apply $hit1.apply0$ for 1 extra second."
    ],
    "designGuid": "0x5429E74EFD8D2CAF",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Kick",
    "expr": null,
    "exprFamily": [
@@ -21756,8 +21756,8 @@
    "descriptionParts": [
     "Pierce your enemy, dealing damage and causing them to bleed for additional damage over time."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060917CC75678",
+   "designGuidSource": "keyed-header",
    "displayName": "Lacerate",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -22575,7 +22575,7 @@
     "If the target has 10 stacks of $effect:Status_Poisoned$ upon activation, gain $effect1$."
    ],
    "designGuid": "0x5429E75C3B030A0B",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Sap",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -22803,7 +22803,7 @@
     "Requires and consumes $effect:Rogue_Advantage$."
    ],
    "designGuid": "0x5429E787C67D10FD",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Shadow Cascade",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -22967,7 +22967,7 @@
     "{skill:Rogue:Rogue_Passive_Shadowstep:{effect:Rogue_Passive_Shadowstep.inline}}"
    ],
    "designGuid": "0x5429E53CE4080604",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Shadow Step",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -23050,7 +23050,7 @@
     "Minimum range of 8 meters."
    ],
    "designGuid": "0x5429E76042557882",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Sleep Dart",
    "expr": null,
    "exprFamily": [],
@@ -23082,7 +23082,7 @@
     "Enemies within are periodically afflicted with $hit2:apply0.inline$."
    ],
    "designGuid": "0x5429E762F70B113F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Smoke Bomb",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -23128,8 +23128,8 @@
     "Entering Stealth grants you $effect:Rogue_SoothingShadows$.",
     "Heals for 1% of your max health per tick, ramping up to 5% at critically low health."
    ],
-   "designGuid": "0x5429E7C5D5A70003",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Soothing Shadows",
    "expr": "GetSkillPurchased(GetOwner(),$#297887639323616934:6064630422842835238$,$#4146438674247114715:6064633210109296641$)",
    "exprFamily": [],
@@ -23173,7 +23173,7 @@
     "Stab's cooldown is halved when used from Stealth."
    ],
    "designGuid": "0x5429E745E9683B0E",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Stab",
    "expr": null,
    "exprFamily": [],
@@ -23305,7 +23305,7 @@
     "<Flavor>Fade into the shadows...</>"
    ],
    "designGuid": "0x5429E745D5253AA4",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Stealth",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -23437,7 +23437,7 @@
     "Thrash does not interrupt your weapon combo."
    ],
    "designGuid": "0x5429E78004A91544",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Thrash",
    "expr": null,
    "exprFamily": [
@@ -23520,7 +23520,7 @@
     "Throw bounces up to {!skill:Rogue:Rogue_Passive_Throw_Ricochet:2}{skill:Rogue:Rogue_Passive_Throw_Ricochet:5} times to other nearby enemies dealing lesser damage with each bounce."
    ],
    "designGuid": "0x5429E750731E0345",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Throw",
    "expr": null,
    "exprFamily": [],
@@ -23553,7 +23553,7 @@
     "If you have $effect:Rogue_Advantage$, instead apply $hit5.apply0$ for 4 seconds."
    ],
    "designGuid": "0x5429E74F0D7130FF",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Thump",
    "expr": null,
    "exprFamily": [],
@@ -23619,8 +23619,8 @@
    "descriptionParts": [
     "After you consume $effect:Rogue_Advantage$, gain $effect:Rogue_Trounce.inline$"
    ],
-   "designGuid": "0x5429E79A8FD305CA",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Trounce",
    "expr": null,
    "exprFamily": [],
@@ -23651,7 +23651,7 @@
     "Consumes $effect1.hide$ to clear all damaging debuffs and crowd control effects."
    ],
    "designGuid": "0x5429E77BD6DE0DCA",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Umbral Cloak",
    "expr": null,
    "exprFamily": [],
@@ -23766,7 +23766,7 @@
     "Grant a buff to your summoned vessel, increasing its power, mitigation, and physical/magical/movement speeds by 25% for $hit1.apply0dur$. Essence generated by all sources is doubled while this effect is active."
    ],
    "designGuid": "0x5429E8597CB56522",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Amplify",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -23882,7 +23882,7 @@
     "While toggled active, 25% of damage received is redirected to your summoned vessel."
    ],
    "designGuid": "0x5429E852A2AB0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Bond",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -24147,7 +24147,7 @@
     "Triggers a 12 second cooldown after the teleport window is used or expired."
    ],
    "designGuid": "0x5429E83F2C52C718",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Dimensional Bolt",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -24203,7 +24203,7 @@
     "Channel a beam of energy at target enemy, periodically dealing $hit1$ damage per tick. Gradually apply 3 stacks of $effect:Status_Snared$ over its duration."
    ],
    "designGuid": "0x5429E7F55844B283",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Disintegrate",
    "expr": "GetEffectCount(GetSource(), $#3377240744094973029:6064633419287363799$) > 0",
    "exprFamily": [],
@@ -24475,7 +24475,7 @@
     "If the Spirit Mystic is active, overhealing from this ability is converted into temporary health on the caster for 10 seconds."
    ],
    "designGuid": "0x5429E82B45D50DEA",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Extract Vessel",
    "expr": null,
    "exprFamily": [],
@@ -24622,7 +24622,7 @@
     "When $Effect:Summoner_Hex.hide$ expires or the target dies, its cooldown resets."
    ],
    "designGuid": "0x5429E807D0FE7591",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Hex",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -24897,8 +24897,8 @@
    "descriptionParts": [
     "$hit:Summoner_MassAffliction_Damage$ every 2 seconds over 10 seconds."
    ],
-   "designGuid": "0x5429E8935F2780C1",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Mass Affliction",
    "expr": null,
    "exprFamily": [
@@ -24995,7 +24995,7 @@
     "Each enemy hit that is inflicted with your $effect:Summoner_SpiritShred$ spreads it to another nearby enemy."
    ],
    "designGuid": "0x5429E7F007440A80",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Mortal Blast",
    "expr": "VehicleMayRecover(GetOwner())",
    "exprFamily": [
@@ -26328,7 +26328,7 @@
     "You and your vessel become immaterial for 4 seconds, gaining immunity to all hostile actions while also not being able to activate any abilities for the duration. All nondisabling debuffs are removed."
    ],
    "designGuid": "0x5429E85EC5591D54",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Phase Out",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -26357,7 +26357,7 @@
     "Heal your active vessel for $hit2$ every 2 seconds over $hit1.apply0dur$."
    ],
    "designGuid": "0x5429E82F52892263",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Reconstruct",
    "expr": null,
    "exprFamily": [
@@ -26406,7 +26406,7 @@
     "Apply $Effect1.hide$ to target enemy."
    ],
    "designGuid": "0x5429E81B97529FA5",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Shear",
    "expr": null,
    "exprFamily": [],
@@ -26440,7 +26440,7 @@
     "Transfer mana from your active vessel to yourself equal to 15% its maximum mana."
    ],
    "designGuid": "0x5429E82F11694FE8",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Siphon Vessel",
    "expr": null,
    "exprFamily": [],
@@ -26485,7 +26485,7 @@
     "Launch an orb of spirit energy toward your summoned vessel. Erupts in a wave of energy energy upon contact, dealing $hit3$ and applying $effect:Status_Stunned$ to surrounding enemies."
    ],
    "designGuid": "0x5429E8431BC34997",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Soul Flare",
    "expr": null,
    "exprFamily": [
@@ -26584,8 +26584,8 @@
    "descriptionParts": [
     "A Spirit Guardian is currently summoned."
    ],
-   "designGuid": "0x5429E8514E9700C4",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Spirit Guardian",
    "expr": null,
    "exprFamily": [],
@@ -26742,7 +26742,7 @@
     "Each tick of Spirit Shred generates 1 Essence."
    ],
    "designGuid": "0x5429E7D4113E2C31",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Spirit Shred",
    "expr": null,
    "exprFamily": [
@@ -26821,7 +26821,7 @@
     "Death of this vessel while in combat incurs a 60 second cooldown to this ability."
    ],
    "designGuid": "0x5429E81CF0310000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Summon Spirit Guardian",
    "expr": "Event_GetBoolVar(\"Event_Prototype\") == true &&\r\nEvent_GetBoolVar(\"BarracksExplosivePlaced\") == false &&\r\nEvent_GetBoolVar(\"BarracksDamaged\") == false",
    "exprFamily": [],
@@ -26858,7 +26858,7 @@
     "Death of this vessel while in combat incurs a 60 second cooldown to this ability."
    ],
    "designGuid": "0x5429E85BFA44002F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Summon Spirit Hunter",
    "expr": null,
    "exprFamily": [],
@@ -26894,7 +26894,7 @@
     "Death of this vessel while in combat incurs a 60 second cooldown to this ability."
    ],
    "designGuid": "0x5429E8514EDE00C5",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Summon Spirit Mystic",
    "expr": null,
    "exprFamily": [],
@@ -26927,8 +26927,8 @@
    "descriptionParts": [
     "Your summoned vessel deals 20% less damage and healing per stack. Lasts 60 seconds and stacks up to 3 times."
    ],
-   "designGuid": "0x5429E8D43DCD236D",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Summoning Sickness",
    "expr": "GetEffectCount(GetTarget(), $#3377240744094973029:6064634371064990540$) == 0",
    "exprFamily": [],
@@ -26993,7 +26993,7 @@
     "Channel suppressive energy into target enemy, applying $effect:Status_Silenced$ and $effect:Status_Exhausted$ to the target over its duration."
    ],
    "designGuid": "0x5429E81368687AD3",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Suppression Ray",
    "expr": null,
    "exprFamily": [],
@@ -27027,7 +27027,7 @@
     "Teleport yourself and your active vessel to one another's locations, swapping positions."
    ],
    "designGuid": "0x5429E83EF96F0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Transpose",
    "expr": null,
    "exprFamily": [],
@@ -27217,7 +27217,7 @@
     "Conjure a disturbance in reality upon target location, applying $effect:Status_Silenced$ and dealing $hit3$ each second to enemies that remain inside. "
    ],
    "designGuid": "0x5429E81CCC371E8C",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Void",
    "expr": null,
    "exprFamily": [
@@ -27347,7 +27347,7 @@
     "You and allies that enter the Absorption Field are granted temporary health equal to 15% of your maximum health. This can only be applied to any specific target once per 10 seconds."
    ],
    "designGuid": "0x5429E466163B0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Absorption Field",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27396,7 +27396,7 @@
     "Can be toggled off early to cancel the effect."
    ],
    "designGuid": "0x5429E391EE36001E",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Aegis",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27437,7 +27437,7 @@
     "Enemies entering or exiting the radius will be tripped."
    ],
    "designGuid": "0x5429E45CF38E0000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Ancestral Bolas",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27485,7 +27485,7 @@
     "When toggled, while active blocking, you will project a shield to defend allies behind you from enemy projectiles."
    ],
    "designGuid": "0x5429E470BE8C0979",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Barrier",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27518,8 +27518,8 @@
    "descriptionParts": [
     "Bash enemies in front of you twice. The second attack temporarily grants increased block chance."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000609A9BC05678",
+   "designGuidSource": "keyed-header",
    "displayName": "Bulwark",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27548,8 +27548,8 @@
     "Can steer left/right at an extremely slow rate",
     "Cooldown resets on kill (once every 5s max)"
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000625597865682",
+   "designGuidSource": "keyed-header",
    "displayName": "Charge",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27581,8 +27581,8 @@
    "descriptionParts": [
     "Increases damage output by 10%. Maximally 5 stacks. Would be removed immediately if losing too much health since application."
    ],
-   "designGuid": "0x5429E7F6A7D30000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Courage",
    "expr": null,
    "exprFamily": [],
@@ -27664,7 +27664,7 @@
     "For the next 10 seconds, 50% of all Damage Taken is applied as a rolling damage over time Effect. Delay Pain damage cannot reduce the tank below 1HP."
    ],
    "designGuid": "0x5429E462657130E1",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Delay Pain",
    "expr": null,
    "exprFamily": [
@@ -27830,7 +27830,7 @@
     "Generates 300% additional threat."
    ],
    "designGuid": "0x5429E5B8CAB50001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Desolate",
    "expr": null,
    "exprFamily": [],
@@ -27882,7 +27882,7 @@
     "While active, generate 300% Courage from damage taken."
    ],
    "designGuid": "0x5429E466535701DB",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Fortify",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -27946,8 +27946,8 @@
     "Take aim and hurl a chained javelin at your target, dealing $hit1$ and apply a tapering snare that lasts for 3 seconds.  You then pull your target to your location, dealing an additional $hit3$.",
     "Cannot be used on boss enemies."
    ],
-   "designGuid": "0x5429E92EE0470000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000636E2C2A5679",
+   "designGuidSource": "keyed-header",
    "displayName": "Grapple",
    "expr": null,
    "exprFamily": [
@@ -28018,8 +28018,8 @@
     "Increases block efficacy by y%.",
     "Duration: 15 seconds"
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000625846B75679",
+   "designGuidSource": "keyed-header",
    "displayName": "Grit",
    "expr": null,
    "exprFamily": [
@@ -28104,7 +28104,7 @@
     "Targets already $effect:Status_Tripped.hide$ are launched and take 25% more damage."
    ],
    "designGuid": "0x5429E59C52D10000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Ground Pound",
    "expr": null,
    "exprFamily": [
@@ -28173,8 +28173,8 @@
     "Slash twice in an area in front of you, dealing damage $hit1$ damage per hit. Generate 3 Courage per target hit with each swing, up to a maximum of 10 Courage per swing. ",
     "Generates 300% Threat."
    ],
-   "designGuid": "0x5429E638E23B009E",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000634EAC5E5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Inciting Strikes",
    "expr": null,
    "exprFamily": [],
@@ -28222,8 +28222,8 @@
    "descriptionParts": [
     "$statmod0.%by$, $statmod1.%by$. Lasts $duration$."
    ],
-   "designGuid": "0x5429E499A3DD10F5",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": null,
+   "designGuidSource": null,
    "displayName": "Indomitable Spirit",
    "expr": null,
    "exprFamily": [
@@ -28288,7 +28288,7 @@
     "Rush to an ally's defense, granting temporary health to yourself and the target equal to 10% of your maximum HP for 10 seconds upon arrival."
    ],
    "designGuid": "0x5429E59DA5A40000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Intercept",
    "expr": null,
    "exprFamily": [],
@@ -28323,7 +28323,7 @@
     "Emanate an aura around the caster for 8 seconds that deals $hit0$ with a 20% chance of applying $effect:Status_Staggered$ every second. Generates threat equal to 5% of your Maximum Health every tick."
    ],
    "designGuid": "0x5429E46218C40812",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Intimidating Aura",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28381,7 +28381,7 @@
     "Reduces damage taken by 5% for all party members within 10 meters."
    ],
    "designGuid": "0x5429E59DE3390000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Iron Aura",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28425,8 +28425,8 @@
    "descriptionParts": [
     "Pull a target enemy to your location."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006099594C5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Javelin",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28483,8 +28483,8 @@
     "Pierce your enemy, dealing damage and causing them to bleed for additional damage over time.",
     "Increased bleed duration."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060DDE74B567A",
+   "designGuidSource": "keyed-header",
    "displayName": "Lacerate",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28602,8 +28602,8 @@
    "descriptionParts": [
     "Charge and deal damage to your target."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060913BE65678",
+   "designGuidSource": "keyed-header",
    "displayName": "Onslaught",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28902,8 +28902,8 @@
     "If your target already has Protect from another Tank, you cannot activate Protect.",
     "If your target already has your Protect, activating Protect again will toggle it off."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006255947B567F",
+   "designGuidSource": "keyed-header",
    "displayName": "Protect",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -28969,7 +28969,7 @@
     "Generates 300% additional threat."
    ],
    "designGuid": "0x5429E46212690559",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Pulverize",
    "expr": null,
    "exprFamily": [
@@ -29039,7 +29039,7 @@
     "Generates 200% additional threat."
    ],
    "designGuid": "0x5429E46272351510",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Reflect",
    "expr": null,
    "exprFamily": [
@@ -29098,8 +29098,8 @@
    "descriptionParts": [
     "Strike enemies in front of you, then deal additional damage after a short delay to any targets that were initially struck. "
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006083030C5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Resounding Smash",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -29149,7 +29149,7 @@
     "You feel a surge of resolve. Gain $hit1:statmod0$."
    ],
    "designGuid": "0x5429E49452701549",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Rush of Courage",
    "expr": null,
    "exprFamily": [],
@@ -29182,7 +29182,7 @@
     "Cannot heal for more than 30% of your Maximum HP."
    ],
    "designGuid": "0x5429E46549610BFC",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Shake It Off",
    "expr": null,
    "exprFamily": [
@@ -29289,8 +29289,8 @@
    "descriptionParts": [
     "Bashes the target with your shield, dealing damage and applying the staggered condition. If the target is already suffering from the staggered condition, trip the target instead. Attacks in place if within striking distance of the enemy, or lurches forward a short distance if outside of melee range."
    ],
-   "designGuid": "0x5429E47A26B40197",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x0000633EDA795678",
+   "designGuidSource": "keyed-header",
    "displayName": "Shield Assault",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -29396,8 +29396,8 @@
     "Lunge toward your target, then deal $hit1$ while applying $effect:Status_Staggered$ to that target. Gain 33 Courage on hit.",
     "Generates 300% additional threat."
    ],
-   "designGuid": "0x5429E476429B04E6",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E5B80E9B06BB",
+   "designGuidSource": "keyed-header",
    "displayName": "Shield Slam",
    "expr": null,
    "exprFamily": [],
@@ -29449,8 +29449,8 @@
    "descriptionParts": [
     "Strike the ground with your weapon, dealing damage to enemies in front of you and leaving a fiery patch of earth that continually deals damage to enemies in the area over its duration."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000608692385678",
+   "designGuidSource": "keyed-header",
    "displayName": "Shockwave",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -29510,7 +29510,7 @@
      "upgraded": 5.0
     }
    ],
-   "cooldownSecondsBase": 4.0,
+   "cooldownSecondsBase": null,
    "description": null,
    "descriptionParts": [],
    "designGuid": null,
@@ -29555,7 +29555,7 @@
     "Generates 300% additional threat."
    ],
    "designGuid": "0x5429E45B849C6BF6",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Slam",
    "expr": null,
    "exprFamily": [
@@ -29852,7 +29852,7 @@
     "Deflect the next incoming frontal attack within a short window, then unleash a conal counter attack if an attack was deflected."
    ],
    "designGuid": "0x5429E3BEF1730002",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Taunt",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -29949,7 +29949,7 @@
     "Throw a Tomahawk at target enemy, dealing $hit1$. Deals 50% more damage to targets hit from behind."
    ],
    "designGuid": "0x5429E4623E752C05",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Tomahawk",
    "expr": null,
    "exprFamily": [
@@ -30059,8 +30059,8 @@
     "Apply $hit2.apply0$ to enemies in front of you with a loud shout. Then quickly follow up with a powerful ground stomp, dealing $hit3$ to enemies around you.",
     "Generates 200% additional threat."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x0000634052CA5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Tremoring Bellow",
    "expr": null,
    "exprFamily": [
@@ -30175,7 +30175,7 @@
     "Generates 200% additional threat."
    ],
    "designGuid": "0x5429E5B8CA900000",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Tremoring Strike",
    "expr": null,
    "exprFamily": [
@@ -30217,8 +30217,8 @@
    "descriptionParts": [
     "Become immune to damage for 3 seconds."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x00006093CDBB5678",
+   "designGuidSource": "keyed-header",
    "displayName": "Ultimate Defense",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -30252,8 +30252,8 @@
     "Incoming damaging hits reduce this ability's cooldown by 0.5 seconds, and hits that were blocked reduce the cooldown by 1 second. This may trigger at a maximum of once per second.",
     "Generates 100% additional threat."
    ],
-   "designGuid": "0x5429E790D6FAC93F",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuid": "0x5429E45BD7F0FD6F",
+   "designGuidSource": "keyed-header",
    "displayName": "Vengeance",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -30313,7 +30313,7 @@
     "Summons a glorious Wall at the target location. Obstructs movement and blocks projectiles.  "
    ],
    "designGuid": "0x5429E45CF5980001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Wall",
    "expr": null,
    "exprFamily": [],
@@ -34118,7 +34118,7 @@
     "If the target is $effect:Status_Staggered.hide$, the effect is consumed and the target becomes $effect:Status_Tripped$."
    ],
    "designGuid": "0x5429E5CF9D7C0001",
-   "designGuidSource": "sec000-window-first-unclaimed",
+   "designGuidSource": "keyed-header",
    "displayName": "Wallop",
    "expr": null,
    "exprFamily": [],
@@ -34163,8 +34163,8 @@
     "Throw your weapon at a target.",
     "Bounces to two additional enemies."
    ],
-   "designGuid": null,
-   "designGuidSource": null,
+   "designGuid": "0x000060DEF2A25686",
+   "designGuidSource": "keyed-header",
    "displayName": "Weapon Toss",
    "displayNameMatch": "ambiguous",
    "expr": null,
@@ -34618,7 +34618,7 @@
   "0x5429",
   "0x542A"
  ],
- "generatedUtc": "2026-12-08T19:27:30.741832Z",
+ "generatedUtc": null,
  "localizableEntries": [
   {
    "description": "Bashes the target with your shield, dealing damage and applying the staggered condition. If the target is already suffering from the staggered condition, trip the target instead. Attacks in place if within striking distance of the enemy, or lurches forward a short distance if outside of melee range.",
@@ -66155,11 +66155,12 @@
   }
  ],
  "notes": [
-  "cooldownSecondsBase is parsed from the PRIMARY record expression (the SelectFloat false-branch = unupgraded). FIELD ATTRIBUTION IS UNVERIFIED offline (the IDB property schema dig = PLAN M5); the wire knob AOC_CH77_COOLDOWN_SECONDS stays authoritative until the live run arbitrates.",
+  "cooldownSecondsBase is NULL by design since r122: r121 D2 disproved the primary-expr -> Cooldown attribution (Quick Wit parses 1.0 from SelectFloat but the true 8 s is the CHARACTER GlobalCoolDown - Cooldown @record+0x298 is a COMPILED FAoCExpression, never plain text in the dbc; see docs/plans/PLAN - Generic Ability Catalog.md sec 5a). cooldownKinds keeps the parse SHAPE as diagnostic only. Re-pin per-ability seconds ONLY after the D3 provider-schema dig. The wire knob AOC_CH77_COOLDOWN_SECONDS (default 8.0 = the GCD) stays authoritative.",
   "designGuid null rows are honest unresolved entries; guidCandidates lists them.",
-  "assets are POSITIONAL (the store string-chain order); expr texts are VERBATIM."
+  "assets are POSITIONAL (the store string-chain order); expr texts are VERBATIM.",
+  "r122 C1 (schemaVersion 2): designGuid follows the KEYED-HEADER law - every ABILITY record body ends [ABILITY_TYPE_ID][u64 99][0x43][guid @+26] (2,113 records; the TAG is the wire ch19 AbilityGroupTag). Pairing: the display FText entry maps to the next keyed header within 2048 B. The r121 window law is RETIRED - it grabbed bare family-u64 cross-refs (1/57 wire hits in the C1 audit). CERTIFIED EVERY RUN: all 57 ComponentChainEmitter/ArchetypeProfile wire-proven KnownAbilities ids are keyed guids; Quick Wit numerically exact."
  ],
- "schemaVersion": 1,
+ "schemaVersion": 2,
  "sections": [
   {
    "count": 2130,

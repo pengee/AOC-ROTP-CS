@@ -147,8 +147,9 @@ public sealed class AbilityCatalogTests : IDisposable
     }
 
     /// <summary>THE REAL-ARTIFACT PIN (r121): the shipped SeedData/abilities.json imports clean
-    /// into a real store and the Quick Wit row survives end-to-end (guid, display, cooldown
-    /// base, the ch3 map key inside DetailJson). The extractor's own pins cover generation;
+    /// into a real store and the Quick Wit row survives end-to-end (guid, display, the
+    /// honest NULL cooldown base (r122), the ch3 map key inside DetailJson). The extractor's
+    /// own pins cover generation;
     /// this covers the consumer contract against the artifact-as-shipped.</summary>
     [Fact]
     public void Import_RealArtifact_EndToEnd_QuickWit()
@@ -179,7 +180,9 @@ public sealed class AbilityCatalogTests : IDisposable
         Assert.Equal("Quick Wit", qw.DisplayName);
         Assert.NotNull(qw.Description);
         Assert.Contains("Bard_QuickWit_Apply", qw.Description);
-        Assert.Equal(1.0, qw.CooldownSeconds); // the SelectFloat base (attribution caveat: PLAN M5)
+        Assert.Null(qw.CooldownSeconds); // r122 NULL-OUT: the SelectFloat base was MIS-attributed
+        // (r121 D2: the true 8 s = the character GlobalCoolDown; Cooldown @record+0x298 is a
+        // compiled FAoCExpression, never dbc plain text). Re-pin only after the D3 schema dig.
         // the ch3 map key link survives - refs ride the artifact in DECIMAL (the dbc form:
         // 6064629885900499588 == 0x5429E4BFDB512A84)
         Assert.Contains("6064629885900499588", qw.DetailJson);
