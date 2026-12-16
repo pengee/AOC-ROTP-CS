@@ -20,7 +20,7 @@
 > the master). The corrupt-partial (BitsLeft 513/521/545) + PVP + NodeAudio lines in the failed run
 > are the BASELINE family (identical counts in `AOC-r107p-tag-fix.log`).
 > The r108b re-run below: same master gate, war now off → nodes-only fidelity + the MEASURED deltas.
-> Program owner: `docs/plans/PLAN - World-State Fidelity.md` (model B-MINIMAL, signed off 2026-11-27).
+> Program owner: `docs/archive/PLAN - World-State Fidelity.md` (model B-MINIMAL, signed off 2026-11-27).
 
 ## What this run arbitrates
 

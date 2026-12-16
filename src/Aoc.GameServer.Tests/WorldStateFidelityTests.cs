@@ -1,5 +1,5 @@
 // WORLD-STATE FIDELITY F1d (r108, 2026-11-27; war-record law r110, 2026-11-28): the emission
-// tests for the generative registry pushes (docs/plans/PLAN - World-State Fidelity.md, model
+// tests for the generative registry pushes (docs/archive/PLAN - World-State Fidelity.md, model
 // B-MINIMAL). The wire LAWS these emit against are pinned against the captured oracles by
 // WorldStateLawProbeTests; here the same grammars are verified against OUR writers:
 //  - the ch3 node-summary bunch (3 x [0][1] handle-232 blocks, 429 b each, plain17 shape);

@@ -196,7 +196,7 @@ namespace Aoc.GameServer.Net
         private string? _csDumpPath;
 
         /// <summary>
-        /// G2-3 r112/r113 (docs/plans/PLAN - Gameplay Reply ch77.md Q3): THE SINGLE GENERATIVE COOLDOWN
+        /// G2-3 r112/r113 (docs/archive/PLAN - Gameplay Reply ch77.md Q3): THE SINGLE GENERATIVE COOLDOWN
         /// EMISSION PATH. Emits one per-cast Cooldowns ADD (both armed carriers - ch19 casting pawn
         /// PRIMARY + ch77 ghost control) keyed by <paramref name="cooldownKey"/>. r113 PRIORITY: every
         /// real bar cast is keyed by the CLIENT'S OWN DESIGN AbilityId (the stable id echoed from the
@@ -471,7 +471,7 @@ namespace Aoc.GameServer.Net
                                     Console.Error.WriteLine(
                                         $"[GameServer] << ** ServerTriggerAbility ch={bs.Channel} seq={bs.CheckSequence} abilityGuid=0x{guid:X16} clientInstanceId={inst}{abilityName}");
                                     // G5 (2026-11-21): the ch77 ABILITY REPLAY is OUT OF PRODUCTION
-                                    // (docs/plans/PLAN - Generative Emission Conversion.md G2/G5).
+                                    // (docs/archive/PLAN - Generative Emission Conversion.md G2/G5).
                                     // History: the r58 framing WORKED (window completed at 4805, the
                                     // stat FastArrays applied clean) but the closer's blocks carried
                                     // the CAPTURED components 594/596/598 under their CAPTURED
@@ -485,7 +485,7 @@ namespace Aoc.GameServer.Net
                                     // (src/Aoc.GameServer.Tests/Oracle/Ch77Reply*.cs) - re-arming a
                                     // captured reply is not a supported path.
 
-                                    // G2-3 r111h (docs/plans/PLAN - Gameplay Reply ch77.md Q3): the
+                                    // G2-3 r111h (docs/archive/PLAN - Gameplay Reply ch77.md Q3): the
                                     // GENERATIVE per-cast COOLDOWN REPLY. r111f proved the per-cast
                                     // bunch plumbing (stat pair = SNAPSHOT, retired to the
                                     // AOC_CH77_STAT_PULSE diagnostic below). r111g proved the ch77

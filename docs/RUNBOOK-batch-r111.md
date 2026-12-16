@@ -30,7 +30,7 @@ r119); G2-4 flip CLOSED (this round). The banked x64dbg read-BP arbiter is NOT N
 resolved without it. Remaining non-blocking backlog: the true Quick Wit design cooldown (8 s = the
 client's native sweep, our best-known default; a real design-data value would only change SECONDS,
 not any law) and the LOOKUP-KEY/other-bar-spells coverage (bar cooldown set = {Quick Wit} until the
-design cooldown table lands). See the owner doc `docs/plans/PLAN - Gameplay Reply ch77.md`.
+design cooldown table lands). See the owner doc `docs/archive/PLAN - Gameplay Reply ch77.md`.
 
 ## r119 (2026-12-07): THE USER'S SECOND QUESTION EXCAVATED THE GENUINE CLOCK - ALL 8 ClientSetTime PAIRS DECODED FROM THE CAPTURE; ONE-CLOCK LAW SHIPPED (h260 + ch6 ord23 + cooldown doubles ride ONE SharedWorldClock at the genuine scale)
 
@@ -671,7 +671,7 @@ sweep source at all — Leg B's 60s test is the clean arbiter and will settle wh
 > matching value as the archetype (the ghost dies, the genuine form is matched).
 >
 > _Original r111 plan (shipped, ran, validated):_ Program owner:
-> `docs/plans/PLAN - Gameplay Reply ch77.md` (content model **(b) SIGNED OFF 2026-11-29**:
+> `docs/archive/PLAN - Gameplay Reply ch77.md` (content model **(b) SIGNED OFF 2026-11-29**:
 > identity window + per-cast stat deltas). This run arbitrates the IDENTITY HALF only (G2-2):
 > does our OWN ch77 window open + register + complete on the real client with ZERO captured bits
 > and ZERO new error families? The per-cast deltas (G2-3) ship on top of a PASS.
@@ -889,7 +889,7 @@ RVA (r107n/o pattern). Ladder rounds stay zero-risk (client untouched); IDA sess
 ## r111l run (DONE 2026-12-01: FILETIME-seconds delivered + instant-cleared = FOUR seconds domains dead -> ms ladder r111m) — procedure was: FILETIME ladder, NO client-side tooling
 
 **The UE4SS probe program is CLOSED-FAILED** (seven iterations today; full ledger in
-docs/plans/PLAN - Gameplay Reply ch77.md). Do NOT re-enable the probe. Game tree state: probe mod
+docs/archive/PLAN - Gameplay Reply ch77.md). Do NOT re-enable the probe. Game tree state: probe mod
 disabled in mods.txt (dir deletable at close-out), all UE4SS hooks 0. Optional belt: inert the proxy
 again (`ren dwmapi.dll dwmapi.dll.EU4SS` in GameFiles/Game/AOC/Binaries/Win64) — with the probe off
 UE4SS still loads and produces benign exit-dump pairs.

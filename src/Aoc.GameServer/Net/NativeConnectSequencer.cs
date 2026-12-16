@@ -801,7 +801,7 @@ public sealed class NativeConnectSequencer : IDisposable
                 // 2026-11-08 calibration run: StatInt32InstRep 9 new + StatFloatArrayInstRep
                 // 1 new applied). The ch77 property-record form is the G2 path.
 
-                // r111 GAMEPLAY REPLY G2-2 (docs/plans/PLAN - Gameplay Reply ch77.md, model (b)
+                // r111 GAMEPLAY REPLY G2-2 (docs/archive/PLAN - Gameplay Reply ch77.md, model (b)
                 // signed off 2026-11-29): the GENERATIVE ch77 design-actor window - open + OUR
                 // export section (six minted components under the minted actor, checksums 0) +
                 // partial-final (SNA on the pawn-CDO archetype + A1 + the six component blocks).

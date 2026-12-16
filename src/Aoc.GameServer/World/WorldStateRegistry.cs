@@ -1,5 +1,5 @@
 // WORLD-STATE FIDELITY (r108, F1c): OUR world-state seeds for the registry pushes the
-// genuine server sends at world entry (docs/plans/PLAN - World-State Fidelity.md, content
+// genuine server sends at world entry (docs/archive/PLAN - World-State Fidelity.md, content
 // model (b) B-MINIMAL, user-signed-off 2026-11-27).
 //
 // THE NODE SET is NOT fabricated: these are the node design-object ids the GENUINE server

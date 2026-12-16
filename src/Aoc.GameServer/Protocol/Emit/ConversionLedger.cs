@@ -1,5 +1,5 @@
 // THE CONVERSION LEDGER - CLOSED FORM (r63 2026-11-08 -> G5 2026-11-21,
-// docs/plans/PLAN - Generative Emission Conversion.md).
+// docs/archive/PLAN - Generative Emission Conversion.md).
 //
 // The ledger was the single declared inventory of captured-bytes debt on the emission paths:
 // born because the no-splicing directive was prose-only for ten rounds and the r58-r62 arc kept

@@ -85,14 +85,14 @@ namespace Aoc.GameServer.Net
         // Per-channel outgoing reliable chSeq (Phase B needs this).
         public readonly Dictionary<uint, ushort> LastOutgoingReliableChSeq = new();
 
-        // G2-3 r111f (PLAN - Gameplay Reply ch77.md): the session's StatsComponent mint triple,
+        // G2-3 r111f (docs/archive/PLAN - Gameplay Reply ch77.md): the session's StatsComponent mint triple,
         // set by the sequencer WHEN the ch77 design-actor window was sent (gate AOC_CH77_GENERATIVE).
         // The ServerTriggerAbility detector fires the per-cast stat-effect pulse only when this is
         // non-null = the ch77 channel is OPEN and the component client-registered (never touch a
         // closed channel: r50 bunch-content + window-form laws).
         public (ulong ObjectId, uint ServerId, uint Randomizer)? Ch77StatsComponent;
 
-        // G2-3 r111g (PLAN - Gameplay Reply ch77.md Q3): the per-cast COOLDOWN REPLY state. The
+        // G2-3 r111g (docs/archive/PLAN - Gameplay Reply ch77.md Q3): the per-cast COOLDOWN REPLY state. The
         // detector adds an element per cast (fresh id, CANONICAL design guid law r111j:
         // Abilities.TryGetCooldownDesignGuid - predicted first-press AND confirmed triggers both
         // map to the design guid) and queues the expiry REMOVE; the post-spawn keepalive loop

@@ -81,7 +81,7 @@ namespace Aoc.GameServer
         // name never touches the game wire, so the client-side session cache is the remaining
         // self-name source. Consumed in Aoc.Server Program.cs, not in the game server itself.)
         AOC_SESSION_STATE,
-        // r108c WORLD-STATE FIDELITY (docs/plans/PLAN - World-State Fidelity.md, model B-MINIMAL):
+        // r108c WORLD-STATE FIDELITY (docs/archive/PLAN - World-State Fidelity.md, model B-MINIMAL):
         // the generative registry pushes the genuine sends at world entry. MASTER DEFAULT ON since
         // r108c (the r108b LIVE PASS 2026-11-27: world entry stable, error profile = baseline, the
         // client consumes the node data - AoCNodeSummary property-cmd registrations 0 -> 11; the
@@ -104,7 +104,7 @@ namespace Aoc.GameServer
         // session - the diff is the 17-bit header law. DIAGNOSTIC-ONLY replay (standing directive);
         // production embeds zero captured bytes (G5); absent/empty = today's exact behavior.
         AOC_TRACE_WAR_CONTROL,
-        // r111 GAMEPLAY REPLY G2-2 (docs/plans/PLAN - Gameplay Reply ch77.md): the GENERATIVE
+        // r111 GAMEPLAY REPLY G2-2 (docs/archive/PLAN - Gameplay Reply ch77.md): the GENERATIVE
         // ch77 design-actor identity window (open + our six minted component registrations +
         // SNA + A1 + component blocks; all ids minted, checksums 0, ZERO captured bits).
         // DEFAULT FALSE until the G2-2 live A/B (flip policy: gate-OFF ship -> user run -> ON).

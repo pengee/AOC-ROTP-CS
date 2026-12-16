@@ -1,6 +1,6 @@
 // r111 GAMEPLAY REPLY G2-1 (2026-11-29): the MINT TABLE for the ch77 design actor — the
 // server-authoritative gameplay entity of the genuine's channel 77, and the identity foundation
-// of the whole Gameplay Reply program (docs/plans/PLAN - Gameplay Reply ch77.md, content model
+// of the whole Gameplay Reply program (docs/archive/PLAN - Gameplay Reply ch77.md, content model
 // (b) SIGNED OFF by the user 2026-11-29: identity window + per-cast stat deltas).
 //
 // THE GENUINE SHAPE (fixture = Tests/Oracle/Ch77ReplyProbe; every fact bit-pinned in

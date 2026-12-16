@@ -1,6 +1,6 @@
 // G2 GAMEPLAY-REPLY KICKOFF LAW PINS (2026-11-29): the genuine ch77 design-actor window, decoded
 // offline from the r55/r58b oracle (Ch77ReplyProbe - test-assembly bytes only; production holds
-// zero captured bits, G5). Owner doc: docs/plans/PLAN - Gameplay Reply ch77.md.
+// zero captured bits, G5). Owner doc: docs/archive/PLAN - Gameplay Reply ch77.md.
 //
 // THE WINDOW (the genuine's ch77 pair, seqs 954/955, content 2793 + 6905 bits; the r63-calibrated
 // emission form - open+partial-initial on the first bunch, partial-final on the second - COMPLETED

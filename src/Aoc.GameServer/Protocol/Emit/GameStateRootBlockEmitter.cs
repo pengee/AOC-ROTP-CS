@@ -1,5 +1,5 @@
 // P5 (r98->r99, 2026-11-16) - the generative ch6 GameState ActorRootRepLayout block
-// (docs/plans/PLAN - Generative Emission Conversion.md, G4 item 4 / P5).
+// (docs/archive/PLAN - Generative Emission Conversion.md, G4 item 4 / P5).
 //
 // The captured ch6 join window (GameStateChainRegionProbe, 127,314b) = exports trio
 // [0,3473) + SNA [3473,3861) + ONE ActorRootRepLayout block [3861,127314)

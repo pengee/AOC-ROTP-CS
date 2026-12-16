@@ -45,7 +45,7 @@ public readonly record struct DesignMapEntry(ulong Guid, DesignMapGroup Group, u
 /// <summary>
 /// The design-map entry grammar writer/reader (G2 step 1, 2026-11-08). The entry form and
 /// the two 73-bit group-prefix constants are GRAMMAR (IDA/fixture-pinned encoding constants
-/// per the grammar-vs-state boundary in plans/PLAN - Generative Emission Conversion.md);
+/// per the grammar-vs-state boundary in archive/PLAN - Generative Emission Conversion.md);
 /// the per-archetype entry VALUES (guids/ranks) are STATE and come from the caller's
 /// semantic table — this class carries none.
 /// </summary>

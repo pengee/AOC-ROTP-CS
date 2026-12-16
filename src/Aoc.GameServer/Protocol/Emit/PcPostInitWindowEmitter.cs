@@ -40,7 +40,7 @@ public static class PcPostInitWindowEmitter
     /// <paramref name="worldStateNodes"/> (r108, AOC_WORLD_STATE_FIDELITY + _NODES) adds ONE
     /// plain bunch at the genuine plain17 position: the GENERATIVE world-entry node-summary
     /// pushes (WorldStateRegistry's spawn-region seeds, 3 x [0][1] handle-232 blocks, 429 b
-    /// each) - see docs/plans/PLAN - World-State Fidelity.md.
+    /// each) - see docs/archive/PLAN - World-State Fidelity.md.
     /// </summary>
     public static List<byte[]> Build(PlayerNetGuidBlock block, ushort baseSeq, bool worldStateNodes = false)
     {

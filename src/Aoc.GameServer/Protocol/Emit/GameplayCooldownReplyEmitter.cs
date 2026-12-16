@@ -1,5 +1,5 @@
 // G2-3 r111g (2026-11-30): the GENERATIVE per-cast COOLDOWN REPLY on the open ch77 window -
-// docs/plans/PLAN - Gameplay Reply ch77.md Q3 CRACKED. The r111f live run proved the ch77 pulse
+// docs/archive/PLAN - Gameplay Reply ch77.md Q3 CRACKED. The r111f live run proved the ch77 pulse
 // plumbing (every per-cast bunch parsed clean: LogNetFastTArray New->Changed, profile=baseline)
 // but the stat pair was a SESSION-START SNAPSHOT (SDK: FStatInt32InstRep = {i64 Record;
 // FStatPackedInt32 Value} - plain replicated stat rows), not a cast recipe. The actual cooldown

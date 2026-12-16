@@ -261,7 +261,7 @@ public class PcPostOpenPropertyEmitterTests
         // decode game=174,944,068.07 / sync=15,061,647.01). The former oracle here -
         // AssertBitsEqual against the genuine chSeq-959 block2 - was capture-parity on
         // STATE bits, which the conversion program retires for state-carrying emission
-        // (plans/PLAN - Generative Emission Conversion.md): framing stays pinned, the
+        // (archive/PLAN - Generative Emission Conversion.md): framing stays pinned, the
         // values are now our own server clock.
         (byte[] content, int bits) = PcPostOpenPropertyEmitter.BuildSetTimeContent();
         Assert.Equal(174, bits);    // [0][1]+SIP(156)+[h260<<1][SIP(130)][130b] - the genuine framing total

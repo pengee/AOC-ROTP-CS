@@ -260,7 +260,7 @@ namespace Aoc.GameServer.Protocol.Emit
             }
 
             // The provenance metric v2. (Region: the r23 begin-play fix; conversion = G4,
-            // docs/plans/PLAN - Generative Emission Conversion.md.)
+            // docs/archive/PLAN - Generative Emission Conversion.md.)
             //   captured path  : content = the captured window verbatim (CAPTURED), header = ours;
             //   generative path: the whole bunch is our writer-built grammar (all GENERATED).
             if (capturedContent)

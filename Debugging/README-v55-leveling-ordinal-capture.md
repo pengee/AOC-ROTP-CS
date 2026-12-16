@@ -55,7 +55,7 @@ Two independent cross-checks, they must agree:
   chain's `pos`) IS the map-node ordinal. MAP-P's `prop` (`FProperty*`) is a bonus — deref it in
   x64dbg (`[prop+0x18]` FName) or leave it; the numeric ordinal is the deliverable.
 
-Record the two ordinals in `docs/plans/PLAN - Generative Emission Conversion.md` G4 item 3 and in
+Record the two ordinals in `docs/archive/PLAN - Generative Emission Conversion.md` G4 item 3 and in
 `docs/STATUS.md`; then the sparse emit is fully pinned and the emitter can be authored + validated
 offline (our reader walks our emitted window-B) before a confirming live run.
 

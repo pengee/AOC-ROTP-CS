@@ -52,7 +52,7 @@ namespace Aoc.GameServer.World
             return !string.IsNullOrEmpty(name) ? $" ({name})" : " (Unknown Ability ID)";
         }
 
-        // G2-3 r111j THE CANONICAL-GUID LAW (docs/plans/PLAN - Gameplay Reply ch77.md Q3). The
+        // G2-3 r111j THE CANONICAL-GUID LAW (docs/archive/PLAN - Gameplay Reply ch77.md Q3). The
         // replicated Cooldowns array is keyed by the ability's CONFIRMED DESIGN guid (Quick Wit =
         // 0x3EF01A9DF10F73BC). A ServerTriggerAbility arrives as EITHER the design guid (every press
         // after the client has resolved it) OR the locally-PREDICTED first-press guid = design minus

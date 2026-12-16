@@ -59,4 +59,4 @@
 
 The ch19 972-983 component window is generative end-to-end (all eleven regions). Next program (own
 kickoff): the post-window debt regions - ch6 gamestate + ch3 post-init (~268k) per
-`docs/plans/PLAN - Generative Emission Conversion.md`.
+`docs/archive/PLAN - Generative Emission Conversion.md`.

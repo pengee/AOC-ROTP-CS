@@ -32,12 +32,11 @@ pawn emitter's 7-block rework — the A1 property set is derived and banked; the
 sub-objects' payload sets = the remaining derivation, user-dependent), P6.3 (the v4 re-capture,
 user x64dbg session), P6.4 sessions 1–3 (the live gates), P6.5 (certification).
 
-> **NOTE (2026-11-15):** since r63 the P6 work has been DRIVEN by the Generative Emission
-> Conversion program - the P1-P7 debt ledger in `plans/PLAN - Generative Emission Conversion.md`
-> + the round log in `docs/STATUS.md` (r63-r97). The P6.1c/d/e + P6.2/P6.3 items above predate
-> that re-organization; the conversion plan + STATUS rounds are the live state (as of r97: in-world
-> baseline stable, ch19 component window fully modeled, four flips + the ch6/ch3/window-A-registry
-> regions remaining).
+> **NOTE (2026-11-15, historical):** since r63 the P6 work was DRIVEN by the Generative Emission
+> Conversion program (CLOSED r106; archived plan `archive/PLAN - Generative Emission Conversion.md`)
+> - the P1-P7 debt ledger + the round log in `docs/STATUS.md` (r63-r97). The P6.1c/d/e + P6.2/P6.3
+> items above predate that re-organization; at the r106 closing the default-path emitted-captured
+> total was ZERO and the rollback machinery was DELETED (see the archived plan + STATUS).
 
 ## Unified milestone model
 
@@ -126,11 +125,12 @@ Depth is filled incrementally as work lands; this roadmap is the *map*, not the 
   docs-as-discovered / no-skipping constraints. Phase 2–3 (per-property trace + differential
   decode) are the M7 build path.
 - **Generative emission conversion (M5 standing constraint — Option 2 — execution home):**
-  `plans/PLAN - Generative Emission Conversion.md` (ACTIVE 2026-11-08) — the debt ledger, the
-  flip policy, and the G0–G5 phases that retire every captured payload on the live path
-  (the r62b ch77 replay was declared DEAD by the 2026-11-08 calibration run; G2 replaces it).
-  Enforcement: `ConversionLedgerTests` fails the build on captured-bit growth.
-- **M5 spawn:** `plans/PLAN - Emit Character Appearance.md` (active 6a plan: prereqs A/B, M1–M4),
+  `archive/PLAN - Generative Emission Conversion.md` (CLOSED r106, 2026-11-21; archived) — the
+  debt ledger, the flip policy, and the G0–G5 phases that retired every captured payload on the
+  live path (the r62b ch77 replay was declared DEAD by the 2026-11-08 calibration run; G2
+  replaced it). Enforcement: `ConversionLedgerTests` fails the build on captured-bit growth.
+- **M5 spawn:** `archive/PLAN - Emit Character Appearance.md` (CLOSED-SUPERSEDED 2026-11-27;
+  appearance shipped 100% generatively — r97b window + r104d store morph struct + r105b wrapper),
   `STATUS.md` open items (PC ContentBlockFail, character-selection linkage, V3→post-V3 boundary).
 - **M4 ACK:** `STATUS.md` env-var gates (`AOC_SEND_ACK_GOODMOVE` / `AOC_SEND_SULV_ACK`); archived
   `archive/PLAN - Client Message Ack Handling.md`.

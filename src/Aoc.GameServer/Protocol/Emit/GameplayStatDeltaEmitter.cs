@@ -1,5 +1,5 @@
 // G2-3 r111f (2026-11-29): the GENERATIVE per-cast stat-effect pulse on the OPEN ch77 window —
-// docs/plans/PLAN - Gameplay Reply ch77.md, content model (b) second half. One PLAIN reliable
+// docs/archive/PLAN - Gameplay Reply ch77.md, content model (b) second half. One PLAIN reliable
 // bunch per detected ServerTriggerAbility carrying a single content block that re-targets the
 // session's OWN StatsComponent (the GameplayActorRegistry mint, already created by the r111
 // closer) with one h6 float-stat delta window.

@@ -105,7 +105,7 @@ struct value + SIP envelope walk bit-exact offline, so suspect length/SIP arithm
 
 - **PASS** → **r104b: flip both gates DEFAULT ON**, STATUS rounds 104/104b, ledger
   ch19 row → CLOSED (morph block generative at the store path), PLAN
-  `docs/plans/PLAN - Generative Emission Conversion.md` program CLOSED at **0 emitted-captured**
+  `docs/archive/PLAN - Generative Emission Conversion.md` program CLOSED at **0 emitted-captured**
   (emitted debt ~29,350 → 0), AGENTS.md debt lines, memory. The captured region probe stays
   as the reader-side test oracle + the no-json fallback until the G5 rollback obligation.
 - **PARTIAL (world alive, face wrong in specific ways)** → keep the gate ON, fix the named law

@@ -1,5 +1,5 @@
 // r111 GAMEPLAY REPLY G2-2 (2026-11-29): the GENERATIVE ch77 design-actor window — the identity
-// half of content model (b) (docs/plans/PLAN - Gameplay Reply ch77.md, SIGNED OFF 2026-11-29).
+// half of content model (b) (docs/archive/PLAN - Gameplay Reply ch77.md, SIGNED OFF 2026-11-29).
 // Opens channel 77 ("Actor", EName[102]) with OUR OWN design actor + its six replicated
 // components, then a per-cast StatsComponent delta rides the open window (increment G2-3).
 //

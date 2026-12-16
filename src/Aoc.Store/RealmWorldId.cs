@@ -1,4 +1,4 @@
-// r129 NDA-watermark program (docs/plans/PLAN - Realm Environment Watermark Review.md),
+// r129 NDA-watermark program (docs/archive/PLAN - Realm Environment Watermark Review.md),
 // LIVE-PROVEN 2026-12-14: the client classifies its realm environment from the WorldId it
 // selects out of GetWorldsReply (IDA F2: AAoCCharacterCreationController::SelectWorld ->
 // session name -> sub_6454490 token scan for {livestream,dev,qa,stag,release}; default =

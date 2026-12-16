@@ -1,5 +1,5 @@
-// WORLD-STATE FIDELITY (r108, F1c): the generative registry pushes (docs/plans/
-// PLAN - World-State Fidelity.md, model (b) B-MINIMAL). Zero captured bits (G5 holds).
+// WORLD-STATE FIDELITY (r108, F1c): the generative registry pushes
+// (docs/archive/PLAN - World-State Fidelity.md, model (b) B-MINIMAL). Zero captured bits (G5 holds).
 // TWO ENVELOPES ON TWO NATIVE CHANNELS, both pinned dead-exact by WorldStateLawProbeTests
 // (2026-11-27):
 //  1. NODE SUMMARIES ride the CH3 continuation (the genuine's plain17 position) as

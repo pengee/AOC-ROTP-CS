@@ -1,5 +1,5 @@
 // THE GENERATED-VS-CAPTURED METRIC v2 (2026-11-08, r63 - the generative-emission
-// conversion program, docs/plans/PLAN - Generative Emission Conversion.md).
+// conversion program, docs/archive/PLAN - Generative Emission Conversion.md).
 // v1 (2026-10-20i) aggregated one ratio. The r58-r62 rounds proved that a single
 // aggregate hides new splices: Ch77ReplyEmitter and the login-response value constants
 // shipped gate-ON without ever calling AddCaptured, so the printed ratio flattered the

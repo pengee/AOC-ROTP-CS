@@ -21,7 +21,7 @@ namespace Aoc.DocTests
             // Prose shorthand, not paths:
             "idx/cnt",
             "Verra_World_Master/PersistentLevel",
-            // Forward references: declared NEW by plans/PLAN - Emit Character Appearance.md;
+            // Forward references: declared NEW by archive/PLAN - Emit Character Appearance.md;
             // remove these entries once the files land.
             "src/Aoc.Server/Resources/pawn_appearance_payload.bin",
             "src/Aoc.GameServer.Tests/PawnV3BlockGeneratorTests.cs",

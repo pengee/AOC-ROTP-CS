@@ -127,7 +127,7 @@ it is waiting at the phase-in gate.
 ### Phase E — the synthetic appearance/storage chain (the de-splicing program)
 
 > **EXECUTION MOVED (2026-11-08):** the de-splicing program continues under
-> `plans/PLAN - Generative Emission Conversion.md` (G0–G5), which extends this phase to the
+> `archive/PLAN - Generative Emission Conversion.md` (G0–G5), which extends this phase to the
 > r53-r62 regions (ch77 reply, login-response values, config windows) and adds the enforced
 > ratchet (`ConversionLedger` + `ConversionLedgerTests`). The E-A/E-B grammar facts below
 > remain canonical inputs to that program; E-C/E-D are executed there as G3/G4.
