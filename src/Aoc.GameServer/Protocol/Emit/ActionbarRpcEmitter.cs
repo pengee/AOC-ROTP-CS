@@ -31,8 +31,9 @@ public static class ActionbarRpcEmitter
     /// the whole block bit-exact - v81c's 213 stands; fn FName 119250 runtime-named).</summary>
     public const uint FunctionIndex = 213;
 
-    /// <summary>Value bits of the default bard bar push (2493).</summary>
-    public static int ValueBits => ActionbarSlotTable.DefaultValueBits;
+    /// <summary>Value bits of the active profile's bar push (2493 for the default bard bar;
+    /// r122: derived from ArchetypeProfile.Current - B-pinned to Bard).</summary>
+    public static int ValueBits => ActionbarSlotTable.ValueBitsFor(ArchetypeProfile.Current.BarSlots.Count);
 
     /// <summary>Total bits of the whole single-block content stream (2537 for the default bar).</summary>
     public static int BlockBitsFor(int valueBits) => 2 + 8 + 7 + 11 + SipBits(valueBits) + valueBits;

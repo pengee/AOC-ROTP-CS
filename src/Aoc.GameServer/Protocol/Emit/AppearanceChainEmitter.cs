@@ -141,13 +141,78 @@ public static class AppearanceChainEmitter
     /// create flow always carries CustomizationJson); the M1 writer's well-formedness is pinned
     /// by the sparse-shape walk tests. Rung-2's bit-exactness vs the fixture lives on as the
     /// MorphStructLawTests oracle test (test assembly, capture bytes there).
-    private static readonly AppearanceCustomization DefaultAppearanceModel = new()
+    // THE CAPTURED ORD-4 (r122g): the default model's ord-4 = the v31-era in-memory value of the
+    // captured account's pawn. NOT a per-race value and NOT fixture-resolvable: the genuine
+    // capture's Chain-A morph guid is 0x5429E4D3D50D0000 (x8 retransmits, sip(4)/sip(7) framing
+    // verified bit-level), and the client's shipped CacheDB holds the 16 SharedAppearanceInfo
+    // NAMES in a key chain with NO id map - and no Vek row at all (the ids are 48-bit design ids,
+    // wire form = id << 16). Per-(race,gender) values land in
+    // AppearanceStoreMapper.RaceGenderOrd4 once the x64dbg design-provider readout ships.
+    // Until then the constant stands as the byte-identical r122f default.
+    private static AppearanceCustomization DefaultCustomization() => new()
     {
-        SharedAppearanceInfoGuid = 0x5429E4D51CE60000,   // the design ID the client resolves itself
+        SharedAppearanceInfoGuid = AppearanceStoreMapper.CapturedSharedAppearanceInfoGuid,
         GenerativeStruct = true,
     };
 
-    private static AppearanceCustomization DefaultCustomization() => DefaultAppearanceModel;
+    /// <summary>r122g: the CLI differential knob (AOC_ORD4_OVERRIDE, hex, parsed at host start;
+    /// null = unset). Highest precedence in the ord-4 policy below.</summary>
+    public static ulong? Ord4Override;
+
+    /// <summary>W10 (2026-12-13): the CLI repaint-trigger knob (AOC_W10_SAI2_DELTA, hex u64;
+    /// null = OFF = bit-identical baseline). Appends a second Appearance block to the ch19
+    /// component window writing SharedAppearanceInfoId (walk visit 4 = the Guid leaf, the r125
+    /// live law) with THIS value; a value that differs from the initial 0x5429E4D51CE60000 is a
+    /// real delta and fires OnRep_SharedAppearanceInfo -> the sub_5FF9160 mesh-set rebuild from
+    /// the mirror bytes (initial writes never notify - the W6d inertness root cause). The
+    /// candidate value rides the knob so a run can bisect shipped preset ids.</summary>
+    public static ulong? W10Sai2Guid;
+
+    /// <summary>r124 W8b: the CLI slot lever (AOC_PRESET_OVERRIDE, hex, parsed at host start;
+    /// null = unset). Forces the morph struct's FIRST presence slot (PresetGuid).
+    /// r125 W9 REFUTATION (IDA + the v31 genuine dump): the client repaint/keyBuilder
+    /// (sub_5FE6AC0) reads ONLY @0x4E0 + the mirror bytes - the @0x690 struct is the repaint's
+    /// OUTPUT (sub_642E650 stores the resolved record there), and the genuine pawn's PresetGuid
+    /// = 0 even with a real body. The W6d run confirmed: the value landed (frame 673) with zero
+    /// errors and zero RGA log lines - inert by design. KEPT as a diagnostic only.
+    /// W10 (r125/W6e post-mortem): the follow-up "RgaOverride ord-6 lever" was ALSO refuted -
+    /// RaceGenderAppearanceId has no wire cmd at all (not replicated; the ord-6 write hit
+    /// SharedAppearanceInfoId's FName member = fatal). The component's full wire field-space is
+    /// exhausted for the body; the real lever is client-side (sec76 archetype key - runbook W10).</summary>
+    public static ulong? PresetOverride;
+
+    /// <summary>r122g THE ORD-4 POLICY (applied to EVERY morph model - store or default):
+    /// AOC_ORD4_OVERRIDE &gt; RaceGenderOrd4[(race, gender)] &gt; the captured constant
+    /// (unset = byte-identical r122f). r124 W8b: the SAME pass also applies the PRESET policy -
+    /// AOC_PRESET_OVERRIDE &gt; the model's own PresetGuid (store json, null when '0'). One
+    /// [Sequencer] ORD4 + one PRESET line per spawn name the choices - the user-readable markers
+    /// for the differential runs. The default model is a FRESH instance (the policy mutates it -
+    /// never a shared singleton).</summary>
+    internal static void ApplyOrd4Policy(AppearanceCustomization c, string? charName)
+    {
+        string source = "CAPTURED-CONSTANT";
+        if (Ord4Override is { } ov)
+        {
+            c.SharedAppearanceInfoGuid = ov;
+            source = "AOC_ORD4_OVERRIDE";
+        }
+        else if (AppearanceStoreMapper.TryRaceGenderOrd4(c.Race, c.Gender, out ulong tabled))
+        {
+            c.SharedAppearanceInfoGuid = tabled;
+            source = "RACE-GENDER-TABLE";
+        }
+        Console.WriteLine($"[Sequencer] ORD4: '{charName ?? "?"}' race={c.Race?.ToString() ?? "-"} " +
+                          $"gender={c.Gender?.ToString() ?? "-"} -> SharedAppearanceInfoId=0x{c.SharedAppearanceInfoGuid:X16} ({source})");
+        string presetSource = c.PresetGuid is { } own ? "STORE-JSON" : "NONE(pres 0)";
+        if (PresetOverride is { } pv)
+        {
+            c.PresetGuid = pv;
+            presetSource = "AOC_PRESET_OVERRIDE";
+        }
+        Console.WriteLine($"[Sequencer] PRESET: '{charName ?? "?"}' -> PresetGuid=0x{c.PresetGuid?.ToString("X16") ?? "-"} ({presetSource})");
+        // (W10 2026-12-13: the r125 RGA ord-6 policy lines are REMOVED - no wire slot exists for
+        // RaceGenderAppearanceId; the write was fatal. See the PresetOverride doc for the law.)
+    }
 
     /// <summary>The morph model for this spawn (G3c r105: extracted from the splice block so
     /// the wrapper path and the legacy splice path share it). Store json (armed by
@@ -164,6 +229,7 @@ public static class AppearanceChainEmitter
                 fromStore = synth.GenerativeStruct;
                 Console.WriteLine($"[Sequencer] AOC_APPEARANCE_FROM_STORE: the morph block synthesized from the store's CustomizationJson " +
                                   $"(race={synth.Race} gender={synth.Gender} class={synth.Class} morphs={synth.FaceMorphWeightMaps.Count} decals={synth.Decals.Count})");
+                ApplyOrd4Policy(synth, profile.CharacterName);   // r122g: OVERRIDE > table > constant
                 return synth;
             }
             catch (Exception ex)
@@ -171,7 +237,9 @@ public static class AppearanceChainEmitter
                 Console.Error.WriteLine($"[Sequencer] >> AOC_APPEARANCE_FROM_STORE json parse failed ({ex.Message}); falling back to the rung-2 captured struct");
             }
         }
-        return DefaultCustomization();
+        AppearanceCustomization def = DefaultCustomization();
+        ApplyOrd4Policy(def, profile.CharacterName);   // r122g: json-less row - OVERRIDE still applies; table needs race
+        return def;
     }
 
     /// <summary>
@@ -199,11 +267,19 @@ public static class AppearanceChainEmitter
         // the profile name rides the BCI FString; no bind splice: the creation block is built in.
         AppearanceCustomization wSynth = BuildMorphModel(profile, out bool morphFromStore);
         byte[] wPayload = MorphBlockSynthesizer.Build(wSynth, out int synthBits);
+        // r123 W5 THE WORLD CARRIER (D4.2): identity ordinals ride the BOUND ch19 BCI block when
+        // the sequencer armed AOC_BCI_IDENTITY_WORLD (profile gate + resolved values). Defaults
+        // (nulls) = byte-identical to the pre-r123 wrapper.
         byte[] content = Ch19WrapperEmitter.Build(Ch19WrapperEmitter.ForSession(block, genStorage: true),
-            profile.CharacterName, wPayload, synthBits, includeBind: true, out int contentBits);
+            profile.CharacterName, wPayload, synthBits, includeBind: true, out int contentBits,
+            bciRace: profile.BciIdentityInWorld ? profile.BciRace : null,
+            bciGender: profile.BciIdentityInWorld ? profile.BciGender : null,
+            raceOrdinal: profile.BciRaceOrdinal, genderOrdinal: profile.BciGenderOrdinal);
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits);
         Console.WriteLine($"[Sequencer] ch19 region-955 wrapper emitted GENERATIVE end-to-end " +
-                          $"({contentBits}b; morph {synthBits}b {(morphFromStore ? "M1-STORE" : "M1-default-sparse")}; name '{profile.CharacterName}')");
+                          $"({contentBits}b; morph {synthBits}b {(morphFromStore ? "M1-STORE" : "M1-default-sparse")}; name '{profile.CharacterName}'" +
+                          (profile.BciIdentityInWorld && (profile.BciRace is not null || profile.BciGender is not null)
+                              ? $"; WORLD IDENTITY Race={profile.BciRace?.ToString() ?? "<skip>"} Gender={profile.BciGender?.ToString() ?? "<skip>"} on the bound BCI" : string.Empty) + ")");
 
         var bunches = new List<byte[]>(5);
 
@@ -426,11 +502,24 @@ public static class AppearanceChainEmitter
             int winOffset = 0;
             for (int s = 0; s < emit.Length; s++)
             {
-                Ch19TailTopology.Fragment role =
-                    tailFrags[s == emit.Length - 1 ? fi + span - 1 : Math.Min(fi + s, fi + span - 1)];
+                Ch19TailTopology.Fragment role = PickFragmentRole(tailFrags[fi],
+                    span > 1 ? tailFrags[fi + 1] : tailFrags[fi], tailFrags[fi + span - 1], s, emit.Length);
                 if (emit[s] > 7616)
                 {
                     throw new InvalidOperationException($"ch19 window {tail.ChSeq} frag {s}: {emit[s]} > the 7616 cap");
+                }
+                if (s == 0 && emit.Length > 1)
+                {
+                    // THE INITIAL-PARTIAL LAW (r128, sub_3F32E00): odd-bit heads with no pme are
+                    // dropped with "Corrupt partial bunch... BitsLeft = 513" + corrupted-packet (the
+                    // chronic 6-per-session error, ch19 959/962/967 twins of the ch3 trio). The head
+                    // span is sacrificial zeros; emit a 0-bit initial instead - bits <= 0 skips the
+                    // check (the wrapper heads' proven "It only contained NetGUIDs" pattern).
+                    AppendTailFragment(tailBunches, chSeq, role, [], generative: true,
+                        bitsOverride: 0, genBitsOverride: 0);
+                    winOffset += emit[0];
+                    chSeq++;
+                    continue;
                 }
                 byte[] frag = new byte[(emit[s] + 7) / 8];
                 for (int b = 0; b < emit[s]; b++)
@@ -495,7 +584,7 @@ public static class AppearanceChainEmitter
         Ue5BitWriter combat = new(64); ComponentChainEmitter.WriteCombatInfoBlock(combat, block.CombatComponent, 60, SpawnEmitters.RandomHash(block.CombatComponent));
         CheckSize(combat, ComponentChainEmitter.CombatBlockBits, "combat");
         Ue5BitWriter ability = new(4096); ComponentChainEmitter.WriteAbilityBlock(ability, block.AbilityComponent, 60, SpawnEmitters.RandomHash(block.AbilityComponent));
-        CheckSize(ability, ComponentChainEmitter.AbilityBlockBits, "ability");
+        CheckSize(ability, World.ArchetypeProfile.Current.AbilityBlockBits, "ability");   // r122 C2: profile shape (Bard = the 14,038 pin)
         Ue5BitWriter stats = new(8192); StatsStreamEmitter.WriteStatsBlock(stats, block.StatsComponent, 60, SpawnEmitters.RandomHash(block.StatsComponent));
         CheckSize(stats, StatsEnd - StatsStart, "stats");
         Ue5BitWriter owner = new(128); ComponentChainEmitter.WriteOwnerInfoBlock(owner);
@@ -504,12 +593,36 @@ public static class AppearanceChainEmitter
         CheckSize(appearance, ComponentChainEmitter.AppearanceBlockBits, "appearance");
         Ue5BitWriter resource = new(128); ComponentChainEmitter.WriteResourceBlock(resource);
         CheckSize(resource, ComponentChainEmitter.ResourceBlockBits, "resource");
-        Ue5BitWriter[] parts = [pinit, root, align, baseChar, combat, ability, stats, owner, appearance, resource];
-
-        int total = (int)parts.Sum(p => p.BitPosition);
-        if (total != 82_444)
+        // W10 (2026-12-13, gated AOC_W10_SAI2_DELTA): the optional SAII-repaint TRIGGER block
+        // rides LAST in the concatenation (the component exists by then; a changed SAII value =
+        // a real delta = OnRep_SharedAppearanceInfo -> sub_5FF9160 rebuild from mirror bytes).
+        // Gate OFF = no block = the 82,444-bit window bit-identical to the certified baseline.
+        Ue5BitWriter? saii = null;
+        if (W10Sai2Guid is { } w10Guid)
         {
-            throw new InvalidOperationException($"ch19 component window generative total {total} != 82,444");
+            saii = new Ue5BitWriter(128);
+            ComponentChainEmitter.WriteAppearanceSai2Block(saii, w10Guid, block.Appearance, 60, SpawnEmitters.RandomHash(block.Appearance));
+            Console.Error.WriteLine($"[Sequencer] W10 SAI2: repaint trigger block appended (SAII=0x{w10Guid:X16}, {saii.BitPosition} bits) - OnRep_SharedAppearanceInfo rebuild rides the mirror bytes");
+        }
+        Ue5BitWriter[] parts = saii is null
+            ? [pinit, root, align, baseChar, combat, ability, stats, owner, appearance, resource]
+            : [pinit, root, align, baseChar, combat, ability, stats, owner, appearance, resource, saii];
+
+        // r122 C2/C4: the window total rides the ACTIVE profile - only the ability block is
+        // archetype-shaped (stats stay the fixture values, assumption 5). Bard: the anchor
+        // 82,444 EXACT; a gated non-Bard profile shifts the total (Mage: 92,989 = 13 fragments
+        // vs the 12-row topology table) and the 7616b re-fragment below handles the new size.
+        // r122c: the per-fragment flags come from PickFragmentRole (head/middle/final by
+        // POSITION-IN-STREAM), NOT from positional table indexing - the run-B mage death was
+        // the old clamp handing the PartialFinal flag to fragment 11 of 13 (chain closed early,
+        // fragment 13 arrived on a closed chain = "Received corrupted packet data").
+        int expectedTotal = 82_444 - ComponentChainEmitter.AbilityBlockBits
+            + World.ArchetypeProfile.Current.AbilityBlockBits
+            + (saii?.BitPosition ?? 0);   // W10: the gated trigger block extends the window (roles re-derive by position, r122c law)
+        int total = (int)parts.Sum(p => p.BitPosition);
+        if (total != expectedTotal)
+        {
+            throw new InvalidOperationException($"ch19 component window generative total {total} != {expectedTotal}");
         }
         byte[] merged = new byte[(total + 7) / 8];
         int bit = 0;
@@ -538,12 +651,30 @@ public static class AppearanceChainEmitter
             {
                 if (((merged[(dst + b) >> 3] >> ((dst + b) & 7)) & 1) != 0) { frag[b >> 3] |= (byte)(1 << (b & 7)); }
             }
-            Ch19TailTopology.Fragment role = win[s == sizes.Count - 1 ? win.Count - 1 : Math.Min(s, win.Count - 1)];
+            Ch19TailTopology.Fragment role =
+                PickFragmentRole(win[0], win[1], win[win.Count - 1], s, sizes.Count);
             AppendTailFragment(bunches, chSeq, role, frag, bitsOverride: len, genBitsOverride: len);
             dst += len;
             chSeq++;
         }
     }
+
+    /// <summary>THE FRAGMENT-ROLE LAW (r122c, run-B mage postmortem 2026-12-09): every ch19
+    /// tail window carries exactly three flag roles - HEAD (PartialInitial + the pme bit),
+    /// MIDDLE (plain partial), FINAL (PartialFinal). The roles bind to the STREAM'S ENDS,
+    /// never to topology-table positions: a profile can re-fragment into MORE bunches than the
+    /// captured 12-row component window (Mage: 92,989b = 13 frags; the storage grid law can
+    /// outgrow its span too). The old positional clamp handed the FINAL flag to position 11 of
+    /// 13: the client closed the partial chain at 87,985b, the parse died mid-stats
+    /// (ReadContentBlockPayload FAILED on StatsComponent) and the next bunch arrived on a
+    /// closed chain ("Received corrupted packet data", seq 15676+). Middle rows are
+    /// flag-identical across the whole capture (960/963-965/968-969/973-982), so any one of
+    /// them stands for the class; per-bunch sizes always ride the caller's bitsOverride.</summary>
+    private static Ch19TailTopology.Fragment PickFragmentRole(Ch19TailTopology.Fragment head,
+        Ch19TailTopology.Fragment middle, Ch19TailTopology.Fragment final, int s, int count)
+        => s == 0 ? head
+         : s == count - 1 ? final
+         : middle;
 
     private static void CheckSize(Ue5BitWriter w, int expect, string what)
     {

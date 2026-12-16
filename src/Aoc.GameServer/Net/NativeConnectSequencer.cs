@@ -235,6 +235,36 @@ public sealed class NativeConnectSequencer : IDisposable
         PlayerNetGuidBlock block = _alloc.AllocatePlayerBlock(session.ClientKey);
         
         Character? selected = ResolveSelectedCharacter(session);
+
+        // r122f PROFILE-AT-SPAWN (run-B4 verdict): class/race identity is CLIENT-LOCAL - the
+        // r104 M1 law proved Gender/Race/Class are RepSkip (NEVER on the game wire), and B3/B4
+        // proved the ICS record fields are inert for identity. The server's only duty is to
+        // make the WIRE MATCH the character the client actually plays - a Mage created in the
+        // client's own UI must get the mage KnownAbilities/bar, a Bard the Bard set. The
+        // startup selection (host ctor) is now only the pre-spawn marker + fallback; re-resolve
+        // here from the SELECTED store row. AOC_FORCE_CLASSKEY still overrides (test knob).
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, false))
+        {
+            string spawnClassKey = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_FORCE_CLASSKEY, string.Empty).Trim();
+            if (spawnClassKey.Length == 0)
+            {
+                spawnClassKey = ArchetypeProfile.ClassKeyForArchetype(selected?.ArchetypeId ?? 0) ?? string.Empty;
+            }
+            ArchetypeProfile? spawnProfile = ArchetypeProfile.FromCatalog(_server.Catalog, spawnClassKey);
+            if (spawnProfile is not null && spawnProfile.ClassKey != ArchetypeProfile.Current.ClassKey)
+            {
+                ArchetypeProfile.Current = spawnProfile;
+                Console.Error.WriteLine($"[Sequencer] >> PROFILE-AT-SPAWN: '{selected?.Name ?? "<none>"}' (archetype {selected?.ArchetypeId ?? 0}) -> " +
+                    $"class={spawnProfile.ClassKey} known={spawnProfile.KnownAbilitiesIds.Count} groups={spawnProfile.GroupAbilityIds.Count} " +
+                    $"blockBits={spawnProfile.AbilityBlockBits}");
+            }
+            else if (spawnProfile is null)
+            {
+                Console.Error.WriteLine($"[Sequencer] !! PROFILE-AT-SPAWN: classKey '{spawnClassKey}' unresolved " +
+                    $"(selected archetype {selected?.ArchetypeId ?? 0}) - keeping {ArchetypeProfile.Current.ClassKey}");
+            }
+        }
+
         SpawnProfile profile = new SpawnProfile
         {
             CharacterName = selected?.Name ?? "StevenSharif",
@@ -259,7 +289,57 @@ public sealed class NativeConnectSequencer : IDisposable
             // route BaseCharacterInfo block (visit-8 walk chain) so the record holds it BEFORE
             // the nameplate bind paints. Default ON; AOC_BCI_NAME=0 restores the SIP(0) empty.
             BciNameOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_NAME, true),
+            // r122h BCI IDENTITY (AOC_BCI_IDENTITY, default OFF): Race (SIP 9, 4b) + Gender
+            // (SIP 10, 2b) ride the SAME ch3 BaseCharacterInfo chain as the r107p name -
+            // UCharacterInfo.Race/Gender are Net+RepNotify, the only replicated race site.
+            // Values resolve from the store row's CustomizationJson just below.
+            BciIdentityOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_IDENTITY, false),
+            // r122i/r122j: walk handles re-targetable with ZERO rebuild; DEFAULTS ARE THE DERIVED
+            // TRUTH 10/11 (v81b Name=8 + B8's handle-9=CreatureOwnerName + ObjectDump 0x130/0x140/
+            // 0x150 zero-gap table).
+            BciRaceOrdinal = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_RACE_ORD, 10),
+            BciGenderOrdinal = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_GENDER_ORD, 11),
         };
+        if (profile.BciIdentityOnRoute)
+        {
+            if (!profile.BciNameOnRoute)
+            {
+                Console.Error.WriteLine("[Sequencer] !! AOC_BCI_IDENTITY needs the chain AOC_BCI_NAME builds - identity SKIPPED (AOC_BCI_NAME=0 was set)");
+                profile.BciIdentityOnRoute = false;
+            }
+            else
+            {
+                try
+                {
+                    AppearanceCustomization identModel = selected?.CustomizationJson is { Length: > 0 } identJson
+                        ? AppearanceStoreMapper.FromJson(identJson)
+                        : new AppearanceCustomization();
+                    profile.BciRace = identModel.Race;
+                    profile.BciGender = identModel.Gender;
+                    if (profile.BciRace is null && profile.BciGender is null)
+                    {
+                        Console.Error.WriteLine($"[Sequencer] !! AOC_BCI_IDENTITY armed but '{profile.CharacterName}'s row json resolves NO race/gender - the chain rides NAME-ONLY (SIP 8)");
+                    }
+                    else
+                    {
+                        // r123 W5 THE WORLD CARRIER (D4.2): with AOC_BCI_IDENTITY_WORLD the SAME
+                        // entries ALSO ride the pawn's bound ch19 region-955 BCI block, where the
+                        // appearance-component construction-time seed reads them (W1 BASE BODY LAW:
+                        // mirror bytes seeded ONCE at component construction; region-955 props
+                        // apply before the window-final init burst, r22/r23). OFF = byte-identical.
+                        profile.BciIdentityInWorld =
+                            GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_IDENTITY_WORLD, false)
+                            && (profile.BciRace is not null || profile.BciGender is not null);
+                        Console.Error.WriteLine($"[Sequencer] >> BCI IDENTITY ON: '{profile.CharacterName}' writes Race={profile.BciRace?.ToString() ?? "<skip>"} (SIP {profile.BciRaceOrdinal}, 4b) + Gender={profile.BciGender?.ToString() ?? "<skip>"} (SIP {profile.BciGenderOrdinal}, 2b) into BaseCharacterInfo (UPlayerInfo) - the r122h race-carrier law, r122i ordinals{(profile.BciIdentityInWorld ? " + WORLD CARRIER (ch19 region-955 bound BCI, r123 W5) ON" : string.Empty)}");
+                    }
+                }
+                catch (Exception e)
+                {
+                    Console.Error.WriteLine($"[Sequencer] !! AOC_BCI_IDENTITY json resolve failed for '{profile.CharacterName}' ({e.GetType().Name}: {e.Message}) - the chain rides NAME-ONLY");
+                    profile.BciIdentityOnRoute = false;
+                }
+            }
+        }
         if (profile.BciNameOnRoute)
         {
             Console.Error.WriteLine($"[Sequencer] >> BCI name chain ON: the ch3 pawn open writes CharacterName='{profile.CharacterName}' into BaseCharacterInfo (visit 8) - the r107p stale-paint fix");
@@ -628,6 +708,26 @@ public sealed class NativeConnectSequencer : IDisposable
                     session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, (ushort)((piSeq + piBunches.Count - 1) & 0x3FF));   // r76b hygiene (r76c: LAST-used semantics)
                 }
 
+                // W10 (2026-12-13) THE RACE-REPAINT PROBE (AOC_W10_RACE_RPC <enum byte>, default
+                // OFF): one reliable ch3 bunch carrying ServerSetRace (h902, v45 field map) sent
+                // AFTER the post-init windows - the position the genuine creator flow uses
+                // post-entry. The client-side chain (exec wrapper sub_6C490C0 -> pawn SetRace ->
+                // comp SetRace gate {1,2,0}, our pawn logs Role:1 = pass) would set the mirror
+                // @0x782/0x783 and repaint from the @0x4E0 preset's map slot -> non-KaeM body.
+                // The open question (direction check on a delivered Server* RPC) + the companion
+                // AOC_W10_SAI2_DELTA trigger semantics are pre-declared in
+                // Debugging/ord4_reader_runbook.md W10 / the run card.
+                if (PcPostOpenPropertyEmitter.W10RaceRpc is { } w10Race)
+                {
+                    ushort raceSeq = session.NextReliableChSeq(PcPostInitWindowEmitter.Channel);
+                    byte[] raceBunch = PcPostOpenPropertyEmitter.BuildRaceRpcBunch(profile, raceSeq);
+                    ReliableDelivery.SendReliable(session,
+                        pkt => _transport.Send(session.RemoteEndpoint!, pkt),
+                        PcPostInitWindowEmitter.Channel, raceSeq, raceBunch, Environment.TickCount64);
+                    session.SeedReliableChSeq(PcPostInitWindowEmitter.Channel, raceSeq);
+                    Console.Error.WriteLine($"[Sequencer] >> W10 ServerSetRace(h902, value={w10Race}) bunch (ch3 chSeq={raceSeq}, {raceBunch.Length}B) sent after the post-init windows -> {session.ClientKey}");
+                }
+
                 // ROUND 29 (2026-10-21d) + ROUND 33: the pawn channel's post-init stream - the
                 // FOUR plain ch19 bunches the genuine sends around its tail (983 the stat/held-
                 // item set, then 67b/5150b/1508b). The live run proved the action bar populates
@@ -953,6 +1053,11 @@ public sealed class NativeConnectSequencer : IDisposable
         foreach (PendingSulvAck ack in session.PendingSulvAcks)
         {
             (byte[] bunch, ushort chSeq) = ClientAckUpdateLevelVisibilityBuilder.BuildBunch(session, ack.PackageName);
+            if (!session.SulvAckMarkerPrinted)   // r122 M4 one-shot marker (funcId 0x0aa846e9 live check)
+            {
+                session.SulvAckMarkerPrinted = true;
+                Console.Error.WriteLine($"[ACK] SULV first ClientAckUpdateLevelVisibility SENT (pkg={ack.PackageName} chSeq={chSeq}) - M4 check: no ReadContentBlockPayload/Close after this = funcId ACCEPT -> {session.ClientKey}");
+            }
             ReliableDelivery.SendReliable(session,
                 pkt => _server.SendPacket?.Invoke(session, pkt),
                 3, chSeq, bunch, Environment.TickCount64);

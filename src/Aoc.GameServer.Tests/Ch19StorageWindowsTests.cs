@@ -180,10 +180,16 @@ public class Ch19StorageWindowsTests
             for (int s = 0; s < split.Length; s++)
             {
                 (ParsedBunch h, byte[] content, int bits) = Extract(tailOn[start + s]);
-                Assert.Equal(split[s], bits);
+                // THE INITIAL-PARTIAL LAW (r128, client sub_3F32E00): odd-bit heads with no pme are
+                // dropped ("Corrupt partial bunch... BitsLeft = 513", chronic since r28b). The head is
+                // now a 0-BIT initial (bits <= 0 skips the check - the wrapper heads' proven pattern);
+                // its split[0] span is buffer-only geometry (zeros that never rode the wire anyway).
+                bool zeroHead = s == 0 && split.Length > 1;
+                Assert.Equal(zeroHead ? 0 : split[s], bits);
                 Assert.Equal(partial, h.IsPartial);
                 if (partial) { Assert.Equal(s == 0, h.PartialInitial); Assert.Equal(s == split.Length - 1, h.PartialFinal); }
                 Assert.False(h.HasPackageMapExports);       // generative heads carry NO export section
+                if (zeroHead) { offset = split[0]; continue; }
                 for (int b = 0; b < bits; b++)
                 {
                     if (((content[b >> 3] >> (b & 7)) & 1) != 0) { merged[(offset + b) >> 3] |= (byte)(1 << ((offset + b) & 7)); }

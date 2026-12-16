@@ -438,87 +438,62 @@ public static class ComponentChainEmitter
         w.WriteSip(0);                                   // walk terminator (payload end EXACT)
     }
 
+    /// <summary>W10 (2026-12-13) THE REPINT TRIGGER BLOCK (gated, AOC_W10_SAI2_DELTA): a second
+    /// Appearance-targeted content block writing SharedAppearanceInfoId via the walk chain:
+    /// [1][0][triple][1][SIP 81][flag 0][SIP 4][u64 guid][SIP 0]. Visit 4 = the SAII Guid leaf
+    /// (r125 LIVE law: handle 4 = SAII.Guid 64b; handle 6 = its FName third member - FATAL to
+    /// write raw). When the value DIFFERS from the component's current SAII guid the client fires
+    /// OnRep_SharedAppearanceInfo (exec stub sub_474E330 -> vtbl+1376 = sub_5FF2F10): gate
+    /// sub_56F0E70 roles {3,0} sets the +0x200 flag, then sub_5FF9160 rebuilds from the 64-byte
+    /// @0x4E0 struct - design table 0x30FB117541C5ABD -> embedded map -> slot by the MIRROR bytes
+    /// (comp+0x782 gender / +0x783 race) -> mesh-set rebuild (sub_5F54A00). THE INITIAL-STATE LAW
+    /// this exploits: initial property writes apply SILENTLY (no OnRep - the r124/W6d preset rode
+    /// the initial bunch and was inert BY DESIGN); a second write of a CHANGED value is a real
+    /// delta and DOES notify. Rider: the rebuild re-logs 'found for MeshSet' lines - the W6
+    /// discriminator - so this block doubles as the proof the OnRep->rebuild chain runs in our
+    /// client at all.</summary>
+    public static void WriteAppearanceSai2Block(Ue5BitWriter w, ulong sai2Guid, ulong appearanceObjId, uint serverId, uint randomizer)
+    {
+        w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
+        w.WriteBit(0);                                   // bIsActor = 0
+        WriteTriple(w, appearanceObjId, serverId, randomizer);
+        w.WriteBit(1);                                   // bStablyNamed = 1
+        w.WriteSip(81);                                  // NumPayloadBits = 1 + 8 + 64 + 8
+        w.WriteBit(0);                                   // chain flag
+        w.WriteSip(4);                                   // SAII Guid leaf (walk visit 4)
+        w.WriteUInt64(sai2Guid);
+        w.WriteSip(0);                                   // walk terminator (payload end EXACT)
+    }
+
     // ---- P6-c increment 3e: AbilityComponent block (window [9,000..23,038)) -------------------
 
     /// <summary>AbilityComponent rep-layout ordinal (v81b WALK) of the KnownAbilities
     /// fast-array delta.</summary>
     public const uint AbilityVisitKnownAbilities = 3;
 
-    /// <summary>Delta-header scalar written right after the visit ordinal as a NON-MINIMAL
-    /// two-group SIP (0x39 0x00 = value 28 in 16 bits; the same non-minimal quirk as the
-    /// OwnerInfo ResourceContainers SIP(1) - a minimal 8-bit write lands one bit early and
-    /// desyncs the entire 13,891-bit walk).</summary>
-    public const uint AbilityDeltaScalar = 28;
-    public const byte AbilityDeltaScalarGroupA = 0x39;
-    public const byte AbilityDeltaScalarGroupB = 0x00;
+    /// <summary>THE KNOWN-COUNT FIELD (r122b - the Mage live run's correction). A RAW 16-bit
+    /// little-endian count of the KnownAbilities entries, written right after the visit ordinal
+    /// (payload bits 9..24). The v81b trace shows the walk entering at bit 9 and the first
+    /// element ordinal read at bit 25 - a 16-bit NON-SIP read consumed bits 9..24 at a site the
+    /// count-BPs don't cover, and the client then read EXACTLY 57 [ordinal][guid] pairs:
+    /// 0x39 0x00 = u16 57 = the Bard known count. r97 misread the transcribed bytes as a
+    /// "non-minimal two-group SIP(28)" (the same misread as the OwnerInfo "SIP(1)" over its
+    /// u16 2); re-emitting the constant for a 98-entry Mage stream made the client consume 57
+    /// of 98 entries and die with "ReceiveProperties_r: ... Array Property Improperly
+    /// Terminated - Property=KnownAbilities" (run 2, 2026-12-09). The mid-section group count
+    /// is the same raw-u16 shape in the second array (already profile-parameterized).
+    /// Geometry is UNCHANGED (16 bits either way) - only the VALUE is now profile-derived.</summary>
+    public static uint AbilityKnownCount => (uint)World.ArchetypeProfile.Current.KnownAbilitiesIds.Count;
 
-    /// <summary>Phase 1: the default character's 57 KnownAbilities design ids (v81b walk
-    /// nodes 2/3; 0x5429E4xx-E8xx design family per the r53-E rule, plus four 52-bit
-    /// foreign-domain entries). Re-encoded from the r96 v81b walk table + fixture anchors.</summary>
-    public static readonly ulong[] AbilityKnownDesignIds =
-    {
-        0x5429E733B9B90000UL,
-        0x5429E58601CD0000UL,
-        0x5429E6990F500004UL,
-        0x5429E6A7E45C037CUL,
-        0x5429E6A7E45F037EUL,
-        0x5429E6A7E45A037BUL,
-        0x5429E7BD8C8C0003UL,
-        0x5429E7EBFB510002UL,
-        0x5429E5A7EC910000UL,
-        0x5429E6A7E45E037DUL,
-        0x5429E8B6A2A00000UL,
-        0x5429E688310D01C5UL,
-        0x5429E8B03B1D0000UL,
-        0x5429E8B03C200001UL,
-        0x5429E8B03C730004UL,
-        0x5429E8B03C5E0003UL,
-        0x5429E8B03C3A0002UL,
-        0x0000637E37615678UL,
-        0x5429E4942B640026UL,
-        0x5429E4942E3C002EUL,
-        0x5429E49321DB05AEUL,
-        0x5429E4931A9404D0UL,
-        0x5429E4942D72002BUL,
-        0x5429E4942C3B0027UL,
-        0x5429E4942C8E0028UL,
-        0x5429E4942DC8002DUL,
-        0x5429E4942E830030UL,
-        0x5429E4942D8C002CUL,
-        0x5429E4942F7F0033UL,
-        0x5429E4942C9E0029UL,
-        0x5429E4931BCD0534UL,
-        0x5429E4931C7D0543UL,
-        0x5429E49321F005AFUL,
-        0x5429E4942D5A002AUL,
-        0x5429E49321C205ADUL,
-        0x5429E492F3F4022AUL,
-        0x5429E4942F620032UL,
-        0x5429E493220605B0UL,
-        0x5429E4942F430031UL,
-        0x5429E4942E4E002FUL,
-        0x000061718D465678UL,
-        0x5429E49321A305ACUL,
-        0x5429E4943693029CUL,
-        0x5429E49C16950558UL,
-        0x0000618D1B8C5678UL,
-        0x0000621F69885678UL,
-        0x5429E658A60B0054UL,
-        0x5429E72369471BC7UL,
-        0x5429E723696B1BC8UL,
-        0x5429E72369841BC9UL,
-        0x5429E72369971BCAUL,
-        0x5429E7376714000DUL,
-        0x5429E7376703000CUL,
-        0x5429E83DAE730009UL,
-        0x5429E83DAE83000AUL,
-        0x5429E83DAE91000BUL,
-        0x5429E8494C3B0154UL,
-    };
+    /// <summary>Phase 1: the 57 KnownAbilities design ids (v81b walk nodes 2/3; 0x5429E4xx-
+    /// E8xx design family per the r53-E rule, plus four 52-bit foreign-domain entries).
+    /// r122: the data MOVED to World.ArchetypeProfile.Bard (KnownAbilitiesIds); this is the
+    /// Bard compatibility view - the writer reads ArchetypeProfile.Current.</summary>
+    public static IReadOnlyList<ulong> AbilityKnownDesignIds => World.ArchetypeProfile.Bard.KnownAbilitiesIds;
 
     /// <summary>Phase 2 anchor (v81b node 38): the keyed-walk root design id; in the default
     /// bard state this equals AbilityKnownDesignIds[0].</summary>
-    public const ulong AbilityGroupRootDesignId = 0x5429E733B9B90000UL;
+    public static ulong AbilityGroupRootDesignId => World.ArchetypeProfile.Current.GroupRootDesignId;
 
     /// <summary>Phase 2 (v81b nodes 39/40/41): the shared 64-bit group tag written before
     /// every group's nine-bit flag (constant, 58 occurrences).</summary>
@@ -527,74 +502,60 @@ public static class ComponentChainEmitter
     /// <summary>Phase 2: the nine-bit per-group flag value (constant 1).</summary>
     public const uint AbilityGroupFlag = 1;
 
-    /// <summary>Phase 2: the 57 per-group design-id values (= KnownDesignIds[1..] plus the
-    /// entry 0x5429E5C62C110001; written group_k after the k-th group tag).</summary>
-    public static readonly ulong[] AbilityGroupDesignIds =
-    {
-        0x5429E58601CD0000UL,
-        0x5429E6990F500004UL,
-        0x5429E6A7E45C037CUL,
-        0x5429E6A7E45F037EUL,
-        0x5429E6A7E45A037BUL,
-        0x5429E7BD8C8C0003UL,
-        0x5429E7EBFB510002UL,
-        0x5429E5A7EC910000UL,
-        0x5429E6A7E45E037DUL,
-        0x5429E8B6A2A00000UL,
-        0x5429E688310D01C5UL,
-        0x5429E5C62C110001UL,
-        0x5429E8B03B1D0000UL,
-        0x5429E8B03C200001UL,
-        0x5429E8B03C730004UL,
-        0x5429E8B03C5E0003UL,
-        0x5429E8B03C3A0002UL,
-        0x0000637E37615678UL,
-        0x5429E4942B640026UL,
-        0x5429E4942E3C002EUL,
-        0x5429E49321DB05AEUL,
-        0x5429E4931A9404D0UL,
-        0x5429E4942D72002BUL,
-        0x5429E4942C3B0027UL,
-        0x5429E4942C8E0028UL,
-        0x5429E4942DC8002DUL,
-        0x5429E4942E830030UL,
-        0x5429E4942D8C002CUL,
-        0x5429E4942F7F0033UL,
-        0x5429E4942C9E0029UL,
-        0x5429E4931BCD0534UL,
-        0x5429E4931C7D0543UL,
-        0x5429E49321F005AFUL,
-        0x5429E4942D5A002AUL,
-        0x5429E49321C205ADUL,
-        0x5429E492F3F4022AUL,
-        0x5429E4942F620032UL,
-        0x5429E493220605B0UL,
-        0x5429E4942F430031UL,
-        0x5429E4942E4E002FUL,
-        0x000061718D465678UL,
-        0x5429E49321A305ACUL,
-        0x5429E4943693029CUL,
-        0x5429E49C16950558UL,
-        0x0000618D1B8C5678UL,
-        0x0000621F69885678UL,
-        0x5429E658A60B0054UL,
-        0x5429E72369471BC7UL,
-        0x5429E723696B1BC8UL,
-        0x5429E72369841BC9UL,
-        0x5429E72369971BCAUL,
-        0x5429E7376714000DUL,
-        0x5429E7376703000CUL,
-        0x5429E83DAE730009UL,
-        0x5429E83DAE83000AUL,
-        0x5429E83DAE91000BUL,
-        0x5429E8494C3B0154UL,
-    };
+    /// <summary>Phase 2: the 57 per-group design-id values (= KnownAbilitiesIds[1..] plus the
+    /// inserted 0x5429E5C62C110001; written group_k after the k-th group tag). r122: the data
+    /// MOVED to World.ArchetypeProfile.Bard (GroupAbilityIds); Bard compatibility view.</summary>
+    public static IReadOnlyList<ulong> AbilityGroupDesignIds => World.ArchetypeProfile.Bard.GroupAbilityIds;
 
     /// <summary>Total generated AbilityComponent block size: 147-bit header + 13,891-bit
     /// counted-walk payload (57 known ids, S0, S6 + 16-bit group count 58, S1 root, 58 tagged
     /// groups, S0 S0 terminators). v81b-anchored: all 235 count reads + 231 leaf positions
-    /// verified against the capture; the model reproduces the payload with ZERO bit diff.</summary>
+    /// verified against the capture; the model reproduces the payload with ZERO bit diff.
+    /// r122 C2: the BARD PIN - equals <see cref="KnownAbilityBlockBits"/>(57, 57) exactly.</summary>
     public const int AbilityBlockBits = 14_038;
+
+    /// <summary>Width of a <see cref="Aoc.Protocol.Wire.Ue5BitWriter.WriteSip"/> encoding:
+    /// 8-bit groups, 7 value bits, continuation = LSB.</summary>
+    public static int SipBitWidth(ulong value)
+    {
+        int bits = 8;
+        while ((value >>= 7) > 0) { bits += 8; }
+        return bits;
+    }
+
+    /// <summary>
+    /// r122 C2 THE ABILITY BLOCK GEOMETRY LAW - counted-walk payload bits for N KnownAbilities
+    /// ids and M tagged group ids, exactly as <see cref="WriteAbilityBlock"/> emits:
+    /// [chain flag 1][SIP visit][16-bit RAW u16 knownCount N (r122b; Bard 57)]
+    /// + per known k: [SIP(k)][u64]
+    /// + [SIP(0)][SIP(6)][16 group-count M+1][SIP(1)][u64 root]
+    /// + per group: [SIP(3k+2)][tag64][SIP(3k+3)][flag9][SIP(3k+4)][u64]  (counts ascend by 3,
+    ///   crossing 128 at group 42 - 15 groups pay 16-bit counts)
+    /// + tail group: [SIP][tag64][SIP][flag9] (no id) + [SIP(0)][SIP(0)].
+    /// Bard (57,57): 25 + 4104 + 104 + 9537 + 105 + 16 = 13,891 - the v81b anchor EXACT.
+    /// </summary>
+    public static int KnownAbilitiesPayloadBits(int knownCount, int groupCount)
+    {
+        long bits = 1 + SipBitWidth(AbilityVisitKnownAbilities) + 16;
+        for (int k = 1; k <= knownCount; k++) { bits += SipBitWidth((ulong)k) + 64; }
+        bits += SipBitWidth(0) + SipBitWidth(6) + 16 + SipBitWidth(1) + 64;
+        ulong c = 2;
+        for (int k = 0; k < groupCount; k++)
+        {
+            bits += SipBitWidth(c++) + 64 + SipBitWidth(c++) + 9 + SipBitWidth(c++) + 64;
+        }
+        bits += SipBitWidth(c++) + 64 + SipBitWidth(c++) + 9;    // the no-id tail group
+        bits += SipBitWidth(0) + SipBitWidth(0);
+        return (int)bits;
+    }
+
+    /// <summary>Whole AbilityComponent block size for a shape: 2 flags + 128 triple +
+    /// 1 stablyNamed + SIP(payload) + payload. Bard: 131 + 16 + 13,891 = 14,038.</summary>
+    public static int KnownAbilityBlockBits(int knownCount, int groupCount)
+    {
+        int payload = KnownAbilitiesPayloadBits(knownCount, groupCount);
+        return 131 + SipBitWidth((ulong)payload) + payload;
+    }
 
     /// <summary>
     /// Write the complete AbilityComponent block (P6-c increment 3e). Stably-named header on
@@ -604,41 +565,43 @@ public static class ComponentChainEmitter
     /// </summary>
     public static void WriteAbilityBlock(Ue5BitWriter w, ulong abilityObjId, uint serverId, uint randomizer)
     {
+        // r122: the active archetype profile (B-pinned to Bard; bind once for stability mid-write).
+        World.ArchetypeProfile p = World.ArchetypeProfile.Current;
         w.WriteBit(1);                                   // bHasRepLayout = 1 -> walk chain
         w.WriteBit(0);                                   // bIsActor = 0
         WriteTriple(w, abilityObjId, serverId, randomizer);
         w.WriteBit(1);                                   // bStablyNamed = 1
-        w.WriteSip(13_891);                              // NumPayloadBits
+        // r122 C2: NumPayloadBits COMPUTED from the profile shape (law-form; Bard = 13,891)
+        w.WriteSip((ulong)KnownAbilitiesPayloadBits(p.KnownAbilitiesIds.Count, p.GroupAbilityIds.Count));
 
         w.WriteBit(0);                                   // chain flag
         w.WriteSip(AbilityVisitKnownAbilities);
-        w.WriteBits(AbilityDeltaScalarGroupA, 8);        // NON-MINIMAL two-group SIP(28)
-        w.WriteBits(AbilityDeltaScalarGroupB, 8);
+        w.WriteBits(AbilityKnownCount, 16);              // r122b: RAW u16 known count (Bard 0x0039 = 57)
 
         // Phase 1: KnownAbilities delta - counts 1..57, each followed by its design id.
-        for (int k = 0; k < AbilityKnownDesignIds.Length; k++)
+        for (int k = 0; k < p.KnownAbilitiesIds.Count; k++)
         {
             w.WriteSip((uint)(k + 1));
-            w.WriteUInt64(AbilityKnownDesignIds[k]);
+            w.WriteUInt64(p.KnownAbilitiesIds[k]);
         }
 
         w.WriteSip(0);                                   // S0: KnownAbilities terminator
         w.WriteSip(6);                                   // node-4 outer count
-        w.WriteBits((uint)AbilityGroupDesignIds.Length + 1, 16); // group count (58)
+        w.WriteBits((uint)p.GroupAbilityIds.Count + 1, 16); // group count (58)
         w.WriteSip(1);                                   // node-38 anchor count
         w.WriteUInt64(AbilityGroupRootDesignId);
 
         // Phase 2: tagged groups. Counts ascend 2..174; each full group writes
         // [tag64][flag9][designId64]; the 58th group = [tag64][flag9] (no design id).
         ulong c = 2;
-        for (int k = 0; k < AbilityGroupDesignIds.Length; k++)
+        for (int k = 0; k < p.GroupAbilityIds.Count; k++)
         {
             w.WriteSip(c++);
             w.WriteUInt64(AbilityGroupTag);
             w.WriteSip(c++);
             w.WriteBits(AbilityGroupFlag, 9);
             w.WriteSip(c++);
-            w.WriteUInt64(AbilityGroupDesignIds[k]);
+            w.WriteUInt64(p.GroupAbilityIds[k]);
         }
 
         w.WriteSip(c++);                                 // 58th group: tag + flag only

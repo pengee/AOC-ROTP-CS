@@ -288,6 +288,19 @@ namespace Aoc.GameServer.Net
         public readonly List<(string PackageName, uint ChIndex)> SulvAcksAfterBootstrap = [];
         public bool WorldBootstrapComplete { get; set; }
 
+        // r122b-M4b: ClientAckGoodMove throttle (genuine cadence 228 ms median; Environment.
+        // TickCount64 of the last send). One ack per window echoing the latest move ts.
+        public long LastGoodMoveAckSentMs;
+
+        // r122 M4 one-shot [ACK] markers (PLAN - Roadmap.md M4 / STATUS open row): the FIRST
+        // emission of each ack path prints one loud line, so an ordinary gated run
+        // (AOC_SEND_ACK_GOODMOVE 1 / AOC_SEND_SULV_ACK 1) settles "does the client accept the
+        // ack form" straight from the log: marker + zero client fail lines afterwards = ACCEPT.
+        // (The GoodMove form was REBUILT r122b-M4b to the fixture-proven content-block law —
+        // see ClientAckGoodMoveBuilder; the old funcId 0x0aa846e9 spec is dead.)
+        public bool GoodMoveAckMarkerPrinted { get; set; }
+        public bool SulvAckMarkerPrinted { get; set; }
+
         // M5 / Task 5 gates — pkt78 (Pawn ActorOpen) emitted, reactive ClientRestart sent.
         public bool Pkt78Emitted { get; set; }
         public bool ReactiveClientRestartSent { get; set; }

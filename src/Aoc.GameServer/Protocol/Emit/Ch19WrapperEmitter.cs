@@ -119,9 +119,20 @@ public static class Ch19WrapperEmitter
 
     /// <summary>Build the region-955 content (SNA + the 9 blocks). includeBind adds the
     /// ResourceStorage creation block after the five markers (the live emission; the
-    /// capture-form swap oracle passes false to compare against the raw probe).</summary>
+    /// capture-form swap oracle passes false to compare against the raw probe).
+    /// r123 W5 THE WORLD CARRIER (D4.2 BASE BODY LAW): when bciRace/bciGender are passed
+    /// (sequencer arms them only with AOC_BCI_IDENTITY_WORLD on + resolved values) block 1's
+    /// BaseCharacterInfo chain extends ASCENDING between the name and breathing with
+    /// [SIP raceOrdinal + 4b] [SIP genderOrdinal + 2b] - the IDENTICAL grammar of the proven
+    /// r122h ch3-route chain (PawnV3BlockGenerator.WriteBciNameBlock) - landing on the BCI THE
+    /// PAWN BINDS, inside the initial state that applies BEFORE the window-final init burst
+    /// (r22/r23), where the appearance-component construction-time seed reads the mirror bytes
+    /// (W1: the ONLY in-world write of Race/Gender is that seed; no OnRep ever re-pushes).
+    /// Nulls = sparse skip = byte-identical to the pre-r123 emission (the genuine fixture
+    /// carries neither ordinal - default-race pawn, UE skips CDO-default initial state).</summary>
     public static byte[] Build(Triples g, string characterName, byte[] morphPayload, int morphPayloadBits,
-        bool includeBind, out int contentBits)
+        bool includeBind, out int contentBits, int? bciRace = null, int? bciGender = null,
+        int raceOrdinal = 10, int genderOrdinal = 11)
     {
         Ue5BitWriter w = new(4096);
 
@@ -160,6 +171,16 @@ public static class Ch19WrapperEmitter
             p.WriteUInt32((uint)(nameAscii.Length + 1));     // FString incl NUL
             foreach (byte b in nameAscii) p.WriteBits(b, 8);
             p.WriteBits(0, 8);
+            if (bciRace is { } rv)                           // r123 W5 WORLD CARRIER (D4.2): the
+            {                                                // r122h law entries on the BOUND BCI -
+                p.WriteSip((ulong)raceOrdinal);              // ascending, sparse, before SIP 61
+                p.WriteBits((ulong)rv, 4);
+            }
+            if (bciGender is { } gv)
+            {
+                p.WriteSip((ulong)genderOrdinal);
+                p.WriteBits((ulong)gv, 2);
+            }
             p.WriteSip(61); p.WriteBits(BreathingTimeRaw, 32);
             p.WriteSip(0);
             WriteStablyNamed(w, g.Bci, p);

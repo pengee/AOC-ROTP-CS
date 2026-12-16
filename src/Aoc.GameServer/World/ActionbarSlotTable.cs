@@ -13,13 +13,11 @@
 // (PetCommandId is NOT in the Dumper-7 struct dump - the 64-bit field between
 // SkillRankId and ItemRecordId is wire-real; the client's EF550 cache reads it.)
 //
-// The rows below are the BARD STARTING BAR as server-side design data (the same
-// standing as World/LevelingDesignMaps.cs): semantically decoded from the capture
-// oracle, transcribed as data, written generatively. e0 = the Quick Wit grant
-// (design family 0x5429E586..., rank id low bits 0x02DA0005 - the same skill the
-// r49 milestone casts); e1-e4 = bank-4 quick-slots with non-design ids (display
-// payloads; the client stores them verbatim - their id semantics are an open item,
-// they resolve no NetGUID and gate no subsystem).
+// The BAR ROWS are server-side design data (the same standing as
+// World/LevelingDesignMaps.cs): semantically decoded from the capture oracle,
+// transcribed as data, written generatively. r122: the rows MOVED to
+// World/ArchetypeProfile.cs (ArchetypeProfile.Bard.BarSlots) - this class keeps the
+// wire law (widths + writer) and the DefaultBardBar compatibility view.
 //
 // THE LOAD-BEARING LAW (r101 batch 2026-11-18): omitting this push kills the spell bar
 // (Quick Wit uncastable - the client's ServerSetActionbarSlotUseData uplinks wait for
@@ -53,17 +51,11 @@ public static class ActionbarSlotTable
     /// <summary>has(1) + Num(u16) + rows + ReturnValue(1).</summary>
     public static int ValueBitsFor(int slotCount) => 1 + 16 + slotCount * ElementBits + 1;
 
-    public static IReadOnlyList<ActionbarSlotRuntimeData> DefaultBardBar { get; } =
-    [
-        // e0: bank 0 slot 0 - Quick Wit (AbilityId 0x5429E58601CD0000, SkillRankId
-        // 0x5429E58602DA0005; use=2 = the design-ability form).
-        new(0, 0, 2, 0, 0x5429E58601CD0000UL, 0x5429E58602DA0005UL, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        // e1-e4: bank 4 quick-slots (use=1 / use=7 forms; ids ride verbatim - no NetGUID).
-        new(4, 1, 1, 0, 0x0000621F69885678UL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        new(4, 2, 1, 0, 0x5429E658A60B0054UL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        new(4, 4, 1, 0, 0x0000618D1B8C5678UL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        new(4, 3, 7, 0, 0x0000618D1B8C5678UL, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    ];
+    /// <summary>The default bard bar rows (r122: MOVED to <see cref="ArchetypeProfile.Bard"/>;
+    /// this property is the compatibility view - e0 = the Quick Wit grant (AbilityId
+    /// 0x5429E58601CD0000, SkillRankId 0x5429E58602DA0005; use=2 = the design-ability form),
+    /// e1-e4 = bank-4 quick-slots (use=1 / use=7 forms; ids ride verbatim - no NetGUID).</summary>
+    public static IReadOnlyList<ActionbarSlotRuntimeData> DefaultBardBar => ArchetypeProfile.Bard.BarSlots;
 
     public static int DefaultValueBits => ValueBitsFor(DefaultBardBar.Count);   // 2493
 
@@ -71,7 +63,7 @@ public static class ActionbarSlotTable
     /// [has=1][u16 Num][rows x 495][ReturnValue=0].</summary>
     public static void WriteValue(Ue5BitWriter w, IReadOnlyList<ActionbarSlotRuntimeData>? slots = null)
     {
-        slots ??= DefaultBardBar;
+        slots ??= ArchetypeProfile.Current.BarSlots;   // r122: the active profile (B-pinned to Bard)
         w.WriteBit(1);                          // the TArray param presence bit
         w.WriteBits((ulong)slots.Count, 16);    // raw u16 LE count (narrated: 16 bits for Num=5)
         foreach (ActionbarSlotRuntimeData s in slots)

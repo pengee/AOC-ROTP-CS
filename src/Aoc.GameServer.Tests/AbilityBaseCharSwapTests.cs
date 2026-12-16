@@ -2,7 +2,8 @@
 // blocks inside the ch19 972-983 window.
 //   Ability (window [9,000..23,038), 14,038 bits): stably header on the MINTED
 //     block.AbilityComponent; payload = the KnownAbilities delta walk (v81b-anchored: all 235
-//     count reads + 231 leaf positions) - [S3][NON-MINIMAL SIP(28) = 0x39 0x00] + counts 1..57
+//     count reads + 231 leaf positions) - [S3][u16 57 = KNOWN COUNT (r122b: the 0x39 0x00
+//     bytes are raw little-endian N, not a NON-MINIMAL SIP(28))] + counts 1..57
 //     each followed by its design id + S0 + [S6][u16 58] + [S1][root design id] + 58 tagged
 //     groups ([tag64][9-bit flag 1][design id64] x57, then [tag64][flag9]) + S0 S0.
 //   BaseChar (window [5,828..8,843), 3,015 bits): stably header on the MINTED
@@ -119,7 +120,7 @@ public class AbilityBaseCharSwapTests
         Assert.Equal(ComponentChainEmitter.AbilityVisitKnownAbilities, (uint)ReadChainSip(ref r));
         Assert.Equal(0x39UL, r.ReadBits(8));                                // NON-MINIMAL SIP(28)
         Assert.Equal(0x00UL, r.ReadBits(8));
-        for (int k = 0; k < ComponentChainEmitter.AbilityKnownDesignIds.Length; k++)
+        for (int k = 0; k < ComponentChainEmitter.AbilityKnownDesignIds.Count; k++)   // r122: IReadOnlyList (profile)
         {
             Assert.Equal((ulong)(k + 1), ReadChainSip(ref r));
             Assert.Equal(ComponentChainEmitter.AbilityKnownDesignIds[k], r.ReadUInt64());
@@ -131,7 +132,7 @@ public class AbilityBaseCharSwapTests
         Assert.Equal(1UL, ReadChainSip(ref r));                             // node-38 anchor
         Assert.Equal(ComponentChainEmitter.AbilityGroupRootDesignId, r.ReadUInt64());
         ulong c = 2;
-        for (int k = 0; k < ComponentChainEmitter.AbilityGroupDesignIds.Length; k++)
+        for (int k = 0; k < ComponentChainEmitter.AbilityGroupDesignIds.Count; k++)   // r122: IReadOnlyList (profile)
         {
             Assert.Equal(c++, ReadChainSip(ref r));
             Assert.Equal(ComponentChainEmitter.AbilityGroupTag, r.ReadUInt64());

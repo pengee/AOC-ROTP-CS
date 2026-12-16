@@ -158,7 +158,109 @@ namespace Aoc.GameServer
         // that command's fallback path (a positional arg beats it). The server boot itself
         // NEVER imports - it reads the table and hints when empty. Absolute or relative
         // (CWD, then AppContext.BaseDirectory). Default <content root>/SeedData/abilities.json.
-        AOC_ABILITY_CATALOG_PATH
+        AOC_ABILITY_CATALOG_PATH,
+        // r122 ARCHETYPE-DRIVEN EMISSION (docs/plans/PLAN - Archetype-Driven Emission.md):
+        // DEFAULT OFF = the Bard baseline (byte-identical, the pinned wire-proven profile).
+        // ON selects ArchetypeProfile.Current via ArchetypeProfile.FromCatalog (keyed-header
+        // wire guids from the imported catalog); with no resolvable classKey the host keeps
+        // Bard and says so. Live status: the C-round assumptions (generic 56 core, guessed
+        // bar, progression placeholder) are arbitrated by the gated live run.
+        AOC_ARCHETYPE_DRIVE,
+        // r122 C4 test override: force the profile classKey (Bard/Cleric/Fighter/Mage/Ranger/
+        // Rogue/Summoner/Tank) when AOC_ARCHETYPE_DRIVE is ON - the character-creation flow
+        // for non-Bard classes isn't wired end-to-end, so the knob carries the live test on
+        // the existing character. Without it, the XClient wire archetype id (17747 + enum)
+        // of the last-created character selects the key. Unknown key = Bard retained.
+        AOC_FORCE_CLASSKEY,
+        // r122g (2026-12-10): differential-override knob for the morph block's ord-4
+        // SharedAppearanceInfoId (hex, with or without the 0x prefix). THE ORD-4 DIG: the wire
+        // rides ONE 64-bit design id per character ([flag][sip 4][id 64b][sip 7][struct]); two
+        // GENUINE values are observed - 0x5429E4D3D50D0000 (the only Chain-A morph guid in the
+        // replay capture, x8 retransmits, sip(4) head + sip(7) struct tail verified bit-level)
+        // and 0x5429E4D51CE60000 (the v31 in-memory pawn value we emit for everyone - the B5
+        // "prior data set" root cause). The client's shipped CacheDB holds the 16 SharedAppearanceInfo
+        // NAMES in a key chain with NO id map (and no Vek row at all), so the per-race ids must come
+        // from the client's runtime design provider (x64dbg readout pending; id domain = 48-bit ids,
+        // wire form = id << 16). Until the race table fills, this knob is the zero-rebuild
+        // differential. Unset + table miss = the captured constant (byte-identical default).
+        AOC_ORD4_OVERRIDE,
+        // r124 (2026-12-12) W8b THE BODY SLOT KNOB: AOC_PRESET_OVERRIDE (hex u64) forces the morph
+        // struct's FIRST presence slot - FCharacterCustomizationSaveData::PresetGuid, declared
+        // int64 @0x08 = member 0 (SDK-verified; despite the name it is a design id, same family as
+        // the wire-proven EyeColor 0x627151A35678 raw form). THE W7g BODY LAW: the server's
+        // LoadCharacter (sub_6C266A0) writes the RESOLVED RaceGenderAppearanceRecord id into this
+        // NET property (pawn appearance comp vtbl+1672 <- FCharacterData+0x130 = exactly this
+        // member), and the client repaint sub_5FE9BB0 reads the record-ref BEFORE the ord-4 +
+        // mirror-bytes chain (which is frozen on AutonomousProxy - the W6/W6b KaeM root cause).
+        // Wire value = the stored map-slot u64 RAW (fixture map 0x61AF485F567A slot 11 VekF =
+        // 0x000062B1A4BF56A8, slot 10 VekM = 0x000062BB12A256C1; the low-16-zero on the 5429-family
+        // ord-4 ids is the id itself, not a shift - corrected the r122g "wire = id << 16" reading).
+        // Unset = the store json's presetGuid (every row is '0' = skip = pres bit 0 = the
+        // byte-identical baseline; the fixture genuinely rode pres 0 = template default).
+        // r124 LIVE (W6d): the value LANDED (frame 673, zero errors) but the paint ran at frame
+        // 670 from CDO defaults and nothing re-resolved - and IDA (session 84bbc827) shows the
+        // repaint reads ONLY @0x4E0 + mirror: @0x690 is the OUTPUT. Diagnostic slot, kept inert.
+        // W10 RETIREMENT (2026-12-13, the r125/W6e LIVE post-mortem): the r125 AOC_RGA_REF knob is
+        // DELETED. "ord-6 = NET RaceGenderAppearanceId" was FALSE - @0x560 is NOT replicated (no SDK
+        // Net flag; the live cmd table leaves no room: walk visits = bReplicates, bIsActive,
+        // AppearanceIDs, SharedAppearanceInfoId x3 members {Guid 64b = our ord-4, TypeId, Name},
+        // CharacterCustomization bulk = our ord-7, bForceHideHeldItems). Handle 6 = SAII's third
+        // (FName-typed, variable-width) member; the raw u64 broke its reader -> BunchIsError on
+        // SharedAppearanceInfoId -> ConnectionLost (r125 log, frame 639). The body lever is NOT on
+        // this component's wire at all - see Debugging/ord4_reader_runbook.md W10 (the sec76
+        // UCharacterInfo ARCHETYPE key resolved client-side at component construction).
+        AOC_PRESET_OVERRIDE,
+        // r122h (2026-12-09): THE RACE CARRIER. The BaseCharacterInfo component IS a UPlayerInfo
+        // (subclass of UCharacterInfo), and UCharacterInfo declares Race (0x128) + Gender (0x129) as
+        // NET + RepNotify properties - the ONLY replicated race/gender site on the player wire. The
+        // morph struct's Gender/Race/Class stay RepSkip-absent (r104 M1 tiling is zero-slack; B7
+        // proved the ord-4 record alone does NOT carry race: the generic id rendered the race-less
+        // male base for Vek-F and Kaelar-M alike). The v81b BaseCharacterInfo leaf table walks
+        // [bReplicates, bIsActive, CharacterGuid(4xSIP 3..6), CharacterType(SIP 7),
+        // CharacterName(SIP 8), RACE(SIP 9), GENDER(SIP 10), ...] in SDK declaration order. Enums are
+        // bit-packed ceil(log2(MAX+1)) (ERole RemoteRole/Role = 3b anchors the G3c tiling):
+        // ECharacterRace (MAX 10) = 4b, ECharacterGender (MAX 3) = 2b. This knob extends the r107p
+        // name-only ch3 chain with the race/gender entries; the values come from the store row's
+        // CustomizationJson (RaceByName/GenderByName), a row without resolvable keys rides the
+        // name-only chain. DEFAULT OFF (AOC_BCI_IDENTITY=1 arms) until the live A/B passes.
+        AOC_BCI_IDENTITY,
+        // r123 W5 (2026-12-11) THE WORLD CARRIER (D4.1/D4.2 BASE BODY LAW; owner docs
+        // docs/plans/PLAN - Offline Deciphering Program.md + Debugging/ord4_reader_runbook.md):
+        // the ch3 route lands where the UI reads, but the pawn's appearance-component BASE-BODY
+        // SEED (W1: mirror bytes +0x782/+0x783 written ONCE at component construction from the
+        // BOUND CharacterInfo; no net path re-pushes them) reads the BCI registered inside the
+        // pawn's OWN ch19 region-955 initial window - which never carried the ordinals (the
+        // genuine fixture carries NEITHER: a default-race pawn skips them, UE initial-state law).
+        // With this knob (requires AOC_BCI_IDENTITY armed + values resolved), the SAME
+        // [SIP raceOrdinal 4b][SIP genderOrdinal 2b] entries ALSO ride Ch19WrapperEmitter block 1
+        // (BaseCharacterInfo chain ...[SIP 8 name][10 race][11 gender][SIP 61 breathing][0]) -
+        // region-955 properties apply BEFORE the window-final init burst (r22/r23 law), so the
+        // seed reads the real race. DEFAULT OFF = emission byte-identical to today.
+        AOC_BCI_IDENTITY_WORLD,
+        // r122i/r122j BCI ORDINAL KNOBS (r107 PS-name pattern): THE B8 RUN PROVED THE SDK LIES -
+        // the client died at "ReadHandle=9, Property=CreatureOwnerName": a pet-era replicated property
+        // ABSENT from the stale Dumper-7 SDK (same trap as r104 RacialHorns). THE DERIVED TRUTH
+        // (r122j, shipped as the defaults): Race=10, Gender=11 - v81b anchors CharacterName=8, B8
+        // names handle 9 = CreatureOwnerName, and the live UE4SS_ObjectDump.txt table shows
+        // CharacterName 0x130 -> CreatureOwnerName 0x140 -> Race 0x150 -> Gender 0x151 with ZERO GAP
+        // (consecutive scalar visits). Live enums verified ECharacterRace/ECharacterGender (4b/2b).
+        // These knobs stay as the zero-rebuild A/B levers for any future re-pin.
+        AOC_BCI_RACE_ORD,
+        AOC_BCI_GENDER_ORD,
+        // W10 (2026-12-13) THE BODY-LEVER PROBES (post-r125 law: the appearance component's wire
+        // field-space is EXHAUSTED - RaceGenderAppearanceId is NOT replicated, the SaveData's
+        // Race/Gender/Class are RepSkip; the ONLY inputs are the SAII preset (walk visit 4) and
+        // the component's race/gender MIRROR bytes @0x782/0x783). Two gated probes, default OFF:
+        // AOC_W10_RACE_RPC <byte> = deliver AAoCPlayerController::ServerSetRace (field-cache
+        //   handle 902, v45 runtime map) as a reliable ch3 bunch post-entry; the consumer chain
+        //   (exec wrapper sub_6C490C0 -> pawn SetRace + comp SetRace gate {1,2,0}, our pawn logs
+        //   Role:1) sets the mirror + repaints from the preset map's (gender,race) slot.
+        //   Value = ECharacterRace u8: Vek=2. Open question = Server*-RPC direction on receive.
+        // AOC_W10_SAI2_DELTA <hex> = append the ch19-window SAII trigger block (walk visit 4 with
+        //   a CHANGED guid = a real delta = OnRep_SharedAppearanceInfo -> sub_5FF9160 rebuild
+        //   from the mirror bytes; initial-state writes never notify = the W6d inertness root).
+        AOC_W10_RACE_RPC,
+        AOC_W10_SAI2_DELTA
     }
     
     /// <summary>
@@ -212,13 +314,84 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r121b - GENERIC ABILITY CATALOG: dbc extraction -> SeedData/abilities.json -[import-abilities one-shot]-> store Abilities table -> AbilityCatalog snapshot; cooldown-from-catalog seam behind AOC_CH77_COOLDOWN_FROM_CATALOG (default OFF). Knobs CLI>env>default. History: docs/STATUS.md.");
+            Console.WriteLine("[HOST] BUILD STAMP: r131 CLOSED - ORD-4 ROW CENSUS DONE (run 2026-12-15): EMISSION UNCHANGED since r129 (byte-identical; gates as shipped: AOC_BCI_IDENTITY(+WORLD) default OFF; RaceGenderOrd4 stays EMPTY - do NOT fill it). THE DATA (ROW-SWAP) LEVER IS FORMALLY CLOSED: the two-boot AOC_ORD4_OVERRIDE census returned row0=KaeM (genuine fixture's KAELAR row; wonky anim under the synth morph) and row2=degenerate (no body, floating gear) - every shipped sec15 row has a KaeM-or-broken cell0. NON-KAELAR-MALE WORLD BODIES ARE UNREACHABLE FROM SERVER-EMITTED DATA ON THIS BUILD: mirror is the only path to cell11=VekF 0x62BB12A256C1 and it has NO client writer (gate sub_56F0EC0 = SERVER-FAMILY-ONLY). Runtime oracle: cell0=KaeM 0x62598D32567E, cell11=VekF, cell8=RenM 0x62B1A23E5698; the UI race LABEL rides the ord-4 row identity (row1 reads 'Vek' for free). PIVOT: identity + gameplay on the KaeM body. Runbook §r130/§r131 VERDICTs; history docs/STATUS.md.");
+            Console.WriteLine("[HOST] (r126; BODY LAW SUPERSEDED by runbook §r130 - the lever IS this component's ord-4 SAII row + client mirror, NOT the sec76/0x388 archetype key) W6e ROLLBACK + W10 BODY LAW: the r125 ord-6 AOC_RGA_REF emission is DELETED (RaceGenderAppearanceId comp+0x560 is NOT replicated - the live appearance cmd table has no RGA slot; handle 6 = SharedAppearanceInfoId's FName-typed third member, the raw u64 = BunchIsError + ConnectionLost at r125 frame 639). Default path = byte-identical to the pre-r125 baseline (ord-4 = SAII.Guid stays - live-proven). The body is NOT on this component's wire: it is the client-side sec76 UCharacterInfo ARCHETYPE record (race/gender bytes @+0x150/151) selected by the owner+0x388 design key (W10, Debugging/ord4_reader_runbook.md). AOC_PRESET_OVERRIDE kept as inert diagnostic. Knobs CLI>env>default. History: docs/STATUS.md.");
             // r114c TRUTH LINES (the cast-2 incident: args set on the wrong side of the process
             // looked identical from the bar). (1) the EXACT command line this process was started
             // with - settles "did the args reach the server?" outright; (2) the RESOLVED cooldown
             // settings (CLI > env > default applied) - an env leak shows up here too.
             Console.WriteLine($"[HOST] CMDLINE: {Environment.CommandLine}");
             Console.WriteLine($"[HOST] {Protocol.Emit.GameplayCooldownReplyEmitter.EffectiveSettingsLine()}");
+            // r122g ORD-4 DIFFERENTIAL KNOB (AOC_ORD4_OVERRIDE, hex): applied by the emitter's
+            // ord-4 policy on EVERY morph model (store or default). ASSIGNED on every host build
+            // (tests share the process - a previous host's override must never leak). Unparseable
+            // = loud line + no override.
+            string ord4Arg = GetCommandLineArg(CommandLineArgs.AOC_ORD4_OVERRIDE, string.Empty).Trim();
+            Protocol.Emit.AppearanceChainEmitter.Ord4Override = null;   // reset FIRST (the assign-on-every-build law)
+            if (ord4Arg.Length > 0
+                && ulong.TryParse(ord4Arg.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? ord4Arg[2..] : ord4Arg,
+                                 System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture,
+                                 out ulong ord4Value))
+            {
+                Protocol.Emit.AppearanceChainEmitter.Ord4Override = ord4Value;
+                Console.WriteLine($"[HOST] ORD4 OVERRIDE ACTIVE - every morph block's SharedAppearanceInfoId = 0x{ord4Value:X16} (r122g differential)");
+            }
+            else if (ord4Arg.Length > 0)
+            {
+                Console.WriteLine($"[HOST] !! AOC_ORD4_OVERRIDE '{ord4Arg}' is not a hex u64 - ignored (captured constant stands)");
+            }
+            // r124 W8b PRESET-SLOT DIFFERENTIAL KNOB (AOC_PRESET_OVERRIDE, hex): forces the morph
+            // struct's first presence slot (PresetGuid = the RGA-ref body override position per the
+            // W7g body law). Same assign-on-every-build law as ORD4 - unset resets to null so no
+            // host-to-host leak in the shared test process. Applied by the emitter's appearance
+            // policy on EVERY morph model (store and default paths).
+            string presetArg = GetCommandLineArg(CommandLineArgs.AOC_PRESET_OVERRIDE, string.Empty).Trim();
+            Protocol.Emit.AppearanceChainEmitter.PresetOverride = null;   // reset FIRST
+            if (presetArg.Length > 0
+                && ulong.TryParse(presetArg.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? presetArg[2..] : presetArg,
+                                 System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture,
+                                 out ulong presetValue))
+            {
+                Protocol.Emit.AppearanceChainEmitter.PresetOverride = presetValue;
+                Console.WriteLine($"[HOST] PRESET OVERRIDE ACTIVE - every morph block's PresetGuid slot = 0x{presetValue:X16} (r124 W8b body lever)");
+            }
+            else if (presetArg.Length > 0)
+            {
+                Console.WriteLine($"[HOST] !! AOC_PRESET_OVERRIDE '{presetArg}' is not a hex u64 - ignored (json/absent preset stands)");
+            }
+            // (W10 2026-12-13: the r125 AOC_RGA_REF parse block is REMOVED - RaceGenderAppearanceId
+            // has no wire cmd; the ord-6 record was fatal (r125/W6e BunchIsError post-mortem, see the
+            // CommandLineArgs.AOC_PRESET_OVERRIDE comment + runbook W10).)
+            // W10 PROBE 1 (AOC_W10_RACE_RPC, enum byte 0..9, default OFF): ServerSetRace (h902)
+            // delivered on ch3 post-entry - the genuine creator-flow lever (mirror + repaint).
+            string raceRpcArg = GetCommandLineArg(CommandLineArgs.AOC_W10_RACE_RPC, string.Empty).Trim();
+            Protocol.Emit.PcPostOpenPropertyEmitter.W10RaceRpc = null;   // reset FIRST (assign-on-every-build law)
+            if (raceRpcArg.Length > 0 && byte.TryParse(raceRpcArg, out byte raceRpcValue) && raceRpcValue <= 9)
+            {
+                Protocol.Emit.PcPostOpenPropertyEmitter.W10RaceRpc = raceRpcValue;
+                Console.WriteLine($"[HOST] W10 RACE RPC ACTIVE - ServerSetRace(h902) value={raceRpcValue} rides ch3 post-entry (W10 probe 1)");
+            }
+            else if (raceRpcArg.Length > 0)
+            {
+                Console.WriteLine($"[HOST] !! AOC_W10_RACE_RPC '{raceRpcArg}' is not a byte 0..9 - ignored (no race RPC)");
+            }
+            // W10 PROBE 2 (AOC_W10_SAI2_DELTA, hex u64, default OFF): the ch19 component window
+            // gains the SAII trigger block (walk visit 4, changed value = real delta =
+            // OnRep_SharedAppearanceInfo -> sub_5FF9160 rebuild from the mirror bytes).
+            string sai2Arg = GetCommandLineArg(CommandLineArgs.AOC_W10_SAI2_DELTA, string.Empty).Trim();
+            Protocol.Emit.AppearanceChainEmitter.W10Sai2Guid = null;   // reset FIRST
+            if (sai2Arg.Length > 0
+                && ulong.TryParse(sai2Arg.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? sai2Arg[2..] : sai2Arg,
+                                 System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture,
+                                 out ulong sai2Value))
+            {
+                Protocol.Emit.AppearanceChainEmitter.W10Sai2Guid = sai2Value;
+                Console.WriteLine($"[HOST] W10 SAI2 TRIGGER ACTIVE - the ch19 window appends the SAII=0x{sai2Value:X16} repaint block (W10 probe 2)");
+            }
+            else if (sai2Arg.Length > 0)
+            {
+                Console.WriteLine($"[HOST] !! AOC_W10_SAI2_DELTA '{sai2Arg}' is not a hex u64 - ignored (no trigger block)");
+            }
             // r121 ABILITY CATALOG truth line: the snapshot of the store's Abilities table
             // (Program.cs imported the artifact BEFORE this ctor). 0 rows = the import was
             // missing/off - consumers run on their statics + knobs (byte-identical baseline).
@@ -226,6 +399,48 @@ namespace Aoc.GameServer
             Console.WriteLine(Catalog is null
                 ? "[HOST] ABILITY CATALOG - no store (empty; statics carry)"
                 : $"[HOST] ABILITY CATALOG - {Catalog.Count} rows, {Catalog.ResolvedGuidCount} guid-resolved, {Catalog.CooldownResolvedCount} cooldown-resolved");
+            // r122 C4 ARCHETYPE DRIVE selection (docs/plans/PLAN - Archetype-Driven Emission.md).
+            // Gate OFF (default) = the B law: Current is PINNED to Bard, every bit identical
+            // to the pre-profile emitters (the run-1 regression tell). Gate ON selects a
+            // catalog-derived profile: AOC_FORCE_CLASSKEY wins, else the XClient wire
+            // archetype id (17747 + enum) of the last-created character. Unresolvable = keep
+            // Bard with a loud line. The static is ASSIGNED on every host build (tests share
+            // the process - a previous host's choice must never leak).
+            bool archDrive = GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, false);
+            string forceKey = GetCommandLineArg(CommandLineArgs.AOC_FORCE_CLASSKEY, string.Empty).Trim();
+            World.ArchetypeProfile profile = World.ArchetypeProfile.Bard;
+            if (archDrive)
+            {
+                string classKey = forceKey.Length > 0
+                    ? forceKey
+                    : xclient is null
+                        ? string.Empty
+                        : World.ArchetypeProfile.ClassKeyForArchetype(xclient.LastCharacterArchetypeId) ?? string.Empty;
+                World.ArchetypeProfile? derived = World.ArchetypeProfile.FromCatalog(Catalog, classKey);
+                if (derived is null)
+                {
+                    Console.WriteLine($"[HOST] ARCHETYPE DRIVE ON but classKey '{classKey}' UNRESOLVED (empty/unknown, catalog has no keyed rows, or no catalog) - BARD baseline retained");
+                }
+                else
+                {
+                    profile = derived;
+                    // r122d IDENTITY THREADING (run-B2 verdict): the CLIENT class identity -
+                    // every class display AND the client-local ability filter - comes from the
+                    // XClient character record's field-5 archetype id, NOT the game wire. With
+                    // a Bard record + mage wire the client showed Bard and kept no spells
+                    // (generic core only - General_Dodge ran). A forced classKey must therefore
+                    // drive the RECORD responses too. Response-only: the store record stays
+                    // honest; the override lives for the process.
+                    if (forceKey.Length > 0 && xclient is not null
+                        && xclient.TrySetResponseArchetype(classKey, out ulong wireArchetypeId))
+                    {
+                        Console.WriteLine($"[HOST] ARCHETYPE IDENTITY OVERRIDE - XClient character records answer archetype {wireArchetypeId} + creation-payload class '{classKey}' (r122e - the payload class text is the client's true identity carrier); store records UNTOUCHED");
+                    }
+                }
+            }
+            World.ArchetypeProfile.Current = profile;
+            Console.WriteLine($"[HOST] ARCHETYPE PROFILE - drive={(archDrive ? "ON" : "OFF")} class={profile.ClassKey} bar={profile.BarSlots.Count} progression={profile.Progression.Count} known={profile.KnownAbilitiesIds.Count} groups={profile.GroupAbilityIds.Count} blockBits={profile.AbilityBlockBits}"
+                + (!ReferenceEquals(profile, World.ArchetypeProfile.Bard) ? " (r122 GUESSED-BAR/GENERIC-CORE profile - live run arbitrates)" : string.Empty));
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);

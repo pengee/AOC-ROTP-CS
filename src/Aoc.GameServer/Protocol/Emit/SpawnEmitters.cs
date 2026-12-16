@@ -92,6 +92,52 @@ namespace Aoc.GameServer.Protocol.Emit
         /// (same value, proven harmless — it is what finally populated the record r107o saw).
         /// </summary>
         public bool BciNameOnRoute { get; set; } = true;
+
+        /// <summary>
+        /// r122h (2026-12-09) THE BCI IDENTITY LAW (AOC_BCI_IDENTITY, default OFF pending the live
+        /// A/B): THE RACE CARRIER IS FOUND - the BaseCharacterInfo record IS a UPlayerInfo instance
+        /// (client log: "InternalLoadObject loaded PlayerInfo ...PlayerPawn_C_....BaseCharacterInfo"),
+        /// and UCharacterInfo declares Race @0x128 + Gender @0x129 as plain NET + RepNotify - the only
+        /// replicated race/gender site on the player wire. The morph struct's Gender/Race/Class stay
+        /// RepSkip-ABSENT (the r104 M1 tiling is zero-slack: no room) and B7 LIVE proved the ord-4
+        /// record alone never carries race (the generic id = the race-less male base for Vek-F and
+        /// Kaelar-M alike). ORDINALS (the v81b BaseCharacterInfo leaf table + SDK declaration order):
+        /// bReplicates/cmd0, bIsActive/cmd1, CharacterGuid/cmd2 (4x u32 = SIP 3..6), CharacterType/
+        /// cmd3 (absent in the genuine sparse chain), CharacterName/cmd4 = SIP 8 (the r107p live
+        /// anchor) => RACE = SIP 9, GENDER = SIP 10. WIDTHS: IntrepidNet bit-packs enums to
+        /// ceil(log2(MAX+1)) bits - ERole rides 3b in the bit-exact G3c root tiling - so ECharacterRace
+        /// (MAX 10, values 0..10) = 4b and ECharacterGender (MAX 3, values 0..3) = 2b. Both ride the
+        /// SAME ch3 chain as the name, i.e. inside the record before any appearance bind. Nulls =
+        /// sparse skip (the name-only chain - rows without resolvable json keys).
+        /// </summary>
+        public bool BciIdentityOnRoute { get; set; }
+        public int? BciRace { get; set; }
+        public int? BciGender { get; set; }
+
+        /// <summary>
+        /// r123 W5 THE WORLD CARRIER (D4.2 BASE BODY LAW): the identity ordinals ALSO ride the
+        /// pawn's OWN ch19 region-955 BaseCharacterInfo block (Ch19WrapperEmitter block 1) - the
+        /// BCI the pawn actually binds and whose Race/Gender the appearance-component
+        /// construction-time seed reads (mirror bytes +0x782/+0x783, seeded ONCE at component
+        /// construction; no net path re-pushes them). The sequencer sets it only when
+        /// AOC_BCI_IDENTITY_WORLD is on AND identity values resolved; the ch3 route
+        /// (BciIdentityOnRoute) stays independent. False = byte-identical emission.
+        /// </summary>
+        public bool BciIdentityInWorld { get; set; }
+
+        /// <summary>
+        /// r122i/r122j: the LIVE wire handles for Race/Gender in the BaseCharacterInfo walk chain.
+        /// THE DERIVED TRUTH (r122j): Race=10, Gender=11 - proven three ways: (1) the v81b live trace
+        /// anchors CharacterName=8; (2) the B8 client died at 'ReadHandle=9, Property=
+        /// CreatureOwnerName' (a live-build insertion absent from the stale SDK - the r104 trap);
+        /// (3) the UE4SS_ObjectDump.txt live property table: CharacterName 0x130 (FString, 1 visit)
+        /// -> CreatureOwnerName 0x140 (FString, 1 visit) -> Race 0x150 -> Gender 0x151 - ZERO GAP,
+        /// consecutive scalar visits. Live enums verified = ECharacterRace/ECharacterGender (widths
+        /// 4b/2b unchanged). The AOC_BCI_RACE_ORD/AOC_BCI_GENDER_ORD knobs stay for future A/Bs.
+        /// Ascending-order law: genderOrdinal > raceOrdinal > 8.
+        /// </summary>
+        public int BciRaceOrdinal { get; set; } = 10;
+        public int BciGenderOrdinal { get; set; } = 11;
     }
 
     public static class SpawnEmitters

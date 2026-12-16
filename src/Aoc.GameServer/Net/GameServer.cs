@@ -662,16 +662,26 @@ namespace Aoc.GameServer.Net
                 }
             }
 
-            // Send ClientAckGoodMove for each ServerMove timestamp detected above.
-            // Gated by AOC_SEND_ACK_GOODMOVE=1 to avoid breaking the spawn path (PLAN Task 7).
-            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ACK_GOODMOVE, false) && clientSession is { NmtState: >= 4, CustomFieldCaptured: true })
+            // ClientAckGoodMove (r122b-M4b GENUINE-LAW REBUILD): the fixture carries 4,189
+            // acks at a median 228 ms cadence (NetworkMinTimeBetweenClientAckGoodMoves) from
+            // world entry to capture end — ONE ack per throttle window echoing the LATEST
+            // move ts, never per-move, and only after the pawn channel is fully open.
+            // Wire law + evidence: ClientAckGoodMoveBuilder. Gate DEFAULT OFF (live-verify).
+            if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_SEND_ACK_GOODMOVE, false)
+                && clientSession is { NmtState: >= 4, CustomFieldCaptured: true, WorldBootstrapComplete: true }
+                && clientSession.CollectedServerMoveTimestamps.Count > 0
+                && Environment.TickCount64 - clientSession.LastGoodMoveAckSentMs
+                       >= (long)(ClientAckGoodMoveBuilder.MinAckIntervalSeconds * 1000))
             {
-                foreach (ulong ts in clientSession.CollectedServerMoveTimestamps)
+                ulong ts = clientSession.CollectedServerMoveTimestamps[^1];
+                clientSession.LastGoodMoveAckSentMs = Environment.TickCount64;
+                byte[] ackPacket = ClientAckGoodMoveBuilder.Build(clientSession, ts);
+                if (!clientSession.GoodMoveAckMarkerPrinted)   // r122 M4 one-shot marker
                 {
-                    byte[] ackPacket = ClientAckGoodMoveBuilder.Build(clientSession, ts);
-                    SendPacket?.Invoke(clientSession, ackPacket);
-                    Console.Error.WriteLine($"[GameServer] >> ClientAckGoodMove (ts=0x{ts:X}) -> {clientSession.ClientKey}");
+                    clientSession.GoodMoveAckMarkerPrinted = true;
+                    Console.Error.WriteLine($"[ACK] GOODMOVE first ClientAckGoodMove SENT (ts={BitConverter.UInt32BitsToSingle((uint)ts):F3}s) - M4 check: no client fail lines after this = ACCEPT -> {clientSession.ClientKey}");
                 }
+                SendPacket?.Invoke(clientSession, ackPacket);
             }
             clientSession.CollectedServerMoveTimestamps.Clear();
 
@@ -831,6 +841,11 @@ namespace Aoc.GameServer.Net
             foreach ((string packageName, _) in session.SulvAcksAfterBootstrap)
             {
                 (byte[] bunch, ushort chSeq) = ClientAckUpdateLevelVisibilityBuilder.BuildBunch(session, packageName);
+                if (!session.SulvAckMarkerPrinted)   // r122 M4 one-shot marker (funcId 0x0aa846e9 live check)
+                {
+                    session.SulvAckMarkerPrinted = true;
+                    Console.Error.WriteLine($"[ACK] SULV first ClientAckUpdateLevelVisibility SENT (pkg={packageName} chSeq={chSeq}) - M4 check: no ReadContentBlockPayload/Close after this = funcId ACCEPT -> {session.ClientKey}");
+                }
                 ReliableDelivery.SendReliable(session,
                     pkt => SendPacket?.Invoke(session, pkt),
                     3, chSeq, bunch, Environment.TickCount64);

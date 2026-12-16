@@ -244,7 +244,7 @@ namespace Aoc.GameServer.Protocol.Emit
             LastSetTimeSyncSeconds = syncSeconds;   // r116 A/B anchor (legacy bootwall rung reads it)
             LastSetTimeBootWallSeconds = (DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds
                                          - (double)Environment.TickCount64 / 1000.0;   // r117: same-moment anchor
-            double gameSeconds = World.SharedWorldClock.GameNowSeconds();
+            double gameSeconds = World.SharedWorldClock.GameSecondsFromSync(syncSeconds);   // r122c: SAME sample - paired law
             Ue5BitWriter w = new(64);
             WriteRpcBlock(w, SetTimeHandle, x =>
             {
@@ -335,6 +335,42 @@ namespace Aoc.GameServer.Protocol.Emit
                 At(1, c2, "ClientSetTime (h260)"),
                 At(2, c3, "ClientRestart+ClientSetCameraMode (h45/h50)"),
             ];
+        }
+
+        // ── W10 (2026-12-13): THE RACE-REPAINT RPC PROBE (AOC_W10_RACE_RPC, default OFF) ──────
+        // AAoCPlayerController::ServerSetRace(ECharacterRace) = field-cache handle 902 - read
+        // from the v45 RUNTIME field-space dump (Debugging/output/v45_field_space_map.txt,
+        // node start=98 = the AAoCPlayerController segment; same node: ServerSetAppearancePreset
+        // =848, ServerSetGender=867; ABaseCharacter::ServerSetGender=180 at node start=84).
+        // THE CONSUMER CHAIN (IDA dba19ff0, W7f/W10): the exec wrapper sub_6C490C0 calls the
+        // pawn-level SetRace (sub_6B61A30, writes the BCI byte) then the COMPONENT SetRace
+        // (sub_5FFC8F0) - whose gate sub_56F0EC0 accepts roles {1,2,0} and our live sessions log
+        // the pawn at Role:1 = PASSES -> mirror @0x782/0x783 written + repaint sub_5FE9BB0 =
+        // keyBuilder @0x4E0 preset -> map slot by the NEW mirror -> body re-resolve. The genuine
+        // race-change flow uses exactly this RPC (W7f). THE OPEN QUESTION this probe answers:
+        // whether the client EXECUTES a delivered Server* RPC or re-sends it (UHT direction
+        // check) - semantics pre-declared in the run card. Value = the ECharacterRace underlying
+        // u8 (FEnumProperty SerializeItem): Kaelar=0, Vaelune=1, Vek=2, Renkai=3, Empyrean=4,
+        // Pyrai=5, Dunir=6, Nikua=7, Tulnar=8.
+        private const uint ServerSetRaceHandle = 902;
+
+        /// <summary>W10 probe statics (host-parsed; null = OFF). AOC_W10_RACE_RPC: the enum
+        /// VALUE to deliver (e.g. 2 = Vek).</summary>
+        public static byte? W10RaceRpc;
+
+        /// <summary>W10: one [0][1] RPC block = ServerSetRace (h902), 8-bit enum value.</summary>
+        public static (byte[] Content, int BitCount) BuildRaceRpcContent(byte raceValue)
+        {
+            Ue5BitWriter w = new(64);
+            WriteRpcBlock(w, ServerSetRaceHandle, x => x.WriteBits(raceValue, 8), 8);
+            return (w.ToArray(), w.BitPosition);
+        }
+
+        /// <summary>W10: the reliable ch3 delta bunch carrying the ServerSetRace probe.</summary>
+        public static byte[] BuildRaceRpcBunch(SpawnProfile profile, ushort chSeq)
+        {
+            (byte[] content, int bits) = BuildRaceRpcContent(W10RaceRpc!.Value);
+            return BuildDeltaRpcBunch(profile, chSeq, content, bits);
         }
 
         public static byte[] BuildHudSetupRpcBunch(SpawnProfile profile, ushort chSeq)

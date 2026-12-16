@@ -216,7 +216,12 @@ namespace Aoc.GameServer.Protocol.Emit
             {
                 // r107p: the name rides HERE (visit-8 chain) - the stale-paint fix, see
                 // WriteBciNameBlock. AOC_BCI_NAME=0 takes the old SIP(0) empty below.
-                WriteBciNameBlock(w, Slot(block.BaseCharacterInfo), profile.CharacterName);
+                // r122h: the chain EXTENDS with Race (SIP 9, 4b) + Gender (SIP 10, 2b) when
+                // profile.BciIdentityOnRoute carries resolved values - the BCI IDENTITY LAW.
+                WriteBciNameBlock(w, Slot(block.BaseCharacterInfo), profile.CharacterName,
+                    profile.BciIdentityOnRoute ? profile.BciRace : null,
+                    profile.BciIdentityOnRoute ? profile.BciGender : null,
+                    profile.BciRaceOrdinal, profile.BciGenderOrdinal);
             }
             else
             {
@@ -300,8 +305,28 @@ namespace Aoc.GameServer.Protocol.Emit
         /// The same class + same block type + same reader on ch19 make this form live-proven;
         /// here it rides 4.2 s earlier. AOC_BCI_NAME=0 (SpawnProfile.BciNameOnRoute=false)
         /// restores the byte-identical old SIP(0) empty-interior block.
+        ///
+        /// r122h THE BCI IDENTITY LAW: the chain EXTENDS (ascending, sparse) with
+        /// [SIP 9][race 4b] + [SIP 10][gender 2b] when the caller passes resolved values -
+        /// UCharacterInfo.Race/Gender are Net+RepNotify (BaseCharacterInfo = a UPlayerInfo), the
+        /// only replicated race/gender site on the player wire. Ordinals: the v81b leaf table
+        /// (Guid x4 = 3..6, Name = 8) over the SDK declaration order (Name, Race, Gender) => 9/10.
+        /// Widths: IntrepidNet enum packing ceil(log2(MAX+1)) (ERole = 3b, G3c bit-exact tiling
+        /// anchor): ECharacterRace MAX 10 => 4b, ECharacterGender MAX 3 => 2b. Writing them inside
+        /// this ch3 block = the record holds race/gender BEFORE any appearance/mesh-set consumer
+        /// runs (same pre-bind placement that made the r107p name fix work). Nulls = sparse skip,
+        /// byte-identical to the r107p name-only chain.
         /// </summary>
-        private static void WriteBciNameBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, string characterName)
+        /// <param name="raceOrdinal">THE WIRE HANDLE for Race in the LIVE client schema. THE
+        /// DERIVED TRUTH (r122j) = 10: v81b anchors CharacterName=8, the B8 client death named
+        /// handle 9 = CreatureOwnerName (live insertion absent from the stale SDK - the r104
+        /// RacialHorns trap), and the live ObjectDump shows Name 0x130 -> CreatureOwnerName 0x140
+        /// -> Race 0x150 with ZERO GAP (consecutive scalar visits). AOC_BCI_RACE_ORD = the
+        /// zero-rebuild A/B (the r107 PS-name pattern).</param>
+        /// <param name="genderOrdinal">Gender's live handle = 11 (Race's immediate successor at
+        /// 0x151); AOC_BCI_GENDER_ORD overrides.</param>
+        private static void WriteBciNameBlock(Ue5BitWriter w, FIntrepidNetworkGUID guid, string characterName,
+            int? race = null, int? gender = null, int raceOrdinal = 10, int genderOrdinal = 11)
         {
             Ue5BitWriter p = new(256);
             p.WriteBit(0);                                   // walk-chain flag (wrapper block-1 form)
@@ -310,6 +335,16 @@ namespace Aoc.GameServer.Protocol.Emit
             p.WriteUInt32((uint)(nameAscii.Length + 1));     // FString incl NUL
             foreach (byte b in nameAscii) p.WriteBits(b, 8);
             p.WriteBits(0, 8);
+            if (race is { } rv)                              // r122h: Race, 4b packed enum (width from the
+            {                                                // ERole-3b G3c anchor; ordinal = the LIVE handle)
+                p.WriteSip((ulong)raceOrdinal);
+                p.WriteBits((ulong)rv, 4);
+            }
+            if (gender is { } gv)                            // r122h: Gender, 2b packed enum
+            {
+                p.WriteSip((ulong)genderOrdinal);
+                p.WriteBits((ulong)gv, 2);
+            }
             p.WriteSip(0);                                   // chain terminator
             w.WriteBit(1);
             w.WriteBit(0);

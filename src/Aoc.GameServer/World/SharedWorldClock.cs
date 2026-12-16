@@ -64,8 +64,17 @@ public static class SharedWorldClock
     /// first pair (174 944 068.06996086 - 9 x 15 061 647.01444424).</summary>
     public const double GameOffsetSeconds = 39_389_244.939_962_7;
 
-    /// <summary>The game-domain "now" (ClientSetTime's NewGameTime double).</summary>
-    public static double GameNowSeconds() => GameRate * SyncNowSeconds() + GameOffsetSeconds;
+    /// <summary>THE GAME-FROM-SYNC LAW: game = 9 x sync + offset for ANY sample. A caller
+    /// that pushes a (game, sync) PAIR (ClientSetTime) MUST derive game from the SAME sync
+    /// sample - taking a second SyncNowSeconds() can straddle a DateTime.UtcNow tick
+    /// (~1-16 ms granularity) and desync the pair by 9x the tick: the client then reads a
+    /// pair violating the invariant the wire law promises (the r122c SetTime test flake -
+    /// latent since r119, surfaced by suite timing, NOT by any r122 wire change).</summary>
+    public static double GameSecondsFromSync(double syncSeconds) => GameRate * syncSeconds + GameOffsetSeconds;
+
+    /// <summary>The game-domain "now" (standalone use only - a PAIRED push rides
+    /// <see cref="GameSecondsFromSync"/> on the sample it already took).</summary>
+    public static double GameNowSeconds() => GameSecondsFromSync(SyncNowSeconds());
 
     /// <summary>Genuine ClientSetTime re-push period, seconds (the 8 h260 blocks are 120.0 s apart).</summary>
     public const int PushPeriodSecondsGenuine = 120;

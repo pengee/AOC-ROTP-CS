@@ -90,8 +90,9 @@ public static class StoragePayloadEmitter
     }
 
     // Per-container fresh-character emission (EMPTY nodes - the law-geometry zero grid). Splits
-    // derive from the law lengths at the genuine pInit head sizes (the heads stay sacrificial:
-    // the client drops non-byte-aligned initial fragments, the r28b byte-alignment law).
+    // derive from the law lengths at the genuine pInit head sizes. Split[0] = the head's BUFFER
+    // span (zeros, geometry-pinned); on the wire the head is emitted as a 0-bit initial (r128 -
+    // see BuildWindows; the old odd-bit heads tripped the client's alignment check every session).
     private static readonly Container[] Containers =
     [
         new(10341546, "BackpackComponent", 140, 140, 13297, [513, 7616, 5725]),                    // law == capture (empty)
@@ -165,6 +166,21 @@ public static class StoragePayloadEmitter
             for (int i = 0; i < c.Split.Length; i++)
             {
                 int chunk = c.Split[i];
+                if (i == 0 && c.Split.Length > 1)
+                {
+                    // THE INITIAL-PARTIAL LAW (r128, decoded from the client binary, sub_3F32E00):
+                    // an initial partial with bits > 0 and no package-map exports is DROPPED unless
+                    // its declared size is byte-aligned ("Corrupt partial bunch... BitsLeft = 513" +
+                    // "Received corrupted packet data", one pair per window head, chronic since r28b).
+                    // The chain SURVIVED because the engine creates the pending bunch BEFORE the
+                    // check - the head bits died, the conts assembled clean (13338 = Completed, live-
+                    // proven). The head content was always sacrificial ZEROS, so the zero-warning form
+                    // is a 0-bit initial: bits <= 0 skips the check entirely (the engine's "It only
+                    // contained NetGUIDs" path - the pattern our ch19 wrapper heads already run).
+                    bunches.Add(PcPostInitWindowEmitter.BuildFragment(seq++, [], 0, true, false));
+                    offset += chunk;   // skip the sacrificial zeros - the client discarded them anyway
+                    continue;
+                }
                 byte[] frag = new byte[(chunk + 7) / 8];
                 for (int b = 0; b < chunk; b++)
                 {
@@ -186,9 +202,10 @@ public static class StoragePayloadEmitter
     }
 
     /// <summary>Assemble one window's bit stream (pInit head + conts + final = the full split).</summary>
-    /// <summary>Builds the window's buffer: the sacrificial pInit head (zeros - the client drops
-    /// the non-byte-aligned initial fragment, r28b) followed by the processed stream
-    /// (envelope + block). The split covers the whole buffer; conts+final = the processed stream.</summary>
+    /// <summary>Builds the window's buffer: the sacrificial pInit head (zeros - the wire head bunch
+    /// is a 0-bit initial, r128; these bits exist only so split[0] keeps the captured geometry)
+    /// followed by the processed stream (envelope + block). The split covers the whole buffer;
+    /// conts+final = the processed stream.</summary>
     public static byte[] BuildWindow(PlayerNetGuidBlock block, int containerIdx, out int totalBits)
         => BuildWindowFrom(Containers, containerIdx, block, StoragePayloadHandle, HandleSpaceMax, out totalBits);
 

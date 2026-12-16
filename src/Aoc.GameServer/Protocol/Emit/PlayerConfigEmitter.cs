@@ -177,7 +177,7 @@ public static class PlayerConfigEmitter
 
         Ue5BitWriter xpGen = new(4096);
         LevelingComponentEmitter.WriteXpTrackerBlock(xpGen, xp, 60, SpawnEmitters.RandomHash(xp),
-            LevelingDesignMaps.ToEntries(LevelingDesignMaps.BardFixtureState));
+            LevelingDesignMaps.ToEntries(World.ArchetypeProfile.Current.Progression));   // r122: active profile (B-pinned to Bard)
         Ue5BitWriter qcGen = new(64);
         QuestComponentEmitter.WriteQuestConsumerBlock(qcGen, qc, 60, SpawnEmitters.RandomHash(qc));
         int ftuePayloadBits = 9;   // the empty walk chain (r40 A1)

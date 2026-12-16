@@ -7,7 +7,7 @@ using Xunit;
 namespace Aoc.GameServer.Tests
 {
     /// <summary>
-    /// M4 ACK oracle — first-principles BitDiff gate for the two S&gt;C ACK bunches.
+    /// M4 ACK oracle — first-principles BitDiff gate for the SULV S&gt;C ACK bunch.
     ///
     /// The "capture" side is an INDEPENDENT reference assembler
     /// (<see cref="AckReferenceAssembler"/>) re-derived from the C++ RE ground truth
@@ -16,42 +16,16 @@ namespace Aoc.GameServer.Tests
     /// S&gt;C prefix is byte-identical; BitDiff then compares the full packet and asserts
     /// <c>Passed</c> (zero differing bits over the full payload).
     ///
-    /// This proves the C# builders match the C++ RE (best available ground truth — no
-    /// runtime capture of an S&gt;C ACK exists in the repo). The live-client no-fail gate
+    /// The GOODMOVE BitDiff was RETIRED r122b-M4b: the fixture replay_data.bin turned out
+    /// to carry 4,189 REAL move acks (the earlier "no runtime capture exists" note was
+    /// wrong — they are unreliable ch19 bunches the scan missed until the 68-bit
+    /// shape was searched), so the GoodMove oracle is now the fixture itself
+    /// (<see cref="ClientAckGoodMoveTests.Reencodes_Genuine_Fixture_Sample_BitIdentically"/>),
+    /// strictly better than a C++-RE self-consistency diff. The live-client no-fail gate
     /// remains a separate, deferred re-test (see STATUS.md / RUNBOOK-live-client.md).
     /// </summary>
     public class AckBitDiffTests
     {
-        [Fact]
-        public void GoodMove_AckBitDiff_Passed()
-        {
-            // 36-bit ServerMove timestamp (low 32 + high 4 bits).
-            ulong timestamp = 0x123456789ul;
-
-            var emitSession = CreateSession();
-            byte[] emit = ClientAckGoodMoveBuilder.Build(emitSession, timestamp);
-
-            var refSession = CreateSession();
-            byte[] reference = AckReferenceAssembler.BuildGoodMoveReference(refSession, timestamp);
-
-            string emitPath = Path.Combine(OutputDir, "ack_goodmove_emit.bin");
-            string refPath = Path.Combine(OutputDir, "ack_goodmove_reference.bin");
-            File.WriteAllBytes(emitPath, emit);
-            File.WriteAllBytes(refPath, reference);
-
-            BitDiff.BitDiffResult result = BitDiff.Compare(
-                refPath, emitPath,
-                Path.Combine(OutputDir, "ack_goodmove_bitdiff.md"),
-                startBit: 0, v3StartBit: 4140, maxHandle: 65536);
-
-            Assert.True(result.Passed,
-                $"GoodMove ACK BitDiff failed: FirstDiffBit={result.FirstDiffBit}, " +
-                $"TotalDiffBits={result.TotalDiffBits}, report={result.ReportPath}");
-            Assert.Equal(-1, result.FirstDiffBit);
-            Assert.Equal(0, result.TotalDiffBits);
-            Assert.Equal(emit.Length, reference.Length);
-        }
-
         [Fact]
         public void Sulv_AckBitDiff_Passed()
         {

@@ -86,9 +86,9 @@ namespace Aoc.GameServer.Wire
                     result.NmtOpcodes.Add((NmtOpcode)payload[0]);
                 }
 
-                if (bunch is { IsReliable: false, IsControl: false } && (int) bunch.BunchDataBits == 230)
+                if (bunch is { IsReliable: false, IsControl: false })
                 {
-                    DetectServerMove(payload, result);
+                    DetectServerMove(payload, (int)bunch.BunchDataBits, result);
                 }
 
                 DetectServerUpdateLevelVisibility(payload, result, bunch.Channel);
@@ -105,20 +105,47 @@ namespace Aoc.GameServer.Wire
             return reader.GetBytesAt(bunch.DataStartBit, bits);
         }
 
-        // ServerMove detection: an unreliable, non-control bunch of exactly 230 data bits — the
-        // single-standing-move minimum of the VARIABLE-length ServerMovePacked grammar (2026-09-24
-        // ch19 capture: payload = [bit0 mode=0][bit1 present=1][SIP(DataBits) @2][41-bit command-tree
-        // header][params], DataBits = BunchDataBits − 18; see ServerMovePayload). The 36-bit move
-        // timestamp = payload bits [59, 95): an IEEE f32 at [59,91) + a 4-bit tail at [91,95).
-        // The legacy byte math (ts_lo = bytes 7-10, ts_hi = byte 11 & 0x0F, i.e. bits [56,92)) was
-        // misaligned by the 3 frame bits it did not know about and read frame+timestamp straddle.
-        private static void DetectServerMove(byte[] payload, BunchScanResult result)
+        // ServerMove detection - r122b: the VARIABLE-length ServerMovePacked GRAMMAR, not a
+        // size pin. The old `BunchDataBits == 230` matched ONLY the standing-move minimum, so
+        // a player who WALKS (r122 M4 run 2026-12-09: no [ACK] markers, gates provably ON) was
+        // invisible to the ack path. Grammar (2026-09-24 ch19 capture, see ServerMovePayload):
+        // payload = [bit0 mode=0][bit1 present=1][SIP(DataBits)][41-bit command-tree header]
+        // [params], DataBits = BunchDataBits - 2 - 8*groups. The 36-bit move timestamp follows
+        // the header at 2 + 8*groups + 41 (2 groups -> bits [59,95): IEEE f32 [59,91) + 4-bit
+        // tail, the verified standing-form math). Accept on: mode/present bits + the
+        // DataBits SELF-CONSISTENCY against the bunch length (~1/2^16 random-pass; the ack
+        // emission stays behind AOC_SEND_ACK_GOODMOVE regardless, so the default path is
+        // untouched). The legacy byte math (ts_lo = bytes 7-10, ts_hi = byte 11 & 0x0F, i.e.
+        // bits [56,92)) was misaligned by the 3 frame bits it did not know about.
+        private static void DetectServerMove(byte[] payload, int bunchDataBits, BunchScanResult result)
         {
-            if (payload.Length < 12) { return; }   // 12 bytes = 96 bits ≥ the 95-bit ts field end
+            if (payload.Length < 12 || bunchDataBits < 96) { return; }
+            if ((payload[0] & 1) != 0) { return; }        // bit0 mode must be 0
+            if ((payload[0] & 2) == 0) { return; }        // bit1 present must be 1
+
+            // Read the SIP(DataBits) at bit 2 (LSB-first 8-bit groups, continuation = LSB).
+            ulong dataBits = 0;
+            int bit = 2, groups = 0;
+            while (true)
+            {
+                if (bit + 8 > bunchDataBits) { return; }
+                int abs = bit;
+                ulong grp = 0;
+                for (int i = 0; i < 8; i++) { grp |= (ulong)((payload[(abs + i) >> 3] >> ((abs + i) & 7)) & 1) << i; }
+                dataBits |= ((grp >> 1) & 0x7F) << (groups * 7);
+                groups++;
+                if ((grp & 1) == 0) { break; }
+                bit += 8;
+                if (groups > 4) { return; }
+            }
+            if (dataBits != (ulong)(bunchDataBits - 2 - groups * 8)) { return; }
+
+            int tsStart = 2 + groups * 8 + 41;
+            if (tsStart + 36 > bunchDataBits) { return; }
             ulong ts = 0;
             for (int i = 0; i < 36; i++)
             {
-                int abs = 59 + i;
+                int abs = tsStart + i;
                 ts |= (ulong)((payload[abs >> 3] >> (abs & 7)) & 1) << i;
             }
             result.ServerMoveTimestamps.Add(ts);

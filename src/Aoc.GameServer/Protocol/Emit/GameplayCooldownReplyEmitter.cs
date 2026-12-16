@@ -127,9 +127,12 @@ public static class GameplayCooldownReplyEmitter
     /// operator knob stays the live discriminator (the r119 120 s proof rides it), the catalog
     /// fills the default. Gate off (or no catalog row / no resolved base / non-positive) =
     /// exactly today's CooldownSeconds(). Returns the value AND its source for the marker line.
-    /// NOTE (PLAN M5): the catalog's cooldown base is parsed from the record's PRIMARY
-    /// expression - field attribution UNVERIFIED offline; the live run arbitrates values, the
-    /// IDB schema dig arbitrates the law.</summary>
+    /// r122 STATE: the catalog ships NO cooldown bases (every base null) - r121 D2 disproved
+    /// the primary-expr attribution (QW's true 8 s = the character GlobalCoolDown; the real
+    /// Cooldown field is a compiled FAoCExpression, PLAN - Generic Ability Catalog sec 5a).
+    /// With every base null this resolves to knob/default for ALL abilities even with the gate
+    /// ON; per-ability catalog seconds return ONLY if the D3 provider-schema dig re-establishes
+    /// the field law and the exporter re-pins them.</summary>
     public static (double Seconds, string Source) CooldownSecondsResolved(
         Aoc.GameServer.World.AbilityCatalog? catalog, ulong designGuid, bool gateEnabled, double knobExplicitOrZero)
     {

@@ -21,19 +21,40 @@
 //                      Summoner=6, Tank=7, Mage=8 (+ the *Stage variants 13..20)
 //   EFCharacterCustomizationBodySections: none=0 .. racialGroup=28, cCount=29
 //
-// OPEN (the SharedAppearanceInfoGuid dig): the ord-4 record is NOT part of the creator
-// payload - the mapper seeds it with the rung-2 captured value (the genuine's
-// 0x5429E4D51CE60000) until the per-race values are decoded from the client's design
-// tables (sub_61D99C0's skin-set resolution). If that guid turns out race-dependent,
-// this constant is the thing the dig replaces.
+// THE SharedAppearanceInfoGuid DIG (r122g status): the ord-4 record is NOT part of the creator
+// payload (verified: FemalVekMage's json has no appearance/shared key) and NOT resolvable from
+// the shipped client dbc (the 16 Humanoid_*_SharedAppearanceInfo names sit in a key-only string
+// chain - no ids, no Vek row; design ids are 48-bit LE, the wire form is id << 16). The genuine
+// capture's single Chain-A morph guid = 0x5429E4D3D50D0000 (bit-level verified: flag0 + sip(4)
+// head, sip(7) struct tail, x8 retransmits) while the v31 client-memory pawn value =
+// 0x5429E4D51CE60000 - two GENUINE per-character ids, proving ord-4 is the base-body selector
+// the B5 "prior data set" pointed at. Per-race ids must be read from the client's RUNTIME design
+// provider - the SDK makes it readable: ACharacterCreatorActor.SharedAppearanceInfo @0x460 and
+// UBaseModularAppearanceComponent.SharedAppearanceInfoId @0x6E8, both FDesignDataObjectId
+// {Guid, TypeId, Name}; the UE4SS Ord4ReaderMod prints them (Debugging/ord4_reader_runbook.md;
+// the IDA lead is the provider singleton sub_61D99C0). Filled below; until then the constant stands.
 using System.Text.Json;
 
 namespace Aoc.GameServer.Protocol.Emit;
 
 public static class AppearanceStoreMapper
 {
-    // The rung-2 captured SharedAppearanceInfoId (see the class doc).
+    // The rung-2 captured SharedAppearanceInfoId (see the class doc). v31-era in-memory value of
+    // the captured account's pawn; the fixture's own Chain-A value is 0x5429E4D3D50D0000.
     public const ulong CapturedSharedAppearanceInfoGuid = 0x5429E4D51CE60000;
+
+    /// <summary>r122g: the per-(race, gender) ord-4 wire ids, keyed on the SDK enums above
+    /// (ECharacterRace x {Male=0, Female=1}). EMPTY until the UE4SS Ord4ReaderMod readout fills it
+    /// (Debugging/ord4_reader_runbook.md); a miss = the captured constant (r122f behavior).
+    /// Consumers go through AppearanceChainEmitter.ApplyOrd4Policy (OVERRIDE > table > constant).</summary>
+    public static readonly Dictionary<(int Race, int Gender), ulong> RaceGenderOrd4 = [];
+
+    public static bool TryRaceGenderOrd4(int? race, int? gender, out ulong wireId)
+    {
+        wireId = 0;
+        return race is not null && gender is not null
+            && RaceGenderOrd4.TryGetValue((race.Value, gender.Value), out wireId);
+    }
 
     public static readonly Dictionary<string, int> GenderByName = new(StringComparer.OrdinalIgnoreCase)
     {

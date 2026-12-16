@@ -875,12 +875,81 @@ namespace Aoc.Services.XClient
         }
 
         /// <summary>
+        /// r122d TEST KNOB (RESPONSE-ONLY, default null): when set, every GetCharacters
+        /// character proto carries THIS archetype id in nested field 5 instead of the stored
+        /// one. Run B2 (2026-12-09, mage): the game wire carried the mage emission (known=98 +
+        /// mage bar) but the CLIENT class identity comes from this record - a Bard record with
+        /// a mage wire = every class display said Bard and the client-side class filter kept no
+        /// spells (generic core abilities only - General_Dodge ran). GameServerHost sets this
+        /// from the AOC_ARCHETYPE_DRIVE + AOC_FORCE_CLASSKEY pair so the record and the wire
+        /// agree. The STORE is never rewritten - user records stay honest; the override lives
+        /// only in response building.
+        /// </summary>
+        public ulong? ResponseArchetypeOverride { get; private set; }
+
+        /// <summary>r122e: the class NAME (canonical enum name) paired with the override id.
+        /// B3 (2026-12-10) proved field 5 is NOT the client's class source: the genuine
+        /// character identity carrier is the CREATION PAYLOAD the client itself authored -
+        /// CreateInfoRaw = {1:{2:{1:"CustomizationDataKey", 2: JSON}}} with "class":"Bard"
+        /// embedded in that JSON (verified against boonthug's genuine 5,542-byte blob). The
+        /// response copy's embedded class text is patched to this name (payload rebuild is
+        /// bottom-up so arbitrary lengths are correct); the store stays verbatim.</summary>
+        private string? ResponseClassName;
+
+        /// <summary>Case-insensitive classKey -> wire archetype id (17747 + the Archetypes
+        /// enum) + the paired response class name. FALSE for unknown keys (NO silent Fighter
+        /// fallback - unlike the creation path's ArchetypeNameToId).</summary>
+        public bool TrySetResponseArchetype(string classKey, out ulong archetypeId)
+        {
+            if (Enum.TryParse(typeof(Archetypes), classKey, ignoreCase: true, out object? parsed) && parsed is Archetypes archetype)
+            {
+                archetypeId = GetArchetypeId(archetype);
+                ResponseArchetypeOverride = archetypeId;
+                ResponseClassName = archetype.ToString();   // canonical ("mage" -> "Mage")
+                return true;
+            }
+            archetypeId = 0;
+            return false;
+        }
+
+        /// <summary>Patch the embedded "class":"..." value inside the response's copy of the
+        /// genuine creation payload. Returns null (caller keeps the original) unless a real
+        /// change was made. Bottom-up rebuild: the JSON sits inside three LEN-delimited
+        /// wrappers, so a different-length class name needs every enclosing length rewritten -
+        /// in-place byte splicing would corrupt the framing.</summary>
+        private static byte[]? PatchResponseCreationClass(byte[] field1Raw, string className)
+        {
+            byte[]? f2 = RawProtoCodec.ExtractFieldRaw(field1Raw, 2);
+            if (f2 is null) { return null; }
+            byte[]? keyRaw = RawProtoCodec.ExtractFieldRaw(f2, 1);
+            byte[]? jsonRaw = RawProtoCodec.ExtractFieldRaw(f2, 2);
+            if (keyRaw is null || jsonRaw is null) { return null; }
+
+            string json = System.Text.Encoding.UTF8.GetString(jsonRaw);
+            int k = json.IndexOf("\"class\"", StringComparison.Ordinal);
+            if (k < 0) { return null; }
+            int colon = json.IndexOf(':', k);
+            int open = json.IndexOf('"', colon + 1);
+            int close = json.IndexOf('"', open + 1);
+            if (colon < 0 || open < 0 || close < 0) { return null; }
+            if (json.Substring(open + 1, close - open - 1) == className) { return null; }   // already patched
+
+            string patchedJson = string.Concat(json.AsSpan(0, open + 1), className, json.AsSpan(close));
+            List<byte> inner = [];
+            RawProtoCodec.EncodeBytes(inner, 1, keyRaw);
+            RawProtoCodec.EncodeBytes(inner, 2, System.Text.Encoding.UTF8.GetBytes(patchedJson));
+            List<byte> mid = [];
+            RawProtoCodec.EncodeBytes(mid, 2, inner.ToArray());
+            return mid.ToArray();
+        }
+
+        /// <summary>
         /// Builds the GetCharactersReply character proto blob: encodes level, ID, name, world,
         /// timestamps, and a nested field 100 with archetype/race info. Mirrors the C++ format.
         /// </summary>
         /// <param name="character">The stored character to build the proto for.</param>
         /// <returns>A byte array containing the raw protobuf-encoded character data.</returns>
-        private static byte[] BuildCharacterProto(StoredCharacter character, ulong playedMs)
+        private byte[] BuildCharacterProto(StoredCharacter character, ulong playedMs)
         {
             List<byte> result = [];
         
@@ -899,10 +968,16 @@ namespace Aoc.Services.XClient
 
             List<byte> bytes = [];
         
-            // Copy field 1 from CreateInfoRaw if present.
+            // Copy field 1 from CreateInfoRaw if present. r122e: with a forced class the
+            // embedded "class":"..." text in the creation payload is patched too - B3 proved
+            // THAT (not field 5) is what the client renders + gates abilities on.
             if (character.CreateInfoRaw.Length != 0)
             {
                 byte[]? raw = RawProtoCodec.ExtractFieldRaw(character.CreateInfoRaw, 1);
+                if (raw != null && ResponseClassName is not null)
+                {
+                    raw = PatchResponseCreationClass(raw, ResponseClassName) ?? raw;
+                }
                 if (raw != null)
                 {
                     RawProtoCodec.EncodeBytes(bytes, 1, raw);
@@ -912,9 +987,11 @@ namespace Aoc.Services.XClient
             // Nested field 100: level, archetype, race ID, and other fields.
             RawProtoCodec.EncodeUint64(bytes, 2, character.Level);
 
-            if (character.ArchetypeId > 0)
+            // r122d: the RESPONSE id (override wins; the store keeps the real value).
+            ulong responseArchetype = ResponseArchetypeOverride ?? character.ArchetypeId;
+            if (responseArchetype > 0)
             {
-                RawProtoCodec.EncodeUint64(bytes, 5, character.ArchetypeId);
+                RawProtoCodec.EncodeUint64(bytes, 5, responseArchetype);
             }
         
             RawProtoCodec.EncodeUint64(bytes, 6, ExtractRaceId(character));

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Aoc.Services.XClient;
 using Aoc.Store;
@@ -188,6 +189,103 @@ namespace Aoc.Services.Tests
                 }
             }
             Assert.Equal(17754UL, archetype); // Tank = ARCHETYPE_BASE + 7
+        }
+
+        /// <summary>THE r122d IDENTITY-THREADING PIN (run-B2 verdict 2026-12-09): the client's
+        /// class identity is the character record's field-5 archetype id (NOT the game wire),
+        /// so a forced game-side class must drive the record RESPONSES too. Override =
+        /// response-only: field 5 answers Mage while the stored record stays Bard; the key map
+        /// is strict (no silent Fighter fallback).</summary>
+        [Fact]
+        public void ResponseArchetypeOverride_DrivesField5_StoreUntouched()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            byte[] json = "{\"presetGuid\":{\"class\":\"Bard\",\"race\":\"Kaelar\",\"gender\":\"Male\"}}"u8.ToArray();
+            emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "myhero", WorldId = world, CreateCharacterInfoRaw = ByteString.CopyFrom(json) }));
+
+            static ulong ReadArchetype(XClientEmulator em, string world)
+            {
+                GetCharactersReply reply = GetCharactersReply.Parser.ParseFrom(em.BuildGetCharacters(
+                    Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData);
+                byte[] nested = RawProtoCodec.ExtractFieldRaw(reply.CharactersRaw[0].ToByteArray(), 100)!;
+                ulong id = 0;
+                foreach (RawProtoCodec.Field f in RawProtoCodec.Decode(nested))
+                {
+                    if (f is { FieldNum: 5, WireType: 0 }) { id = f.Varint; }
+                }
+                return id;
+            }
+
+            Assert.Equal(17747UL, ReadArchetype(emulator, world));   // Bard = BASE + 0 baseline
+
+            Assert.True(emulator.TrySetResponseArchetype("mage", out ulong mageId));   // case-insensitive knob UX
+            Assert.Equal(17750UL, mageId);                                             // BASE + 3 (wire-verified domain)
+            Assert.Equal(17750UL, ReadArchetype(emulator, world));                      // response carries Mage
+            Assert.Equal(17747UL, emulator.LastCharacterArchetypeId);                  // RECORD untouched (profile-selection input intact)
+
+            Assert.False(emulator.TrySetResponseArchetype("Necromancer", out ulong unknown));  // strict, NO Fighter fallback
+            Assert.Equal(0UL, unknown);
+            Assert.Equal(17750UL, ReadArchetype(emulator, world));                     // failed set is inert
+        }
+
+        /// <summary>THE r122e PIN (run-B3 falsification of field 5): the client's class carrier
+        /// is the CREATION PAYLOAD's embedded JSON - CreateInfoRaw = {1:{2:{1:"CustomizationDataKey",
+        /// 2:JSON}}} with "class":"Bard" inside (boonthug's genuine 5,542-byte blob shape). The
+        /// forced class must rewrite THAT TEXT in the response. The rebuild is bottom-up, so a
+        /// different-length name (Summoner) keeps every enclosing LEN framing valid. The stored
+        /// record stays verbatim Bard.</summary>
+        [Fact]
+        public void ResponseArchetypeOverride_PatchesCreationPayloadClass()
+        {
+            XClientEmulator emulator = NewEmulator();
+            const string world = "aoc-emu-uswest0-local";
+            string json = "{\"presetGuid\":\"0\",\"race\":\"Renkai\",\"class\":\"Bard\",\"faceMorphWeightMaps\":{\"forehead_Round\":0.49427276849746704}}";
+            List<byte> inner = [];
+            RawProtoCodec.EncodeBytes(inner, 1, System.Text.Encoding.UTF8.GetBytes("CustomizationDataKey"));
+            RawProtoCodec.EncodeBytes(inner, 2, System.Text.Encoding.UTF8.GetBytes(json));
+            List<byte> mid = [];
+            RawProtoCodec.EncodeBytes(mid, 2, inner.ToArray());
+            List<byte> createRaw = [];
+            RawProtoCodec.EncodeBytes(createRaw, 1, mid.ToArray());
+            emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest,
+                new CreateCharacterRequest { CharacterName = "boonthug", WorldId = world,
+                    CreateCharacterInfoRaw = ByteString.CopyFrom(createRaw.ToArray()) }));
+
+            static string ReadClass(XClientEmulator em, string world)
+            {
+                GetCharactersReply reply = GetCharactersReply.Parser.ParseFrom(em.BuildGetCharacters(
+                    Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData);
+                byte[] f1 = RawProtoCodec.ExtractFieldRaw(reply.CharactersRaw[0].ToByteArray(), 100)!;   // the nested record block
+                byte[] payload = RawProtoCodec.ExtractFieldRaw(f1, 1)!;                                  // the creation payload copy
+                byte[] inner2 = RawProtoCodec.ExtractFieldRaw(payload, 2)!;
+                byte[] jsonRaw = RawProtoCodec.ExtractFieldRaw(inner2, 2)!;
+                return RawProtoCodec.ExtractJsonString(System.Text.Encoding.UTF8.GetString(jsonRaw), "class");
+            }
+
+            Assert.Equal("Bard", ReadClass(emulator, world));            // baseline verbatim
+
+            Assert.True(emulator.TrySetResponseArchetype("mage", out _));
+            Assert.Equal("Mage", ReadClass(emulator, world));            // patched, same-length name
+            Assert.Equal(17747UL, emulator.LastCharacterArchetypeId);    // RECORD untouched
+
+            Assert.True(emulator.TrySetResponseArchetype("Summoner", out _));   // +4 chars: LEN reframing
+            Assert.Equal("Summoner", ReadClass(emulator, world));
+            Assert.Equal(17753UL, ReadArchetypeViaNested(emulator, world));     // both sites agree
+
+            static ulong ReadArchetypeViaNested(XClientEmulator em, string world)
+            {
+                GetCharactersReply reply = GetCharactersReply.Parser.ParseFrom(em.BuildGetCharacters(
+                    Request(ProtocolStrings.GrpcXClient.GetCharactersRequest, new GetCharactersRequest { WorldId = world })).MessageData);
+                byte[] nested = RawProtoCodec.ExtractFieldRaw(reply.CharactersRaw[0].ToByteArray(), 100)!;
+                ulong id = 0;
+                foreach (RawProtoCodec.Field f in RawProtoCodec.Decode(nested))
+                {
+                    if (f is { FieldNum: 5, WireType: 0 }) { id = f.Varint; }
+                }
+                return id;
+            }
         }
 
         /// <summary>

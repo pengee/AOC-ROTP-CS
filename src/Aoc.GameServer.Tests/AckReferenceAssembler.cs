@@ -9,21 +9,21 @@ namespace Aoc.GameServer.Tests
     ///
     /// This is an INDEPENDENT re-implementation of the wire format documented in the
     /// C++ reverse-engineering ground truth (<c>AOC-ROTP/src/net/game_server.h</c>,
-    /// <c>send_client_ack_good_move</c> ~7251-7306 and
     /// <c>send_client_ack_update_level_visibility</c> ~7349-7538). It deliberately does
-    /// NOT call <c>ClientAckGoodMoveBuilder</c> / <c>ClientAckUpdateLevelVisibilityBuilder</c>;
-    /// it re-derives every field width from the spec so that a BitDiff against the real
-    /// builder output catches wire-level bugs (wrong bit count, extra/missing sentinel).
+    /// NOT call <c>ClientAckUpdateLevelVisibilityBuilder</c>; it re-derives every field
+    /// width from the spec so that a BitDiff against the real builder output catches
+    /// wire-level bugs (wrong bit count, extra/missing sentinel).
+    ///
+    /// The GOODMOVE reference was DELETED r122b-M4b: the fixture (replay_data.bin, 4,189
+    /// real acks) supersedes the C++ RE spec as the oracle — the real stream is
+    /// [0][1][SIP 58][handle 35 8b][SIP 42][const 645 10b][f32 ts] (NOT funcId 0x0aa846e9;
+    /// that constant does not exist in the client binary). The permanent pin is
+    /// <see cref="ClientAckGoodMoveTests.Reencodes_Genuine_Fixture_Sample_BitIdentically"/>.
     ///
     /// Used by <see cref="AckBitDiffTests"/> as the capture-side oracle.
     /// </summary>
     internal static class AckReferenceAssembler
     {
-        // GoodMove funcId — 32-bit literal per C++ RE (UNVALIDATED against the real server;
-        // the C++ source itself disclaims it. Kept identical to the builder so the BitDiff
-        // proves C# == C++ RE; the live re-test is the only true confirmation).
-        private const uint GoodMoveFuncId = 0x0aa846e9u;
-
         // The wire handle for ClientAckUpdateLevelVisibility — GROUND TRUTH + the dispatch
         // 1-off (runs 8/9: written N dispatches to the (N-1) entry inside the function range;
         // the first property range resolves exactly, run 7). The ack = table slot 20 ->
@@ -45,38 +45,6 @@ namespace Aoc.GameServer.Tests
             }
             while (value > 0);
             return bits;
-        }
-
-        /// <summary>
-        /// Build the S&gt;C ClientAckGoodMove ACK reference (ch=19 unreliable, 68-bit payload).
-        /// </summary>
-        public static byte[] BuildGoodMoveReference(ClientSession session, ulong serverMoveTimestamp)
-        {
-            var builder = new GamePacketBuilder();
-            builder.WriteServerPrefix(session, false);
-            builder.WritePacketInfo(true, 1023, false);
-
-            // Bunch header (unreliable, ch=19)
-            builder.Writer.WriteBit(0); // bControl
-            builder.Writer.WriteBit(0); // bIsRepPaused
-            builder.Writer.WriteBit(0); // bReliable
-            builder.Writer.WriteSip(19u); // ChIndex = 19
-            builder.Writer.WriteBit(0); // bExports
-            builder.Writer.WriteBit(0); // bGuids
-            builder.Writer.WriteBit(0); // bPartial
-            builder.Writer.WriteSerializeInt(68u, 1024 * 8); // BunchDataBits = 68
-
-            // Payload: funcId(32) + ts_lo(32) + ts_hi(4) = 68 bits
-            builder.Writer.WriteBits(GoodMoveFuncId, 32);
-            builder.Writer.WriteBits((uint)(serverMoveTimestamp & 0xFFFFFFFFul), 32);
-            builder.Writer.WriteBits((uint)((serverMoveTimestamp >> 32) & 0x0Fu), 4);
-
-            // Finish() appends the AoC sentinel '1' + the UE5 termination (S1-1d CORRECTED
-            // 2026-10-03 run 15: all 28,930 genuine S>C packets carry [sentinel '1']
-            // [termination '1'] between the bunch data end and the packet end; the sentinel
-            // keeps the post-strip last byte non-zero so the client does not discard the
-            // packet, and sits outside the bunch window so it feeds no phantom-ch0 warnings).
-            return builder.Finish();
         }
 
         /// <summary>

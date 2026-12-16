@@ -44,8 +44,20 @@ public sealed record SectionValue(int Section, double X, double Y, double Z);
 /// is REFUTED — the member ords await the v46 walk trace.</summary>
 public sealed class AppearanceCustomization
 {
-    public ulong SharedAppearanceInfoGuid;   // ord 4, 64b (LIVE-PROVEN 2026-10-18c)
-    public ulong SharedAppearanceInfoTypeId;  // a separate cmd (the ord UNRESOLVED — do not emit)
+    public ulong SharedAppearanceInfoGuid;   // ord 4, 64b (LIVE-PROVEN 2026-10-18c; = the SAII Guid member leaf)
+    // W10 REFUTATION (2026-12-13, the r125/W6e LIVE post-mortem): the W9 "ord-6 = NET
+    // RaceGenderAppearanceId" claim is DEAD - RaceGenderAppearanceId (comp+0x560) is NOT
+    // replicated at all (the SDK shows no Net flag; the live 11-cmd table has no room for it:
+    // visits 1-8 = bReplicates, bIsActive, AppearanceIDs, SAII.{Guid,TypeId,Name},
+    // CharacterCustomization, bForceHideHeldItems), and the SaveData's own Race/Gender/Class
+    // members are RepSkip. Writing [SIP6][u64] aimed raw bits at SAII's THIRD member (the
+    // FName-typed variable-width leaf): the client's walk errored the bunch and closed the
+    // connection ("BunchIsError - Property=SharedAppearanceInfoId, ... ReadHandle=6").
+    // The wire field-space is EXHAUSTED for the body lever; the real lever = the sec76
+    // UCharacterInfo ARCHETYPE record that seeds the client's race/gender mirror at component
+    // construction (see Debugging/ord4_reader_runbook.md W10). The RaceGenderAppearanceGuid
+    // model member and the AOC_RGA_REF knob are REMOVED.
+    public ulong SharedAppearanceInfoTypeId;  // the SAII TypeId member = walk visit 5 (64b; default = never write)
 
     public ulong? PresetGuid;                // ord 6
     public int? RandomSeed;                  // ord 7
@@ -161,6 +173,9 @@ public static class MorphBlockSynthesizer
         // Without struct bits the chain = the 81-bit minimum (the guid record alone).
         WriteChainHead(w, 4);
         w.WriteUInt64(c.SharedAppearanceInfoGuid);
+        // (W10: the W9 ord-6 RGA insert is REMOVED - handle 6 = SAII's FName-typed third
+        // member, fatal to the walk; RaceGenderAppearanceId has no wire cmd. See the
+        // AppearanceCustomization model comment for the full r125 post-mortem law.)
         if (c.GenerativeStruct)
         {
             // RUNG-3 (2026-11-20): the ord-7 struct value written by the M1 law (see
@@ -453,7 +468,9 @@ public static class MorphBlockSynthesizer
                         // The retired per-member ord arms (6..43, one ord per struct member)
                         // were part of the REFUTED 43-slot model — the members live INSIDE
                         // the ord-7 struct value (the M1 law: WriteStructValue/ReadStructValue).
-                        throw new FormatException($"unexpected ord {ord} @{r.Position} (the ords 1/2/3/5/8 are never emitted by Build)");
+                        // W10 (r125 post-mortem): ord 6 joins the throw - it is SAII's third
+                        // (FName-typed) member; writing a raw u64 there KILLED the connection.
+                        throw new FormatException($"unexpected ord {ord} @{r.Position} (the ords 1/2/3/5/6/8 are never emitted by Build)");
                 }
                 ord = ReadSip32(ref r);
             }
