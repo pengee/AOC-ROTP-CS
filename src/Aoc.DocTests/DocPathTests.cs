@@ -34,6 +34,13 @@ namespace Aoc.DocTests
             "src/protocol/tools/",  // legacy C++ tool paths
             "fixtures/",            // legacy C++ fixtures
             "Debugging/output/",    // regenerable tool output (gitignored)
+            // Parent-workspace (D:\DEV\AOC) analysis artifacts referenced by RE plan docs —
+            // siblings of this repo, present only on the analysis machine:
+            "Decompile/",           // decompiled launcher/Patcher C#
+            "SDK/",                 // Dumper-7 class/struct/enum dumps
+            "Extracted/",           // cooked-asset / config exports + the client DMP
+            "GameFiles/",           // the shipped game tree (exe, paks)
+            "work/",                // scratch (IDB copies, parsed idmap) — not committed
         };
 
         [Fact]
