@@ -1,0 +1,72 @@
+{
+ "breakpoints": [
+  {
+   "address": "0x4231CAB",
+   "enabled": true,
+   "oldbytes": "0x634C",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "CTRL HDR",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"CTRL HDR Ch={d:dword:[rbp+0x68]} Seq={d:dword:[rbp+0x74]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": true,
+   "silent": true
+  },
+  {
+   "address": "0x6994278",
+   "enabled": true,
+   "oldbytes": "0x3C05",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "ENVRES (al=ERealmEnvironment)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"ENVRES env={d:al} (0=Unk 1=Livestream 2=Dev 3=QA 4=Staging 5=Production)\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": true,
+   "silent": true
+  },
+  {
+   "address": "0x668DA87",
+   "enabled": true,
+   "oldbytes": "0x488B",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDAWIDGET (HUD gate entry)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDAWIDGET hud={p:rbx} class={p:[rbx+0CD8h]} overlay={p:[rbx+0CF8h]} ret={p:[rsp]}\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": true,
+   "silent": true
+  },
+  {
+   "address": "0x668DA91",
+   "enabled": true,
+   "oldbytes": "0x0F84",
+   "type": 0,
+   "titantype": "0x0",
+   "name": "NDAPATH (IsNonProduction result)",
+   "module": "aocclient-win64-shipping.exe",
+   "breakCondition": "0",
+   "logText": "",
+   "logCondition": "",
+   "commandText": "log \"NDAPATH nonprod={d:al} (1=watermark-branch 0=prod-skip)\"",
+   "commandCondition": "",
+   "logFile": "",
+   "fastResume": true,
+   "silent": true
+  }
+ ]
+}
