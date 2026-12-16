@@ -1,6 +1,6 @@
 # PLAN - Archetype-Driven Emission (r122)
 
-> **Status:** ACTIVE (2026-12-09) — r122b: run 2 FAILED and FIXED (KNOWN-COUNT law, sec 4); rerun owed (user).
+> **Status:** ACTIVE (2026-12-16) — r132 PARAMETERIZATION AUDIT closed the appearance/body dig (negative result → sec 9 trail); the emission stack is character-parameterized and **RERUN B5 (sec 9) is the single live item owed** — on PASS, the `AOC_ARCHETYPE_DRIVE` default-ON flip decision.
 Owner of: the ArchetypeProfile, the keyed-header wire-guid law, the ability-block geometry
 law (incl. the raw-u16 known-count law), the non-Bard profile program, and the r122
 cooldown null-out hygiene.
@@ -478,6 +478,61 @@ ACK capture exists" premise in its doc was wrong).
   The genuine ack law (sec 8) is CONFIRMED on the wire. Flip (`AOC_SEND_ACK_GOODMOVE` default
   ON — the authority path the user asked to keep) rides the user's commit word.
 
+
+### r123-r132 trail (2026-12-11 -> 2026-12-15) - the body dig CLOSED, the audit CLEAN
+
+The evidence trail lives in `Debugging/ord4_reader_runbook.md` (section names below); the dated round prose lives in
+`archive/STATUS-round-log-r131.md`. Owned elsewhere by design - this plan keeps only the verdicts:
+
+- **r123 (W5):** the WORLD identity carrier `AOC_BCI_IDENTITY_WORLD` shipped gate-OFF (the same race/gender entries
+  ride the pawn's ch19 region-955 BCI block, where the appearance component's construction-time seed reads).
+- **r124/r125 + r126:** the body-preset slot lever (`AOC_PRESET_OVERRIDE`) LANDED but stayed inert (W7g: the repaint
+  reads only `@0x4E0` + the mirror bytes; `@0x690` is the repaint OUTPUT); the r125 ord-6 `RaceGenderAppearanceId`
+  premise was REFUTED by its own error line and rolled back (that knob was deleted).
+- **r127 (W10):** two probes shipped gate-OFF (`AOC_W10_RACE_RPC`, `AOC_W10_SAI2_DELTA`) and were never run - both
+  are documented DEAD below.
+- **r128:** the chronic BitsLeft error root-caused + fixed offline; the S1D single-keypress body-key trace verdict.
+- **r129 / r129b:** THE IDENTITY WIRE LAW CONFIRMED - the replicated BCI carries race/gender and the client READS it
+  (trace: the SYNC read race=2 / gender=1 from the bound BCI). The body leg stayed open: the stats header read
+  'Vek Bard' from the ord-4 ROW, not from the BCI write.
+- **r130:** THE CLIENT BODY LAW - the world-pawn body = `AsyncInit(ord-4 record, mirror cell)` behind a FIXED switch;
+  the mirror bytes @0x782/0x783 are server-family-only with NO client writer. Selector + chain fully cracked.
+- **r131 (the two-boot `AOC_ORD4_OVERRIDE` census): CLOSED - NEGATIVE.** Every shipped section-15 row carries a
+  KaeM-or-broken cell 0 (row 0 = KaeM, row 2 = degenerate), so **non-Kaelar-male bodies are unreachable from
+  server-emitted data on this build**. `RaceGenderOrd4` stays EMPTY (do not fill it); the race LABEL comes from the
+  row (row1 = 'Vek') while the 3D body stays the KaeM template.
+- **r132 (the parameterization audit): ZERO unknown-emitted data.** Group A = already store/knob-driven (the BCI
+  identity, the morph struct, the gameplay profile via `ArchetypeProfile.Current`, the XClient identity overrides,
+  the 8 s character GlobalCoolDown). Group B = intentional frozen arbiters (the Bard baseline profile, the ord-4
+  row-1 constant) - never parameterize those away. Group C = the only open question is NOT a constant: the header
+  CLASS label is client-LOCAL (r122f) with no server site to parameterize - hence RERUN B5.
+
+**DEAD LEVERS (documented in `STATUS.md`, deletion code round owed):** `AOC_PRESET_OVERRIDE` (an inert output slot)
+and `AOC_W10_RACE_RPC` / `AOC_W10_SAI2_DELTA` (the `Server*` RPC receive direction is unresolved and the mirror has
+no client writer). Kept wired for a future build: the `AOC_ORD4_OVERRIDE` knob + the intentionally EMPTY
+`RaceGenderOrd4` table.
+
+### RERUN B5 - THE FROZEN BATCH (USER, one session; the single live item)
+
+Prereq: rebuild + host restart (the stamp must read the CURRENT build); every other gate at its default.
+
+1. **SEGMENT A - the client-side creation differential (the decider).** CREATE a **Mage in the client's own creation
+   flow** (NOT a store-row edit - the r122f law: the client's creation flow is the only writer of class identity),
+   then play her with `AOC_ARCHETYPE_DRIVE 1` and **NO** `AOC_FORCE_CLASSKEY`.
+   Truth lines: the host profile line reads class=Mage at PROFILE-AT-SPAWN (re-resolved from the selected store row's
+   ArchetypeId), the emission completes with the Mage ability block under the r122c fragment-role law, and the client
+   shows the Mage display with an UNFILTERED ability filter.
+   PASS = profile-at-spawn Mage + Mage display + presses fire + error profile = baseline.
+2. **SEGMENT B - the arbiter boot.** Same character, no knobs at all: everything byte-identical to the pinned
+   Bard-baseline profile (proves the gate really is OFF by default and a Mage row is inert without it).
+3. **Failure semantics:** `Array Property Improperly Terminated - Property=KnownAbilities` = the known-count law
+   regressed (sec 4); `Bunch.IsError()` / `ReadContentBlockPayload FAILED` on ch19 = the fragment-role law regressed
+   (sec 4, r122c); a Bard profile line = the archetype re-resolution never ran (check the store row's ArchetypeId and
+   the classKey mapping - not the wire).
+4. **EXIT:** on PASS the plan asks the user for the **`AOC_ARCHETYPE_DRIVE` default-ON flip word** (the gate has been
+   shipped gate-OFF since r122 for exactly this arbitration). BODY IS OUT OF SCOPE - r131 closed it: a Mage on the
+   KaeM body is the EXPECTED result on this build, not a failure.
+
 ## 10. Deferred / open (post-r122 candidates)
 
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)
@@ -493,6 +548,9 @@ ACK capture exists" premise in its doc was wrong).
   move-validation policy, not on wire knowledge.
 
 ## 11. Verification ledger (offline, this round)
+
+- **2026-12-16 (checkpoint):** `Aoc.GameServer.Tests` 795 passed / 5 skipped / 0 failed (800) + Store 11/11 +
+  Services 47/47 + Protocol 154/154 + Tether 19/19 + `Aoc.DocTests` **11/11** (the gate-ledger guard added).
 
 - GameServer suite 762 passed / 5 skipped / 0 failed = r121b's 752/5 + the 10 new
   ArchetypeProfileTests (all bit-exact predecessors UNMODIFIED - the wire arbiter).

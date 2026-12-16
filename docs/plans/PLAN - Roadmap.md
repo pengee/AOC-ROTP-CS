@@ -19,18 +19,31 @@ It exists because milestone tracking had drifted into `STATUS.md` open-items, ap
 
 ## Current phase
 
-**6 — Converge and certify** (opened 2026-09-28; the Phase-5 Grammar-Completion plan CLOSED
-2026-09-28). Done so far: P6.0 (capture-archive hygiene — the v4 capture was found overwritten;
-baseline 346/5-skip/0-fail; the shipped-walk MalformedCount pinned at 0), P6.1a (the FastArray
-56-fixture residual DISSOLVED — the deltas ride reassembled fragment groups; 163/164 per-delta
-groups locate + 163/163 bit-exact), P6.1b (the 75 "fails" reclassified — legitimate
-property-less blocks; the true merged residual = the 113 raw-group BdbOverflow walks),
-P6.1f (the +233 bits IDA-resolved — the coverage matrix has ZERO UNKNOWN rows), P6.4-part1
-(the live runbook refreshed + the SULV_ACK/SPAWN_MINIMAL doc-code fixes). Remaining: P6.1c/d
-(the 113 raw-group + 241 standalone real-fail walks), P6.1e (P2.1 cause classes), P6.2 (the
-pawn emitter's 7-block rework — the A1 property set is derived and banked; the 5 component
-sub-objects' payload sets = the remaining derivation, user-dependent), P6.3 (the v4 re-capture,
-user x64dbg session), P6.4 sessions 1–3 (the live gates), P6.5 (certification).
+**6 — Converge and certify** (opened 2026-09-28; the Phase-5 Grammar-Completion plan CLOSED 2026-09-28).
+
+**Driving programs (as of 2026-12-16)** - the phase is executed through two ACTIVE plans, not through the original
+P6.x task list: `plans/PLAN - Archetype-Driven Emission.md` (character/archetype parameterization of the emission
+stack - its SINGLE live item is **RERUN B5**, then the `AOC_ARCHETYPE_DRIVE` default-ON flip) and
+`plans/PLAN - Offline Deciphering Program.md` (the appearance constants program - its W-board is ANSWERED, its batch
+specs are superseded). The appearance/body dig CLOSED 2026-12-15 with a **NEGATIVE result** (r130 client body law +
+the r131 `AOC_ORD4_OVERRIDE` row census: non-Kaelar-male bodies are unreachable from server-emitted data on this
+build), and the r132 parameterization audit certifies **ZERO unknown-emitted data** (trail:
+`Debugging/ord4_reader_runbook.md`; ledger: `docs/STATUS.md`).
+
+**Certified inside phase 6:** the de-splice program that drove P6 from r63 CLOSED at r106 (default-path
+emitted-captured = ZERO, rollback machinery deleted, `CaptureCertificationTests` pins production to no capture arrays);
+the ch77 GAMEPLAY REPLY program CLOSED r120 (generative reply + server-authoritative cooldown DEFAULT ON); the realm
+NDA watermark CLOSED r129 (the release-shaped `RealmWorldId.Default`); P6.2 (the pawn emitter rework) CLOSED with M5's
+P2; P6.0/P6.1a/b/f + P6.4-part1 landed (see the round log).
+
+**Still open inside phase 6:** (1) **RERUN B5** + the archetype default flip decision (user-owed live run);
+(2) **M5 "spawn ONE NPC at ground truth"** - the 2026-09-30 P6.4 attempt FAILED (the NPC never reached the client) and
+export grammar is NOT the blocker; (3) **M7** movement/ActorUpdate - the ServerMove emitter layout is still
+heuristic-derived (no movement-capture oracle) and `ClientAdjustPosition` awaits a move-validation policy;
+(4) the **dead-lever retirement code round** (the r124/r127 body probes documented DEAD in `docs/STATUS.md`);
+(5) the P6-era **P6.1c/d/e strict-walk residual walks** (113 raw-group + 241 standalone BdbOverflow) and the
+**Stage-6 v3 identity-bearing trace re-capture** (`RUNBOOK-trace-capture.md`); (6) the **M4 ack flip word**
+(GOODMOVE live-PASSED at r122b-M4b, gate still OFF by request).
 
 > **NOTE (2026-11-15, historical):** since r63 the P6 work was DRIVEN by the Generative Emission
 > Conversion program (CLOSED r106; archived plan `archive/PLAN - Generative Emission Conversion.md`)

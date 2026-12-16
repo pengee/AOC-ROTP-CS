@@ -1,6 +1,6 @@
 # r123 — OFFLINE DECIPHERING PROGRAM (the appearance saga's endgame + the constants ledger)
 
-> **Status:** ACTIVE (2026-12-11) — offline-first pivot (live runs become batched confirmations only); W1 CLOSED, W5 SHIPPED gate-OFF (r123), W6 batched confirmation owed (user).
+> **Status:** ACTIVE (2026-12-16) — offline-first pivot held: the W-board is ANSWERED and the body lever is CLOSED with a NEGATIVE result (r130 client body law + the r131 `AOC_ORD4_OVERRIDE` row census: non-Kaelar-male bodies are unreachable from server-emitted data on this build). The W6f/W6e/W6d batches below are SUPERSEDED (sec 7) and must NOT be run; the one confirmation this program still owes is **RERUN B5**, which now belongs to `plans/PLAN - Archetype-Driven Emission.md` sec 9. Constants: the r132 parameterization audit certifies ZERO unknown-emitted data (sec 5).
 Owner doc. Opened 2026-12-11 by user directive: *"we should regroup … we are having to cycle through
 manual testing / capturing too much … focus on deciphering."* Live runs become **batched
 confirmations only** (pre-declared question lists, USER executes, on their word). All discovery is
@@ -80,13 +80,13 @@ offline from here.
 
 | Q | Question | Answered by |
 |---|----------|-------------|
-| Q1 | Who selects the BASE body mesh in-world, and from which inputs (ord-4 record? the RaceGenderAppearanceId @0x560 slot? CharacterInfo Race/Gender? something else)? | W1 |
-| Q2 | WHEN does base selection run (actor-creation bind vs OnRep repaint)? Is the male torso a STALE BIND (r107p pattern) or a genuine input gap? | W1 |
-| Q3 | What is the section-16 record struct? Which fields produced the B11 per-preset differences (leg scale, sockets, ghost)? | W2 |
-| Q4 | What are the `0x62…`-family MeshSet ids (dbc search + typeHash `0x0FAE7661DAE434A9` section)? Is `PrimaryClassId 0x62CEC20F5679` a MeshSet-family record (= why everyone reads as bard/KaeM-ish)? | W3 |
+| Q1 | Who selects the BASE body mesh in-world, and from which inputs (ord-4 record? the RaceGenderAppearanceId @0x560 slot? CharacterInfo Race/Gender? something else)? | W1 — **ANSWERED (r130)**: the world-pawn body = `AsyncInit(ord-4 record, mirror cell)` behind a FIXED switch; the mirror bytes @0x782/0x783 have NO client writer, so the ord-4 row selects and nothing else is consumable |
+| Q2 | WHEN does base selection run (actor-creation bind vs OnRep repaint)? Is the male torso a STALE BIND (r107p pattern) or a genuine input gap? | W1 — **ANSWERED (r130/r128)**: construction-time bind; no repaint path is reachable from our wire (the W6d inertness root cause), so a late write can never re-seed the body |
+| Q3 | What is the section-16 record struct? Which fields produced the B11 per-preset differences (leg scale, sockets, ghost)? | W2 — **ANSWERED (r131 + the sec15/sec16 join)**: the records are body PRESETS (proportions / sockets / materials) and NEVER carry race; every shipped row's cell 0 renders KaeM-or-broken |
+| Q4 | What are the `0x62…`-family MeshSet ids (dbc search + typeHash `0x0FAE7661DAE434A9` section)? Is `PrimaryClassId 0x62CEC20F5679` a MeshSet-family record (= why everyone reads as bard/KaeM-ish)? | W3 — **ANSWERED** (MeshSet = dbc section 277 + the r130 row-map join): the 0x62-family are design-table record ids; the bard/KaeM-ish read is the row-1 DEFAULT, not a MeshSet property |
 | Q5 | Did the genuine server send ANY input for the base body / race body that we drop or never modeled (fixture re-walk vs the W1 read-set)? | W4 — ANSWERED: the genuine wire carries NO Race/Gender for the default-race fixture (UE skips CDO defaults); our gap is the CARRIER - identity never rides the pawn's bound ch19 BCI block (D4.2) |
-| Q6 | What does `RaceGenderAppearanceId` actually hold on a genuine pawn, and who writes it (creator-only, or wire-driven)? | W1 + W4 |
-| Q7 | Final constants ledger: every remaining magic value with its provenance and a law or a parked reason. | W5 |
+| Q6 | What does `RaceGenderAppearanceId` actually hold on a genuine pawn, and who writes it (creator-only, or wire-driven)? | W1 + W4 — **ANSWERED (W10 law)**: NOT replicated at all (the live cmd table has no slot for it; the SaveData's Race/Gender/Class are RepSkip) — creator-local only |
+| Q7 | Final constants ledger: every remaining magic value with its provenance and a law or a parked reason. | W5 — **CLOSED (r132)**: sec 5 + the r132 PARAMETERIZATION AUDIT in `Debugging/ord4_reader_runbook.md` (Group A parameterized / Group B frozen arbiters / Group C client-local) - zero unknown-emitted data |
 
 ## 3. Workstreams
 
@@ -209,12 +209,13 @@ consequence, not exploration. Rough total: 3-4 offline sessions + ONE user run.
 
 | Constant | Where | Status |
 |---|---|---|
-| ord-4 default (now D51CE60000) | AppearanceChainEmitter policy | → switch default to E90A16B9004E (queued, user word); W2/D2.3 finalizes meaning |
+| ord-4 default (now D51CE60000) | AppearanceChainEmitter policy | **DECIDED (r131/r132): row-1 STANDS as the arbiter** - the E90A16B9004E switch is NOT taken (the row lever is closed, `RaceGenderOrd4` stays EMPTY) |
 | PrimaryClassId 0x000062CEC20F5679 | ch19 wrapper block-2 | UNEXPLAINED → W3/D3.2 |
 | MeshSet type 0x0FAE7661DAE434A9 + KaeM/VekF/RenM ids | dbc section 277 (21x168B) - FOUND (W3 probe) | record decode pending (D3.1) |
 | GCD 8.0 s | character GlobalCoolDown (r121 D2) | law: character-level; per-class value parked |
 | ability/stat design ids (~hundreds) | emitters + tables | dbc-derived via the C1 keyed-header law (re-derivable, not magic) |
 | RPC handle 213, walk anchors (Name 8 / 10 / 11 / 61) | emitters | LIVE-proven anchors, documented laws |
+| mirror bytes @0x782/0x783 (race/gender) | the client's appearance component | **SERVER-UNREACHABLE (r130)** - server-family-only fields with no client writer: the body lever is closed on this build, nothing to emit |
 
 ## 6. Risks / traps (pre-armed)
 
@@ -231,7 +232,15 @@ consequence, not exploration. Rough total: 3-4 offline sessions + ONE user run.
 - **dbc scan cache**: `Debugging/output/dbc/scan_cache.pkl` — delete if the file set changes.
 - ClientLogs rotate per launch — every batch captures its own copy into `Debugging/output/`.
 
-## 7. W6f batch spec (REPLACES W6e — W6e FAILED LIVE r125 and W9's ord-6 premise was REFUTED by its own error line; see runbook "W10")
+## 7. W6f batch spec (SUPERSEDED 2026-12-16 — kept as history; it must NOT be run)
+
+**Why superseded:** the r130 CLIENT BODY LAW (`AsyncInit(ord-4 record, mirror cell)`, a fixed switch, no client writer for
+the mirror bytes) plus the r131 two-boot `AOC_ORD4_OVERRIDE` row census CLOSED this question with a NEGATIVE result -
+non-Kaelar-male bodies cannot be reached from server-emitted data on this build. The probes this batch drove
+(`AOC_PRESET_OVERRIDE`, `AOC_W10_RACE_RPC`, `AOC_W10_SAI2_DELTA`) are therefore documented **DEAD** in `STATUS.md` with a
+deletion code round owed. The only confirmation this program still owes is **RERUN B5** (a client-UI-created Mage +
+`AOC_ARCHETYPE_DRIVE 1`, no force knob), whose frozen spec lives in `plans/PLAN - Archetype-Driven Emission.md` sec 9 -
+identity + gameplay, NOT the body.
 
 **W10 LAW (2026-12-13, r125 post-mortem; IDA dba19ff0 + v45 field dump):** the appearance
 component's LIVE cmd table has NO slot for `RaceGenderAppearanceId` — it is **not replicated**
