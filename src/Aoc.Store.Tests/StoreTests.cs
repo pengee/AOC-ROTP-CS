@@ -43,9 +43,9 @@ namespace Aoc.Store.Tests
         /// Fighter archetype, Kaelar race, Male gender, level 5.
         /// </summary>
         /// <param name="id">The character ID</param>
-        /// <param name="world">The world ID (defaults to "aoc-emu-uswest0-local")</param>
+        /// <param name="world">The world ID (defaults to <see cref="RealmWorldId.Default"/>)</param>
         /// <returns>A Character instance with preset values</returns>
-        private static Character Sample(string id, string world = "aoc-emu-uswest0-local") => new()
+        private static Character Sample(string id, string world = RealmWorldId.Default) => new()
         {
             CharacterId = id,
             Name = "Hero_" + id,
@@ -68,7 +68,7 @@ namespace Aoc.Store.Tests
         {
             var worlds = _store.GetWorlds();
             Assert.Single(worlds);
-            Assert.Equal("aoc-emu-uswest0-local", worlds[0].WorldId);
+            Assert.Equal(RealmWorldId.Default, worlds[0].WorldId);
             Assert.Equal("[EMU] Ashes of Mismanagement", worlds[0].DisplayName);
             Assert.True(worlds[0].Available);
         }
@@ -245,6 +245,42 @@ namespace Aoc.Store.Tests
             Exception ex = Assert.ThrowsAny<Exception>(
                 () => _store.UpsertAbilities([SampleAbility("D_Four", 0x5429E58601CD0000UL)]));
             Assert.Contains("UNIQUE", ex.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+
+        // r129 realm-environment setting (docs/plans/PLAN - Realm Environment Watermark
+        // Review.md F2, live-proven 2026-12-14): the advertised/stored world id carries
+        // the case-sensitive "release" token the client's classifier (sub_6454490) scans
+        // for to resolve env=Production (no NDA watermark), and Initialize() re-keys any
+        // pre-flip legacy rows so advertisement and roster stay one id (r127 law).
+        [Fact]
+        public void RealmWorldId_Default_Carries_Release_Token()
+        {
+            Assert.NotEqual(RealmWorldId.Legacy, RealmWorldId.Default);
+
+            // The client scans the session/world id (case-sensitive) for "release" to
+            // resolve env=Production and skip the NDA overlay; the default must match.
+            Assert.Contains("release", RealmWorldId.Default, StringComparison.Ordinal);
+            Assert.DoesNotContain("release", RealmWorldId.Legacy, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Initialize_Rekeys_Legacy_World_Rows_And_Leaves_Others()
+        {
+            _store.UpsertCharacter(Sample("legacy-row", RealmWorldId.Legacy));
+            _store.UpsertCharacter(Sample("other-row", "aoc-some-other-world"));
+
+            // Fresh store instance over the same DB = the startup path of a pre-r129 install.
+            CharacterStore reopened = new($"Data Source={_dbFile}");
+            reopened.Initialize();
+
+            Assert.Equal(RealmWorldId.Default, reopened.GetCharacter("legacy-row")!.WorldId);
+
+            // Unrelated worlds are never touched by the reconciliation.
+            Assert.Equal("aoc-some-other-world", reopened.GetCharacter("other-row")!.WorldId);
+
+            // Idempotent: a second Initialize does not shift the re-keyed row.
+            reopened.Initialize();
+            Assert.Equal(RealmWorldId.Default, reopened.GetCharacter("legacy-row")!.WorldId);
         }
     }
 }

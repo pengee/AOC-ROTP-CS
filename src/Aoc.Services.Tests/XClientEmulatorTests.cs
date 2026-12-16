@@ -121,7 +121,7 @@ namespace Aoc.Services.Tests
             MessageWrapper wrapper = emulator.BuildGetWorlds(Request(ProtocolStrings.GrpcXClient.GetWorldsRequest, new GetWorldsRequest()));
             GetWorldsReply? reply = GetWorldsReply.Parser.ParseFrom(wrapper.MessageData);
             Assert.Single(reply.Worlds);
-            Assert.Equal("aoc-emu-uswest0-local", reply.Worlds[0].WorldId);
+            Assert.Equal(RealmWorldId.Default, reply.Worlds[0].WorldId);
             Assert.True(reply.Worlds[0].Available);
         }
 
@@ -146,7 +146,7 @@ namespace Aoc.Services.Tests
         public void CreateThenGetCharacters_RoundTrips()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             MessageWrapper wrapper = Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Hero", WorldId = world });
             CreateCharacterReply? reply = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(wrapper).MessageData);
             Assert.Equal(32, reply.CharacterId.Length);
@@ -166,7 +166,7 @@ namespace Aoc.Services.Tests
         public void CharacterProto_CarriesArchetypeFromClass()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             // Encode a JSON presetGuid with class="Tank", race="Kaelar", gender="Male".
             byte[] json = "{\"presetGuid\":{\"class\":\"Tank\",\"race\":\"Kaelar\",\"gender\":\"Male\"}}"u8.ToArray();
             MessageWrapper request = Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Tanky", WorldId = world, CreateCharacterInfoRaw = ByteString.CopyFrom(json) });
@@ -200,7 +200,7 @@ namespace Aoc.Services.Tests
         public void ResponseArchetypeOverride_DrivesField5_StoreUntouched()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             byte[] json = "{\"presetGuid\":{\"class\":\"Bard\",\"race\":\"Kaelar\",\"gender\":\"Male\"}}"u8.ToArray();
             emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest,
                 new CreateCharacterRequest { CharacterName = "myhero", WorldId = world, CreateCharacterInfoRaw = ByteString.CopyFrom(json) }));
@@ -240,7 +240,7 @@ namespace Aoc.Services.Tests
         public void ResponseArchetypeOverride_PatchesCreationPayloadClass()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string json = "{\"presetGuid\":\"0\",\"race\":\"Renkai\",\"class\":\"Bard\",\"faceMorphWeightMaps\":{\"forehead_Round\":0.49427276849746704}}";
             List<byte> inner = [];
             RawProtoCodec.EncodeBytes(inner, 1, System.Text.Encoding.UTF8.GetBytes("CustomizationDataKey"));
@@ -333,7 +333,7 @@ namespace Aoc.Services.Tests
         public void DeleteCharacter_RemovesStored()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string? created = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Tmp", WorldId = world })).MessageData).CharacterId;
 
             // Verify the character exists before deletion.
@@ -355,7 +355,7 @@ namespace Aoc.Services.Tests
         public void Play_ThreePhase_ReturnsConnection()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
 
             // Phase 1: acknowledged reply.
@@ -434,7 +434,7 @@ namespace Aoc.Services.Tests
         public void Play_AcknowledgedPhase_SetsActiveCharacter()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string? id = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest, new CreateCharacterRequest { CharacterName = "Player", WorldId = world })).MessageData).CharacterId;
 
             // C++ sets current_play_character_id_ at the start of on_play(), before
@@ -487,7 +487,7 @@ namespace Aoc.Services.Tests
         string dbFile = Path.Combine(dir, "emulator.db");
         try
         {
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             CharacterStore store = new CharacterStore($"Data Source={dbFile}");
             XClientEmulator emulator = new(charactersPath: null, store: store);
             string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
@@ -553,7 +553,7 @@ namespace Aoc.Services.Tests
         public void SessionState_OffMode_ByteIdenticalToLegacy()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             emulator.BuildCreateCharacter(Request(ProtocolStrings.GrpcXClient.CreateCharacterRequest,
                 new CreateCharacterRequest { CharacterName = "Hero", WorldId = world }));
 
@@ -574,7 +574,7 @@ namespace Aoc.Services.Tests
         public void SessionState_RawMode_CarriesExactProtobufBytesInBothHomes()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
                 ProtocolStrings.GrpcXClient.CreateCharacterRequest,
                 new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
@@ -606,7 +606,7 @@ namespace Aoc.Services.Tests
         public void SessionState_B64Mode_ValueIsBase64InBothHomes()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             string heroId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(
                 ProtocolStrings.GrpcXClient.CreateCharacterRequest,
                 new CreateCharacterRequest { CharacterName = "Hero", WorldId = world })).MessageData).CharacterId;
@@ -636,7 +636,7 @@ namespace Aoc.Services.Tests
         public void SessionState_ArmedBuilder_StampsActiveCharacterIds()
         {
             XClientEmulator emulator = NewEmulator();
-            const string world = "aoc-emu-uswest0-local";
+            const string world = RealmWorldId.Default;
             Assert.Equal("", emulator.BuildArmedPlayerSessionState().CharacterId); // empty roster = empty ids
 
             string firstId = CreateCharacterReply.Parser.ParseFrom(emulator.BuildCreateCharacter(Request(

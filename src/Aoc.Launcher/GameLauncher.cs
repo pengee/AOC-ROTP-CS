@@ -49,10 +49,6 @@ namespace Aoc.Launcher
             //
             SetLogEvents(engineIniFilePath);
             
-            // watermark removal testing
-            //AddIniSection(engineIniFilePath, "ConsoleVariables" "Feature.Watermark.Show=0");
-            //AddIniSection(engineIniFilePath, "CoreRedirects", "+ClassRedirects=(OldName=\"/Game/UI/Widgets/WBP_HUD_NDA_Display.WBP_HUD_NDA_Display_C\",NewName=\"/Script/UMG.UserWidget\")", "+ClassRedirects=(OldName=\"/Game/UI/Widgets/HUD/WBP_WatermarkWidget.WBP_WatermarkWidget_C\",NewName=\"/Script/UMG.UserWidget\")");
-            
             string args = $"-LauncherTetherPort={_config.TetherPort}";
 
             // r107g (RUN G probe, PARKED): passes -PLAYERNAME=<name> when AOC_PLAYERNAME is

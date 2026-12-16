@@ -49,17 +49,50 @@ namespace Aoc.Store
                 using EmulatorDbContext dbContext = Open();
                 dbContext.Database.EnsureCreated();
                 MigrateSchema(dbContext);
+
+                // r129 realm-shape reconciliation (docs/plans/PLAN - Realm Environment
+                // Watermark Review.md F2, LIVE-PROVEN 2026-12-14): the advertised WorldId
+                // is the release-shaped RealmWorldId.Default — its "release" token makes
+                // the client classify the realm as Production, so the NDA watermark is
+                // never painted. Because the client echoes the advertised id back in
+                // GetCharactersRequest and we filter Characters.WorldId ==
+                // request.WorldId, the stored rows MUST match the advertised id or
+                // character select empties (r127 one-site-consistency law). Re-key the
+                // exact pair members (both tables) to Default on every start; any other
+                // world id is left untouched.
+                ReconcileRealmWorldId(dbContext, RealmWorldId.Default);
+
                 if (dbContext.Worlds.Any()) { return; }
 
                 dbContext.Worlds.Add(new World
                 {
-                    WorldId = "aoc-emu-uswest0-local",
+                    WorldId = RealmWorldId.Default,
                     DisplayName = "[EMU] Ashes of Mismanagement",
                     Available = true,
                 });
 
                 dbContext.SaveChanges();
             }
+        }
+
+        // Re-keys Characters.WorldId/Worlds.WorldId from the realm pair to `target`.
+        // Only the exact pair members (RealmWorldId.Legacy / Default) are rewritten, so
+        // unrelated worlds are untouched; idempotent; runs every Initialize.
+        private static void ReconcileRealmWorldId(EmulatorDbContext context, string target)
+        {
+            string[] pair = { RealmWorldId.Legacy, RealmWorldId.Default };
+
+            foreach (Character character in context.Characters.Where(x => pair.Contains(x.WorldId)).ToList())
+            {
+                if (character.WorldId != target) { character.WorldId = target; }
+            }
+
+            foreach (World world in context.Worlds.Where(x => pair.Contains(x.WorldId)).ToList())
+            {
+                if (world.WorldId != target) { world.WorldId = target; }
+            }
+
+            context.SaveChanges();
         }
 
         // ── Characters ──

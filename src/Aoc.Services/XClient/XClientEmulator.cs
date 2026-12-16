@@ -56,9 +56,16 @@ namespace Aoc.Services.XClient
         private const string PingConfigJson = SessionStateGate.PingConfigJson;
 
         // Default world configuration — the single [EMU] world advertised by GetWorlds.
+        // WorldId is the release-shaped RealmWorldId.Default: the client's realm-
+        // environment classifier (sub_6454490) token-scans it case-sensitively, and the
+        // "release" token resolves env=Production — the one environment where the NDA
+        // watermark is not painted (docs/plans/PLAN - Realm Environment Watermark
+        // Review.md F2, live-proven 2026-12-14). The store's Characters/Worlds rows are
+        // re-keyed to match at startup (CharacterStore.Initialize) — one id, both places
+        // (r127 consistency law).
         private static readonly WorldConfig DefaultWorld = new()
         {
-            WorldId = "aoc-emu-uswest0-local",
+            WorldId = RealmWorldId.Default,
             WorldDisplayName = "[EMU] Ashes of Mismanagement",
             Available = true,
             CharacterCount = 0,
