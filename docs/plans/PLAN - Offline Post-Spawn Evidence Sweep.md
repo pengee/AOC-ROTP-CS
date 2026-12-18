@@ -298,6 +298,31 @@ is no longer the only open question on the C→S axis, and the reply-handling wo
 
 ## S2 — Decode `ActorUpdate` change lists against a live ordinal map (the critical path)
 
+**Scoping status (2026-12-18):** the three walk tables + the raw trace ARE on disk (gitignored
+`Debugging/output/`): `v81b_walk_table.md` (ch19 972-983 apply archive, 78,235b), `v81b_ch6_walk_table.md`
+(ch6 GameState, tot=123,841 / chain=123,427), `v81b_walk_table_ch19_region.md`, and the 2.9 MB
+`x64dbg_TraceExecLogger_v81b_walk_ordinals.txt`. Semantics decoded from the tables themselves: the CNTB
+column is `(c, idx)` with **`c` = the wire ordinal** (ch6 head rows read 8/16/19/21/23/28/30/33 for
+`AuthServerIDReplicated / RemoteRole / Role / ?idx8758480 / bReplicatedHasBegunPlay /
+ReplicatedWorldTimeSecondsDouble / GameTimeScalar / CombatSettings` — exactly the
+`GameStateRootBlockEmitter` head constants) and `idx` = the field-space handle (so `GameTimeScalar` = wire
+30 / field 27; the h32 = quest-cache field-space map of `Debugging/v78_decode_gamestate_handles.py` is a
+DIFFERENT space and stays non-reusable). The ch19 table's `#2 BaseCharacterInfo` section carries FIVE
+sparse leaf rows with CNTB pairs `(c, idx)` — `Frames (19,11)`, `bIsPhasedOut (20,18)`,
+`bClientIsReadyToPhaseIn (22,19)`, `bHasBeenPossessed (25,21)`, `bShouldSendOrgsAtWarWithToast (58,24)`
+(+ `WorldAttunements`) — and the plan's anchor set {19,20,22,25,58} is exactly that `c` column, while the
+`idx+1` law (the `GameStateRootBlockEmitter` rule) yields {12,19,20,22,25} with
+`bIsPhasedOut=19 / bClientIsReadyToPhaseIn=20` MATCHING the SDK declaration order. Which column is the
+wire ordinal per carrier — and why 58 pairs with idx 24 — is the first thing r136 must settle from
+`Debugging/v81b_parse.py` + the raw trace; do not transcribe either column blind. The 8/9/10/11/61 anchors
+(`CharacterName / CreatureOwnerName / Race / Gender / CurrentBreathingTime`) belong to the OTHER carrier —
+the ch3 spawn-route BCI visit chain — and stay pinned in tracked code (`PawnV3BlockGenerator.cs:313-327`,
+`Ch19WrapperEmitter.cs:22`). The 448 quest-cache leaves are rows
+#128-575, ALL `cmdIdx 32` (no sub-leaf names — the interior is opaque in the trace), `pos` deltas showing
+~40-bit leading elements growing to 72-bit trailing ones (variable-size entries). Generativization
+therefore needs the `FGlobalQuestDataArray` interior modeled struct-first from the SDK + capture bytes
+(the item-interior precedent), NOT per-leaf names from the trace.
+
 1. Build per-class **wire-ordinal → property-name** maps from the live UE4SS property tables
    (`UE4SS_ObjectDump.txt`; `CharacterInfo` lines 37306–37324, `PlayerInfo` 37669–37691) using the walk order
    already proven by the r99b engine-head walk chain, and cross-check against
