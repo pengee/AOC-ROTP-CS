@@ -196,17 +196,29 @@ public static class StoragePayloadEmitter
     {
         if (windowIdx == 3)
         {
-            byte[] single = BuildProcessed(ResourceStorageBind.CapturedObjId,
-                ResourceStorageBind.CapturedRandomizer, Kinds[3], [],
-                Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
-            if (totalBits != 5150)
-            {
-                throw new InvalidOperationException($"971 geometry {totalBits} != 5150");
-            }
-            return single;
+            return BuildCh19ResourceWindow(out totalBits);
         }
         return BuildWindowFrom(windowIdx, ContainerObj(block, Kinds[windowIdx].CapturedObj),
             Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
+    }
+
+    /// <summary>The ch19 ResourceStorage window content (the 971 push = 5,150 bits, bind triple,
+    /// no head). ALSO the reply to the client's <c>ServerRequestStorageData</c>: the genuine
+    /// capture's chSeq-985 re-push (t=+7268 ms, 3.35 s after the 959-971 burst, 1.4 s after the
+    /// client's request per the log) is BYTE-EXACT EQUAL to the 971 fragment (r101 oracle proof,
+    /// Oracle/PawnPostInitDeltaProbe.cs) - the server answers the request by re-pushing the
+    /// resource window verbatim. Delivered as a plain reliable ch19 bunch by
+    /// <see cref="PawnPostInitDeltaEmitter.BuildStorageReplyBunch"/>.</summary>
+    public static byte[] BuildCh19ResourceWindow(out int totalBits)
+    {
+        byte[] single = BuildProcessed(ResourceStorageBind.CapturedObjId,
+            ResourceStorageBind.CapturedRandomizer, Kinds[3], [],
+            Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
+        if (totalBits != 5150)
+        {
+            throw new InvalidOperationException($"971 geometry {totalBits} != 5150");
+        }
+        return single;
     }
 
     /// <summary>Build the fragments (3 + 5 + 4 bunches at the genuine geometry) sequenced from

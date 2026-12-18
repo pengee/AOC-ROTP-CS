@@ -305,6 +305,10 @@ namespace Aoc.GameServer.Net
         public bool Pkt78Emitted { get; set; }
         public bool ReactiveClientRestartSent { get; set; }
 
+        // r135: the reactive ServerRequestStorageData answer fired once (the genuine server
+        // re-pushed the pawn ResourceStorage exactly once per request; retransmit safety).
+        public bool StorageReplySent { get; set; }
+
         /// <summary>
         /// Initialize this session from a parsed HandshakePacket. Copies identity fields and
         /// extracts Intrepid custom extension data (CharId, Token, raw bytes) if present.

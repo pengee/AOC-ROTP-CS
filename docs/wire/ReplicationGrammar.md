@@ -634,6 +634,25 @@ never collide. `TargetStorage` is the minted container id on both channels (kind
 what the client's walk consumes, or `ReceivePropertiesForRPC` mismatches, that actor's field cache goes
 `bIncompatible`, and every later storage RPC on it is skipped silently.
 
+**The `ServerRequestStorageData` reply (r135, capture-timing proven 2026-12-18).** The client calls
+`ServerRequestStorageData(UItemStorageComponent*)` once per session on its client-opened pawn channel
+(21.4B, `PlayerCharacter` RPC - fixture ch78, `Debugging/output/client_rpc.json`; our runs already send
+it bit-parity). The capture's nine storage pushes walk three waves (per-packet timestamps now ride
+`storage-value-index.tsv`): ch19 kinds 0-3 at t=+3.9 s, ch3 kinds 0-3 at t=+6.6 s, then a NINTH push -
+**only the pawn ResourceStorage window again** (ch19 chSeq 985 at t=+7.3 s, pkt 773), byte-exact equal
+to the 971 push (r101 dup proof, `src/Aoc.GameServer.Tests/Oracle/PawnPostInitDeltaProbe.cs`). The genuine client log supplies the
+why: the first-wave pushes race its not-yet-created storage components ("TargetStorage does not exist
+on client yet! Replication race condition!!!" once per attempt) and the request is the recovery - the
+server's entire answer is the verbatim re-push of the resource window. Production reply:
+`GameServer.HandleGameData` decodes the FName head of EVERY reliable C→S bunch (the
+`UActorChannel::ReceivedRPC` form, §`docs/ida/TRACE - ch3 Command Dispatch` 8) and on the exact name
+match sends one plain reliable ch19 bunch with `StoragePayloadEmitter.BuildCh19ResourceWindow` content
+(`PawnPostInitDeltaEmitter.BuildStorageReplyBunch`, `ReliableDelivery` + `NextReliableChSeq(19)` - the
+r111h-proven mid-session mechanism), once per session. The bootstrap sparse-omit of pd985 (r101) is
+UNCHANGED - the reply is reactive, at the request, not a fourth spliced duplicate. Pins:
+`StorageReplyBunchTests` (law walk, plain-reliable header, and the generated value region vs BOTH
+captured bins).
+
 ## 3. V3 → Post-V3 Transition
 
 ### 3.1 PC ActorOpen verified topology

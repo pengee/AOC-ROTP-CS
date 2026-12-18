@@ -51,6 +51,25 @@ public static class PawnPostInitDeltaEmitter
         return bunches;
     }
 
+    /// <summary>The r135 (2026-12-18) STORAGE DATA REPLY: one PLAIN reliable ch19 bunch carrying
+    /// the ResourceStorage window verbatim (StoragePayloadEmitter.BuildCh19ResourceWindow, the
+    /// 971 content). THE LAW: the genuine server answers the client's ServerRequestStorageData
+    /// RPC (PlayerCharacter, sent once per session ~1.4 s after spawn while its storage
+    /// components race the push - "TargetStorage does not exist on client yet!" in the genuine
+    /// log) with exactly ONE re-push of the pawn's ResourceStorage window - capture chSeq 985
+    /// at t=+7268 ms (pkt 773), byte-exact equal to the tail's 971 push (r101 oracle proof).
+    /// Pre-r101 this bunch rode the spawn burst unconditionally (pd985) and its bind guid
+    /// resolved NULL then (r32); the bind is registered since the generative ch19 open, so the
+    /// client's dispatch now lands - and it is REACTIVE now, at the request, not a spliced
+    /// spawn-burst duplicate (the r101 sparse-omit stays the bootstrap baseline).</summary>
+    public static byte[] BuildStorageReplyBunch(ushort chSeq)
+    {
+        byte[] content = StoragePayloadEmitter.BuildCh19ResourceWindow(out int bits);
+        byte[] bunch = BuildPlainFragment(chSeq, content, bits);
+        EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19PawnDelta, bits + 46);   // + the bunch header (approx, pd986 law)
+        return bunch;
+    }
+
     /// <summary>A PLAIN reliable bunch on the open pawn channel (the pd986 bunch form:
     /// r29/r33 era, live-proven grammar — the pre-r101 pd985 replay dispatched its RPC).</summary>
     private static byte[] BuildPlainFragment(ushort chSeq, byte[] frag, int bits)

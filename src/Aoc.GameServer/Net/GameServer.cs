@@ -398,20 +398,47 @@ namespace Aoc.GameServer.Net
                     // movement flood remains filtered above.
                     if (bs.IsReliable)
                     {
-                        string rpcName = "";
-                        if (bs.Channel == 3 && FNameResolver.IsLoaded)
+                        string? rpcName = null;
+                        if (FNameResolver.IsLoaded)
                         {
+                            // r135: every ReceivedRPC bunch starts with the function FName
+                            // (TRACE §8 - UActorChannel::ReceivedRPC), on EVERY channel, so the
+                            // decode is channel-agnostic now: the pawn's ServerRequestStorageData
+                            // rides its client-opened actor channel (ch78 in the fixture, see
+                            // output/client_rpc.json), invisible to the old ch3-only probe.
                             try
                             {
                                 Ue5BitReader pr = new Ue5BitReader(payload, (int)bs.BunchDataBits);
-                                string? name = Ch3FNameDecoder.ReadRpcFName(ref pr);
-                                if (name != null) rpcName = $" rpc={name}";
+                                rpcName = Ch3FNameDecoder.ReadRpcFName(ref pr);
                             }
                             catch { /* diagnostics only */ }
                         }
 
+                        // THE STORAGE DATA REPLY (r135, capture-proven): the client calls
+                        // ServerRequestStorageData once per session (21.4B, pawn channel;
+                        // our runs already send it bit-parity - s1-cs-parity.md). The genuine
+                        // server's ONLY answer was one re-push of the pawn's ResourceStorage
+                        // window (capture ch19 chSeq 985 at +7268 ms, byte-exact equal to the
+                        // 971 push, PawnPostInitDeltaProbe oracle).
+                        if (rpcName == "ServerRequestStorageData"
+                            && clientSession.WorldBootstrapComplete
+                            && !clientSession.StorageReplySent)
+                        {
+                            clientSession.StorageReplySent = true;
+                            ushort sseq = clientSession.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
+                            byte[] reply = PawnPostInitDeltaEmitter.BuildStorageReplyBunch(sseq);
+                            ReliableDelivery.SendReliable(clientSession,
+                                pkt => SendPacket?.Invoke(clientSession, pkt),
+                                PawnPostInitDeltaEmitter.Channel, sseq, reply, Environment.TickCount64);
+                            Console.Error.WriteLine(
+                                $"[GameServer] >> STORAGE-REPLY r135 (ServerRequestStorageData from ch{bs.Channel} " +
+                                $"-> ch19 ResourceStorage re-push chSeq={sseq} {reply.Length}B) -> {clientSession.ClientKey}");
+                        }
+
                         Console.Error.WriteLine(
-                            $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} " + $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}{rpcName}");
+                            $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} "
+                            + $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}"
+                            + (rpcName is null ? "" : $" rpc={rpcName}"));
 
                         // ROUND 29f (2026-10-21i): the ServerTriggerAbility detector. The
                         // ability RPCs ride the PAWN channel as reliable bunches; the

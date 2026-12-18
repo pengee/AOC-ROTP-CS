@@ -347,12 +347,16 @@ the backlog is content, not plumbing:
    (default OFF). Store-driven values + the one arbitration boot.
 5. **Currencies** - visible, self-contained once they have a storage/container to ride.
 6. **Reply handlers for the enumerated C->S set** (`Debugging/output/s1-sent-rpc-histogram.md`):
-   `ServerRequestClientLoad`, `ServerRequestStorageData`, `ServerRequestNodeSummary` /
+   `ServerRequestClientLoad`, ~~`ServerRequestStorageData`~~ **DONE r135 (2026-12-18)** - the FName head of
+   every reliable C->S bunch is now decoded in `GameServer.HandleGameData` and `ServerRequestStorageData`
+   is answered with the capture's exact reply (one plain reliable ch19 re-push of the generative
+   ResourceStorage window; law + timing in `docs/wire/ReplicationGrammar.md` 2.9), `ServerRequestNodeSummary` /
    `ServerRequestCurrentSiegeSummary` / `ServerRequestAllNodeSiegeCooldowns`, `ServerSetPvpFlag`,
    `ServerSetEssentialCitizenshipWindowData`, `Server_RemoveLocaleFTUEs`,
    `ServerUpdateAccountCombatSettings`, `ServerClientIsReadyToPhaseIn`,
    `NotifyAntiCheatState` / `UnregisterWithEACServer`, plus `ServerMove` authority (12,820 calls in one log -
-   by volume the single biggest hole).
+   by volume the single biggest hole). The r135 name-decode is the shared substrate: every remaining
+   handler keys off the same decoded FName.
 7. Guild / social / FTUE components' content; `CharacterInGameSettings` on the PC (seen in the capture, never
    emitted, and the client keeps a dirty flag + `OnRep` for it).
 8. **Fix `PlayerStateSchema.cs` / `Debugging/aocplayerstate_repindex_map.json`** - both derived from

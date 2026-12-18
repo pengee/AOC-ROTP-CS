@@ -33,7 +33,7 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
 
     private readonly record struct Window(
         int Channel, int ChSeq, long Handle, int ValueBits, byte[] Payload,
-        StorageLawReader.Value Law, int Kind)
+        StorageLawReader.Value Law, int Kind, int PktIdx, uint TimestampMs)
     {
         public int ValueStart => Law.StartBit;
         public int Slots => Law.SlotCount;
@@ -52,6 +52,10 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
 
         var seen = new HashSet<(int, int, long)>();
         var windows = new List<Window>();
+        // The reassembler callback fires during Feed(), so the walk's current packet identity is
+        // threaded through these (storage pushes are matched against the client log's retry timing).
+        int curPktIdx = -1;
+        uint curTimestampMs = 0;
         var reasm = new PartialReassembler(
             region =>
             {
@@ -65,7 +69,7 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
                     ContentBlockReader.ContentBlock blk = b.Value;
                     if (blk.PayloadBits > 2_000 && blk.PayloadBytes is { Length: > 0 })
                     {
-                        Window? maybe = TryParseWindow(region.Channel, region.ChSeq, blk);
+                        Window? maybe = TryParseWindow(region.Channel, region.ChSeq, blk, curPktIdx, curTimestampMs);
                         if (maybe.HasValue && seen.Add((maybe.Value.Channel, maybe.Value.ChSeq, maybe.Value.ValueBits)))
                             windows.Add(maybe.Value);
                     }
@@ -76,6 +80,8 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
 
         foreach (ReplayPacket pkt in replay!.Packets)
         {
+            curPktIdx++;
+            curTimestampMs = pkt.TimestampMs;
             if (pkt.BunchBits == 0) continue;
             foreach (BunchChunk chunk in BunchFramingWalker.FramePacket(pkt))
                 reasm.Feed(chunk, pkt.Raw);
@@ -90,12 +96,14 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
                       + $"count is a u16 at value bit {StoragePayloadEmitter.StorageCountValueBit}");
         sb.AppendLine($"walked through StorageLawReader (the mirror of StoragePayloadEmitter.WriteValueRegion); "
                       + $"every window below passed it to the last bit");
-        sb.AppendLine($"\nstorage windows found = {windows.Count}");
-        sb.AppendLine("ch   chSeq   handle kind  slots  items  valueBits   lawBits  surplus  Dimension      TargetStorage");
+        uint baseMs = replay.Packets.Count > 0 ? replay.Packets[0].TimestampMs : 0;
+        sb.AppendLine($"\nstorage windows found = {windows.Count} (tMs = packet timestamp - first packet, ms; "
+                      + $"genuine log: first payload push raced at T+0, ServerRequestStorageData 1.4 s later)");
+        sb.AppendLine("ch   chSeq   handle kind  slots  items  valueBits   lawBits  surplus  Dimension      tMs      TargetStorage");
         foreach (Window w in windows.OrderBy(w => w.Kind).ThenBy(w => w.Channel).ThenBy(w => w.ChSeq))
             sb.AppendLine($"{w.Channel,-4} {w.ChSeq,-7} {w.Handle,6} {w.Kind,4} {w.Slots,6} {w.Items,6} "
                           + $"{w.ValueBits,10} {w.LawBits,10} {w.Surplus,8}  ({w.Law.DimX:0.#},{w.Law.DimY:0.#})  "
-                          + $"{w.Law.Obj}|{w.Law.ServerId}|{w.Law.Randomizer:X8}");
+                          + $"{w.TimestampMs - baseMs,-8} {w.Law.Obj}|{w.Law.ServerId}|{w.Law.Randomizer:X8}");
 
         // The law IS the assertion: nothing may sit outside the tiled fields.
         Assert.NotEmpty(windows);
@@ -135,7 +143,8 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
 
         // Raw bit-packed value regions for offline analysis (LSB-first, exactly as Ue5BitReader reads them).
         var index = new StringBuilder(
-            "file\tchannel\tchSeq\thandle\tkind\tvalueBits\tslots\titems\tnodeStartInValue\tsurplus\tdimension\ttargetStorage\n");
+            "file\tchannel\tchSeq\thandle\tkind\tvalueBits\tslots\titems\tnodeStartInValue\tsurplus\tdimension"
+            + "\ttargetStorage\tpktIdx\ttMs\n");
         foreach (Window w in windows)
         {
             string binPath = ResolveOutput($"storage-value-ch{w.Channel}-{w.ChSeq}.bin");
@@ -149,7 +158,7 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
             index.AppendLine($"{Path.GetFileName(binPath)}\t{w.Channel}\t{w.ChSeq}\t{w.Handle}\t{w.Kind}\t"
                              + $"{w.ValueBits}\t{w.Slots}\t{w.Items}\t{StoragePayloadEmitter.NodesStartValueBits}\t"
                              + $"{w.Surplus}\t{w.Law.DimX:0.#}x{w.Law.DimY:0.#}\t"
-                             + $"{w.Law.Obj}|{w.Law.ServerId}|{w.Law.Randomizer}");
+                             + $"{w.Law.Obj}|{w.Law.ServerId}|{w.Law.Randomizer}\t{w.PktIdx}\t{w.TimestampMs - baseMs}");
         }
         File.WriteAllText(ResolveOutput("storage-value-index.tsv"), index.ToString());
         output.WriteLine($"wrote {windows.Count} raw value bins + storage-value-index.tsv");
@@ -157,7 +166,8 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
 
     /// <summary>Head-decodes a content block as a storage payload and walks its value through the law
     /// reader (which asserts the whole structure). Null when the block is not a storage payload.</summary>
-    private static Window? TryParseWindow(int channel, int chSeq, ContentBlockReader.ContentBlock blk)
+    private static Window? TryParseWindow(int channel, int chSeq, ContentBlockReader.ContentBlock blk,
+                                          int pktIdx, uint timestampMs)
     {
         byte[] p = blk.PayloadBytes!;
         int bits = blk.PayloadBits;
@@ -178,7 +188,7 @@ public sealed class StorageOccupiedNodesDiag(ITestOutputHelper output)
                     10341546 => 0, 10341548 => 1, 10341550 => 2, 10341556 => 3, _ => -1,
                 };
                 if (kind < 0) continue;
-                return new Window(channel, chSeq, handle, (int)valueBits!.Value, p, v, kind);
+                return new Window(channel, chSeq, handle, (int)valueBits!.Value, p, v, kind, pktIdx, timestampMs);
             }
             catch (Exception)
             {
