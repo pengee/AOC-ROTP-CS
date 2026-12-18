@@ -1,4 +1,4 @@
-// P2 Phase C (2026-10-05/06): the appearance emitter tests. The appearance block =
+﻿// P2 Phase C (2026-10-05/06): the appearance emitter tests. The appearance block =
 // [1][0] + full128 SubGUID + [bStablyNamed=1] + SIP(payloadBits) + the IDA-pinned
 // terminator-envelope property section (v2, 2026-10-06: [1][SIP 65][4B][u16 32][32 zeros]
 // [SIP 0][4B]; the v1 raw morph array caused the live Handle=20 disconnect). Tests: the
@@ -222,15 +222,16 @@ namespace Aoc.GameServer.Tests
     [Fact]
     public void Chain_OpenExports_RegisterStorageSubObjects_AndRideTheLawTail()
     {
-        // G5 (r106): the wrapper chain = fragA (14-entry export head) + the region bunches +
-        // the 24-bunch law tail (W1 3 + W2 4 + W3 4 + the 971 push + component 12). The
+        // G5 (r106) -> r134: the wrapper chain = fragA (14-entry export head) + the region bunches +
+        // the law tail = the four storage windows (W1 4 + W2 5 + W3 4 + the 2-bunch 971 push = 15) +
+        // component 12 (LawTailLayout). The
         // captured-layout remap-anchor and TypeId-survival asserts retired with the replay;
         // the session-form geometry is pinned bit-exact by Ch19WrapperEmitterTests W2.
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
         (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         List<byte[]> bunches = [.. openBunches, .. tailBunches];
-        Assert.Equal(24, tailBunches.Count);
-        Assert.Equal(openBunches.Count + 24, bunches.Count);
+        Assert.Equal(LawTailLayout.TailBunches, tailBunches.Count);
+        Assert.Equal(openBunches.Count + LawTailLayout.TailBunches, bunches.Count);
 
         // The open head: pme=1 declared (the 2026-10-08d law) and partial-initial.
         Ue5BitReader r = new Ue5BitReader(bunches[0], bunches[0].Length * 8);
@@ -254,35 +255,37 @@ namespace Aoc.GameServer.Tests
             Assert.NotEqual(0ul, eOut.ObjectId);
         }
 
-        // The law tail: partial-initial heads at 0/3/7 (the storage windows) and 12 (the
-        // component chunk, the only pme bunch in the tail); partial-finals at 2/6/10/23;
-        // the 971 push (index 11) is the one full non-partial reliable bunch.
-        for (int i = 0; i < 24; i++)
+        // The law tail (r134 layout): W1 0..3, W2 4..8, W3 9..12 (each head = a 0-bit initial, the
+        // genuine partial law), the two-bunch 971 ResourceStorage push at 13/14 (the ONLY non-partial
+        // bunches), then the 12-bunch component chunk 15..26 whose head is the tail's only pme bunch.
+        for (int i = 0; i < tailBunches.Count; i++)
         {
             Ue5BitReader rt = new Ue5BitReader(tailBunches[i], tailBunches[i].Length * 8);
             ParsedBunch? tb = PacketParser.ParseBunchHeader(ref rt, tailBunches[i].Length * 8, enforceChannelCap: false);
             Assert.NotNull(tb);
             Assert.True(tb!.IsReliable);
-            if (i == 11)
+            if (i is 13 or 14)
             {
                 Assert.False(tb.IsPartial);
                 continue;
             }
             Assert.True(tb.IsPartial);
-            Assert.Equal(i is 0 or 3 or 7 or 12, tb.PartialInitial);
-            Assert.Equal(i is 2 or 6 or 10 or 23, tb.PartialFinal);
-            Assert.Equal(i == 12, tb.HasPackageMapExports);
+            int componentHead = LawTailLayout.StorageBunches;
+            Assert.Equal(i is 0 or 4 or 9 || i == componentHead, tb.PartialInitial);
+            Assert.Equal(i is 3 or 8 or 12 || i == tailBunches.Count - 1, tb.PartialFinal);
+            Assert.Equal(i == componentHead, tb.HasPackageMapExports);
         }
-        output.WriteLine($"chain = {openBunches.Count} open + 24 law-tail bunches; fragA registers the 14 exports");
+        output.WriteLine($"chain = {openBunches.Count} open + {tailBunches.Count} law-tail bunches; "
+                         + "fragA registers the 14 exports");
     }
 
         /// <summary>
         /// 2026-10-10g -> G5 (r106): the 972 fragment is the GENERATIVE pInit export head
         /// (ComponentChainEmitter.WritePInitExportHead, r95 - a bit-exact re-encode of the
         /// captured 8-export bundle with the MINTED component ids). In the generative stream
-        /// the tail = 24 bunches (W1 3 + W2 4 + W3 4 + 971 + component 12), so the 972 head
-        /// is tail index 12 = bunch 2 + 12 = 14. The eight-entry table + checksums below are
-        /// the same law; the remap machinery it replaced is gone.
+        /// the tail = the storage windows + component 12 (LawTailLayout), so the 972 head is the
+        /// first component bunch. The eight-entry table + checksums below are the same law; the
+        /// remap machinery it replaced is gone.
         /// </summary>
         [Fact]
         public void Chain_Tail972_ExportBundle_LandsInPawnGuidSpace()
@@ -291,9 +294,10 @@ namespace Aoc.GameServer.Tests
             (List<byte[]> openBunches, List<byte[]> tailBunches) = AppearanceChainEmitter.BuildChain(block, profile, 853);
             List<byte[]> bunches = [.. openBunches, .. tailBunches];
 
-            // The 972 pInit head = tail index 12 = bunch 2 + 12 = 14 (G5 layout).
-            Ue5BitReader r = new Ue5BitReader(bunches[14], bunches[14].Length * 8);
-            ParsedBunch? frag = PacketParser.ParseBunchHeader(ref r, bunches[14].Length * 8, enforceChannelCap: false);
+            // The 972 pInit head = the first component bunch (open + the storage prefix).
+            int headIdx = LawTailLayout.FirstComponentBunch(openBunches.Count);
+            Ue5BitReader r = new Ue5BitReader(bunches[headIdx], bunches[headIdx].Length * 8);
+            ParsedBunch? frag = PacketParser.ParseBunchHeader(ref r, bunches[headIdx].Length * 8, enforceChannelCap: false);
             Assert.NotNull(frag);
             Assert.True(frag!.HasPackageMapExports);
 

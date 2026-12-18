@@ -1,4 +1,4 @@
-// r97 (P6-c increments 3e + 3d) oracles: the generative AbilityComponent and BaseCharacterInfo
+﻿// r97 (P6-c increments 3e + 3d) oracles: the generative AbilityComponent and BaseCharacterInfo
 // blocks inside the ch19 972-983 window.
 //   Ability (window [9,000..23,038), 14,038 bits): stably header on the MINTED
 //     block.AbilityComponent; payload = the KnownAbilities delta walk (v81b-anchored: all 235
@@ -216,8 +216,8 @@ public class AbilityBaseCharSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -236,8 +236,8 @@ public class AbilityBaseCharSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -256,8 +256,8 @@ public class AbilityBaseCharSwapTests
         (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
-        byte[] allWin = MergeTail(tailAll, 12, tailAll.Count - 12, out _);
+        byte[] refWin = MergeTail(tailRef, LawTailLayout.StorageBunches, tailRef.Count - LawTailLayout.StorageBunches, out _);
+        byte[] allWin = MergeTail(tailAll, LawTailLayout.StorageBunches, tailAll.Count - LawTailLayout.StorageBunches, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(allWin));
     }
 

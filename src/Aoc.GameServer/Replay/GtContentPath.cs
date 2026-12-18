@@ -165,9 +165,18 @@ namespace Aoc.GameServer.Replay
         /// reflects actor roots created by the group's OWN final bunch, which would
         /// wrongly suppress the SNA trial for single-packet groups.
         /// </param>
+        /// <param name="exportSink">
+        /// When non-null, receives every NetGUID export entry the client registers for this bunch
+        /// (the <c>ReceiveNetGUIDBunch</c> section, in wire order): once per entry with its GUID, and
+        /// again for <c>hasPath</c> entries with <c>Path</c> resolved (the client's own
+        /// <c>RegisterNetGUIDFromPath_Client</c> pair, entry-before-outer). Sweep S1b (2026-12-17) uses
+        /// this to name channels straight from the capture bytes and cross-check against the client's
+        /// logged paths (<c>Debugging/output/s1-log-channel-map.tsv</c>).
+        /// </param>
         public static (List<GtBunchRecord> Bunches, List<GtBlockRecord> Blocks) WalkPacket(
             ReplayPacket pkt, HashSet<int>? actorChannels = null,
-            Dictionary<(int Channel, int BunchIdx), bool>? actorBeforeOut = null)
+            Dictionary<(int Channel, int BunchIdx), bool>? actorBeforeOut = null,
+            Action<int, ContentBlockReader.NetworkGuid>? exportSink = null)
         {
             var bunches = new List<GtBunchRecord>();
             var blocks = new List<GtBlockRecord>();
@@ -240,7 +249,7 @@ namespace Aoc.GameServer.Replay
                 if (hasExports)
                 {
                     int stripped = PartialReassembler.StripExportSection(
-                        pkt.Raw, contentStart, contentStart + declaredBDB, null, ch);
+                        pkt.Raw, contentStart, contentStart + declaredBDB, exportSink, ch);
                     if (stripped > 0)
                     {
                         contentStart += stripped;
@@ -670,7 +679,9 @@ namespace Aoc.GameServer.Replay
         /// re-decode: partial fragments' content (BDB − exportBits) is buffered per channel
         /// and each closed group's merged content is walked once (client sub_3F32E00 model).
         /// </summary>
-        public static List<GtPacketWalk> WalkReplay(ReplayData replay, GtMergedResult? merged = null)
+        public static List<GtPacketWalk> WalkReplay(
+            ReplayData replay, GtMergedResult? merged = null,
+            Action<int, ContentBlockReader.NetworkGuid>? exportSink = null)
         {
             var walks = new List<GtPacketWalk>();
             var actorChannels = new HashSet<int>();
@@ -690,7 +701,7 @@ namespace Aoc.GameServer.Replay
             {
                 ReplayPacket pkt = replay.Packets[i];
                 if (pkt.BunchBits == 0) continue;
-                (List<GtBunchRecord> bs, List<GtBlockRecord> bks) = WalkPacket(pkt, actorChannels, actorBefore);
+                (List<GtBunchRecord> bs, List<GtBlockRecord> bks) = WalkPacket(pkt, actorChannels, actorBefore, exportSink);
                 walks.Add(new GtPacketWalk(i, bs, bks));
 
                 if (merged is null) continue;

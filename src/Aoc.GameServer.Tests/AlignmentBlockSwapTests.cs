@@ -1,4 +1,4 @@
-// r94 (P6-c increment 2d) oracles: the generative AlignmentComponent block inside the ch19
+﻿// r94 (P6-c increment 2d) oracles: the generative AlignmentComponent block inside the ch19
 // 972-983 window. Stably-named header (the 972 pInit entry registers "AlignmentComponent";
 // the minted block.AlignmentComponent is registered by the ch4 pawn opens) + walk chain
 // visit 4 = a TMap delta: [u32 added=4] + 4 x [design key 64][u32 flag=1][FGuid 128]
@@ -132,8 +132,8 @@ public class AlignmentBlockSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -152,8 +152,8 @@ public class AlignmentBlockSwapTests
         (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
-        byte[] allWin = MergeTail(tailAll, 12, tailAll.Count - 12, out _);
+        byte[] refWin = MergeTail(tailRef, LawTailLayout.StorageBunches, tailRef.Count - LawTailLayout.StorageBunches, out _);
+        byte[] allWin = MergeTail(tailAll, LawTailLayout.StorageBunches, tailAll.Count - LawTailLayout.StorageBunches, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(allWin));
     }
 

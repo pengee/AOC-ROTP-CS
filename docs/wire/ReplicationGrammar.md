@@ -1,4 +1,4 @@
-# Replication Grammar – AOC-ROTP-CS
+﻿# Replication Grammar – AOC-ROTP-CS
 
 > **Status:** CONFIRMED (2026-08-12 Phase A; re-synced 2026-08-13; pawn topology §3.3 added 2026-08-15; post-SNA reader trace §2/§3 re-synced 2026-08-24 — see `evidence/2026-08-23_postSNA_trace.md`).
 > **Evidence:** IDA decompiles (`sub_3F2C340`, `sub_3F2DA40`, `sub_3F2F820`,
@@ -14,6 +14,14 @@
 
 ## Superseded
 
+- **"Storage window law: `valueBits = 837 + 89 x SlotCount`, an empty `FItemStorageNode` = 89 zero
+  bits, container slot counts 140/166/200/48, 14 item records in the Equipment window"** (the r85
+  "grid law", recorded in `docs/archive/STATUS-round-log-r131.md` and used by `StoragePayloadEmitter`
+  until r133) - SUPERSEDED 2026-12-17 by **section 2.9**. The r85 TOTALS were right; the LENS was 1 bit
+  short: the array count is a **u16 at value bit 676** and the two "pinned" u32 reads at body+64 /
+  body+546 straddled `[1b presence][u16 count]`, which doubled every slot count and halved the node
+  width. Honest widths: nodes 178 (empty) / 1273 (occupied), slots 70/83/100/24, 13 items, and the
+  item interior is a fixed 1,095-bit native record.
 - **Per-property `SIP(NumPayloadBits)` / "Both converge at SIP(NumPayloadBits)"**
   (§4.1/§4.2, and the block-level `ReadSip(vtable+408)` label in §2.2) — corrected
   2026-09-14 from the `sub_3F2DC60` + `sub_3F2DA40` disassemblies: BOTH NumPayloadBits
@@ -546,6 +554,85 @@ prelude command-1 value; the AlignmentContainer schema; WHICH blocks take the ch
 (morph) vs the changelist form (972); the live Int64 thunk slot (the stale IDB points it
 at the 4-byte reader — the ord-4 read = 64b live-proven, so the live chain path reads
 i64 as 8 bytes, but the stale-IDB caveat stands for other paths).
+
+
+### 2.9 The `ClientReceiveStoragePayload` value law - `FItemStorageData` (property-narration pinned 2026-12-17; capture re-encode proven)
+
+**Evidence.** The v81d x64dbg property-narration trace of the client's OWN RPC parameter deserializer
+(`ClientLogs/x64dbg_TraceExecLogger_v81d_prop_narration_11.12.txt`, RPC `fn=119669` groups at lines
+12339 / 13389 / 14324 / 15436) narrates every field width of the captured storage windows;
+`Debugging/item_interior_model.py` proves the item-interior model below covers every set bit of all 13
+captured records; `ItemStorageLawTests` re-encodes every captured window (both channels, all four
+containers) through the production writer and requires BIT equality; and `StorageOccupiedNodesDiag`
+walks all nine captured windows with the same law reader at surplus 0
+(`src/Aoc.GameServer.Tests/StorageLawReader.cs` is that reader - the writer's mirror, and the owner of
+these facts in test form). Field lists cross-checked against
+`AOC-ROTP/docs/aoc-sdk/CppSDK/SDK/GameSystemsPlugin_structs.hpp` :11563 `FItemInstance`, :11623
+`FItemStorageNode`, :17677 `FItemStorageData`.
+
+```
+value = [1b has-value][TargetStorage FGuid 4xu32][1b ContainerName has][i32 len]   // len 0 -> "" is READ, no chars
+        [f32 MaximumWeight][i32 MaximumItems][1b bLootFountainOnDeath]
+        [f32 ItemDropOnDestructionPercent][f32 MaximumItemsToDropPercent]
+        [FVector MinimumImpulse 3x64][FVector MaximumImpulse 3x64][1b bRandomizeAngular]
+        [u16 Storage array count]
+        [Storage count x FItemStorageNode]
+        [1b bClientRetrieveOnly][FVector2D Dimension 2x64][u16 OverrideMatrix count]
+
+node  = [1b has-item]([1095b FItemInstance])[i32 Slot][FGuid TransactionIDLock 4xu32]
+        [1b bCheckItemLootPermission][u16 ItemLootPermission count]                 // 178 empty / 1273 occupied
+```
+
+So **`valueBits = 837 + 178 x SlotCount + 1095 x nItems`**, with the fixed head 692 bits (the node array
+starts at **value bit 692**, the count u16 at **676**) and the tail 145 bits. `MaximumItems` equals the
+array count in every captured window and `Slot` equals the node index. Two width traps each cost a
+pass: `FVector`/`FVector2D` ride as **doubles** (LWC) while `f32` scalars stay 32-bit, and the array
+counts are **u16** even though the SDK fields are `TArray` (u32-shaped in memory).
+
+Every captured window tiles with **zero surplus** (`Debugging/output/storage-value-index.tsv`):
+
+| kind | container | TargetStorage | slots | items | valueBits (ch3 / ch19) | tail `Dimension` |
+|---|---|---|---|---|---|---|
+| 0 | `BackpackComponent` | 10341546 | 70 | 0 | 13,297 (999 / 959) | (0,0) |
+| 1 | `EquipmentComponent` | 10341548 | 83 | **13** | 29,846 (1002 / 962) | (0,0) |
+| 2 | `QuestStorageComponent` | 10341550 | 100 | 0 | 18,637 (1007 / 967) | (0,0) |
+| 3 | `ResourceStorageComponent` | 10341556 | 24 | 0 | 5,109 (1012 / 971, 985) | **(6,4)** |
+
+The 24-slot resource grid is the only window in the capture with a non-zero tail field: `Dimension =
+(6,4)`, the grid size the client lays out. `StoragePayloadEmitter.DimXFor/DimYFor` carry it per kind.
+
+**The item interior is NATIVE, not a property walk.** The narration sees one opaque 1,096-bit read per
+occupied node (no LEAF/ELEM events inside it), so the record is pinned by model + re-encode - the same
+standing as the §2.7 morph bulk (law M1):
+
+```
++0    i64 RecordId        the DESIGN-DATA record id of the item definition (the 0x5429E4..0x5429E9
+                          family - the same id space as the action bar's AbilityId and the Leveling
+                          design maps). NOT a NetGUID: nothing to mint, nothing to export.
++64   u32 0x202           format tag, identical in all 13 rows (semantics OPEN; emitted verbatim)
++96   u32 0
++128  f32                 captured 0.0 / 11.0 / 12.0 / 38.0 (durability-or-charges, OPEN)
++160  u32 0
++192  FGuid               the per-instance guid
++320  FDateTime           creation stamp - identical in all 13 rows (the fixture's character creation)
++384  u64 0     +448 u64 0     +512 bit 0
++513  FGuid               the SAME instance guid again (the wire carries it twice)
++641  FDateTime           the SAME stamp again
++705..1094                all zero (the remaining FItemInstance leaves - Quality / EnchantmentLevel /
+                          TemperingValue / SocketedGems / bIsStolen / Persisted* / SynchronizedTimestamp;
+                          the per-field split of the zero tail is OPEN and irrelevant to emission)
+```
+
+**Emission.** `StoragePayloadEmitter.WriteValueRegion` writes this law; `ItemStorageTable` holds the
+rows: the captured 13-row Equipment set (slots 1,2,5,6,15,16,17,23,26,29,33,35,38 - record ids and the
+`+128` f32 transcribed from the capture, the same standing as `ActionbarSlotTable`) plus a 3-row
+starting backpack (the fixture's own bag was empty, so those three are design rows placed to fill the
+grid). Instance guids are NEVER captured: `ItemStorageTable.Mint` derives them from the minted
+container object id + kind + slot, so a character always re-sends the same items and two characters
+never collide. `TargetStorage` is the minted container id on both channels (kind 3 keeps the r40
+`ResourceStorageBind` id). The r82 length trap still governs: the declared `valueBits` must be exactly
+what the client's walk consumes, or `ReceivePropertiesForRPC` mismatches, that actor's field cache goes
+`bIncompatible`, and every later storage RPC on it is skipped silently.
 
 ## 3. V3 → Post-V3 Transition
 

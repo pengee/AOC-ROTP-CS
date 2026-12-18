@@ -1,4 +1,4 @@
-// r122c (run-B mage postmortem, 2026-12-09): THE FRAGMENT-ROLE LAW regression.
+﻿// r122c (run-B mage postmortem, 2026-12-09): THE FRAGMENT-ROLE LAW regression.
 // The mage profile grows the ch19 972-983 component window from the Bard anchor 82,444b
 // (12 fragments = the captured topology's row count) to 92,989b = 13 fragments. The old
 // role lookup indexed the 12-row table POSITIONALLY (win[s == last ? 11 : min(s, 11)]),
@@ -100,10 +100,10 @@ public class MageComponentWindowRoleLawTests : IDisposable
             (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
             (List<byte[]> _, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-            // Bard: 24 tail bunches (3+4+4+1+12); mage: the component chunk grows to 13.
-            Assert.Equal(25, tail.Count);
+            // Bard: 27 tail bunches (4+5+4+2+12); mage: the component chunk grows to 13.
+            Assert.Equal(28, tail.Count);
 
-            var chunk = tail.Skip(12).Select(Header).ToList();
+            var chunk = tail.Skip(LawTailLayout.StorageBunches).Select(Header).ToList();
             Assert.Equal(13, chunk.Count);
 
             int expectedTotal = 82_444 - ComponentChainEmitter.AbilityBlockBits + mage.AbilityBlockBits;
@@ -158,8 +158,8 @@ public class MageComponentWindowRoleLawTests : IDisposable
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
         (List<byte[]> _, List<byte[]> tail) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        Assert.Equal(24, tail.Count);
-        var chunk = tail.Skip(12).Select(Header).ToList();
+        Assert.Equal(LawTailLayout.TailBunches, tail.Count);
+        var chunk = tail.Skip(LawTailLayout.StorageBunches).Select(Header).ToList();
         Assert.Equal(12, chunk.Count);
 
         int sum = 0;
@@ -176,6 +176,6 @@ public class MageComponentWindowRoleLawTests : IDisposable
             Assert.Equal(s == 0, h.HasPackageMapExports);
             Assert.Equal(s == 0 ? 4_209 : s == chunk.Count - 1 ? 2_075 : 7_616, bits);
         }
-        Assert.Equal(82_444, sum);
+        Assert.Equal(LawTailLayout.ComponentRegionBits, sum);
     }
 }

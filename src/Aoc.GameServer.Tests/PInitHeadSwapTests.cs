@@ -1,4 +1,4 @@
-// r95 (P6-c increment 3a) oracles: the generative pInit export head of the ch19 972-983
+﻿// r95 (P6-c increment 3a) oracles: the generative pInit export head of the ch19 972-983
 // component window - window bits [0..4,209), the LAST capture-derived region of the head
 // bunch. The r95 full decode (Debugging walk reusing the IDA-confirmed sub_42740F0 grammar
 // from s2_decode_export_full.py): [bit0=0][NumGUIDs=8 u32][8 recursive entries] consuming
@@ -176,8 +176,8 @@ public class PInitHeadSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -196,8 +196,8 @@ public class PInitHeadSwapTests
         (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
-        byte[] allWin = MergeTail(tailAll, 12, tailAll.Count - 12, out _);
+        byte[] refWin = MergeTail(tailRef, LawTailLayout.StorageBunches, tailRef.Count - LawTailLayout.StorageBunches, out _);
+        byte[] allWin = MergeTail(tailAll, LawTailLayout.StorageBunches, tailAll.Count - LawTailLayout.StorageBunches, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(allWin));
     }
 

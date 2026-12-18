@@ -1,4 +1,4 @@
-// r90 (P6-c increment 1) oracles: the generative StatsComponent block inside the ch19 972-983
+﻿// r90 (P6-c increment 1) oracles: the generative StatsComponent block inside the ch19 972-983
 // component window. Grammar = the r90 crack (STATUS round 90 — IDA sub_33BF980/sub_33CD100 +
 // the r89 live client trace 'Read NumChanged: 7' / 'New. ID: N. New Element!'):
 //   block  = [bHasRepLayout=0][bIsActor=0][FGuid 128][bStablyNamed=1][SIP(payloadBits)]
@@ -249,8 +249,8 @@ public class StatsStreamEmitterTests
         // The r90 block is the capture's payload re-encoded from the op tables, and the remap
         // rewrites the same header guid the same way — so the swapped window must be BIT-IDENTICAL
         // to the remapped verbatim window (the r89 sparse block differed; r90 is exact).
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -279,14 +279,14 @@ public class StatsStreamEmitterTests
             ushort seq = (ushort)h.CheckSequence;
             Assert.Equal(prev is null ? seq : (ushort)(prev + 1), seq);   // contiguous, baked-seq law
             prev = seq;
-            if (idx < 12) { continue; }   // window starts at the 13th tail bunch (959/962/967/971 before)
+            if (idx < LawTailLayout.StorageBunches) { continue; }   // the storage windows precede the chunk
 
             Assert.True(h.IsReliable);
             Assert.True(h.IsPartial);
         }
         // The swapped window keeps the capture's 12-bunch shape (the r90 block is the same size
         // as the captured one): head = pInit + pme, final = pFinal, cont in between.
-        int winIdx = tailOn.Count - 12;
+        int winIdx = tailOn.Count - LawTailLayout.ComponentBunches;
         (ParsedBunch head, _, int headBits) = Extract(tailOn[winIdx]);
         Assert.Equal(4209, headBits);
         Assert.True(head.PartialInitial);

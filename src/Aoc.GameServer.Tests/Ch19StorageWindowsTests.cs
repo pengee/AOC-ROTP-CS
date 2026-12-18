@@ -1,4 +1,4 @@
-// r82 (P6-a) walk oracle: the three ch19 PAWN-channel storage windows (tail chSeq 959/962/967)
+﻿// r82 (P6-a) walk oracle: the three ch19 PAWN-channel storage windows (tail chSeq 959/962/967)
 // generative. Grammar = the P4a envelope in PAWN space: ActorRootNoRepLayout [0][1] + SIP(blockBits)
 // + SerializeInt(108, 128) + SIP(valueBits) + [1][minted TargetStorage triple][FItemStorageData grid]
 // with the value lenses/pins IDENTICAL to ch3. The handle read tiles 7 bits (vs the PC h237's 10) -
@@ -12,6 +12,7 @@ using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.GameServer.Replay;
 using Aoc.GameServer.Wire;
+using Aoc.GameServer.World;
 using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -51,10 +52,10 @@ public class Ch19StorageWindowsTests
         => Assert.Equal(bits, Ue5BitWriter.SerializeIntBitCount(handle, max));
 
     [Theory]
-    [InlineData(0, 140u, 140u, 13338)]     // 959 Backpack:    513 + 7616 + 5722
-    [InlineData(1, 166u, 166u, 15652)]     // 962 Equipment:   r85 LAW length (837+89x166), 4 bunches
-    [InlineData(2, 200u, 200u, 18694)]     // 967 QuestStorage:545 + 7616*2 + 3462
-    public void Ch19_Window_Grammar_TilesEveryBit(int windowIdx, uint f1, uint f2, int processedBits)
+    [InlineData(0, 16_639)]     // 959 Backpack:    513 head + 16,639 (70 nodes + the 3 bag items)
+    [InlineData(1, 29_903)]     // 962 Equipment:   521 head + 29,903 = the captured 5-bunch window
+    [InlineData(2, 18_694)]     // 967 QuestStorage:545 + 18,694 (100 empty nodes)
+    public void Ch19_Window_Grammar_TilesEveryBit(int windowIdx, int processedBits)
     {
         PlayerNetGuidBlock block = MakeSpawn().Block;
         byte[] buffer = StoragePayloadEmitter.BuildCh19Window(block, windowIdx, out int bits);
@@ -74,7 +75,7 @@ public class Ch19StorageWindowsTests
         uint handle = r.ReadSerializeInt(StoragePayloadEmitter.Ch19HandleSpaceMax);
         Assert.Equal(StoragePayloadEmitter.Ch19StoragePayloadHandle, handle);   // h108, 7 bits
         ulong valueBits = r.ReadSip()!.Value;
-        Assert.Equal(windowIdx == 0 ? 13297u : windowIdx == 1 ? 15611u : 18637u, valueBits);
+        Assert.Equal((ulong)StoragePayloadEmitter.ValueBitsFor(windowIdx), valueBits);
 
         Assert.Equal(1, r.ReadBit());                       // TargetStorage flag
         ulong objLo = r.ReadUInt32(), objHi = r.ReadUInt32(), srv = r.ReadUInt32(), rnd = r.ReadUInt32();
@@ -86,22 +87,13 @@ public class Ch19StorageWindowsTests
         Assert.Equal(60u, srv);
         Assert.Equal(SpawnEmitters.RandomHash(expected), rnd);
 
-        int body = r.Position;
-        Assert.Equal(1u, r.ReadUInt32());                   // ContainerName len ("" incl NUL)
-        Assert.Equal(0u, r.ReadUInt8());
-        r.Position = body + StoragePayloadEmitter.F1Offset;
-        Assert.Equal(f1, r.ReadUInt32());
-        r.Position = body + StoragePayloadEmitter.F2Offset;
-        Assert.Equal(f2, r.ReadUInt32());
-
-        Assert.Equal(body - 129 + (long)valueBits, (long)processedBits);
-        for (int i = body + 40; i < processedBits; i++)     // the fresh-character zero grid
-        {
-            bool isPin = (i >= body + StoragePayloadEmitter.F1Offset && i < body + StoragePayloadEmitter.F1Offset + 32)
-                      || (i >= body + StoragePayloadEmitter.F2Offset && i < body + StoragePayloadEmitter.F2Offset + 32);
-            if (isPin) { continue; }
-            Assert.Equal(0, (stream[i >> 3] >> (i & 7)) & 1);
-        }
+        // the r133 value law walks the whole region (r.Position is 129 past the value start here)
+        r.Position -= 129;
+        StorageLawReader.Value v = StorageLawReader.ReadValue(ref r, (int)valueBits);
+        Assert.Equal(expected, v.Obj);
+        Assert.Equal(StoragePayloadEmitter.SlotCountFor(windowIdx), v.SlotCount);
+        Assert.Equal(StoragePayloadEmitter.ItemCountFor(windowIdx), v.Items.Length);
+        Assert.Equal((long)processedBits, (long)v.StartBit + (long)valueBits);   // the value ends the window
     }
 
     [Theory]
@@ -166,12 +158,16 @@ public class Ch19StorageWindowsTests
         (PlayerNetGuidBlock block, SpawnProfile profile) = MakeSpawn();
         (List<byte[]> open, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        // Emitted layout: W1 0..2, W2 3..6, W3 7..10, 971 11, the 972-983 component chunk
-        // 12..23 (pInit 4,209 head + 7,616b units + 2,075 remainder).
-        Assert.Equal(24, tailOn.Count);
+        // Emitted layout (law-derived, LawTailLayout): W1 0..3, W2 4..8, W3 9..12, the 971 push 13..14,
+        // the 972-983 component chunk 15..26 (pInit 4,209 head + 7,616b units + 2,075 remainder). The
+        // r133/r134 item records made W1 3 -> 4 and W2 4 -> 5 bunches; the component chunk is unchanged.
+        int[] startOf = new int[4];
+        for (int k = 0, acc = 0; k < 4; k++) { startOf[k] = acc; acc += StoragePayloadEmitter.Ch19WindowSplit(k).Length; }
+        Assert.Equal(LawTailLayout.TailBunches, tailOn.Count);
 
         // The generative windows concatenate back to the emitter's buffers bit-exactly.
-        foreach ((int win, int start, bool partial) in new[] { (0, 0, true), (1, 3, true), (2, 7, true), (3, 11, false) })
+        foreach ((int win, int start, bool partial) in new[]
+                 { (0, startOf[0], true), (1, startOf[1], true), (2, startOf[2], true), (3, startOf[3], false) })
         {
             byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits);
             int[] split = StoragePayloadEmitter.Ch19WindowSplit(win);
@@ -203,7 +199,7 @@ public class Ch19StorageWindowsTests
         }
 
         // The component chunk rides its export section (the pInit head) after the 971 push.
-        (ParsedBunch h972On, _, _) = Extract(tailOn[12]);
+        (ParsedBunch h972On, _, _) = Extract(tailOn[LawTailLayout.StorageBunches]);
         Assert.True(h972On.HasPackageMapExports);
 
         // r85 index map: the trio + 971 are the generative kinds.
@@ -218,25 +214,27 @@ public class Ch19StorageWindowsTests
     // the 972-983 chunk emits NOTHING - no bunch, no chSeq slot - and everything before it is
     // byte-identical to the shipped path. The live A/B reads the scope; this test locks the wiring.
 
-    // THE P6-b GRID LAW as a regression lock: the captured EMPTY containers (W1/W3/971) satisfy
-    // valueBits = 837 + 89 x count exactly; the captured Equipment carries the same fixed+empty-node
-    // base PLUS 14,235 bits of item payload (14 records) - the quantity our zero-fill must NOT keep.
+    // THE VALUE LAW as a regression lock, read off the CAPTURED ch19 fragments (r134): the empty
+    // containers are 837 + 178 x nodes exactly (Backpack 70, Quest 100, Resource 24) and the
+    // Equipment window is that base PLUS 13 x 1095 item interiors = 29,846 bits - the quantity the
+    // r85 zero-fill dropped and r134 restored. The full StorageLawReader walk (not just the count
+    // pins) is what the client's own deserializer does, so the capture passing it is the proof.
     [Fact]
-    public void Captured_Containers_Follow_The_Grid_Law()
+    public void Captured_Containers_Follow_The_Value_Law()
     {
-        (int valueBits, uint f2) Parse(byte[] buf, int bits, int pInit, uint max)
+        StorageLawReader.Value Parse(byte[] buf, int bits, int pInit)
         {
             var r = new Ue5BitReader(buf, bits); r.SetBunchEnd(bits); r.Position = pInit;
-            r.ReadBit(); r.ReadBit(); r.ReadSip(); r.ReadSerializeInt(max);
+            r.ReadBit(); r.ReadBit(); r.ReadSip(); r.ReadSerializeInt(StoragePayloadEmitter.Ch19HandleSpaceMax);
             int vb = (int)r.ReadSip()!.Value;
-            r.ReadBit();                                   // flag
-            r.ReadUInt32(); r.ReadUInt32(); r.ReadUInt32(); r.ReadUInt32();
-            r.Position += 546;
-            return (vb, r.ReadUInt32());
+            return StorageLawReader.ReadValue(ref r, vb);
         }
         var fr = AppearanceChainTailProbe.Fragments;
-        byte[] Merge(int s, int n)
+        int StartIndex(int chSeq) => Array.FindIndex(fr, f => f.ChSeq == chSeq);
+        byte[] Merge(int chSeq, int n)
         {
+            int s = StartIndex(chSeq);
+            Assert.True(s >= 0, $"chSeq {chSeq} not in the tail probe");
             int total = 0; for (int i = s; i < s + n; i++) total += fr[i].ContentBits;
             var d = new byte[(total + 7) / 8]; int bit = 0;
             for (int i = s; i < s + n; i++)
@@ -244,15 +242,33 @@ public class Ch19StorageWindowsTests
                     if (((fr[i].Content[b >> 3] >> (b & 7)) & 1) != 0) d[bit >> 3] |= (byte)(1 << (bit & 7));
             return d;
         }
-        var (v1, f1) = Parse(Merge(0, 3), 13851, 513, StoragePayloadEmitter.Ch19HandleSpaceMax);
-        var (v3, f3) = Parse(Merge(8, 4), 19239, 545, StoragePayloadEmitter.Ch19HandleSpaceMax);
-        var (v971, f971) = Parse(fr[12].Content, fr[12].ContentBits, 0, StoragePayloadEmitter.Ch19HandleSpaceMax);
-        Assert.Equal(StoragePayloadEmitter.GridFixedValueBits + StoragePayloadEmitter.GridSlotBits * (int)f1, v1);
-        Assert.Equal(StoragePayloadEmitter.GridFixedValueBits + StoragePayloadEmitter.GridSlotBits * (int)f3, v3);
-        Assert.Equal(StoragePayloadEmitter.GridFixedValueBits + StoragePayloadEmitter.GridSlotBits * (int)f971, v971);
-        Assert.Equal(48u, f971);
-        var (v2, f2) = Parse(Merge(3, 5), 30424, 521, StoragePayloadEmitter.Ch19HandleSpaceMax);
-        Assert.Equal(166u, f2);
-        Assert.True(v2 > StoragePayloadEmitter.GridFixedValueBits + StoragePayloadEmitter.GridSlotBits * 166);
+        StorageLawReader.Value w1 = Parse(Merge(959, 3), 13851, 513);
+        Assert.Equal(13_297, w1.ValueBits);
+        Assert.Equal(70, w1.SlotCount);
+        Assert.Empty(w1.Items);
+        Assert.Equal(0.0, w1.DimX);                        // the trio's tail Dimension is zero
+        Assert.Equal(0.0, w1.DimY);
+
+        StorageLawReader.Value w3 = Parse(Merge(967, 4), 19239, 545);
+        Assert.Equal(18_637, w3.ValueBits);
+        Assert.Equal(100, w3.SlotCount);
+        Assert.Empty(w3.Items);
+
+        StorageLawReader.Value w971 = Parse(fr[StartIndex(971)].Content, fr[StartIndex(971)].ContentBits, 0);
+        Assert.Equal(5_109, w971.ValueBits);
+        Assert.Equal(24, w971.SlotCount);
+        Assert.Equal(10_341_556UL, w971.Obj);              // the r40 bind's fixed ResourceStorage id
+        Assert.Equal(6.0, w971.DimX);                       // the ONE non-zero tail Dimension in the capture
+        Assert.Equal(4.0, w971.DimY);
+
+        StorageLawReader.Value w2 = Parse(Merge(962, 5), 30424, 521);
+        Assert.Equal(29_846, w2.ValueBits);
+        Assert.Equal(83, w2.SlotCount);
+        Assert.Equal(13, w2.Items.Length);
+        Assert.Equal(ItemStorageTable.StartingEquipment.Select(i => i.Slot), w2.Items.Select(i => i.Slot));
+        Assert.Equal(ItemStorageTable.StartingEquipment.Select(i => i.RecordId),
+                     w2.Items.Select(i => i.Item.RecordId));
+        Assert.Equal(ItemStorageTable.StartingEquipment.Select(i => i.Field128),
+                     w2.Items.Select(i => i.Item.Field128));
     }
 }

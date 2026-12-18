@@ -1,4 +1,4 @@
-// r93 (P6-c increment 2c) oracles: the generative pawn ROOT-CHAIN block inside the ch19
+﻿// r93 (P6-c increment 2c) oracles: the generative pawn ROOT-CHAIN block inside the ch19
 // 972-983 window - the window's FIRST content block, right after the 4,209-bit pInit head.
 // [1][1] actor-root header + walk chain
 //   [flag 0][SIP 1][52-bit AActor constant][SIP 18][pawn triple][SIP 21][PS triple]
@@ -140,8 +140,8 @@ public class RootBlockSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(swapWin));
@@ -164,8 +164,8 @@ public class RootBlockSwapTests
         (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailAll) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
-        byte[] allWin = MergeTail(tailAll, 12, tailAll.Count - 12, out _);
+        byte[] refWin = MergeTail(tailRef, LawTailLayout.StorageBunches, tailRef.Count - LawTailLayout.StorageBunches, out _);
+        byte[] allWin = MergeTail(tailAll, LawTailLayout.StorageBunches, tailAll.Count - LawTailLayout.StorageBunches, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(allWin));
     }
 

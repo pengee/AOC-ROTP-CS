@@ -1,9 +1,10 @@
-// r76 (P4a) walk oracle: the generative storage windows must parse back through the PRODUCTION
+﻿// r76 (P4a) walk oracle: the generative storage windows must parse back through the PRODUCTION
 // grammar (the r75b envelope: ActorRootNoRepLayout [0][1] + SIP blockBits + SerializeInt(237,
 // max 1040) + SIP valueBits + [1][minted TargetStorage triple] + the FItemStorageData body grid
 // with the u32 pins at body+64 / body+546) and tile EVERY bit; the fragment geometry must equal
 // the genuine splits; and ZERO captured session ids may survive anywhere in the output.
 using Aoc.GameServer.Wire;
+using Aoc.GameServer.World;
 using Aoc.GameServer.Protocol.Emit;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -46,73 +47,61 @@ public class StoragePayloadEmitterTests
     };
 
     [Theory]
-    [InlineData(0, 140u, 140u, 13341)]
-    [InlineData(1, 166u, 166u, 15655)]      // r85 P6-b: the LAW length (837+89x166), not the captured 29,906
-    [InlineData(2, 200u, 200u, 18697)]
-    public void Window_Grammar_TilesEveryBit(int windowIdx, uint f1, uint f2, int totalBits)
+    [InlineData(0, 17_155)]    // 513 head + 16,642 processed: 70 nodes + the 3 backpack items
+    [InlineData(1, 30_427)]    // 521 + 29,906: 83 nodes + 13 items = the CAPTURED ch3 1002 geometry
+    [InlineData(2, 19_242)]    // 545 + 18,697: 100 empty nodes = the captured ch3 1007 geometry
+    public void Window_Grammar_TilesEveryBit(int windowIdx, int totalBits)
     {
         PlayerNetGuidBlock block = TestBlock();
         byte[] buffer = StoragePayloadEmitter.BuildWindow(block, windowIdx, out int bits);
-        int[] split = windowIdx == 0 ? new[] { 513, 7616, 5725 }
-                   : windowIdx == 1 ? new[] { 521, 7616, 7616, 423 }
-                   : new[] { 545, 7616, 7616, 3465 };
+        Assert.Equal(totalBits, bits);
+        int[] split = StoragePayloadEmitter.SplitFor(windowIdx,
+            StoragePayloadEmitter.StoragePayloadHandle, StoragePayloadEmitter.HandleSpaceMax);
         Assert.Equal(split.Sum(), bits);
         // the sacrificial pInit head is zero; the grammar lives in the processed tail
         for (int i = 0; i < split[0]; i++) { Assert.Equal(0, (buffer[i >> 3] >> (i & 7)) & 1); }
         byte[] stream = TailBits(buffer, split[0]);
-        bits = totalBits;                                   // the processed length (pInit dropped)
-        Assert.True(stream.Length * 8 >= bits);
+        int processed = totalBits - split[0];
+        Assert.True(stream.Length * 8 >= processed);
 
-        var r = new Ue5BitReader(stream, bits);
-        r.SetBunchEnd(bits);
+        var r = new Ue5BitReader(stream, processed);
+        r.SetBunchEnd(processed);
         Assert.Equal(0, r.ReadBit());                       // bHasRepLayout
         Assert.Equal(1, r.ReadBit());                       // bIsActor (ActorRootNoRepLayout)
         ulong blockBits = r.ReadSip()!.Value;
         int headerBits = r.Position;
-        Assert.Equal(totalBits, headerBits + (long)blockBits);   // tiles to the last bit
+        Assert.Equal(processed, headerBits + (long)blockBits);   // tiles to the last bit
 
         uint handle = r.ReadSerializeInt(StoragePayloadEmitter.HandleSpaceMax);
         Assert.Equal(StoragePayloadEmitter.StoragePayloadHandle, handle);
         ulong valueBits = r.ReadSip()!.Value;
+        Assert.Equal((ulong)StoragePayloadEmitter.ValueBitsFor(windowIdx), valueBits);
 
-        Assert.Equal(1, r.ReadBit());                       // TargetStorage flag
-        ulong objLo = r.ReadUInt32(), objHi = r.ReadUInt32(), srv = r.ReadUInt32(), rnd = r.ReadUInt32();
-        ulong obj = objLo | (objHi << 32);
+        // the r133 value law walks the whole region - header, every node, the 145-bit tail
+        StorageLawReader.Value v = StorageLawReader.ReadValue(ref r, (int)valueBits);
         ulong expected = windowIdx == 0 ? block.BackpackComponent
                        : windowIdx == 1 ? block.EquipmentComponent
                        : block.QuestStorageComponent;
-        Assert.Equal(expected, obj);
-        Assert.Equal(60u, srv);
-        Assert.Equal(SpawnEmitters.RandomHash(expected), rnd);
-
-        int body = r.Position;
-        Assert.Equal(1u, r.ReadUInt32());                   // ContainerName len ("" incl NUL)
-        Assert.Equal(0u, r.ReadUInt8());                    // the NUL
-        r.Position = body + StoragePayloadEmitter.F1Offset;
-        Assert.Equal(f1, r.ReadUInt32());
-        r.Position = body + StoragePayloadEmitter.F2Offset;
-        Assert.Equal(f2, r.ReadUInt32());
-
-        // every other body bit is zero (empty containers - the fresh-character grid); the declared
-        // value bits reach exactly the block end.
-        Assert.Equal(body - 129 + (long)valueBits, (long)totalBits);   // valueStart = body - (flag+guid)
-        for (int i = body + 40; i < totalBits; i++)
-        {
-            bool isPin = (i >= body + StoragePayloadEmitter.F1Offset && i < body + StoragePayloadEmitter.F1Offset + 32)
-                      || (i >= body + StoragePayloadEmitter.F2Offset && i < body + StoragePayloadEmitter.F2Offset + 32);
-            if (isPin) { continue; }
-            Assert.Equal(0, (stream[i >> 3] >> (i & 7)) & 1);   // all-zero capacity/item region
-        }
+        Assert.Equal(expected, v.Obj);                       // the MINTED container, never a captured id
+        Assert.Equal(SpawnEmitters.RandomHash(expected), v.Randomizer);
+        Assert.Equal(StoragePayloadEmitter.SlotCountFor(windowIdx), v.SlotCount);
+        Assert.Equal(StoragePayloadEmitter.ItemCountFor(windowIdx), v.Items.Length);
+        // and the rows are exactly this character's minted items, in the right slots
+        StorageItem[] minted = StoragePayloadEmitter.MintItems(windowIdx, expected);
+        Assert.Equal(minted.Select(m => m.Slot), v.Items.Select(n => n.Slot));
+        Assert.Equal(minted.Select(m => m.Item), v.Items.Select(n => n.Item));
     }
 
     [Fact]
-    public void BuildWindows_Emits_Twelve_Fragments_And_Advances_Seq()
+    public void BuildWindows_Emits_The_Genuine_Fragment_Counts_And_Advances_Seq()
     {
         PlayerNetGuidBlock block = TestBlock();
         ushort seq = 900;
         List<byte[]> bunches = StoragePayloadEmitter.BuildWindows(block, ref seq);
-        Assert.Equal(11, bunches.Count);                     // 3 + 4 + 4 (r85: the Equipment law window is one bunch shorter)
-        Assert.Equal((ushort)(900 + 11), seq);
+        // r134: with the items back in, the trio is 4 + 5 + 4 bunches - the captured ch3 topology
+        // (999 = 3+1 role slots... see Ch19CapturedSpan) and every fragment within the 7616 cap.
+        Assert.Equal(13, bunches.Count);
+        Assert.Equal((ushort)(900 + 13), seq);
     }
 
     [Fact]

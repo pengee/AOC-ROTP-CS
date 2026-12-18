@@ -7456,3 +7456,20 @@ the user's memory reader can name it).
   still does not fire: check the AOC.log for the ch6 bunch errors (the per-bunch
   export reads / the byte-alignment gate) - the v52 partial-window proof machinery
   applies (LogNetPartialBunch lines for ch6).
+
+## Superseded
+
+- **2026-12-17 — "THE COUNTS: IntrepidInitialize/RequestInitializeCharacter = 4x in the replay (one per
+  pawn), 0x in EVERY generative run"** (the Round 27 entry above, and its restatements at lines ~811/849/891/931).
+  Overturned by phrase counts over `ClientLogs/` (108 files): `"Client Event IntrepidInitialize"`,
+  `"Calling RequestInitializeCharacter"` and `"Calling InitializeHUDModeForInGame"` each appear in **43 logs**,
+  including current-round runs (`AOC-prev-r106.log`, `AOC-r107p-tag-fix.log`, `AOC_5429E4D3D50D0000.log`,
+  `AOC_5429E4DE51B1008D.log`). At that instant our generative sessions are line-for-line identical to
+  `AOC_replay.log` — including the client's two ch3 RPC sends at exactly **638 and 667 bits in both**.
+  So "the client-init chain never runs" is NOT an explanation for any missing state; what differs is the
+  server's reply leg (the emulator decodes no reliable C→S RPC) and missing per-character content.
+  What still holds from that entry: the IDA topology of the chain (`AAoCPlayerController::BeginPlay` →
+  FindFunction `IntrepidInitialize` → ProcessEvent), and the observation that the literal string
+  `ClientInitializeCharacter` appears in **no log, the genuine replay included**.
+  Evidence + consequences: `Debugging/rpc-init-chain-2026-12-17.md` §3 and
+  `plans/PLAN - Offline Post-Spawn Evidence Sweep.md` S0-c.

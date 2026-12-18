@@ -1,4 +1,4 @@
-// r91 (P6-c increment 2a) oracles: the generative CombatInfo component block inside the ch19
+﻿// r91 (P6-c increment 2a) oracles: the generative CombatInfo component block inside the ch19
 // 972-983 window. Grammar = the walk chain (IDA sub_44E4A40/sub_44E6570, r41; live-proven by the
 // r47 open chain + r72b roots):
 //   block   = [1 bHasRepLayout][0 bIsActor][FGuid 128][1 bStablyNamed][SIP 18]
@@ -118,8 +118,8 @@ public class CombatBlockSwapTests
         (List<byte[]> _, List<byte[]> tailOff) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailOn) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailOff, 12, tailOff.Count - 12, out int refTotal);
-        byte[] swapWin = MergeTail(tailOn, 12, tailOn.Count - 12, out int swapTotal);
+        byte[] refWin = MergeTail(tailOff, LawTailLayout.StorageBunches, tailOff.Count - LawTailLayout.StorageBunches, out int refTotal);
+        byte[] swapWin = MergeTail(tailOn, LawTailLayout.StorageBunches, tailOn.Count - LawTailLayout.StorageBunches, out int swapTotal);
         Assert.Equal(82_444, refTotal);
         Assert.Equal(82_444, swapTotal);
         // The r91 block is the captured 157 bits re-built from our own emitter + the minted id
@@ -148,8 +148,8 @@ public class CombatBlockSwapTests
         (List<byte[]> _, List<byte[]> tailRef) = AppearanceChainEmitter.BuildChain(block, profile, 853);
         (List<byte[]> _, List<byte[]> tailBoth) = AppearanceChainEmitter.BuildChain(block, profile, 853);
 
-        byte[] refWin = MergeTail(tailRef, 12, tailRef.Count - 12, out _);
-        byte[] bothWin = MergeTail(tailBoth, 12, tailBoth.Count - 12, out _);
+        byte[] refWin = MergeTail(tailRef, LawTailLayout.StorageBunches, tailRef.Count - LawTailLayout.StorageBunches, out _);
+        byte[] bothWin = MergeTail(tailBoth, LawTailLayout.StorageBunches, tailBoth.Count - LawTailLayout.StorageBunches, out _);
         Assert.Equal(Convert.ToBase64String(refWin), Convert.ToBase64String(bothWin));
     }
 
