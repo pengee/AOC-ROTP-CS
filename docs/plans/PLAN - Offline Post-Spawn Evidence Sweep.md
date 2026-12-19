@@ -3,7 +3,8 @@
 **Opened:** 2026-12-17. **Status:** ACTIVE — S0, **S1a** (359/364 channels named from the client's own log),
 **S1b** (byte-side export parse, 786/786 bit-exact + 347/347 paths reproduced) and **S2 law** (wire-ordinal
 announcement law + ch6 ordinal map, capture-validated — r136, 2026-12-19, `docs/wire/ReplicationGrammar.md`
-§2.10) complete; remainder = the quest-cache typed-interior dig (r137) and the per-property work riding on it;
+§2.10) complete; the quest-cache typed-interior dig (r137) CLOSED-OFF 2026-12-19e - laws documented
+(§2.11), emission parked, live server no longer sends the container;
 **S3 next** for anything the interior dig doesn't need.
 **Owner of:** "which replicated state does the real server push that we don't, and where does each piece
 come from".
@@ -333,10 +334,14 @@ and `Debugging/r137_shift.py` proves the SHIFTED-SCALAR law (interior 64/32-bit 
 MapMarkerSize as exactly 20000.0f - SDK field mapping confirmed from the capture. Open: the
 GeneralQuestMarker micro-grammar (~1000 offline variants rejected - `Debugging/r137_j9w.py` holds the
 authoritative bit windows), the 92.5Kb silent gap ahead of the container, and the root-space route.
-The unblocker is armed: `Debugging/x64_bp_setup_v82_leafcall.dd64` adds LEAFCALL tracepoints at the
-`FProperty::SerializeItem` call sites (0x44E74F3, 0x44E6EF0) to the v81b set - one genuine-server
-x64dbg boot pins the serializer identity (then IDA decompile), the gap consumers, and the container
-entry. Step 2's Oracle-side decoder lands with the generative emitter after that boot.
+**FINAL (2026-12-19e): CLOSED-OFF.** The V82 probe ran against the live server: the quest cache is no longer
+sent at all (ch6 join block = 774 bits; content moved to the `ReplicatedRecordsToLoad` Dolt fast array), and
+all v81b RVAs fired identically (client build unchanged; laws frozen to the Nov capture, client-build-static).
+The IDA serializer-identity route exhausted (callee values land in a UObject ctor/dtor table region; two
+findings retracted). Faithful emission was blocked on the unfillable gap + unknown route anyway; our r99b
+sparse ch6 matches the CURRENT live-server shape (healthy client), so emission is parked - see
+`docs/wire/ReplicationGrammar.md` §2.11 for the full record. Step 2's decoder now targets the
+`ReplicatedRecordsToLoad` path (candidate next program; census in `Debugging/output/v82_diag2.txt`).
 
 1. ~~Build per-class wire-ordinal → property-name maps from the live UE4SS property tables~~ —
    SUPERSEDED by the trace/law map above (declaration order proven wrong); the UE4SS dump stays as

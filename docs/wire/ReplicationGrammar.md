@@ -759,6 +759,46 @@ cooked FRepLayout order, NOT the SDK declaration order - ordinal maps must come 
 never derived from the property dump. `Level`/`DynamicLevelAmount` (13/14) stay unconfirmed
 (uncaptured visits - the arbitration boot remains the check).
 
+### 2.11 The quest-cache container - interior ELEMENT law + SHIFTED-SCALAR law (r137, 2026-12-19; capture-validated; emission CLOSED-OFF)
+
+The 448 `ReplicatedGlobalQuestCache` interior leaves (§2.10) are one SILENT custom container read inside the same ch6
+ActorRoot block, after the change-list terminal (`c=0 idx=278` at chain bit 7324; no HDR/WTYPE lines fire). November
+capture geometry (`Debugging/output/p5_ch6_archive.bin`, chain bit 3887): 92.5Kb of untraced sparse bulk, then a
+162-bit header at chain bit 99,867 (`AE 8A 04 00... 20 00 00 00 01 ...`, u32 at byte 12 = 32), then exactly 32
+elements ending flush at the chain end. Tools: `Debugging/r137_master.py` (authoritative anatomy),
+`Debugging/r137_shift.py` (scalar law), `Debugging/r137_j9w.py` (marker windows).
+
+**ELEMENT LAW (validated 448/448 leaves)**: each element is its own tagged walk space with ordinals 1..14 + terminal
+0; the 8-bit tag `[0x80 flag|ordinal]` sits exactly 8 bits before each value (interior-relative pos = trace `pA`,
+absolute = 99,867 + pos). Per element: 8x u32 guid words at 40-bit stride (Parent then Instance; parent-chain pairs
+confirmed, odd elements reference the preceding even element's InstanceGuid), RecordId 64b, GeneralQuestMarker
+VARIABLE 47..74b, ActiveParticipantsCount u32 (all zero), ActivationStartTime 64b, QuestLocationId 64b,
+MapMarkerSize 32b; then a 49-bit per-element trailer `[00|80][key u16][00][80 02]` with pair-shared monotonic keys
+(1,1,2,2,3,3,0x6005..0x659D, last element zero). Element boundary constant: 81 bits from MapMarkerSize value-start.
+The tag 0x80 flag bit varies per leaf except marker (always) and MapMarkerSize (never) - semantics open.
+
+**SHIFTED-SCALAR LAW**: every interior scalar's wire bits are `true_bits >> 1` (re-read as wire << 1). Evidence:
+RecordId << 1 = 32/32 EVEN ids in the `DefaultAoCRecordConstants.json` snowflake family (0x5429E8xx);
+QuestLocationId << 1 likewise family, parent/child-shared; ActivationStartTime << 1 decodes as monotonic f64 seconds
+9.1M..15.0M (parent/child pairs ~0.1s apart); MapMarkerSize << 1 = exactly 20000.0f (wire constant 0x234E2000). The
+SDK field mapping (`FGlobalNarrativeInstance`, struct order per the v81d AddPropertyCmd narration) is therefore
+PROVEN, not guessed. Top-level tagged-walker scalars are raw IEEE LE (§2.10 validation) - the shift is interior-only.
+
+**CLOSED-OFF status (evidence-based, 2026-12-19)**: three interior details resisted every available route - (a) the
+GeneralQuestMarker micro-grammar (~1000 offline variants rejected: IEEE raw/shifted, bit-packed grids, SI chains,
+quantized-int trailing-zero-trim; the first byte is a width code, `byte0 = (w+184)/3`), (b) the nature of the 92.5Kb
+pre-container bulk, and (c) the root-space route by which the container content is reached after the change list
+closes. The V82 probe (`Debugging/x64_bp_setup_v82_leafcall.dd64`, run 2026-12-19) showed the CURRENT genuine server
+does NOT send the quest cache at all - the ch6 join block is 774 bits and quest/narrative content now rides a
+`ReplicatedRecordsToLoad` fast array (174 leaves, Dolt DesignData ids). The client build is unchanged Nov->Dec (all
+v81b tracepoint RVAs fired identically), so these laws are frozen to the November capture, and faithful container
+EMISSION is blocked on (b)+(c) anyway - there is no legitimate fill for the gap, and no current server to compare
+against. Our emulator's container omission (r99b sparse ch6) matches the live server's current shape and the client
+is healthy; generative quest-cache emission is therefore parked, not a feature gap. If ever resumed, the elements
+are self-describing tagged walks (ordinal skipping is legal per the §2.10 head chain), so a minimal re-emit could
+skip the marker tag entirely - but the route question must be answered first (one x64dbg probe boot WITH an
+account holding quest-cache data, or a capture-era replay).
+
 ## 3. V3 → Post-V3 Transition
 
 ### 3.1 PC ActorOpen verified topology
