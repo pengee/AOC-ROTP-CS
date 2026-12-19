@@ -674,7 +674,9 @@ its actor channels dynamically (the pawn's RPCs rode ch19 on 2026-12-18/19, ch78
 match by head, never by channel); the request **arrives MID SPAWN ROUTE** (live x2: after the ch19
 open bunches, before `MarkWorldBootstrapComplete`), so a gate on `WorldBootstrapComplete` swallows
 it; and the client's ch19 reliable seqs sit at 849+ while our reply continues OUR ch19 space (the
-capture's reply rode chSeq 985 in a matched space — live watch item). Production trigger (r135b2
+capture's reply rode chSeq 985 in a matched space — RESOLVED r135b2-live: reliable seq spaces are
+per-channel-per-direction, the asymmetry is by construction and the client accepted ours).
+Production trigger (r135b2
 LATCH-AND-FLUSH): on the
 banked `ServerRequestStorageData` head (`Ch3FNameDecoder.ReadCsRpcHandle`, raw 2254 → v45 h177)
 `GameServer.HandleGameData` LATCHES it (`ClientSession.StorageRequestSeen`, printing
@@ -684,13 +686,19 @@ one plain reliable ch19 bunch with `StoragePayloadEmitter.BuildCh19ResourceWindo
 the r111h-proven mid-session mechanism), exactly once per session. `TrySendStorageReply` is called
 from BOTH the decode path and `NativeConnectSequencer.MarkWorldBootstrapComplete`, so the request is
 answered the moment the route finishes; route end is also the SEQUENCE-CLEAN seam, because the
-pre-built ch19 appearance tail + post-init track own chSeq 61..93 (a mid-route send would collide
-with them) — the reply continues at 94 live, the capture's rode 985 right after its 971 push. The
+pre-built ch19 appearance tail + post-init track own the session's ch19 reliable space (a mid-route
+send would collide with them) — the reply merely CONTINUES the space (the live base is session-
+variable: 94 on the 12-18 seed, 633 after the 605..632 tail/post-init on the 12-19 seed; the capture's
+rode 985 right after its 971 push). The
 bootstrap sparse-omit of pd985 (r101)
 is UNCHANGED — the reply is reactive, at the request, not a fourth spliced duplicate. Pins:
 `StorageReplyBunchTests` (law walk, plain-reliable header, the generated value region vs BOTH
 captured bins, the banked 171-bit bunch head decoding to h177, and
 `StorageReplyFlush_MidRouteRequestWaitsForBootstrapCompleteAndFiresOnce`).
+**LIVE VERIFIED 2026-12-19b**: mid-route latch line fired, exactly one reply sent at the route-end
+seam, client log clean around it (zero `Queuing bunch`/`Mismatch read`/`bIncompatible`, zero
+`TargetStorage does not exist` — the re-push resolved — one request, no resend needed for the reply
+bunch, and the counter continued unbroken behind it).
 
 ## 3. V3 → Post-V3 Transition
 
