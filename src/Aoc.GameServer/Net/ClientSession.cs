@@ -309,6 +309,13 @@ namespace Aoc.GameServer.Net
         // re-pushed the pawn ResourceStorage exactly once per request; retransmit safety).
         public bool StorageReplySent { get; set; }
 
+        // r135b2: the client's ServerRequestStorageData ARRIVES MID SPAWN ROUTE (2026-12-18/19
+        // live x2: the 171-bit ch19 bunch lands after the ch19 open bunches but BEFORE
+        // MarkWorldBootstrapComplete runs at the end of the send loop) - latch the request here and
+        // answer it once the route finished, via GameServer.TrySendStorageReply (called from both
+        // HandleGameData and NativeConnectSequencer.MarkWorldBootstrapComplete).
+        public bool StorageRequestSeen { get; set; }
+
         /// <summary>
         /// Initialize this session from a parsed HandshakePacket. Copies identity fields and
         /// extracts Intrepid custom extension data (CharId, Token, raw bytes) if present.

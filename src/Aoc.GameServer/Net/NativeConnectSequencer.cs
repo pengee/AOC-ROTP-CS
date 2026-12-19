@@ -1042,6 +1042,13 @@ public sealed class NativeConnectSequencer : IDisposable
         session.Pkt78Emitted = true;
         session.WorldBootstrapComplete = true;
 
+        // r135b2: the client's ServerRequestStorageData ARRIVES MID SPAWN ROUTE (live 2026-12-18/19
+        // x2 - the 171-bit ch19 bunch lands before this point), so the latched request is answered
+        // HERE: the first seam after the ch19 appearance tail + post-init track consumed the
+        // reliable counter (ours rides chSeq 94 live; the capture's answer rode 985, right after its
+        // 971 push). No-op unless HandleGameData latched StorageRequestSeen.
+        _server.TrySendStorageReply(session, "bootstrap-complete");
+
         // SULV ACKs DEFAULT-OFF. The ORIGINAL C++-RE byte form failed live (2026-09-30: the
         // client's bounded handle read desynced the 8-bit dispatch byte -> content-block
         // failure -> disconnect). REBUILT 2026-10-01 as a tagged-handle field call

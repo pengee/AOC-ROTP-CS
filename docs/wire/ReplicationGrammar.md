@@ -643,15 +643,54 @@ it bit-parity). The capture's nine storage pushes walk three waves (per-packet t
 to the 971 push (r101 dup proof, `src/Aoc.GameServer.Tests/Oracle/PawnPostInitDeltaProbe.cs`). The genuine client log supplies the
 why: the first-wave pushes race its not-yet-created storage components ("TargetStorage does not exist
 on client yet! Replication race condition!!!" once per attempt) and the request is the recovery - the
-server's entire answer is the verbatim re-push of the resource window. Production reply:
-`GameServer.HandleGameData` decodes the FName head of EVERY reliable C→S bunch (the
-`UActorChannel::ReceivedRPC` form, §`docs/ida/TRACE - ch3 Command Dispatch` 8) and on the exact name
-match sends one plain reliable ch19 bunch with `StoragePayloadEmitter.BuildCh19ResourceWindow` content
-(`PawnPostInitDeltaEmitter.BuildStorageReplyBunch`, `ReliableDelivery` + `NextReliableChSeq(19)` - the
-r111h-proven mid-session mechanism), once per session. The bootstrap sparse-omit of pd985 (r101) is
-UNCHANGED - the reply is reactive, at the request, not a fourth spliced duplicate. Pins:
-`StorageReplyBunchTests` (law walk, plain-reliable header, and the generated value region vs BOTH
-captured bins).
+server's entire answer is the verbatim re-push of the resource window. Production reply
+(r135b, C→S head law CORRECTED 2026-12-18): `GameServer.HandleGameData` decodes the **bounded
+`SerializeInt` function handle** at content bit 0 of EVERY reliable C→S bunch — the v45
+function-index space (`Debugging/output/v45_field_space_map.txt`, `h=… FN <name>`), NOT an FName.
+The r135 code tried `FName::Serialize` per the `UActorChannel::ReceivedRPC` law
+(§`docs/ida/TRACE - ch3 Command Dispatch` 8), but that trace is the client's **inbound** (S→C)
+dispatch; against the client's own outbound bunches the FName read yields garbage and the leg
+never fired (2026-12-18 live run: zero `rpc=` lines, no `STORAGE-REPLY`). The handle law is
+calibrated offline by joining the client's `Sent RPC`/`SendRawBunch` log lines to
+`Debugging/output/live_rpc_hunt_20261218_165820.log` by channel + exact bunch bit count (counts
+agree 1:1):
+
+| bunch (server parse) | client-log RPC | head bits | raw 12-bit head | v45 correspondence |
+|---|---|---|---|---|
+| ch19 / 171 b | `ServerRequestStorageData` 21.4B | `CE 08` | **2254** | low 7 bits carry the v45 **h177** slot (annotation; the trigger is the banked head — identity proven by it being the session's FIRST reliable bunch on the client-opened pawn channel at bit-exact 21.4B, once per session) |
+| ch19 / 437 b | `ServerTriggerAbility` 54.6B | `18 00` | **24** | banked name-pair (v45 h28 does not print directly); ability guid rides at content bit 96 = byte 12, ClientInstanceId at byte 20 — the r112/r113 offsets |
+| ch19 / 25 b  | `ServerClientIsReadyToPhaseIn` 3.1B | `F4 68` | **2292** | banked name-pair |
+| ch3 / 173 b  | `ServerAcknowledgePossession` 21.6B | `DE 08` | **2270** | banked name-pair |
+| ch3 / 28 b   | `ServerRequestClientLoad` 3.5B | `24 D9` | **2340** | banked name-pair |
+
+(Only h177 lands on a v45 slot; the other heads are the class-chain copies' own indices — v45's
+73/77/791 entries come from a single actor's table.) The raw 12-bit heads are **session-stable**
+(identical in the 2026-09-28, 2026-12-18 and 2026-12-19 hunts), so production keys the trigger on the
+raw head with the banked name annotation, and the law is now **VERIFIED LIVE**: the 2026-12-19 boot
+printed `<< C→S bunch ch=19 seq=660 open=False bits=171 hex=CE08… rpc=ServerRequestStorageData(h177)`
+against the client's own `Sent RPC … ServerRequestStorageData [21.4 bytes] → Channel[19]`, with the
+ability/phase-in/possession heads naming themselves on the same run. Three traps: the client numbers
+its actor channels dynamically (the pawn's RPCs rode ch19 on 2026-12-18/19, ch78 in the fixture —
+match by head, never by channel); the request **arrives MID SPAWN ROUTE** (live x2: after the ch19
+open bunches, before `MarkWorldBootstrapComplete`), so a gate on `WorldBootstrapComplete` swallows
+it; and the client's ch19 reliable seqs sit at 849+ while our reply continues OUR ch19 space (the
+capture's reply rode chSeq 985 in a matched space — live watch item). Production trigger (r135b2
+LATCH-AND-FLUSH): on the
+banked `ServerRequestStorageData` head (`Ch3FNameDecoder.ReadCsRpcHandle`, raw 2254 → v45 h177)
+`GameServer.HandleGameData` LATCHES it (`ClientSession.StorageRequestSeen`, printing
+`<< STORAGE-REQ latched …`) and `GameServer.TrySendStorageReply(session, via)` sends the answer —
+one plain reliable ch19 bunch with `StoragePayloadEmitter.BuildCh19ResourceWindow` content
+(`PawnPostInitDeltaEmitter.BuildStorageReplyBunch`, `ReliableDelivery` + `NextReliableChSeq(19)` —
+the r111h-proven mid-session mechanism), exactly once per session. `TrySendStorageReply` is called
+from BOTH the decode path and `NativeConnectSequencer.MarkWorldBootstrapComplete`, so the request is
+answered the moment the route finishes; route end is also the SEQUENCE-CLEAN seam, because the
+pre-built ch19 appearance tail + post-init track own chSeq 61..93 (a mid-route send would collide
+with them) — the reply continues at 94 live, the capture's rode 985 right after its 971 push. The
+bootstrap sparse-omit of pd985 (r101)
+is UNCHANGED — the reply is reactive, at the request, not a fourth spliced duplicate. Pins:
+`StorageReplyBunchTests` (law walk, plain-reliable header, the generated value region vs BOTH
+captured bins, the banked 171-bit bunch head decoding to h177, and
+`StorageReplyFlush_MidRouteRequestWaitsForBootstrapCompleteAndFiresOnce`).
 
 ## 3. V3 → Post-V3 Transition
 

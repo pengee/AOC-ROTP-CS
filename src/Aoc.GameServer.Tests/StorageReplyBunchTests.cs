@@ -5,8 +5,11 @@
 // 3.35 s after the 959-971 push burst, a SINGLE plain reliable bunch whose content is BYTE-EXACT
 // EQUAL to the tail's 971 ResourceStorage push (r101 oracle proof, Oracle/PawnPostInitDeltaProbe;
 // the timing columns of output/storage-value-index.tsv separate the three waves). The reply here
-// reproduces that window generatively; the GameServer trigger fires it on the decoded RPC name.
+// reproduces that window generatively; the GameServer trigger fires it on the decoded C→S RPC
+// HANDLE (r135b - the head is the v45 bounded-SI function index, NOT an FName; see §2.9).
+using Aoc.GameServer.Net;
 using Aoc.GameServer.Protocol.Emit;
+using Aoc.GameServer.Wire;
 using Aoc.Protocol.Replication;
 using Aoc.Protocol.Wire;
 using Xunit;
@@ -98,6 +101,94 @@ public class StorageReplyBunchTests
             if (r.ReadBit() != 0) { gen[i >> 3] |= (byte)(1 << (i & 7)); }
         }
         Assert.Equal(w985, gen);
+    }
+
+    /// <summary>
+    /// r135b: the TRIGGER decode, pinned against the banked hunt-log bytes
+    /// (Debugging/output/live_rpc_hunt_20261218_165820.log). The C→S head is the v45 bounded-SI
+    /// function head, NOT an FName: the 171-bit ServerRequestStorageData bunch head (raw 2254) is
+    /// the banked trigger and prints h177, ServerTriggerAbility is the raw-24 name-pair, and
+    /// unmatched heads print as h&lt;n&gt; tokens. The raw head values are session-stable (identical
+    /// in the 2026-09-28, 12-18 and 12-19 hunts).
+    /// </summary>
+    [Fact]
+    public void CsRpcHead_TheBanked171BitStorageRequestDecodesToHandle177()
+    {
+        static (uint? Handle, string? Name) Decode(string hex)
+        {
+            byte[] payload = Convert.FromHexString(hex);
+            var r = new Ue5BitReader(payload, payload.Length * 8);
+            return Ch3FNameDecoder.ReadCsRpcHandle(ref r);
+        }
+
+        // ServerRequestStorageData (ch19 seq 849, 171 bits - the exact bunch the 2026-12-18 boot
+        // received and failed to name): head CE 08 = raw 2254 -> banked v45 h177.
+        (uint? handle, string? name) = Decode("CE08C40E08A465EE0400000000E001000020F7437703");
+        Assert.Equal(177u, handle);
+        Assert.Equal("ServerRequestStorageData", name);
+
+        // ServerTriggerAbility (ch19, 437 bits): raw head 24 - banked NAME pair, the v45 h28
+        // coincidence does not print directly (the guid rides at byte 12, behind the 12 head+pad
+        // bytes; the ability reply path keys on the guid itself, not this head).
+        (handle, name) = Decode("1800000400000000F0000000BC730FF11D11F00E8278568C1B8D6100001600000004000000000080FF0100000000000000C0FFFFFF7F18");
+        Assert.Equal(24u, handle);
+        Assert.Equal("ServerTriggerAbility", name);
+
+        // Unmatched heads stay diagnostic tokens (calibration accumulates in the hunt logs):
+        // the ServerMovePacked 214-bit flood head (raw 2598) is banked as nothing.
+        (handle, name) = Decode("260AB06409BC11005EB9E40982EB0CD6B50DD3AC53748501400000");   // ch19/214 ServerMovePacked
+        Assert.Equal(2598u, handle);
+        Assert.Equal("h2598", name);
+    }
+
+    /// <summary>
+    /// r135b2: the reply FLUSH gate. Live 2026-12-18 and 12-19 x2 the decoded 171-bit
+    /// ServerRequestStorageData bunch arrives MID SPAWN ROUTE - after the ch19 open bunches, before
+    /// MarkWorldBootstrapComplete sets WorldBootstrapComplete - so HandleGameData only LATCHES the
+    /// request (ClientSession.StorageRequestSeen) and GameServer.TrySendStorageReply answers once
+    /// the route finished, exactly once per session (the genuine server's single chSeq-985 re-push).
+    /// Route end is also the sequence-clean seam: the appearance tail + post-init track own the ch19
+    /// reliable counter (chSeq 61..93 live), so the reply continues the space at 94 instead of
+    /// colliding with them.
+    /// </summary>
+    [Fact]
+    public void StorageReplyFlush_MidRouteRequestWaitsForBootstrapCompleteAndFiresOnce()
+    {
+        Aoc.GameServer.Net.GameServer server = new();
+        ClientSession session = new()
+        {
+            MagicHeader = 0x500c7696u,
+            SessionId = 0,
+            ClientId = 1,
+            OutSeq = 2126,
+            InAckSeq = 2125,
+            ReliableSeq = 50,
+            CustomFieldCaptured = true,
+            CustomField = new byte[] { 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 },
+        };
+        session.SeedReliableChSeq(PawnPostInitDeltaEmitter.Channel, 93);   // the live route: tail 66..92 + post-init 93
+
+        int sends = 0;
+        server.SendPacket = (_, _) => sends++;
+
+        // MID ROUTE - the live arrival point: latched only, nothing on the wire.
+        session.StorageRequestSeen = true;
+        server.TrySendStorageReply(session, "test-mid-route");
+        Assert.False(session.StorageReplySent);
+        Assert.Equal(0, sends);
+
+        // Route finished (the sequencer's MarkWorldBootstrapComplete flush): the reply goes out and
+        // continues the ch19 reliable space right after the post-init track.
+        session.WorldBootstrapComplete = true;
+        server.TrySendStorageReply(session, "test-bootstrap-complete");
+        Assert.True(session.StorageReplySent);
+        ClientSession.UnackedReliableBunch reply =
+            Assert.Single(session.SnapshotUnackedReliable(), b => b.Channel == PawnPostInitDeltaEmitter.Channel);
+        Assert.Equal((ushort)94, reply.ChSeq);
+
+        // Once per session - a retransmitted request never re-pushes (r135 retransmit guard).
+        server.TrySendStorageReply(session, "test-again");
+        Assert.Equal(1, sends);
     }
 
     private static string FindOutputDir()

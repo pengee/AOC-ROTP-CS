@@ -398,47 +398,54 @@ namespace Aoc.GameServer.Net
                     // movement flood remains filtered above.
                     if (bs.IsReliable)
                     {
+                        uint? rpcHandle = null;
                         string? rpcName = null;
-                        if (FNameResolver.IsLoaded)
+                        // r135b: the C→S head is the bounded-SI FUNCTION head (the v45 function-index
+                        // space), NOT an FName - the FName law this used to call (TRACE §8,
+                        // sub_3F33E80) is the client's INBOUND dispatch, so every decode came back
+                        // null and the r135 reply leg could never fire. Channel-agnostic: the pawn's
+                        // ServerRequestStorageData rides the client-opened actor channel (ch19 on
+                        // 2026-12-18, ch78 in the fixture - the client numbers it dynamically, so
+                        // the trigger matches the banked head/h177, never the channel). Law +
+                        // evidence: Ch3FNameDecoder.ReadCsRpcHandle / ReplicationGrammar.md §2.9.
+                        try
                         {
-                            // r135: every ReceivedRPC bunch starts with the function FName
-                            // (TRACE §8 - UActorChannel::ReceivedRPC), on EVERY channel, so the
-                            // decode is channel-agnostic now: the pawn's ServerRequestStorageData
-                            // rides its client-opened actor channel (ch78 in the fixture, see
-                            // output/client_rpc.json), invisible to the old ch3-only probe.
-                            try
-                            {
-                                Ue5BitReader pr = new Ue5BitReader(payload, (int)bs.BunchDataBits);
-                                rpcName = Ch3FNameDecoder.ReadRpcFName(ref pr);
-                            }
-                            catch { /* diagnostics only */ }
+                            Ue5BitReader pr = new Ue5BitReader(payload, (int)bs.BunchDataBits);
+                            (rpcHandle, rpcName) = Ch3FNameDecoder.ReadCsRpcHandle(ref pr);
                         }
+                        catch { /* diagnostics only */ }
 
-                        // THE STORAGE DATA REPLY (r135, capture-proven): the client calls
-                        // ServerRequestStorageData once per session (21.4B, pawn channel;
-                        // our runs already send it bit-parity - s1-cs-parity.md). The genuine
-                        // server's ONLY answer was one re-push of the pawn's ResourceStorage
-                        // window (capture ch19 chSeq 985 at +7268 ms, byte-exact equal to the
-                        // 971 push, PawnPostInitDeltaProbe oracle).
-                        if (rpcName == "ServerRequestStorageData"
-                            && clientSession.WorldBootstrapComplete
-                            && !clientSession.StorageReplySent)
+                        // THE STORAGE DATA REPLY (r135, capture-proven; r135b trigger re-keyed to the
+                        // handle law): the client calls ServerRequestStorageData once per session
+                        // (v45 h=177, 21.4B = 171 bits, pawn channel; our runs already send it
+                        // bit-parity - s1-cs-parity.md). The genuine server's ONLY answer was one
+                        // re-push of the pawn's ResourceStorage window (capture ch19 chSeq 985 at
+                        // +7268 ms, byte-exact equal to the 971 push, PawnPostInitDeltaProbe oracle).
+                        // r135b2: the request LATCHES here and answers through TrySendStorageReply.
+                        // Live 2026-12-18/19 x2: the ch19 171-bit bunch arrives MID SPAWN ROUTE -
+                        // after the ch19 open bunches, before MarkWorldBootstrapComplete runs at the
+                        // end of the send loop - so the r135b WorldBootstrapComplete gate silently
+                        // swallowed it. The sequencer's bootstrap-complete hook fires the same flush
+                        // (the capture's answer rode chSeq 985, right after the 971 push that ends
+                        // the route, so either seam is in the captured window).
+                        if (rpcHandle == 177 && !clientSession.StorageReplySent)
                         {
-                            clientSession.StorageReplySent = true;
-                            ushort sseq = clientSession.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
-                            byte[] reply = PawnPostInitDeltaEmitter.BuildStorageReplyBunch(sseq);
-                            ReliableDelivery.SendReliable(clientSession,
-                                pkt => SendPacket?.Invoke(clientSession, pkt),
-                                PawnPostInitDeltaEmitter.Channel, sseq, reply, Environment.TickCount64);
-                            Console.Error.WriteLine(
-                                $"[GameServer] >> STORAGE-REPLY r135 (ServerRequestStorageData from ch{bs.Channel} " +
-                                $"-> ch19 ResourceStorage re-push chSeq={sseq} {reply.Length}B) -> {clientSession.ClientKey}");
+                            bool latched = !clientSession.StorageRequestSeen;
+                            clientSession.StorageRequestSeen = true;
+                            if (latched && !clientSession.WorldBootstrapComplete)
+                            {
+                                Console.Error.WriteLine("[GameServer] << STORAGE-REQ latched (ServerRequestStorageData h177 mid spawn "
+                                    + "route) - answering with the ch19 ResourceStorage re-push once the route completes (r135b2)");
+                            }
+                            TrySendStorageReply(clientSession, "rpc-arrival");
                         }
 
                         Console.Error.WriteLine(
                             $"[GameServer] << C→S bunch ch={bs.Channel} seq={bs.CheckSequence} "
                             + $"open={bs.IsOpen} bits={bs.BunchDataBits} hex={Convert.ToHexString(payload)}"
-                            + (rpcName is null ? "" : $" rpc={rpcName}"));
+                            + (rpcName is null || rpcHandle is null
+                                ? ""
+                                : $" rpc={(rpcName == $"h{rpcHandle}" ? rpcName : $"{rpcName}(h{rpcHandle})")}"));
 
                         // ROUND 29f (2026-10-21i): the ServerTriggerAbility detector. The
                         // ability RPCs ride the PAWN channel as reliable bunches; the
@@ -742,6 +749,39 @@ namespace Aoc.GameServer.Net
             Console.Error.WriteLine($"[GameServer] << MapLoaded (ClientKey={clientSession.ClientId} NmtState={clientSession.NmtState})");
 
             return null;
+        }
+
+        /// <summary>
+        /// THE STORAGE-REPLY FLUSH (r135 reply, r135b2 latch-and-flush). Sends the pawn's
+        /// ResourceStorage re-push (the capture's ch19 chSeq-985 bunch, byte-exact equal to the
+        /// tail's 971 push — <c>PawnPostInitDeltaProbe</c> oracle) exactly once per session, and
+        /// only once the spawn route has finished (<see cref="ClientSession.WorldBootstrapComplete"/>):
+        /// live 2026-12-18/19 x2 showed the client's ServerRequestStorageData arriving MID ROUTE,
+        /// before the r135b gate ever opened, so the r135b trigger silently swallowed it. Riding at
+        /// route end is also the SEQUENCE-CLEAN seam — the ch19 reliable counter is owned by the
+        /// pre-built appearance tail + post-init track (chSeq 61..93 live), so a mid-route send would
+        /// collide with those bunch numbers; the reply now continues the space (chSeq 94 live, the
+        /// capture's 985 sits right after its 971 push — the same relative position).
+        /// Both call sites go through here: <c>HandleGameData</c> (gate already open) and
+        /// <c>NativeConnectSequencer.MarkWorldBootstrapComplete</c> (the route just finished).
+        /// </summary>
+        public void TrySendStorageReply(ClientSession session, string via)
+        {
+            if (!session.StorageRequestSeen || session.StorageReplySent || !session.WorldBootstrapComplete)
+            {
+                return;
+            }
+
+            session.StorageReplySent = true;
+            ushort sseq = session.NextReliableChSeq(PawnPostInitDeltaEmitter.Channel);
+            byte[] reply = PawnPostInitDeltaEmitter.BuildStorageReplyBunch(sseq);
+            ReliableDelivery.SendReliable(session,
+                pkt => SendPacket?.Invoke(session, pkt),
+                PawnPostInitDeltaEmitter.Channel, sseq, reply, Environment.TickCount64);
+            Console.Error.WriteLine(
+                $"[GameServer] >> STORAGE-REPLY r135b2 (ServerRequestStorageData h177 via {via} -> ch19 ResourceStorage re-push "
+                + $"chSeq={sseq} {reply.Length}B) -> {session.ClientKey} "
+                + "(watch the client log: ch19 reliable-seq asymmetry, our counter is far below the client's 849+)");
         }
 
         /// <summary>
