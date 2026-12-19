@@ -700,6 +700,65 @@ seam, client log clean around it (zero `Queuing bunch`/`Mismatch read`/`bIncompa
 `TargetStorage does not exist` — the re-push resolved — one request, no resend needed for the reply
 bunch, and the counter continued unbroken behind it).
 
+### 2.10 The wire-ordinal announcement law (v81b CNTB) and the ch6 GameState ordinal map (r136, 2026-12-19 - capture-SIP validated)
+
+**The law** (settled from `Debugging/x64_bp_setup_v81b_walk_ordinals.dd64` +
+`Debugging/p5_ch6_head_verify2.py` + the inline CNTB interleaving of the region-955 table; tools
+`Debugging/v81b_ord_stream_ch6.py` / `Debugging/v81b_ord_map_ch6.py` → `Debugging/output/ch6_ord_map.tsv`):
+inside a walk chain, a visit's wire ordinal is **announced** by the `CNTB` line that precedes the
+`LEAF` - `c` = the ordinal of the NEXT visit, `c=0` terminates the current walk space - and each
+walk space's FIRST ordinal is its `WALK` line's `exp` ("expected wire count", walkCtx+0x90).
+Ordinals are per-space: the root layout (ch6 GameState root max=279) numbers the change list; each
+nested/array segment re-runs its own layout range from its own exp (the CombatSettings FFMap
+segments restart at 1, then continue 10, 19, ...). The `CNTB idx` column is the walker's r13 layout
+seed, NOT the ordinal (the r99b "idx+1" phrasing coincided at the head; do not key on it).
+The generated `Debugging/output/v81b_*walk_table*.md` CNT columns are lookahead artifacts (they show the next
+CNT event *anywhere* after the leaf, across spaces) - regenerate attribution only from the raw
+event order. **Validation**: replaying the announced stream against the CAPTURE
+(`Debugging/output/p5_ch6_archive.bin`, chain bit 3887) the SIP at each traced value-start reads exactly the
+announced ordinal - 124/127, the three exceptions (`155/156/179`) all being segment-open/container
+boundaries where the announced slot is absorbed by a nested count read; head = `[flag 0][SIP 1]` OK.
+
+**The ch6 top-level map** (ordinals; names per the v79/v81b traces + `GameStateRootBlockEmitter`
+comments where the LEAF cmd-entry FName repeats - cmd 24 covers the f32/struct neighbors):
+
+| ord | property | wire form | notes |
+|---|---|---|---|
+| 1 | AuthServerIDReplicated | u32 | emitter const ✓ |
+| 8 | RemoteRole | 3b=1 | ✓ |
+| 16 | Role | 3b=4 | ✓ (AOC ERole, not stock 3) |
+| 19 | GameMode (ObjectPtr) | 4xu32 triple | CDO id, exported by the trio ✓ |
+| 21 | bReplicatedHasBegunPlay | 1b=1 | ✓ |
+| 23 | ReplicatedWorldTimeSecondsDouble | f64 | ✓ |
+| 28 | GameTimeScalar | f32 | ✓ |
+| 30 | GameTimeNightAccelerationScalar | f32 | ✓ (LEAF FName repeats cmd 24) |
+| 33 | CombatSettings | struct 721b [368..1089) | then FFMap SEGMENT walks 38.. idx 38-46/104-113/119-128 (per-session world state - omitted, r78 law) |
+| ... | siege/node/citizen containers | segments | announced ords 38..156 ride segment spaces |
+| 179 | ServiceConnectionFlags | u16 tail | the capture's last visit before the terminal |
+| 0 | TERMINAL | 8-bit SIP 0 @7316..7324 | closes the change list |
+
+**The quest-cache finding (re-scopes the plan):** `ReplicatedGlobalQuestCache` is NOT part of the
+ordinal stream. After the terminal SIP, the same block carries one container region (first envelope
+read at chain 7324 = `SIP 4156`, 16-bit) whose interior walk the trace logs as 448 flat
+`cmd=32` leaves with a REBASED position space (170..23,521, no CNT/WALK lines). The interior is
+EXACTLY **32 records x 14 leaves**, all 32 flag-identical with signature
+`[5,5,5,5,5,5,5,5,2,2,5,2,2,4]` (per record: 9x fl5 @ 40-bit stride, 4x fl2 mostly @ 72, 1x fl4;
+record sizes 712..739 bits, modes 736/739 - near-fixed-width like the item interior). The r99b
+sparse-omit of ord 33+ therefore never touches it, and generativizing it is a TYPED-INTERIOR dig
+(SDK `FGlobalQuestDataArray` at 0x1D40 + the capture bytes - the `FItemInstance`/morph-m1
+precedent), not 448 ordinal emissions. r137 = that structural decode.
+
+**The plan's ten BCI anchors, resolved** (`PLAN - Offline Post-Spawn Evidence Sweep.md` S2 gate):
+8 `CharacterName`, 9 `CreatureOwnerName`, 10 `Race`, 11 `Gender` are the ch3 spawn-route BCI carrier
+(r107 live-pinned, `PawnV3BlockGenerator`); 61 `CurrentBreathingTime` is the region-955 announced c
+(+ `Ch19WrapperEmitter` live); 19 `bIsPhasedOut`, 20 `bClientIsReadyToPhaseIn`, 22
+`bHasBeenPossessed`, 25 `bShouldSendOrgsAtWarWithToast`, 58 `WorldAttunements` are the apply
+archive's announced c-chain (v81b_walk_table.md `#2 BaseCharacterInfo` - the announced model also
+reproduces the Guid 3-6 / Name 8 run in region 955). NOTE: 22/25 prove the wire ordinals follow the
+cooked FRepLayout order, NOT the SDK declaration order - ordinal maps must come from the trace/law,
+never derived from the property dump. `Level`/`DynamicLevelAmount` (13/14) stay unconfirmed
+(uncaptured visits - the arbitration boot remains the check).
+
 ## 3. V3 → Post-V3 Transition
 
 ### 3.1 PC ActorOpen verified topology

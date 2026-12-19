@@ -14,6 +14,12 @@ Participants, 20=bAllowCombatSprint, 22=GameTimeScalar, 27=bVassalshipProtection
 Enabled, 29=NodeNumberOfCitizensFastMap, 32=ReplicatedGlobalQuestCache per the v78
 map, Debugging/output/v78_gamestate_handles.txt).
 
+R136 WARNING (2026-12-19): the CNTA/CNTB/WALK columns on a ROW are attached by FORWARD
+LOOKAHEAD - the pair printed under a leaf may belong to a LATER event, possibly in another
+walk space. The wire ordinal is the ANNOUNCED c (the CNTB immediately preceding the LEAF in
+RAW event order; first ordinal per space = WALK exp) - see docs/wire/ReplicationGrammar.md
+2.10 and use v81b_ord_map_ch6.py for attribution; never transcribe these columns blind.
+
 Usage: python -I v81b_parse_ch6.py <x64dbg_log>   (writes output/v81b_ch6_walk_table.md)
 """
 import sys, os, re, json

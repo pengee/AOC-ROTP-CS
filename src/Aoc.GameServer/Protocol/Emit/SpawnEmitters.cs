@@ -64,7 +64,7 @@ namespace Aoc.GameServer.Protocol.Emit
 
         /// <summary>
         /// r107: the engine walk visit-ordinal of PlayerNamePrivate in AoCPlayerStateBP_C's RepLayout
-        /// (AOC_PS_NAME_ORD; the r99b idx+1 walk space, NOT the schema handle — cf. the wB chain's 9/53
+        /// (AOC_PS_NAME_ORD; the r99b walk-ordinal space, NOT the schema handle — cf. the wB chain's 9/53
         /// where the field map says 13). SETTLED by the r107 live A/B: 23 = bIsABot (client-named),
         /// 29 = past the class property-cmd array end ('Invalid property terminator handle') ⇒ 28 =
         /// PlayerNamePrivate, the last net property — the shipped default.

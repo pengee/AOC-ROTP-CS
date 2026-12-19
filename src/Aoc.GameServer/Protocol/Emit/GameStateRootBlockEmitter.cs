@@ -17,9 +17,12 @@
 // bReplicatedHasBegunPlay = false and has no world clock, so the BeginPlay-gated activation
 // (HUD, mesh finalization, environment streaming) never completes.
 //
-// THE WIRE ORDINALS ARE THE v81b CNTB idx+1 (NOT the LEAF cmd low-16 - that field is
-// garbage in this archive; see p5_ch6_head_verify2.py: the c-masked CNTB values 1,8,16,19,
-// 21,23,28,30,33 match the SIP reads at the LEAF-derived boundaries exactly). The head map
+// THE WIRE ORDINALS ARE THE ANNOUNCED c-CHAIN (r136 law, docs/wire/ReplicationGrammar.md 2.10:
+// each CNTB c = the ordinal of the NEXT visit, c=0 terminates; the head's first ordinal is the
+// root WALK exp - the old "CNTB idx+1" phrasing coincided here but is NOT the law, see 2.10;
+// the LEAF cmd low-16 is garbage in this archive). The head chain values 1,8,16,19,
+// 21,23,28,30,33 match the SIP reads at the LEAF-derived boundaries exactly (v81b_ord_map_ch6.py
+// re-validates 124/127 announced ords vs the capture SIPs). The head map
 // (Debugging/p5_ch6_head_roundtrip.py re-encodes the capture head through the Ue5BitWriter
 // semantics with ZERO diff through bit 360; the production deviation is the RWTSD slot only):
 //
@@ -53,7 +56,7 @@ using Aoc.Protocol.Wire;
 /// the engine-state head (r99) + terminator. Everything world-state stays omitted.</summary>
 public static class GameStateRootBlockEmitter
 {
-    // ── wire ordinals (v81b CNTB idx + 1; chain order is strictly ascending) ──────────
+    // ── wire ordinals (v81b announced c-chain, ReplicationGrammar 2.10; chain order is strictly ascending) ──
     public const uint OrdAuthServerId = 1;
     public const uint OrdRemoteRole = 8;
     public const uint OrdRole = 16;
