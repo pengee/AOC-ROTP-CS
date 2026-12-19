@@ -324,6 +324,20 @@ TYPED-INTERIOR dig (SDK `GameSystemsPlugin_classes.hpp:18343`, field 0x1D40 + th
 the item-interior/morph-m1 precedent), NOT per-leaf names from the trace. `Level`/`DynamicLevelAmount`
 (13/14) stay unconfirmed — uncaptured visits; the arbitration boot remains the check.
 
+**r137 progress (2026-12-19)**: the typed-interior dig is underway and the element law is PROVEN -
+`Debugging/r137_master.py` validates the 8-bit tag framing (`[0x80 flag|ordinal]` at value-start-8,
+448/448) for 32 elements x 14 leaves from chain bit 99,867 of `Debugging/output/p5_ch6_archive.bin`,
+and `Debugging/r137_shift.py` proves the SHIFTED-SCALAR law (interior 64/32-bit scalars carry
+`true_bits >> 1`): RecordId/QuestLocationId recover as even ids in the
+`DefaultAoCRecordConstants.json` snowflake family, ActivationStartTime as monotonic f64 seconds,
+MapMarkerSize as exactly 20000.0f - SDK field mapping confirmed from the capture. Open: the
+GeneralQuestMarker micro-grammar (~1000 offline variants rejected - `Debugging/r137_j9w.py` holds the
+authoritative bit windows), the 92.5Kb silent gap ahead of the container, and the root-space route.
+The unblocker is armed: `Debugging/x64_bp_setup_v82_leafcall.dd64` adds LEAFCALL tracepoints at the
+`FProperty::SerializeItem` call sites (0x44E74F3, 0x44E6EF0) to the v81b set - one genuine-server
+x64dbg boot pins the serializer identity (then IDA decompile), the gap consumers, and the container
+entry. Step 2's Oracle-side decoder lands with the generative emitter after that boot.
+
 1. ~~Build per-class wire-ordinal → property-name maps from the live UE4SS property tables~~ —
    SUPERSEDED by the trace/law map above (declaration order proven wrong); the UE4SS dump stays as
    the name/source-of-truth for field interiors only.
