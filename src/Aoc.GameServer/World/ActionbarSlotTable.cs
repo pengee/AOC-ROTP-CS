@@ -59,6 +59,95 @@ public static class ActionbarSlotTable
 
     public static int DefaultValueBits => ValueBitsFor(DefaultBardBar.Count);   // 2493
 
+    // ── r143 CURATED PER-CLASS BAR (2026-12-20) ─────────────────────────────────────────
+    // Replaces the r122 assumption-3 GUESSED non-Bard bar (e0 = classIds[0] + the four quick-
+    // slots). The r141 ground-truth census: NO bar-layout/preset/slot table exists anywhere in
+    // the client data (bars are user-dragged per the in-game tooltip; "slot ORDER has no
+    // ground truth") - but the per-class GRANTS are authentic, and TWO classes carry a real
+    // distinctive set in the game's own class-template table: CacheDB.dbc anchor[24]
+    // th 0x7B15E94E64DC37E7 (25 rows). r143 re-dump (Debugging/r143_bar_sec24.py G1/G2,
+    // Debugging/bar_per_class_r143.md): the Ranger row (seg 0x668) holds 9 Ranger abilities and
+    // the Mage template (segs 0x32c/0x14d8/0x187c) 8 named Mage abilities (+ one id unresolved
+    // in BOTH the ABILITY design table and the catalog - EXCLUDED); the remaining six class rows
+    // are BYTE-IDENTICAL copies of the Mage template, so those classes are sourced from their
+    // catalog grants ONLY (sourcing them from SEC24 would put mage spells on a Tank bar).
+    //
+    // COMPOSITION LAW (r143): bank 0 slots 0..8 = up to DistinctiveSlotCap DISTINCTIVE granted
+    // abilities in DESIGN FORM (use=2, SkillRankId 0 - the live-ridden r122 row form; no rank
+    // grant exists client-side for a non-fabricated one either, and rank 0 rode clean), SEC24
+    // stored row order first (the only order-BEARING authentic artifact - NOT a claimed layout,
+    // the captured Bard bar itself ignores its own SEC24 row), the remainder of the class's
+    // keyed catalog grants ascending; tail = the four bank-4 quick-slot rows transcribed
+    // VERBATIM from the captured bar (class-independent display payloads - all three of their
+    // ids sit in GenericActionCore). CAP 9 + 4 quick-slots = 13 rows = 6497 block bits, inside
+    // the single-bunch budget (the genuine 7,616-bit fragment ceiling, the SE_EMSGSIZE lesson).
+    // CONTENT is authentic (every AbilityId is a real granted row inside the profile's own
+    // KnownAbilitiesIds - wire-proven resolvable, r139/r142); ORDER is curated, never claimed.
+    // SEC43 trait refs are EXCLUDED BY TYPE: every one is a Skill-table object (anchor[271]
+    // th 0x04224F3ACCDD26A6) and NEVER an ABILITY-table one (header 0, 2,130 rows) - a Skill id
+    // is not a bar AbilityId (the Quick Wit triple proves the domains: Skill 0x5429E4BFDB512A84
+    // vs AbilityId 0x5429E58601CD0000 vs SkillRankId 0x5429E58602DA0005). Type proof:
+    // Debugging/r143_bar_sec24.py G3.
+
+    /// <summary>The curated distinct-ability budget on bank 0 = the SEC24 template width (9).</summary>
+    public const int DistinctiveSlotCap = 9;
+
+    /// <summary>SEC24 class-template ability grants in STORED ROW ORDER (r143_bar_sec24.py G1).
+    /// Ranger and Mage ONLY - the other six SEC24 class rows are byte-identical Mage copies.
+    /// Names of the rows are sec161-lineage labels (UNVERIFIED, live name law r142); the ids'
+    /// existence in the ABILITY design table + class attribution via the keyed-header law are
+    /// wire-proven. The unnamed Mage ninth (0x5429E3D9148E0000) is absent: unresolvable.</summary>
+    internal static readonly IReadOnlyDictionary<string, ulong[]> Sec24SignatureOrder =
+        new Dictionary<string, ulong[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            // Ranger row seg 0x668-0x878: AirStrike, Headshot, HuntOfTheBear, Barrage,
+            // Disengage, Snipe, ThunderingShot, EnhanceArmament_Weight, RainingDeath.
+            ["Ranger"] =
+            [
+                0x00006308DFAC567AUL, 0x5429E4BFC8C40000UL, 0x5429E48C65600516UL, 0x5429E4CAA9810030UL,
+                0x5429E49DC1F3136BUL, 0x5429E532674E0000UL, 0x5429E4D3C4260F8FUL, 0x5429E4A8441887CFUL,
+                0x5429E4DB7A9A0195UL,
+            ],
+            // Mage template seg 0x32c (== 0x14d8 == 0x187c): ArcaneVolley, BallLightning,
+            // Fireball, Blizzard, Frostbolt, MagmaField, GlacialVortex, ChainLightning.
+            ["Mage"] =
+            [
+                0x5429E3D8FABC0004UL, 0x5429E3FCDFF70000UL, 0x0000608AC39A5678UL, 0x5429E3D8F8DA0003UL,
+                0x5429E3D7E44E0000UL, 0x5429E40078EB0000UL, 0x5429E400BFD10000UL, 0x5429E3D8EC3E0001UL,
+            ],
+        };
+
+    /// <summary>THE r143 CURATED BAR (see the law block above). <paramref name="classGrantIds"/>
+    /// = the class's keyed catalog grants (ascending, deduped - the FromCatalog contract).
+    /// Every emitted AbilityId is a member of that list (SEC24 ids that are NOT granted are
+    /// skipped, never fabricated onto the bar). Never called for Bard - the pinned fixture bar
+    /// short-circuits in <see cref="ArchetypeProfile.FromCatalog"/>.</summary>
+    public static IReadOnlyList<ActionbarSlotRuntimeData> ComposeClassBar(
+        string classKey, IReadOnlyList<ulong> classGrantIds)
+    {
+        var granted = new HashSet<ulong>(classGrantIds);
+        var distinctive = new List<ulong>(DistinctiveSlotCap);
+        if (Sec24SignatureOrder.TryGetValue(classKey, out ulong[]? signature))
+        {
+            foreach (ulong id in signature)
+            {
+                if (granted.Contains(id)) { distinctive.Add(id); }   // dedup: ids are unique here
+            }
+        }
+        foreach (ulong id in classGrantIds)   // ascending fill to the cap (deterministic)
+        {
+            if (distinctive.Count >= DistinctiveSlotCap) { break; }
+            if (!distinctive.Contains(id)) { distinctive.Add(id); }
+        }
+        var rows = new List<ActionbarSlotRuntimeData>(distinctive.Count + 4);
+        for (int i = 0; i < distinctive.Count; i++)
+        {
+            rows.Add(new ActionbarSlotRuntimeData(0, i, 2, 0, distinctive[i], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        }
+        rows.AddRange(ArchetypeProfile.Bard.BarSlots.Skip(1));   // the four bank-4 quick-slots
+        return rows;
+    }
+
     /// <summary>Writes the RPC value region exactly as the client reads it (r101b law):
     /// [has=1][u16 Num][rows x 495][ReturnValue=0].</summary>
     public static void WriteValue(Ue5BitWriter w, IReadOnlyList<ActionbarSlotRuntimeData>? slots = null)

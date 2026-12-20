@@ -303,12 +303,17 @@ public sealed class ArchetypeProfileTests : IDisposable
         Assert.True(hit3 >= 0);
         Assert.Equal(ArchetypeProfile.GroupInsertId, mage.GroupAbilityIds[hit3 + 1]);
         Assert.Equal(ArchetypeProfile.GenericRootId, mage.GroupRootDesignId);
-        // GUESSED bar (assumption 3): e0 = first class id, design form, rank 0; + 4 quickslots
-        Assert.Equal(5, mage.BarSlots.Count);
+        // r143 CURATED bar (THIS PIN CHANGED LOUDLY: it pinned the r122 assumption-3 GUESS that
+        // r143 replaces - PerClassBarTests + Debugging/bar_per_class_r143.md are the new arbiter).
+        // Two granted class ids < the 9-cap -> both ride bank 0 ascending + the 4 quick-slots.
+        Assert.Equal(6, mage.BarSlots.Count);
         Assert.Equal((0, 0, 2, 0x5429E58601FF0001UL, 0UL),
             (mage.BarSlots[0].BankIndex, mage.BarSlots[0].SlotIndex, mage.BarSlots[0].UseType,
              mage.BarSlots[0].AbilityId, mage.BarSlots[0].SkillRankId));
-        Assert.Equal(ArchetypeProfile.Bard.BarSlots.Skip(1), mage.BarSlots.Skip(1));
+        Assert.Equal((0, 1, 2, 0x5429E58601FF0002UL, 0UL),
+            (mage.BarSlots[1].BankIndex, mage.BarSlots[1].SlotIndex, mage.BarSlots[1].UseType,
+             mage.BarSlots[1].AbilityId, mage.BarSlots[1].SkillRankId));
+        Assert.Equal(ArchetypeProfile.Bard.BarSlots.Skip(1), mage.BarSlots.Skip(2));
         // progression placeholder (assumption 4): byte-identical to the proven bard stream
         Assert.Same(ArchetypeProfile.Bard.Progression, mage.Progression);
         // the block walks EXACT under the derived profile (offline geometry arbiter)

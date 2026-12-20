@@ -248,10 +248,15 @@ public sealed record ArchetypeProfile(
     //  2. GROUP STRUCTURE = same law as the bard capture: GroupAbilityIds = Known[1..] with
     //     GroupInsertId after 0x5429E688310D01C5 (the Hit-3 entry sits in the generic core),
     //     root = Unstuck, tail group carries no id.
-    //  3. NON-BARD BAR ROWS ARE GUESSED: e0 = the first class ability (design form use=2,
-    //     SkillRankId 0 - no rank grant exists client-side for a fabricated grant), plus the
-    //     four generic bank-4 quick-slots transcribed from the bard bar. "Correct" = the
-    //     client accepts the block, NOT an authentic layout (no per-class source exists).
+    //  3. NON-BARD BAR ROWS ARE CURATED (r143 SUPERSEDES the r122 guess): up to 9 DISTINCTIVE
+    //     GRANTED abilities ride bank 0 in the design form (use=2, SkillRankId 0 - the r122
+    //     row form that rode live), SEC24 template row order first for Ranger/Mage (the two
+    //     classes whose SEC24 rows are real sets; the other six rows are byte-identical Mage
+    //     copies), the class's keyed catalog grants ascending; tail = the four class-
+    //     independent bank-4 quick-slots transcribed verbatim. Every AbilityId is a REAL
+    //     granted row inside the profile's KnownAbilitiesIds - CONTENT authentic; slot ORDER
+    //     has no ground truth (r141 census) and none is claimed. Law + evidence:
+    //     ActionbarSlotTable.ComposeClassBar + Debugging/bar_per_class_r143.md.
     //  4. PROGRESSION STAYS THE BARD PLACEHOLDER for every profile: the window-B FFMap delta
     //     header (25/0/12/0/1) was live-proven ONLY with the bard chain, so a zero/short
     //     chain is an unproven wire shape (desync = fatal). The gathering rows are class-
@@ -367,12 +372,11 @@ public sealed record ArchetypeProfile(
             groups.Add(g);
             if (g == 0x5429E688310D01C5UL) { groups.Add(GroupInsertId); }
         }
-        // GUESSED bar (assumption 3): first class ability + the four generic quick-slots.
-        var bar = new List<ActionbarSlotRuntimeData>
-        {
-            new(0, 0, 2, 0, classIds[0], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-        };
-        bar.AddRange(Bard.BarSlots.Skip(1));
+        // r143 CURATED bar (supersedes the r122 assumption-3 guess): up to 9 distinctive GRANTED
+        // abilities on bank 0 (SEC24 template order for Ranger/Mage, ascending keyed catalog
+        // grants elsewhere) + the four transcribed bank-4 quick-slots. Content = real grants,
+        // every id inside 'known'; order curated, no layout claim. Debugging/bar_per_class_r143.md.
+        IReadOnlyList<ActionbarSlotRuntimeData> bar = ActionbarSlotTable.ComposeClassBar(classKey, classIds);
         return new ArchetypeProfile(classKey, bar, Bard.Progression, known, groups,
             GenericRootId)    // r122b: known count derived (u16), not transcribed
         {

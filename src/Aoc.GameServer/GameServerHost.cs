@@ -453,7 +453,7 @@ namespace Aoc.GameServer
             }
             World.ArchetypeProfile.Current = profile;
             Console.WriteLine($"[HOST] ARCHETYPE PROFILE - drive={(archDrive ? "ON" : "OFF")} class={profile.ClassKey} bar={profile.BarSlots.Count} progression={profile.Progression.Count} known={profile.KnownAbilitiesIds.Count} groups={profile.GroupAbilityIds.Count} blockBits={profile.AbilityBlockBits}"
-                + (!ReferenceEquals(profile, World.ArchetypeProfile.Bard) ? " (r122 GUESSED-BAR/GENERIC-CORE profile - live run arbitrates)" : string.Empty));
+                + (!ReferenceEquals(profile, World.ArchetypeProfile.Bard) ? " (r143 CURATED per-class bar + generic-core knowns - live run arbitrates)" : string.Empty));
             foreach (CommandLineArgs commandLineArg in Enum.GetValues<CommandLineArgs>())
             {
                 string argValue = GetCommandLineArg(commandLineArg, string.Empty);
