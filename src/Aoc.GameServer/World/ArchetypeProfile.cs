@@ -270,6 +270,49 @@ public sealed record ArchetypeProfile(
     /// <summary>The Quick Wit design id (the one Bard-specific row inside the wire 57).</summary>
     public const ulong BardQuickWitId = 0x5429E58601CD0000UL;
 
+    // ── r139 D3.2 CLASS-DISPLAY LAW (2026-12-20) ────────────────────────────────────
+    // The replicated CombatInfo.PrimaryClassId (walk handle 23, i64 - the ch19 wrapper
+    // block-2 site, Ch19WrapperEmitter) is a DESIGN ROW KEY into the client's class-display
+    // table: CacheDB.dbc section idx 43, typeHash 0x2B2122875FCEE9FA (the runbook's
+    // "SEC44 CLASS TABLE", 16 rows = 8 display rows + 8 *Stage rows with no strings). The
+    // row key rides each row's TAIL as a 6-byte LE design id and the keys climb
+    // 0x...5678 -> 0x...567F in ECharacterClass order 1..8 (dbc dig:
+    // Debugging/r139_class_sections.py + r139_class_verify_counts.py - each key sits
+    // EXACTLY once in the class section and 5-6 times in the sec24 display-pair table; the
+    // two off-pattern ids 0x62FF9F5E5679/0x620E5A965678 are inner row refs, 0 sec24 hits).
+    // LIVE LABEL LAW: the in-world player-window class label reads exactly this row. The
+    // captured constant below is the BARD row - the anchor: the genuine capture's Bard
+    // boonthug rides it, and r129 ('Vek Bard' on the Mage roster) + the 2026-12-20
+    // RenKaiMage boot ('Male Kaelar Bard' while PROFILE-AT-SPAWN class=Mage) prove the
+    // label is WIRE-DRIVEN by it, superseding the r132 C1 'client-local' reading (full
+    // record: Debugging/ord4_reader_runbook.md 'r139 CLASS-DISPLAY LAW').
+    /// <summary>The Bard class-display row - the captured PrimaryClassId constant, the
+    /// byte-identity anchor of every pre-r139 emission.</summary>
+    public const ulong PrimaryClassRowBard = 0x000062CEC20F5679UL;
+
+    private static readonly Dictionary<string, ulong> ClassDisplayRows = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Ranger"] = 0x000062CEC1ED5678UL,
+        ["Bard"] = PrimaryClassRowBard,
+        ["Cleric"] = 0x000062CEC23A567AUL,
+        ["Fighter"] = 0x000062CEC256567BUL,
+        ["Rogue"] = 0x000062CEC312567CUL,
+        ["Summoner"] = 0x000062CEC3A3567DUL,
+        ["Tank"] = 0x000062CEC4A1567EUL,
+        ["Mage"] = 0x000062CEC52C567FUL,
+    };
+
+    /// <summary>The SEC44 class-display row key for a catalog class key (case-insensitive).
+    /// Unknown/empty keys ride the Bard row (= the captured constant = pre-r139 behavior).</summary>
+    public static ulong PrimaryClassRowFor(string? classKey) =>
+        classKey is not null && ClassDisplayRows.TryGetValue(classKey, out ulong row) ? row : PrimaryClassRowBard;
+
+    /// <summary>r139: the class-display row THIS profile replicates as CombatInfo's
+    /// PrimaryClassId (the in-world class label's wire carrier). Default = the Bard row, so
+    /// a profile built without it (the pinned Bard baseline, byte-identity oracles) emits
+    /// the captured constant unchanged.</summary>
+    public ulong PrimaryClassDesignId { get; init; } = PrimaryClassRowBard;
+
     /// <summary>Assumption 1: the class-independent 56-entry action core (the wire 57 minus
     /// Quick Wit, capture order preserved).</summary>
     public static IReadOnlyList<ulong> GenericActionCore { get; } =
@@ -322,7 +365,12 @@ public sealed record ArchetypeProfile(
         };
         bar.AddRange(Bard.BarSlots.Skip(1));
         return new ArchetypeProfile(classKey, bar, Bard.Progression, known, groups,
-            GenericRootId);   // r122b: known count derived (u16), not transcribed
+            GenericRootId)    // r122b: known count derived (u16), not transcribed
+        {
+            // r139 D3.2: the profile's class rides the wire as the SEC44 display row - the
+            // in-world class label follows it (the AOC_ARCHETYPE_DRIVE half of the identity).
+            PrimaryClassDesignId = PrimaryClassRowFor(classKey),
+        };
     }
 
     /// <summary>Total generated AbilityComponent block size for THIS profile shape, via the

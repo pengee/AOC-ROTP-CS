@@ -1273,5 +1273,70 @@ GROUP C - THE OPEN ITEM IS NOT A CONSTANT:
     FORCE knob) -> expect PROFILE-AT-SPAWN class=Mage + Mage display + unfiltered ability filter.
  C2 Header RACE label = ROW-derived (r131 A/B: row1='Vek', row0/2='Kaelar'); row1 gives 'Vek' FREE; the
     r129 'race from BCI' attribution is superseded (BCI write stays - it lands - but the label never rode it).
+    [SUPERSEDED 2026-12-20 by the r139 CLASS-DISPLAY LAW below: the A/B was CONFOUNDED - the label DOES ride
+    the replicated BCI; row1 + identity OFF rendered 'Kaelar'.]
 AUDIT VERDICT: zero unknown-emitted data; the r122 B/C architecture already absorbed the parameterization
 work. r132 = (1) RERUN B5 batched confirmation, (2) on pass, flip decision for AOC_ARCHETYPE_DRIVE default.
+[C1's 'client-local' reading SUPERSEDED 2026-12-20 by the r139 CLASS-DISPLAY LAW below: the class label IS
+wire-carried - by the CombatInfo PrimaryClassId row we already emit. RERUN B5 ran and falsified C1.]
+
+## r139 CLASS-DISPLAY LAW (2026-12-20, D3.2 ANSWERED - offline dbc dig + the first TRUE-B5 live boot)
+
+LIVE TRIGGER: the first TRUE-B5 boot (user created RenKaiMage in the CLIENT UI; server args
+AOC_ARCHETYPE_DRIVE + AOC_DUMP_CS + AOC_RPC_HUNT - WITHOUT AOC_BCI_IDENTITY, the boot recipe omitted it).
+The boot was HEALTHY end-to-end (r138b windowed pacer live - the single '!! ack-paced' line led the ack by
+17 > window 16 once and continued as designed; one STORAGE-REPLY; arrival probes all acked) and
+PROFILE-AT-SPAWN class=Mage (bar=5 known=98 groups=98 blockBits=24583 - the Mage profile exercised
+in-world for the first time). The player window nevertheless read 'Male Kaelar Bard'. All three wrong
+labels resolve to TWO wire carriers:
+
+1. RACE/GENDER HEADER LABELS ride the REPLICATED BCI writes (AOC_BCI_IDENTITY, walk handles 10/11).
+   Gate OFF this boot = class-defaults rendered: Kaelar(0)/Male(0). THE r132-C2 READING IS FALSIFIED:
+   the r131 A/B was CONFOUNDED (row1 was observed WITH identity ON at r129 = 'Vek'; rows 0/2 with
+   identity OFF = 'Kaelar'). This boot rode the row1 CAPTURED-CONSTANT (log 'ORD4: ... 0x5429E4D51CE60000
+   (CAPTURED-CONSTANT)') + identity OFF and rendered 'Kaelar', NOT 'Vek'. The morph SaveData ALSO rode
+   3/1 (the M1 struct from the store json - 'morph block synthesized ... race=3 gender=1 class=8') and
+   the header STILL read Kaelar/Male - the label rides NEITHER the ord-4 row NOR the morph struct: ONLY
+   the replicated UCharacterInfo Race/Gender. The r129 attribution ('race from the REPLICATED BCI') is
+   restored as THE LAW. => the identity gate is MANDATORY in the B5 recipe.
+2. CLASS LABEL = the replicated CombatInfo PrimaryClassId (ch19 wrapper block 2, walk handle 23, i64).
+   THE r132-C1 READING IS FALSIFIED: a client-UI-created Mage rendered 'Bard' while our constant rode
+   the bard row - a client-local state would have rendered Mage. B3/B4 only falsified the ICS proto /
+   creation-json paths; this wire value was never A/B'd until now (r129's 'Vek Bard' already pointed
+   here - 'the known bard-constant debt'). THE CONSTANT IS THE CARRIER and it is parameterizable.
+3. THE TABLE (offline: Debugging/r139_class_sections.py + Debugging/r139_class_verify_counts.py): the
+   i64 is a DESIGN ROW KEY into the CacheDB.dbc CLASS table = section idx 43, typeHash 0x2B2122875FCEE9FA
+   (the r128-pinned runtime consumer chain: FindRow(0x2B2122875FCEE9FA) key=PrimaryClassId -> byte row+64).
+   The 16 rows = 8 class-display rows (localization strings Ranger/Bard/Cleric/Fighter/Rogue/Summoner/
+   Tank/Mage) + 8 *Stage rows (5429-family ids, no strings = the enum 13..20 space). The row KEY rides the
+   row's TAIL as a 6-byte LE design id, climbing ...5678 -> ...567F in ECharacterClass order 1..8. Each
+   key sits EXACTLY ONCE in the class section and 5-6 times in the pair table (idx 24, typeHash
+   0x7B15E94E64DC37E7 - the '25-row archetype/class-display space'); the two intercalated off-pattern ids
+   0x62FF9F5E5679 / 0x620E5A965678 are INNER row refs (zero pair-table hits - they do not key anything).
+   THE ROWS: Ranger 0x000062CEC1ED5678 / Bard 0x000062CEC20F5679 (LIVE ANCHOR - what the genuine capture
+   rode for the Bard boonthug) / Cleric 0x000062CEC23A567A / Fighter 0x000062CEC256567B /
+   Rogue 0x000062CEC312567C / Summoner 0x000062CEC3A3567D / Tank 0x000062CEC4A1567E /
+   Mage 0x000062CEC52C567F. (The LEADING-id reading misaligns: 8 blocks x 8 keys + the extras = 17 rows
+   vs cnt=16, and it makes the live anchor the Cleric row - both impossible; the TRAILING reading tiles
+   16/16 and fits the enum order.)
+SHIP (r139, NO new gate - profile selection IS the gate): ArchetypeProfile.PrimaryClassDesignId (init
+property, DEFAULT = the Bard row = the captured constant = byte-identical) + PrimaryClassRowFor classKey
+table; FromCatalog sets it per classKey; Ch19WrapperEmitter.Build(..., ulong? primaryClassId = null)
+writes primaryClassId ?? PrimaryClassId at visit 23; AppearanceChainEmitter passes
+ArchetypeProfile.Current.PrimaryClassDesignId (ARCHETYPE_DRIVE OFF => Current IS Bard => constant =>
+BIT-IDENTICAL emission). Truth line: 'CLASS-ROW 0x... (ClassKey)' on the wrapper emit line. Pinned by
+PrimaryClassDisplayTests (17: the table, the anchor, the catalog plumbing, default byte-identity, and a
+swap test proving EXACTLY the 64 value bits move).
+RERUN-B5 VERDICT CARD (next user boot): args AOC_ARCHETYPE_DRIVE TRUE AOC_BCI_IDENTITY TRUE
+AOC_DUMP_CS TRUE AOC_RPC_HUNT TRUE -> expect 'PROFILE-AT-SPAWN class=Mage' + 'CLASS-ROW 0x000062CEC52C567F
+(Mage)' + 'BCI IDENTITY ON: writes Race=3 (SIP 10, 4b) + Gender=1 (SIP 11, 2b)' -> the window should read
+FEMALE RENKAI MAGE. The 3D BODY stays KaeM (the r131 body closure STANDS - no body claims ride this fix);
+the held-item/appearance sync law (mirror seed) is untouched.
+
+NAMED WATCH-ITEM (this boot's log, new only because it covers the CREATION moment): the client logs x2
+'FCharacterReadonlyDescriptor::Validate, Invalid CharacterRecordRevision' (characterRecordRevision:0,
+LogAoC_Character Warning, CreateCharacterReplyCallback, frame 870). Our reply protos never stamp a
+revision (no Revision field exists in any ported ics_*.proto) and archived pre-r139 logs simply never
+covered a creation. NOT the label carrier (TESTVEKMAGE rode the same invalid descriptor yet B10/r129
+header read 'Vek' from the replicated BCI) - but if the RERUN-B5 class label still reads Bard despite
+the Mage CLASS-ROW line, THIS is suspect #1 (dig: which wire field becomes CharacterRecordRevision).

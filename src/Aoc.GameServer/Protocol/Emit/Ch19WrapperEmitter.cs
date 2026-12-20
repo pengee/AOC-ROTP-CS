@@ -66,8 +66,12 @@ public static class Ch19WrapperEmitter
     public static readonly uint[] AppearanceInstanceGuid = [0xD8B2FE19, 0x95FB4DF9, 0x9B1E3958, 0x6C2B2BD4];
     public const uint BreathingTimeRaw = 0x41F00000;         // f32 30.0
 
-    // block-2 constants: bIsDead = false; PrimaryClassId (the default character's combat class
-    // row - STATUS 2026-10-12e already tracked it as the raw LSB-first visit-23 i64).
+    // block-2 constants: bIsDead = false; PrimaryClassId (the CLASS-DISPLAY ROW - STATUS
+    // 2026-10-12e tracked it as the raw LSB-first visit-23 i64; r139 D3.2 answered WHAT it
+    // is: the design row key of the client's SEC44 class-display table - this constant is
+    // the BARD row, the value the genuine capture rode for the Bard fixture. Per-profile
+    // rows: World.ArchetypeProfile.PrimaryClassRowFor; Build's primaryClassId parameter
+    // swaps the row, null = this constant = byte-identical pre-r139 emission).
     public const bool DefaultIsDead = false;
     public const ulong PrimaryClassId = 0x0000_62CEC20F_5679UL;
 
@@ -129,10 +133,13 @@ public static class Ch19WrapperEmitter
     /// (r22/r23), where the appearance-component construction-time seed reads the mirror bytes
     /// (W1: the ONLY in-world write of Race/Gender is that seed; no OnRep ever re-pushes).
     /// Nulls = sparse skip = byte-identical to the pre-r123 emission (the genuine fixture
-    /// carries neither ordinal - default-race pawn, UE skips CDO-default initial state).</summary>
+    /// carries neither ordinal - default-race pawn, UE skips CDO-default initial state).
+    /// r139 D3.2 primaryClassId: the SEC44 class-display row block 2 replicates as
+    /// CombatInfo's visit-23 i64 (the in-world class label's carrier); null = the captured
+    /// BARD-row constant = byte-identical to every pre-r139 emission.</summary>
     public static byte[] Build(Triples g, string characterName, byte[] morphPayload, int morphPayloadBits,
         bool includeBind, out int contentBits, int? bciRace = null, int? bciGender = null,
-        int raceOrdinal = 10, int genderOrdinal = 11)
+        int raceOrdinal = 10, int genderOrdinal = 11, ulong? primaryClassId = null)
     {
         Ue5BitWriter w = new(4096);
 
@@ -191,7 +198,11 @@ public static class Ch19WrapperEmitter
             Ue5BitWriter p = new(128);
             p.WriteBit(0);
             p.WriteSip(5); p.WriteBit(DefaultIsDead ? 1 : 0);
-            p.WriteSip(23); p.WriteUInt64(PrimaryClassId);
+            // r139 D3.2: the class-display row rides per-profile (null = the captured Bard
+            // constant = byte-identical; the chain caller passes ArchetypeProfile.Current's
+            // row, and with AOC_ARCHETYPE_DRIVE off Current IS Bard, so default runs change
+            // not one bit - and the in-world class label finally follows the Mage profile).
+            p.WriteSip(23); p.WriteUInt64(primaryClassId ?? PrimaryClassId);
             p.WriteSip(0);
             WriteStablyNamed(w, g.Combat, p);
         }

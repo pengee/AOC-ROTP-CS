@@ -146,7 +146,15 @@ Deliverables:
   race-keyed table this program gets.
 - **D3.2** CLASS-DISPLAY LAW: is the bard label driven by our `PrimaryClassId` constant (and what
   value per archetype — possibly directly from the MeshSet-family map), or purely client-local.
-  Fix shape if wire-carried: per-store-row class id.
+  Fix shape if wire-carried: per-store-row class id. — **ANSWERED (r139, 2026-12-20): WIRE-CARRIED.**
+  The first TRUE-B5 boot (client-UI-created Mage) rendered 'Bard' while the profile rode Mage — a
+  client-local state would have rendered Mage (the r132 C1 reading FALSIFIED). The i64 is the design
+  row key of the dbc CLASS table (section idx 43, typeHash 0x2B2122875FCEE9FA; 16 rows, keys at the
+  row tails climbing ...5678->...567F in ECharacterClass order; Bard = 0x000062CEC20F5679 = the
+  captured anchor, Mage = 0x000062CEC52C567F). SHIPPED r139: `ArchetypeProfile.PrimaryClassDesignId`
+  per profile -> wrapper block 2 (default = the constant = byte-identical). Full law + dig:
+  `Debugging/ord4_reader_runbook.md` 'r139 CLASS-DISPLAY LAW'. The race/gender LABELS meanwhile ride
+  the REPLICATED BCI (the identity gate) — the r132 C2 row-derived reading falsified in the same run.
 
 ### W4 — FIXTURE RE-WALK AGAINST THE MODEL (fixtures only) — **DONE 2026-12-11 (D4.1 + D4.2 in the runbook)**
 **Result: the genuine world-entry wire carries NO Race/Gender writes at all for the default-race

@@ -533,6 +533,27 @@ Prereq: rebuild + host restart (the stamp must read the CURRENT build); every ot
    shipped gate-OFF since r122 for exactly this arbitration). BODY IS OUT OF SCOPE - r131 closed it: a Mage on the
    KaeM body is the EXPECTED result on this build, not a failure.
 
+**RERUN B5 RESULT (ran 2026-12-20, stamp r138b - SPLIT: gameplay PASS, display FAIL -> r139 shipped).** The user
+created **RenKaiMage** (Renkai/Female/Mage) in the client's own creation flow and booted
+`AOC_ARCHETYPE_DRIVE + AOC_DUMP_CS + AOC_RPC_HUNT` (no FORCE knob - exactly SEGMENT A). Gameplay half: **PASS** -
+PROFILE-AT-SPAWN class=Mage bar=5 known=98 groups=98 blockBits=24583 (the Mage profile exercised in-world for the
+FIRST time), healthy boot (one STORAGE-REPLY, probes acked, no wire errors; the r138b window pacer held). Display
+half: the window read **'Male Kaelar Bard'** - FAIL against the frozen criterion, but the criterion itself rested
+on the r122f C1 'client-local class identity' law, which this very run FALSIFIES (a client-created Mage with local
+state would render Mage). Post-mortem (full law: `Debugging/ord4_reader_runbook.md` 'r139 CLASS-DISPLAY LAW'):
+(1) RACE/GENDER labels ride the REPLICATED BCI - the boot simply omitted `AOC_BCI_IDENTITY` (defaults Kaelar/Male
+rendered); the r131-C2 'label = ord-4 row' reading was CONFOUNDED and is dead (row1-const + identity OFF -> 'Kaelar',
+not 'Vek'). (2) THE CLASS LABEL rides our own CombatInfo `PrimaryClassId` constant (visit 23) - the wire carries it
+after all; r139 parameterized it: `ArchetypeProfile.PrimaryClassDesignId` = the SEC44 class-table row key per class
+(dbc section idx 43, typeHash 0x2B2122875FCEE9FA, 16 rows; Bard 0x000062CEC20F5679 = the captured anchor,
+MAGE = 0x000062CEC52C567F), emitted by `Ch19WrapperEmitter` block 2 with default = the constant = byte-identical;
+pinned by `PrimaryClassDisplayTests` (17). **AMENDED RERUN-B5 CARD (stamp r139):** args
+`AOC_ARCHETYPE_DRIVE TRUE AOC_BCI_IDENTITY TRUE AOC_DUMP_CS TRUE AOC_RPC_HUNT TRUE` -> expect 'PROFILE-AT-SPAWN
+class=Mage' + 'CLASS-ROW 0x000062CEC52C567F (Mage)' + 'BCI IDENTITY ON: ... Race=3 ... Gender=1 ...' -> the window
+should read **Female Renkai Mage** (body stays KaeM - unchanged, r131). PASS then reopens the default-ON flip ask
+(item 4) WITH the identity-gate flip discussed alongside it. SEGMENT B (the no-knob arbiter) stays open but is
+low-value: the r139 offline tests pin gate-off byte-identity.
+
 ## 10. Deferred / open (post-r122 candidates)
 
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)

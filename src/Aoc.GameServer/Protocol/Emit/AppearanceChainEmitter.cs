@@ -270,14 +270,19 @@ public static class AppearanceChainEmitter
         // r123 W5 THE WORLD CARRIER (D4.2): identity ordinals ride the BOUND ch19 BCI block when
         // the sequencer armed AOC_BCI_IDENTITY_WORLD (profile gate + resolved values). Defaults
         // (nulls) = byte-identical to the pre-r123 wrapper.
+        // r139 D3.2: the class-display row rides the wrapper per-profile (with
+        // AOC_ARCHETYPE_DRIVE off Current IS Bard = the captured constant = byte-identical).
+        ulong primaryClassRow = World.ArchetypeProfile.Current.PrimaryClassDesignId;
         byte[] content = Ch19WrapperEmitter.Build(Ch19WrapperEmitter.ForSession(block, genStorage: true),
             profile.CharacterName, wPayload, synthBits, includeBind: true, out int contentBits,
             bciRace: profile.BciIdentityInWorld ? profile.BciRace : null,
             bciGender: profile.BciIdentityInWorld ? profile.BciGender : null,
-            raceOrdinal: profile.BciRaceOrdinal, genderOrdinal: profile.BciGenderOrdinal);
+            raceOrdinal: profile.BciRaceOrdinal, genderOrdinal: profile.BciGenderOrdinal,
+            primaryClassId: primaryClassRow);
         EmissionProvenance.AddGenerated(EmissionProvenance.Regions.Ch19AppearanceRegion, contentBits);
         Console.WriteLine($"[Sequencer] ch19 region-955 wrapper emitted GENERATIVE end-to-end " +
                           $"({contentBits}b; morph {synthBits}b {(morphFromStore ? "M1-STORE" : "M1-default-sparse")}; name '{profile.CharacterName}'" +
+                          $"; CLASS-ROW 0x{primaryClassRow:X16} ({World.ArchetypeProfile.Current.ClassKey})" +
                           (profile.BciIdentityInWorld && (profile.BciRace is not null || profile.BciGender is not null)
                               ? $"; WORLD IDENTITY Race={profile.BciRace?.ToString() ?? "<skip>"} Gender={profile.BciGender?.ToString() ?? "<skip>"} on the bound BCI" : string.Empty) + ")");
 
