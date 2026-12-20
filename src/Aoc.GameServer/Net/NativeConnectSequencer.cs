@@ -260,14 +260,16 @@ public sealed class NativeConnectSequencer : IDisposable
         
         Character? selected = ResolveSelectedCharacter(session);
 
-        // r122f PROFILE-AT-SPAWN (run-B4 verdict): class/race identity is CLIENT-LOCAL - the
-        // r104 M1 law proved Gender/Race/Class are RepSkip (NEVER on the game wire), and B3/B4
-        // proved the ICS record fields are inert for identity. The server's only duty is to
-        // make the WIRE MATCH the character the client actually plays - a Mage created in the
-        // client's own UI must get the mage KnownAbilities/bar, a Bard the Bard set. The
-        // startup selection (host ctor) is now only the pre-spawn marker + fallback; re-resolve
-        // here from the SELECTED store row. AOC_FORCE_CLASSKEY still overrides (test knob).
-        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, false))
+        // r122f PROFILE-AT-SPAWN (run-B4 verdict): make the WIRE MATCH the character the client
+        // actually plays - a Mage created in the client's own UI must get the mage
+        // KnownAbilities/bar, a Bard the Bard set. The startup selection (host ctor) is now only
+        // the pre-spawn marker + fallback; re-resolve here from the SELECTED store row.
+        // AOC_FORCE_CLASSKEY still overrides (test knob).
+        // [IDENTITY-LAW HISTORY: r122f read this as "identity is CLIENT-LOCAL" - FALSIFIED by
+        // r139/RERUN-B5: the class DISPLAY rides the replicated CombatInfo PrimaryClassId class
+        // row (profile-threaded, wrapper block 2) and the race/gender LABELS ride the BCI
+        // identity entries below. B3/B4 only proved the ICS RECORD fields inert for display.]
+        if (GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, true))   // r140: default ON
         {
             string spawnClassKey = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_FORCE_CLASSKEY, string.Empty).Trim();
             if (spawnClassKey.Length == 0)
@@ -313,11 +315,13 @@ public sealed class NativeConnectSequencer : IDisposable
             // route BaseCharacterInfo block (visit-8 walk chain) so the record holds it BEFORE
             // the nameplate bind paints. Default ON; AOC_BCI_NAME=0 restores the SIP(0) empty.
             BciNameOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_NAME, true),
-            // r122h BCI IDENTITY (AOC_BCI_IDENTITY, default OFF): Race (SIP 9, 4b) + Gender
+            // r122h BCI IDENTITY (AOC_BCI_IDENTITY, DEFAULT ON since r140 - the header race/
+            // gender LABELS follow these writes, r139 law live-verified by RERUN-B5; =0
+            // restores the byte-identical r107p name-only chain): Race (SIP 9, 4b) + Gender
             // (SIP 10, 2b) ride the SAME ch3 BaseCharacterInfo chain as the r107p name -
             // UCharacterInfo.Race/Gender are Net+RepNotify, the only replicated race site.
             // Values resolve from the store row's CustomizationJson just below.
-            BciIdentityOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_IDENTITY, false),
+            BciIdentityOnRoute = GameServerHost.GetCommandLineArg(CommandLineArgs.AOC_BCI_IDENTITY, true),
             // r122i/r122j: walk handles re-targetable with ZERO rebuild; DEFAULTS ARE THE DERIVED
             // TRUTH 10/11 (v81b Name=8 + B8's handle-9=CreatureOwnerName + ObjectDump 0x130/0x140/
             // 0x150 zero-gap table).

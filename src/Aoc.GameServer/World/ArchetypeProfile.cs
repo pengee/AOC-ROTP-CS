@@ -9,7 +9,7 @@
 // to read ArchetypeProfile.Current - which in this round is ALWAYS Bard, so every emitted
 // bit is unchanged (the 752-test bit-exact suite unmodified is the arbiter).
 //
-// The C track (gate AOC_ARCHETYPE_DRIVE, default OFF) replaces Current's selection with
+// The C track (gate AOC_ARCHETYPE_DRIVE, DEFAULT ON since r140) replaces Current's selection with
 // catalog-derived profiles (World-guid law: the keyed-header law, r122 C1 - see
 // docs/plans PLAN - Archetype-Driven Emission.md sec 3): 57/57 of the wire-proven bard
 // KnownAbilities ids recover from CacheDB.dbc's keyed record headers, so non-Bard lists
@@ -224,10 +224,11 @@ public sealed record ArchetypeProfile(
 
     /// <summary>The ACTIVE profile. B pins it to <see cref="Bard"/> (the host sets it once at
     /// startup; every bit stays identical to the pre-profile emitters). The C track selects
-    /// catalog-derived profiles here behind AOC_ARCHETYPE_DRIVE (default OFF = Bard).</summary>
+    /// catalog-derived profiles here behind AOC_ARCHETYPE_DRIVE (DEFAULT ON since r140; a Bard
+    /// row still resolves to the pinned Bard profile = byte-identical).</summary>
     public static ArchetypeProfile Current { get; set; } = Bard;
 
-    // ---- r122 C3: catalog-derived profiles (AOC_ARCHETYPE_DRIVE; default OFF = Bard) ----------
+    // ---- r122 C3: catalog-derived profiles (AOC_ARCHETYPE_DRIVE; DEFAULT ON since r140) --------
     //
     // WHY THE CATALOG CAN CARRY THIS (r122 C1 keyed-header law): the KnownAbilities ids are
     // DESIGN-PROVIDER keys, not NetGUIDs - the client resolves them from its own CacheDB.dbc

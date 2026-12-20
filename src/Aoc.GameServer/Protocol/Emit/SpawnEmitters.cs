@@ -94,8 +94,9 @@ namespace Aoc.GameServer.Protocol.Emit
         public bool BciNameOnRoute { get; set; } = true;
 
         /// <summary>
-        /// r122h (2026-12-09) THE BCI IDENTITY LAW (AOC_BCI_IDENTITY, default OFF pending the live
-        /// A/B): THE RACE CARRIER IS FOUND - the BaseCharacterInfo record IS a UPlayerInfo instance
+        /// r122h (2026-12-09) THE BCI IDENTITY LAW (AOC_BCI_IDENTITY, DEFAULT ON since r140 - the
+        /// live A/B passed: RERUN-B5 2026-12-20 rendered the correct race/class/gender labels):
+        /// THE RACE CARRIER IS FOUND - the BaseCharacterInfo record IS a UPlayerInfo instance
         /// (client log: "InternalLoadObject loaded PlayerInfo ...PlayerPawn_C_....BaseCharacterInfo"),
         /// and UCharacterInfo declares Race @0x128 + Gender @0x129 as plain NET + RepNotify - the only
         /// replicated race/gender site on the player wire. The morph struct's Gender/Race/Class stay

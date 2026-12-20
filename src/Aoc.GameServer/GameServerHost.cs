@@ -160,11 +160,13 @@ namespace Aoc.GameServer
         // (CWD, then AppContext.BaseDirectory). Default <content root>/SeedData/abilities.json.
         AOC_ABILITY_CATALOG_PATH,
         // r122 ARCHETYPE-DRIVEN EMISSION (docs/plans/PLAN - Archetype-Driven Emission.md):
-        // DEFAULT OFF = the Bard baseline (byte-identical, the pinned wire-proven profile).
-        // ON selects ArchetypeProfile.Current via ArchetypeProfile.FromCatalog (keyed-header
-        // wire guids from the imported catalog); with no resolvable classKey the host keeps
-        // Bard and says so. Live status: the C-round assumptions (generic 56 core, guessed
-        // bar, progression placeholder) are arbitrated by the gated live run.
+        // DEFAULT ON since r140 (2026-12-20: RERUN-B5 LIVE PASSED - the client-UI-created Mage
+        // booted with the gate ON rendered the correct Mage identity + ability profile; the
+        // r139 class-display law is live-verified). ON selects ArchetypeProfile.Current via
+        // ArchetypeProfile.FromCatalog (keyed-header wire guids from the imported catalog);
+        // with no resolvable classKey the host keeps Bard and says so. A Bard ROW still
+        // resolves to the pinned Bard profile = byte-identical emission. =0 restores the
+        // r122 opt-in shape.
         AOC_ARCHETYPE_DRIVE,
         // r122 C4 test override: force the profile classKey (Bard/Cleric/Fighter/Mage/Ranger/
         // Rogue/Summoner/Tank) when AOC_ARCHETYPE_DRIVE is ON - the character-creation flow
@@ -222,7 +224,10 @@ namespace Aoc.GameServer
         // ECharacterRace (MAX 10) = 4b, ECharacterGender (MAX 3) = 2b. This knob extends the r107p
         // name-only ch3 chain with the race/gender entries; the values come from the store row's
         // CustomizationJson (RaceByName/GenderByName), a row without resolvable keys rides the
-        // name-only chain. DEFAULT OFF (AOC_BCI_IDENTITY=1 arms) until the live A/B passes.
+        // name-only chain. DEFAULT ON since r140 (2026-12-20): the header race/gender LABELS
+        // follow these writes (r139 law, live-verified by RERUN-B5) - a gate-OFF boot ships the
+        // client's Kaelar/Male label defaults BY DESIGN for non-default characters. =0 restores
+        // the byte-identical r107p name-only chain.
         AOC_BCI_IDENTITY,
         // r123 W5 (2026-12-11) THE WORLD CARRIER (D4.1/D4.2 BASE BODY LAW; owner docs
         // docs/plans/PLAN - Offline Deciphering Program.md + Debugging/ord4_reader_runbook.md):
@@ -314,7 +319,8 @@ namespace Aoc.GameServer
             // a live run against a pre-change binary wastes a whole user round. This line is
             // THE version check: it must name the round the code was built from. If the
             // stamp does not match the current round, STOP and rebuild before testing.
-            Console.WriteLine("[HOST] BUILD STAMP: r139 - CLASS-DISPLAY ROW PER-PROFILE (2026-12-20): the first TRUE-B5 boot (client-UI-created RenKaiMage, ARCHETYPE_DRIVE on) entered the world HEALTHY (windowed pacer live, one STORAGE-REPLY, Mage ability profile) but the player window read 'Male Kaelar Bard'. Root causes, both wire-side: (1) the race/gender HEADER LABELS follow the REPLICATED BCI writes - the AOC_BCI_IDENTITY gate was OFF that boot (the boot recipe omitted it; defaults = Kaelar/Male), and the r132-C2 'race label = ord-4 row' reading is FALSIFIED by it (row1-constant + identity OFF rendered 'Kaelar'); (2) the CLASS label follows the CombatInfo visit-23 PrimaryClassId - now a per-profile SEC44 class-display row (the r132-C1 'client-local' theory FALSIFIED: a client-UI-created Mage rendered Bard while the constant rode the Bard row). r139 ships the row swap: wrapper block 2 replicates ArchetypeProfile.Current.PrimaryClassDesignId (Mage = 0x62CEC52C567F; Bard = the captured constant = byte-identical), pinned by PrimaryClassDisplayTests. TRUE-B5 RERUN RECIPE: AOC_ARCHETYPE_DRIVE TRUE AOC_BCI_IDENTITY TRUE AOC_DUMP_CS TRUE AOC_RPC_HUNT TRUE - expect 'PROFILE-AT-SPAWN class=Mage' + 'CLASS-ROW 0x000062CEC52C567F (Mage)' + 'BCI IDENTITY ON ... Race=3 (SIP 10, 4b) + Gender=1 (SIP 11, 2b)' + the window reading Female Renkai Mage. Other verdict markers UNCHANGED from r138b (healthy boot: '<< STORAGE-REQ latched' + exactly one '>> STORAGE-REPLY r139' + no '!! ack-paced send timeout').");
+            Console.WriteLine("[HOST] BUILD STAMP: r140 - IDENTITY GATES DEFAULT ON (2026-12-20): RERUN-B5 LIVE PASSED on r139 - the client-UI-created RenKaiMage now renders the CORRECT identity (race + class + gender labels verified by the user; audit clean: one Welcomed, zero wire-error tokens, ~100 s in-world). FLIPPED per the plan EXIT: AOC_ARCHETYPE_DRIVE and AOC_BCI_IDENTITY now default ON (the r139 laws make a gate-OFF Mage boot a WRONG-identity emission BY DESIGN - Bard class row + Kaelar/Male label defaults). Byte-identity: a Bard ROW resolves to the pinned Bard profile + constant class row, and the 0/0 identity entries parse clean live (r138b isolation boot) - =0 on either gate restores the exact old stream shape. No emission-code changes this round.");
+            Console.WriteLine("[HOST] (prior stamp r139, 2026-12-20: CLASS-DISPLAY ROW PER-PROFILE - the class label rides the CombatInfo visit-23 PrimaryClassId = the SEC44 class-table row key (Mage 0x62CEC52C567F, Bard 0x62CEC20F5679 = the captured constant); the race/gender labels ride the REPLICATED BCI (r132 C1 client-local + C2 row-label readings both FALSIFIED by the first B5 boot). RERUN PASSED; full law: Debugging/ord4_reader_runbook.md 'r139 CLASS-DISPLAY LAW'.)");
             Console.WriteLine("[HOST] (prior stamp r135b2) STORAGE-REPLY LATCH-FIXED (2026-12-19): the r135b decode LANDED live (client log 'Sent RPC PlayerPawn_C::ServerRequestStorageData [21.4 bytes]' = our '<< C→S bunch ch=19 seq=660 bits=171 rpc=ServerRequestStorageData(h177)' - the banked raw head 2254, the FIRST reliable bunch on the client-opened pawn channel), but the reply STILL did not fire: the request ARRIVES MID SPAWN ROUTE, i.e. before MarkWorldBootstrapComplete sets WorldBootstrapComplete, the r135b gate - so the decoded request was silently swallowed (same in the 12-18 run). FIX: HandleGameData LATCHES it (ClientSession.StorageRequestSeen) and the answer flushes through GameServer.TrySendStorageReply, called from BOTH that path and NativeConnectSequencer.MarkWorldBootstrapComplete. Route end is also the SEQUENCE-CLEAN seam: the pre-built ch19 appearance tail + post-init track own chSeq 61..93, so a mid-route reply would have collided with them - ours now continues the space at 94 (the capture's answer rode 985, right after its 971 push, the same relative position). BOOT VERDICT LINES: '<< STORAGE-REQ latched (ServerRequestStorageData h177 mid spawn route)' followed by exactly one '>> STORAGE-REPLY r135b2 (ServerRequestStorageData h177 via bootstrap-complete -> ch19 ResourceStorage re-push chSeq=<n>)' = the leg fired end-to-end; the 171-bit bunch with NO latched line = decode regression; latched with NO reply = flush wiring/gate bug. DECODE LAW UNCHANGED from r135b (Ch3FNameDecoder.ReadCsRpcHandle, bounded-SI function head at content bit 0, NOT an FName; banked raw heads 2254=h177 ServerRequestStorageData, 24 ServerTriggerAbility, 2292 ClientIsReadyToPhaseIn, 2270 AcknowledgePossession, 2340 RequestClientLoad - head patterns session-stable across the 09-28/12-18/12-19 hunts; docs/wire/ReplicationGrammar.md §2.9). WATCH after the reply lands: the ch19 reliable-seq asymmetry (the client's own ch19 space sits at 849+, our reply rides 94) - grep the client log for BunchDataSequence/PendingReceivedBunch gripes around it, and confirm the client stops re-requesting. EMISSION otherwise UNCHANGED from the r133/r134 LIVE-VERIFIED baseline (2026-12-17: inventory Crude Pick/Laxe/Dull Focus, worn Bard Hat + Adventurer set, zero Mismatch read/bIncompatible). Gates as shipped: AOC_BCI_IDENTITY(+WORLD) default OFF; RaceGenderOrd4 stays EMPTY. The r131/r132 body-closure verdicts STAND. History: docs/STATUS.md.");
             Console.WriteLine("[HOST] (prior stamp r135b, 2026-12-18: C→S RPC HEAD FIXED - bounded-SerializeInt function head, not the inbound FName law; decode proven live, reply still gated out by the mid-route arrival - latch shipped in r135b2 above.)");
             Console.WriteLine("[HOST] (prior stamp r135, 2026-12-18: STORAGE-DATA REPLY LIVE - the leg SHIPPED but its FName-head trigger could never match (see r135b above); reply emitter, law and pins unchanged.)");
@@ -410,7 +416,8 @@ namespace Aoc.GameServer
             // archetype id (17747 + enum) of the last-created character. Unresolvable = keep
             // Bard with a loud line. The static is ASSIGNED on every host build (tests share
             // the process - a previous host's choice must never leak).
-            bool archDrive = GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, false);
+            // r140: DEFAULT ON (RERUN-B5 live-passed 2026-12-20; =0 restores the r122 opt-in shape).
+            bool archDrive = GetCommandLineArg(CommandLineArgs.AOC_ARCHETYPE_DRIVE, true);
             string forceKey = GetCommandLineArg(CommandLineArgs.AOC_FORCE_CLASSKEY, string.Empty).Trim();
             World.ArchetypeProfile profile = World.ArchetypeProfile.Bard;
             if (archDrive)
@@ -428,17 +435,18 @@ namespace Aoc.GameServer
                 else
                 {
                     profile = derived;
-                    // r122d IDENTITY THREADING (run-B2 verdict): the CLIENT class identity -
-                    // every class display AND the client-local ability filter - comes from the
-                    // XClient character record's field-5 archetype id, NOT the game wire. With
-                    // a Bard record + mage wire the client showed Bard and kept no spells
-                    // (generic core only - General_Dodge ran). A forced classKey must therefore
-                    // drive the RECORD responses too. Response-only: the store record stays
-                    // honest; the override lives for the process.
+                    // r122d IDENTITY THREADING (run-B2 verdict): the client-local ABILITY FILTER
+                    // reads the XClient character record's field-5 archetype id - a forced
+                    // classKey therefore also drives the RECORD responses. Response-only: the
+                    // store record stays honest; the override lives for the process.
+                    // [SUPERSEDED r139: the IN-WORLD class DISPLAY is NOT record-sourced - it rides
+                    // the replicated CombatInfo PrimaryClassId class row (B3/B4 only ever showed
+                    // the record path does NOT drive it; the run-B2 "no spells" was the FILTER,
+                    // not the display). Kept: filter consistency.]
                     if (forceKey.Length > 0 && xclient is not null
                         && xclient.TrySetResponseArchetype(classKey, out ulong wireArchetypeId))
                     {
-                        Console.WriteLine($"[HOST] ARCHETYPE IDENTITY OVERRIDE - XClient character records answer archetype {wireArchetypeId} + creation-payload class '{classKey}' (r122e - the payload class text is the client's true identity carrier); store records UNTOUCHED");
+                        Console.WriteLine($"[HOST] ARCHETYPE IDENTITY OVERRIDE - XClient character records answer archetype {wireArchetypeId} + creation-payload class '{classKey}' (r122e - filter/record consistency; the class DISPLAY carrier is the r139 PrimaryClassId row, NOT this text); store records UNTOUCHED");
                     }
                 }
             }

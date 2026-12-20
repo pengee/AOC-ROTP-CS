@@ -557,11 +557,15 @@ low-value: the r139 offline tests pin gate-off byte-identity.
 **RERUN-B5 AMENDED - DONE 2026-12-20, LIVE PASS.** The user replayed RenKaiMage on stamp r139 with the amended
 args and the player window now lists race and class CORRECTLY - the D3.2 class-row law and the BCI identity-label
 law are LIVE-VERIFIED; the log audit is clean (one Welcomed, zero wire-error tokens, ~100 s in-world, teardown at
-exit only; `ClientLogs/AOC.log` 05:29:57Z). **OPEN (user word): the item-4 EXIT - flip `AOC_ARCHETYPE_DRIVE`
-default ON, and decide whether `AOC_BCI_IDENTITY` flips default ON with it** (since r139 the gate-off boot is not
-merely "the Bard baseline" for a Mage character - it is a WRONG-identity character by emission: Bard class row +
-Kaelar/Male label defaults; the honest pair is DRIVE+IDENTITY together, with Bard boot behavior staying
-byte-identical either way because both gates resolve to the captured constants for a Bard row).
+exit only; `ClientLogs/AOC.log` 05:29:57Z).
+
+**EXIT EXECUTED (r140, 2026-12-20, user word "let's do one and commit"): `AOC_ARCHETYPE_DRIVE` AND
+`AOC_BCI_IDENTITY` now DEFAULT ON.** Three call-site literals + comments/docs; `=0` on either gate restores the
+exact old stream shape. Bard rows stay byte-identical (the profile short-circuits to the pinned baseline, the
+class row to the captured constant, and the identity 0/0 entries are live-proven clean - r138b isolation boot).
+The WORLD carrier stays OFF (body chase closed at r131). THIS PLAN'S LIVE ITEM IS DONE - the archetype-driven
+identity+gameplay program (r122 C-track + r139 class row) is the shipped default path. Remaining plan backlog
+(sec 10) unchanged: per-archetype leveling seed, authentic per-class bars, per-class stats/GCD.
 
 ## 10. Deferred / open (post-r122 candidates)
 

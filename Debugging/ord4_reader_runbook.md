@@ -1344,6 +1344,7 @@ the Mage CLASS-ROW line, THIS is suspect #1 (dig: which wire field becomes Chara
 RERUN-B5 LIVE RESULT 2026-12-20 (stamp r139): **PASS** - RenKaiMage replayed, window lists race and class
 correctly; the user's eyes are the verdict, the audit agrees (zero wire-error tokens, one Welcomed, ~100 s
 in-world). Both r139 laws CONFIRMED LIVE. The watch-item stayed quiet (creation-callback-only, as predicted -
-no creation that session). OPEN now is the default-ON flip decision for AOC_ARCHETYPE_DRIVE (+ companion
-AOC_BCI_IDENTITY): gate-OFF on a Mage row now emits a WRONG identity by design (Bard class row + Kaelar/Male
-label defaults), while a Bard row resolves to the captured constants and stays byte-identical either way.
+no creation that session). FLIP EXECUTED (r140, 2026-12-20, user word): AOC_ARCHETYPE_DRIVE and
+AOC_BCI_IDENTITY now DEFAULT ON - gate-OFF on a non-Bard row would emit a WRONG identity by design (Bard
+class row + Kaelar/Male label defaults), while a Bard row resolves to the captured constants and stays
+byte-identical; =0 restores the old shape per gate. WORLD carrier stays OFF (body chase closed at r131).
