@@ -182,14 +182,22 @@ public sealed class NativeConnectSequencer : IDisposable
     }
 
     /// <summary>
-    /// Send one reliable bunch and wait (bounded) for the client's cumulative ack to
-    /// cover the carrier packet before returning. The 2026-10-10c run: the 19KB ch19
-    /// chain sent as one burst while the client was still on the loading screen
-    /// overflowed its incoming reliable buffer (ClosedConnectionsDueToReliableBuffer-
-    /// Overflow) — the session died at ~8 tail bunches and the client reconnected in a
-    /// loop. The client DOES ack during loading, so waiting on its cumulative ack
-    /// (session.InAckSeq, updated per inbound packet) throttles the chain to what the
-    /// client has actually drained. Timeout is a safety valve, not the expected path.
+    /// Send one reliable bunch and WAIT (bounded) until the client's cumulative ack
+    /// has caught up to the carrier packet OR the in-flight window is clear.
+    /// History: the 2026-10-10c run sent the 19KB ch19 chain as one burst while the
+    /// client was still on the loading screen and overflowed its incoming reliable
+    /// buffer (ClosedConnectionsDueToReliableBufferOverflow) — the guard this method
+    /// implements is BOUNDED IN-FLIGHT, not serialization. The strict per-bunch form
+    /// (wait for EVERY carrier before the next send) converted a normal Dec-19 client
+    /// load hitch into a 2s-per-bunch serial stall (ch19 seq 318..337, ~40s; the
+    /// client parsed everything cleanly — zero wire errors — then the session rolled
+    /// back). WINDOW PACING (r138b): stall only while the carrier leads the client's
+    /// cumulative ack by MORE than AckPaceWindow packets; a flowing ack costs zero
+    /// time, a frozen ack still drains at one bunch per AckPaceTimeoutMs (the
+    /// original safety valve). NOTE the ack space: ClientAckOfServerSeq =
+    /// parsed.AckedSeq, the client's ack of OUR packet sequence. InAckSeq is the
+    /// client's own C>S seq — the wrong space, which is why the first paced run
+    /// timed out on every bunch while the acks were actually flowing.
     /// </summary>
     private void SendAckPaced(ClientSession session, uint channel, ushort chSeq, byte[] bunch)
     {
@@ -201,20 +209,36 @@ public sealed class NativeConnectSequencer : IDisposable
         long deadline = Environment.TickCount64 + AckPaceTimeoutMs;
         while (Environment.TickCount64 < deadline)
         {
-            // Circular compare: the carrier is acked once the client's latest cumulative
-            // ack of OUR sequence space (ClientAckOfServerSeq = parsed.AckedSeq) has moved
-            // up to or past it on the 16-bit sequence ring. (InAckSeq is the client's own
-            // C>S packet seq - the wrong space, which is why the first paced run timed
-            // out on every bunch while the acks were actually flowing.)
-            if ((ushort)(session.ClientAckOfServerSeq - carrier) < 0x4000) { return; }
+            if (AckWindowClear(carrier, session.ClientAckOfServerSeq)) { return; }
             Thread.Sleep(5);
         }
         Console.Error.WriteLine(
-            $"[Sequencer] !! ack-paced send timeout ch{channel} seq={chSeq} carrier={carrier} (ClientAckOfServerSeq={session.ClientAckOfServerSeq}) — continuing anyway");
+            $"[Sequencer] !! ack-paced send timeout ch{channel} seq={chSeq} carrier={carrier} window={AckPaceWindow} (ClientAckOfServerSeq={session.ClientAckOfServerSeq}) — continuing anyway");
+    }
+
+    /// <summary>
+    /// r138b window-pacing predicate. ahead = (ushort)(carrier - ack) is the forward
+    /// distance the carrier leads the client's cumulative ack on the 16-bit ring:
+    /// ack caught up or passed -> ahead == 0 or ahead >= 0x4000 (half-ring wrap);
+    /// carrier leads by d in 1..0x3FFF. Clear = caught up OR leading by at most the
+    /// window. Pure math — pinned by SequencerAckPacingTests.
+    /// </summary>
+    internal static bool AckWindowClear(ushort carrier, ushort ack)
+    {
+        ushort ahead = (ushort)(carrier - ack);
+        return ahead >= 0x4000 || ahead <= AckPaceWindow;
     }
 
     /// <summary>Bound on one ack-paced wait before sending continues regardless.</summary>
     private const int AckPaceTimeoutMs = 2000;
+
+    /// <summary>
+    /// r138b: how many packets the carrier may lead the client's cumulative ack
+    /// before SendAckPaced stalls. 16 pipelines every healthy session (loopback acks
+    /// flow in milliseconds) yet stays under the reliable-buffer ceiling that killed
+    /// the unpaced 2026-10-10c burst (died ~8 bunches deep during a full freeze).
+    /// </summary>
+    internal const int AckPaceWindow = 16;
 
     /// <summary>
     /// Allocate the block + build the 4 Session-G bunches for one client,
