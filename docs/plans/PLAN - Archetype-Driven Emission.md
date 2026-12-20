@@ -570,16 +570,19 @@ client's OWN starter-kit table CacheDB.dbc sec 289 - 6/8 classes verbatim-from-d
 external law-anchor, Fighter/Mage curated; evidence + live card: `Debugging/gear_per_class_r141.md`). Backlog
 re-scored by the r141 census (`Debugging/per_class_ground_truth_census_r141.md`, commit `2fd691a`) - see sec 10.
 
-## 10. Deferred / open (post-r122 candidates - re-scored by the r141 census, 2026-12-20)
+## 10. Deferred / open (post-r122 candidates - re-scored by the r141 census, 2026-12-20; CLOSED items r143, 2026-12-21)
 
-- **PER-CLASS STATS - the strongest item (AUTHENTIC):** StartingStats BASE/CLASS/RACE tables FOUND
-  (anchors 289/290/291, all 18 design ids chain-resolved); ONE pool-geometry pass from extracting the
-  CLASS-row six values (fixture check: STR30/DEX24/CON24/INT30/WIS60/MEN36), then swap the fixture
-  stat records to table-driven values keyed by class design id. Census open item #1.
-- Authentic per-class bar layout - **DEAD as DATA, curate:** no bar/preset/slot table exists anywhere
-  (16 name patterns x 0 hits; bars are user-dragged per in-game tooltip text). Curate from SEC24 class
-  grants + SEC43 trait skills; CAVEAT: SEC24 rows are byte-identical Mage copies for 6/8 classes in
-  this build - only Ranger/Mage differentiated.
+- **PER-CLASS STATS - CLOSED NEGATIVE (r143):** the located StartingStats tables (anchors 289/290/291)
+  carry NO per-class numerics - CLASS x8 / RACE x9 rows are design ids + localized-string refs with
+  ALL-ZERO payloads; the fixture six occur nowhere in the 144 MB dbc; the values are SERVER-SIDE data
+  (`Debugging/stats_per_class_r143.md`). The swap point SHIPPED ready: `World/StartingStats.cs`
+  (`StartingStatsKit`) + `ArchetypeProfile.StartingStats` + `StatsStreamEmitter` six-f32 substitution (fixture = byte-identical).
+  Only an authentic value source is missing (future capture; race-bonus pairing documented open).
+- Per-class bar layout - **SHIPPED CURATED (r143):** `ActionbarSlotTable.ComposeClassBar` - bank 0 = up
+  to 9 real GRANTED abilities (SEC24 template order for Ranger/Mage; ascending catalog grants for the
+  six placeholder classes; SEC43 refs excluded BY TYPE), + quick-slots verbatim. CONTENT authentic,
+  ORDER curated (no layout truth exists; captured bar = 5 rows, "57" was KnownAbilities). Bard
+  byte-identical. Evidence + live card: `Debugging/bar_per_class_r143.md`.
 - Per-archetype GCD - **CLOSED by the census:** the 8 s GCD is a client CDO constant (`ABaseCharacter+0xBE8`),
   zero global-cooldown data file-wide; per-ability cooldowns already ride compiled expressions.
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)
