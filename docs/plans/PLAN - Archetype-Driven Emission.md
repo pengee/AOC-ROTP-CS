@@ -564,15 +564,28 @@ exit only; `ClientLogs/AOC.log` 05:29:57Z).
 exact old stream shape. Bard rows stay byte-identical (the profile short-circuits to the pinned baseline, the
 class row to the captured constant, and the identity 0/0 entries are live-proven clean - r138b isolation boot).
 The WORLD carrier stays OFF (body chase closed at r131). THIS PLAN'S LIVE ITEM IS DONE - the archetype-driven
-identity+gameplay program (r122 C-track + r139 class row) is the shipped default path. Remaining plan backlog
-(sec 10) unchanged: per-archetype leveling seed, authentic per-class bars, per-class stats/GCD.
+identity+gameplay program (r122 C-track + r139 class row) is the shipped default path. **r141 (2026-12-20):
+per-class STARTER GEAR shipped on the same profile seam** (`ArchetypeProfile.StarterGear`, kits discovered in the
+client's OWN starter-kit table CacheDB.dbc sec 289 - 6/8 classes verbatim-from-data with the fixture as the
+external law-anchor, Fighter/Mage curated; evidence + live card: `Debugging/gear_per_class_r141.md`). Backlog
+re-scored by the r141 census (`Debugging/per_class_ground_truth_census_r141.md`, commit `2fd691a`) - see sec 10.
 
-## 10. Deferred / open (post-r122 candidates)
+## 10. Deferred / open (post-r122 candidates - re-scored by the r141 census, 2026-12-20)
 
+- **PER-CLASS STATS - the strongest item (AUTHENTIC):** StartingStats BASE/CLASS/RACE tables FOUND
+  (anchors 289/290/291, all 18 design ids chain-resolved); ONE pool-geometry pass from extracting the
+  CLASS-row six values (fixture check: STR30/DEX24/CON24/INT30/WIS60/MEN36), then swap the fixture
+  stat records to table-driven values keyed by class design id. Census open item #1.
+- Authentic per-class bar layout - **DEAD as DATA, curate:** no bar/preset/slot table exists anywhere
+  (16 name patterns x 0 hits; bars are user-dragged per in-game tooltip text). Curate from SEC24 class
+  grants + SEC43 trait skills; CAVEAT: SEC24 rows are byte-identical Mage copies for 6/8 classes in
+  this build - only Ranger/Mage differentiated.
+- Per-archetype GCD - **CLOSED by the census:** the 8 s GCD is a client CDO constant (`ABaseCharacter+0xBE8`),
+  zero global-cooldown data file-wide; per-ability cooldowns already ride compiled expressions.
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)
-  — needed before non-Bard PROGRESSION can ship honestly.
-- Authentic per-class bar layout (needs a real per-class capture or design source).
-- Per-class stats; per-archetype GCD (8 s today = character default for all).
+  — needed before non-Bard PROGRESSION can ship honestly. NEW (r141): the authentic GLOBAL curves exist
+  (anchor[295] `Adventuring_LevelUpCurve` family) - no per-class XP curve does, so the seed stays curated
+  but the Bard placeholder delta could be replaced by real global-curve values.
 - D3 provider-schema dig (expression -> field law; re-pins per-ability cooldowns).
 - The keyed table's 17-record gap vs the live provider num=2130.
 - **ClientAdjustPosition emission (the POSITION-CORRECTION authority path)** — same ch19

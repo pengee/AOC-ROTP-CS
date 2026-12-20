@@ -49,8 +49,9 @@ public static class PcPostInitWindowEmitter
 
         // The three storage windows = OURS (minted TargetStorage ids + the fresh-character
         // container grid; r77 LIVE-PROVEN, G5: the captured window replay is DELETED - the
-        // bytes live only in the test oracle Oracle/PcPostInitWindowProbe.cs).
-        bunches.AddRange(StoragePayloadEmitter.BuildWindows(block, ref chSeq));
+        // bytes live only in the test oracle Oracle/PcPostInitWindowProbe.cs). r141: the kit is
+        // the ACTIVE PROFILE's (Bard kit with the gate off/unresolved = the captured rows).
+        bunches.AddRange(StoragePayloadEmitter.BuildWindows(block, ref chSeq, World.ArchetypeProfile.Current.StarterGear));
 
         // r102 LAW-FORM trailer: the one load-bearing registry push the 2026-11-18 A/B found
         // (spell bar dead without it) - plain1 block2 ClientReceiveActionbarSlotPayload

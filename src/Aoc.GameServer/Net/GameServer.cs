@@ -779,7 +779,7 @@ namespace Aoc.GameServer.Net
                 pkt => SendPacket?.Invoke(session, pkt),
                 PawnPostInitDeltaEmitter.Channel, sseq, reply, Environment.TickCount64);
             Console.Error.WriteLine(
-                $"[GameServer] >> STORAGE-REPLY r140 (ServerRequestStorageData h177 via {via} -> ch19 ResourceStorage re-push "
+                $"[GameServer] >> STORAGE-REPLY r141 (ServerRequestStorageData h177 via {via} -> ch19 ResourceStorage re-push "
                 + $"chSeq={sseq} {reply.Length}B) -> {session.ClientKey} "
                 + "(watch the client log: ch19 reliable-seq asymmetry, our counter is far below the client's 849+)");
         }

@@ -112,31 +112,40 @@ public static class StoragePayloadEmitter
     public static double DimYFor(int kind) => Kinds[kind].DimY;
 
     /// <summary>The items this container carries (fresh-character design rows - see
-    /// ItemStorageTable). Instance guids are minted per character in <see cref="ItemsFor"/>.</summary>
-    public static int ItemCountFor(int kind) => Kinds[kind].ItemSource switch
+    /// ItemStorageTable / StarterGearKit). Instance guids are minted per character in
+    /// <see cref="ItemsFor"/>. r141: the optional kit is the PER-CLASS gear
+    /// (ArchetypeProfile.Current.StarterGear at the production call sites); null = the captured
+    /// Bard fixture - byte-identical to the pre-r141 reading (StarterGearKit.Bard IS those arrays).</summary>
+    public static int ItemCountFor(int kind, StarterGearKit? gear = null)
     {
-        SourceBackpack => ItemStorageTable.StartingBackpack.Length,
-        SourceEquipment => ItemStorageTable.StartingEquipment.Length,
-        _ => 0,
-    };
-
-    /// <summary>The window's value-region length for a container kind.</summary>
-    public static int ValueBitsFor(int kind)
-        => WindowFixedValueBits + NodeBits * Kinds[kind].SlotCount + ItemBits * ItemCountFor(kind);
-
-    private static StorageItem[] ItemsFor(Container c, ulong obj)
-    {
-        (int, ulong, float)[] table = c.ItemSource switch
+        StarterGearKit kit = gear ?? StarterGearKit.Bard;
+        return Kinds[kind].ItemSource switch
         {
-            SourceBackpack => ItemStorageTable.StartingBackpack,
-            SourceEquipment => ItemStorageTable.StartingEquipment,
+            SourceBackpack => kit.Backpack.Count,
+            SourceEquipment => kit.Equipment.Count,
+            _ => 0,
+        };
+    }
+
+    /// <summary>The window's value-region length for a container kind (r141: kit-aware - the law
+    /// counts the kit's rows, it never pins 13).</summary>
+    public static int ValueBitsFor(int kind, StarterGearKit? gear = null)
+        => WindowFixedValueBits + NodeBits * Kinds[kind].SlotCount + ItemBits * ItemCountFor(kind, gear);
+
+    private static StorageItem[] ItemsFor(Container c, ulong obj, StarterGearKit? gear = null)
+    {
+        StarterGearKit kit = gear ?? StarterGearKit.Bard;
+        IReadOnlyList<GearRow> table = c.ItemSource switch
+        {
+            SourceBackpack => kit.Backpack,
+            SourceEquipment => kit.Equipment,
             _ => [],
         };
-        var rows = new StorageItem[table.Length];
-        for (int i = 0; i < table.Length; i++)
+        var rows = new StorageItem[table.Count];
+        for (int i = 0; i < table.Count; i++)
         {
-            (int slot, ulong recordId, float f128) = table[i];
-            rows[i] = new StorageItem(slot, ItemStorageTable.Mint(obj, Array.IndexOf(Kinds, c), slot, recordId, f128));
+            GearRow r = table[i];
+            rows[i] = new StorageItem(r.Slot, ItemStorageTable.Mint(obj, Array.IndexOf(Kinds, c), r.Slot, r.RecordId, r.Field128));
         }
         return rows;
     }
@@ -161,9 +170,10 @@ public static class StoragePayloadEmitter
         return 2 + SipBitCount((ulong)blockBits) + blockBits;
     }
 
-    /// <summary>The emit split for a kind on a channel (index 0 = the sacrificial head span).</summary>
-    public static int[] SplitFor(int kind, uint handle, uint spaceMax)
-        => LawSplit(Kinds[kind].HeadBits, ProcessedBits(handle, spaceMax, ValueBitsFor(kind)));
+    /// <summary>The emit split for a kind on a channel (index 0 = the sacrificial head span).
+    /// r141: kit-aware (geometry follows the kit's content - LawSplit is already count-free).</summary>
+    public static int[] SplitFor(int kind, uint handle, uint spaceMax, StarterGearKit? gear = null)
+        => LawSplit(Kinds[kind].HeadBits, ProcessedBits(handle, spaceMax, ValueBitsFor(kind, gear)));
 
     // ── ch3 (PC channel): the trio windows, kinds 0..2 ──
     private static readonly uint[] PcKinds = [0, 1, 2];
@@ -186,20 +196,22 @@ public static class StoragePayloadEmitter
         959 => 0, 962 => 1, 967 => 2, 971 => 3, _ => -1,
     };
 
-    public static int[] Ch19WindowSplit(int windowIdx) => SplitFor(windowIdx, Ch19StoragePayloadHandle, Ch19HandleSpaceMax);
+    public static int[] Ch19WindowSplit(int windowIdx, StarterGearKit? gear = null)
+        => SplitFor(windowIdx, Ch19StoragePayloadHandle, Ch19HandleSpaceMax, gear);
 
     /// <summary>Build one ch19 window's bit stream (sacrificial pInit head + processed stream),
     /// pawn-space envelope h108/128. Same shape as <see cref="BuildWindow"/>. Kind 3 (971) has NO
     /// head - it is the full reliable single bunch, and its TargetStorage stays at the captured
     /// bind id (ResourceStorageBind), not a minted block id.</summary>
-    public static byte[] BuildCh19Window(PlayerNetGuidBlock block, int windowIdx, out int totalBits)
+    public static byte[] BuildCh19Window(PlayerNetGuidBlock block, int windowIdx, out int totalBits,
+        StarterGearKit? gear = null)
     {
         if (windowIdx == 3)
         {
             return BuildCh19ResourceWindow(out totalBits);
         }
         return BuildWindowFrom(windowIdx, ContainerObj(block, Kinds[windowIdx].CapturedObj),
-            Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits);
+            Ch19StoragePayloadHandle, Ch19HandleSpaceMax, out totalBits, gear);
     }
 
     /// <summary>The ch19 ResourceStorage window content (the 971 push = 5,150 bits, bind triple,
@@ -224,14 +236,14 @@ public static class StoragePayloadEmitter
     /// <summary>Build the fragments (3 + 5 + 4 bunches at the genuine geometry) sequenced from
     /// <paramref name="seq"/> (incremented per bunch). Header/writer forms = the proven
     /// PcPostInitWindowEmitter ones.</summary>
-    public static List<byte[]> BuildWindows(PlayerNetGuidBlock block, ref ushort seq)
+    public static List<byte[]> BuildWindows(PlayerNetGuidBlock block, ref ushort seq, StarterGearKit? gear = null)
     {
         var bunches = new List<byte[]>(12);
         foreach (uint kind in PcKinds)
         {
             Container c = Kinds[(int)kind];
-            byte[] window = BuildWindow(block, (int)kind, out int bits);
-            int[] split = SplitFor((int)kind, StoragePayloadHandle, HandleSpaceMax);
+            byte[] window = BuildWindow(block, (int)kind, out int bits, gear);
+            int[] split = SplitFor((int)kind, StoragePayloadHandle, HandleSpaceMax, gear);
             int offset = 0;
             for (int i = 0; i < split.Length; i++)
             {
@@ -274,15 +286,17 @@ public static class StoragePayloadEmitter
     /// <summary>Assemble one window's bit buffer: the sacrificial pInit head (zeros - the wire head
     /// bunch is a 0-bit initial, r128; these bits exist only so split[0] keeps the captured
     /// geometry) followed by the processed stream (envelope + block).</summary>
-    public static byte[] BuildWindow(PlayerNetGuidBlock block, int containerIdx, out int totalBits)
+    public static byte[] BuildWindow(PlayerNetGuidBlock block, int containerIdx, out int totalBits,
+        StarterGearKit? gear = null)
         => BuildWindowFrom(containerIdx, ContainerObj(block, Kinds[containerIdx].CapturedObj),
-            StoragePayloadHandle, HandleSpaceMax, out totalBits);
+            StoragePayloadHandle, HandleSpaceMax, out totalBits, gear);
 
-    private static byte[] BuildWindowFrom(int kind, ulong obj, uint handle, uint spaceMax, out int totalBits)
+    private static byte[] BuildWindowFrom(int kind, ulong obj, uint handle, uint spaceMax, out int totalBits,
+        StarterGearKit? gear = null)
     {
         Container c = Kinds[kind];
-        byte[] processed = BuildProcessed(obj, SpawnEmitters.RandomHash(obj), c, ItemsFor(c, obj),
-            handle, spaceMax, out int processedBits);
+        byte[] processed = BuildProcessed(obj, SpawnEmitters.RandomHash(obj), c, ItemsFor(c, obj, gear),
+            handle, spaceMax, out int processedBits, gear);
         int pInit = c.HeadBits;
         totalBits = pInit + processedBits;
         var w = new Ue5BitWriter(totalBits / 8 + 64);
@@ -297,10 +311,10 @@ public static class StoragePayloadEmitter
     /// <summary>The window core: envelope + [flag][TargetStorage triple][the FItemStorageData
     /// value]. Tiles the declared value to the last bit.</summary>
     private static byte[] BuildProcessed(ulong obj, uint guidRandomizer, Container c,
-        StorageItem[] items, uint handle, uint spaceMax, out int totalBits)
+        StorageItem[] items, uint handle, uint spaceMax, out int totalBits, StarterGearKit? gear = null)
     {
         int valueBits = WindowFixedValueBits + NodeBits * c.SlotCount + ItemBits * items.Length;
-        if (valueBits != ValueBitsFor(Array.IndexOf(Kinds, c)))
+        if (valueBits != ValueBitsFor(Array.IndexOf(Kinds, c), gear))
         {
             throw new InvalidOperationException(
                 $"{c.Name}: valueBits {valueBits} violates the window law for this kind");
@@ -411,7 +425,7 @@ public static class StoragePayloadEmitter
 
     /// <summary>The per-character item rows for a container kind (instance guids minted from the
     /// minted container object id, so a character always re-sends the same items).</summary>
-    public static StorageItem[] MintItems(int kind, ulong obj) => ItemsFor(Kinds[kind], obj);
+    public static StorageItem[] MintItems(int kind, ulong obj, StarterGearKit? gear = null) => ItemsFor(Kinds[kind], obj, gear);
 
     /// <summary>Mapped minted container object id: captured 10341546/48/50 -> block +20/+22/+24.
     /// The same map the AppearanceChainEmitter registration + remaps use (kept consistent).

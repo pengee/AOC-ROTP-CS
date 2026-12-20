@@ -502,8 +502,11 @@ public static class AppearanceChainEmitter
             {
                 throw new InvalidOperationException($"ch19 storage window {tail.ChSeq}: span {span} overruns the tail");
             }
-            byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits);
-            int[] emit = StoragePayloadEmitter.Ch19WindowSplit(win);
+            // r141: the windows carry the ACTIVE PROFILE's starter kit (Bard kit when the
+            // AOC_ARCHETYPE_DRIVE gate is off/unresolved - byte-identical to the pre-r141 emit).
+            World.StarterGearKit gear = World.ArchetypeProfile.Current.StarterGear;
+            byte[] window = StoragePayloadEmitter.BuildCh19Window(block, win, out int wBits, gear);
+            int[] emit = StoragePayloadEmitter.Ch19WindowSplit(win, gear);
             int winOffset = 0;
             for (int s = 0; s < emit.Length; s++)
             {

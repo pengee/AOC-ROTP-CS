@@ -314,6 +314,14 @@ public sealed record ArchetypeProfile(
     /// the captured constant unchanged.</summary>
     public ulong PrimaryClassDesignId { get; init; } = PrimaryClassRowBard;
 
+    /// <summary>r141: the fresh-character kit (worn Equipment rows + Backpack rows) THIS profile's
+    /// storage windows ride. Default = <see cref="StarterGearKit.Bard"/>, which IS the captured
+    /// <see cref="ItemStorageTable"/> fixture - a profile built without it (the pinned Bard
+    /// baseline, byte-identity oracles) emits the captured rows unchanged. The per-class kits are
+    /// discovered from the client's own starter-kit table (CacheDB.dbc sec 289 - evidence and the
+    /// two curated exceptions in World/StarterGearKit + Debugging/gear_per_class_r141.md).</summary>
+    public StarterGearKit StarterGear { get; init; } = StarterGearKit.Bard;
+
     /// <summary>Assumption 1: the class-independent 56-entry action core (the wire 57 minus
     /// Quick Wit, capture order preserved).</summary>
     public static IReadOnlyList<ulong> GenericActionCore { get; } =
@@ -371,6 +379,9 @@ public sealed record ArchetypeProfile(
             // r139 D3.2: the profile's class rides the wire as the SEC44 display row - the
             // in-world class label follows it (the AOC_ARCHETYPE_DRIVE half of the identity).
             PrimaryClassDesignId = PrimaryClassRowFor(classKey),
+            // r141: and as its sec289 STARTER KIT - the worn/bagged item rows the ch3 + ch19
+            // storage windows mint (unknown keys ride the captured Bard kit, same contract).
+            StarterGear = StarterGearKit.ForClassKey(classKey),
         };
     }
 
