@@ -1340,3 +1340,10 @@ revision (no Revision field exists in any ported ics_*.proto) and archived pre-r
 covered a creation. NOT the label carrier (TESTVEKMAGE rode the same invalid descriptor yet B10/r129
 header read 'Vek' from the replicated BCI) - but if the RERUN-B5 class label still reads Bard despite
 the Mage CLASS-ROW line, THIS is suspect #1 (dig: which wire field becomes CharacterRecordRevision).
+
+RERUN-B5 LIVE RESULT 2026-12-20 (stamp r139): **PASS** - RenKaiMage replayed, window lists race and class
+correctly; the user's eyes are the verdict, the audit agrees (zero wire-error tokens, one Welcomed, ~100 s
+in-world). Both r139 laws CONFIRMED LIVE. The watch-item stayed quiet (creation-callback-only, as predicted -
+no creation that session). OPEN now is the default-ON flip decision for AOC_ARCHETYPE_DRIVE (+ companion
+AOC_BCI_IDENTITY): gate-OFF on a Mage row now emits a WRONG identity by design (Bard class row + Kaelar/Male
+label defaults), while a Bard row resolves to the captured constants and stays byte-identical either way.

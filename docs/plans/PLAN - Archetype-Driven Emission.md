@@ -554,6 +554,15 @@ should read **Female Renkai Mage** (body stays KaeM - unchanged, r131). PASS the
 (item 4) WITH the identity-gate flip discussed alongside it. SEGMENT B (the no-knob arbiter) stays open but is
 low-value: the r139 offline tests pin gate-off byte-identity.
 
+**RERUN-B5 AMENDED - DONE 2026-12-20, LIVE PASS.** The user replayed RenKaiMage on stamp r139 with the amended
+args and the player window now lists race and class CORRECTLY - the D3.2 class-row law and the BCI identity-label
+law are LIVE-VERIFIED; the log audit is clean (one Welcomed, zero wire-error tokens, ~100 s in-world, teardown at
+exit only; `ClientLogs/AOC.log` 05:29:57Z). **OPEN (user word): the item-4 EXIT - flip `AOC_ARCHETYPE_DRIVE`
+default ON, and decide whether `AOC_BCI_IDENTITY` flips default ON with it** (since r139 the gate-off boot is not
+merely "the Bard baseline" for a Mage character - it is a WRONG-identity character by emission: Bard class row +
+Kaelar/Male label defaults; the honest pair is DRIVE+IDENTITY together, with Bard boot behavior staying
+byte-identical either way because both gates resolve to the captured constants for a Bard row).
+
 ## 10. Deferred / open (post-r122 candidates)
 
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)
