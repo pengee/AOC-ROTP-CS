@@ -204,3 +204,45 @@ Bard's did); gate `AOC_ARCHETYPE_DRIVE=0` → the captured Bard gear for ANY cha
 **Negative tell to watch:** any item rendered as a null/missing icon AND a client error burst in
 the storage window region would mean the id does not resolve — report with the ch3 959–967 / ch19
 959–971 bunch sizes from the server log.
+
+## 10. LIVE BOOT RESULT 2026-12-20 (stamp r141) + THE LIVE NAME LAW — SUPERSEDES secs 3/6/9 NAMES and the slot reading
+
+**Verdict: MECHANISM PROVEN, NAMES CORRECTED (r142).** User booted RenKaiMage on r141. Wire audit
+(`ClientLogs/AOC.log`, 16:43:55→16:48:23Z, 15,888 lines): ZERO `Mismatch read`/`BunchIsError`/
+`bIncompatible`/`NetFaultState`/`USOCK_Closed`, one 'Welcomed by server', HUD init, all 271
+CleanupWorld lines in the end-of-session teardown. The pane READ: "level 1 Ren'Kai Mage" (labels ✓)
+and the client RESOLVED + WORE every emitted design id — the per-class kit + r135 resolution oracle
+are fully validated. But the user-observed NAMES falsified the sec161 offline join:
+
+| design id | this doc said (sec161) | CLIENT RENDERED (authority) |
+|---|---|---|
+| `0x5429E5E1E9FD0000` | Rusty Scepter | **Verdant Oath Scepter** (a real weapon) |
+| `0x5429E65DFDF50000` | Musty Spellbook | **Torn Challenge Petition Piece** (quest junk, not a weapon) |
+| `0x5429E50C590A01A2` | Wooden Chassis | **Adventurer's Garb** (also matches the 2026-12-17 card) |
+| `0x5429E92B1B6F0143` | (no name found) | **Crude Mining Pickaxe** |
+| `0x5429E92B1B4C0142` | Crude Mining Pickaxe | **Crude Lumberjacking Axe** |
+
+**THE LIVE NAME LAW: the client's in-world render is the ONLY item-name authority.** The sec161 join
+suffers an off-by-one family shift (the THIRD off-by-one pathology found in this dbc — cf. the r130
+"old-DBC off-by-one" guid and the census SEC43 stage-skill correction). Every sec161-derived NAME in
+secs 2/3/5 above is reclassified as an UNVERIFIED LABEL; the design IDS are unaffected (they are
+verbatim sec289 rows) — the shipped kits stay valid data, only their name comments were wrong.
+
+**THE WEAPON SLOT LAW (r142): wire slot 15 = MAIN HAND, slot 17 = OFF-hand.** Decisive proof from
+one observation set: our Mage kit emitted slot 17 = `…5E1E9FD` and slot 15 = `…65DFDF5`, bag spare =
+`…5E1E9FD`; the user saw OFF-hand "Verdant Oath Scepter" AND bag slot 3 "Verdant Oath Scepter" (same
+id renders the same name — the ONLY self-consistent reading puts `…5E1E9FD` at 17 = off-hand, hence
+15 = main, and `…65DFDF5` (petition) was the main-hand display). The bag slot numbering also pins:
+display slot N = kit slot N−1 (bag 3/27/30 ↔ kit 2/26/29 ✓✓).
+
+**r142 FIX (shipped):** Mage kit = the LIVE-confirmed Verdant Oath Scepter (`OathScepterId` =
+`0x5429E5E1E9FD0000`) at slot 15 MAIN-hand ONLY (10 equipment rows) + same-id spare in the bag; the
+petition piece (`ChallengePetitionId`) is dropped as quest junk. Constants renamed to their LIVE names;
+`Kits_CarryTheDiscoveredRows` Mage row updated (slot-17 may now be absent). Bard kit UNTOUCHED
+(fixture rows never carried either id — byte-identity pins unaffected).
+
+**AMENDED r142 RE-VERIFY CARD (Mage):** plain host run (`BUILD STAMP: r142`), play RenKaiMage →
+MAIN HAND WEAPON = **Verdant Oath Scepter**, off-hand EMPTY, equipment Garb/Pants/Boots, tools as
+before, bag = 2 Crude tools + spare **Verdant Oath Scepter**, zero wire-error tokens. Any OTHER
+off-hand item appearing = slot law revisit (report).
+

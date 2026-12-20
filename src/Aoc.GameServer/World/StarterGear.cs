@@ -45,23 +45,23 @@ public readonly record struct GearRow(int Slot, ulong RecordId, float Field128);
 /// count"), so the discovered 11/12-row kits just shrink the value region.</summary>
 public sealed record StarterGearKit(string Name, IReadOnlyList<GearRow> Equipment, IReadOnlyList<GearRow> Backpack)
 {
-    // ── the rows EVERY sec289 kit carries (identical in all eight rows; names = sec161 index) ──
+    // ── the rows EVERY sec289 kit carries (identical in all eight rows). NAMES: r142 law = the
+    // client render is the only authority; the r141 boot LIVE-confirmed three of these ──
     private static readonly GearRow[] Clothing =
     [
-        new(2,  0x5429E50C59040156UL, 11.0f),   // Adventurer's Pants   (rode the capture)
-        new(5,  0x5429E50C5907017CUL, 11.0f),   // Adventurer's Boots   (rode the capture)
-        new(6,  0x5429E50C590A01A2UL, 11.0f),   // Wooden Chassis       (rode the capture)
-        new(23, 0x5429E44AA9AA0326UL, 0.0f),    // Novice Mining Satchel (rode the capture)
+        new(2,  0x5429E50C59040156UL, 11.0f),   // LIVE: Adventurer's Pants   (sec161 agrees)
+        new(5,  0x5429E50C5907017CUL, 11.0f),   // LIVE: Adventurer's Boots   (sec161 agrees)
+        new(6,  0x5429E50C590A01A2UL, 11.0f),   // LIVE: Adventurer's Garb    (sec161 mis-named it "Wooden Chassis")
+        new(23, 0x5429E44AA9AA0326UL, 0.0f),    // sec161 label "Novice Mining Satchel" - UNVERIFIED
     ];
 
     private static readonly GearRow[] Tools =
     [
-        new(26, 0x5429E92B1B6F0143UL, 38.0f),   // 5th Crude gathering tool (sec289 family every row
-                                                //   carries; NO name in the sec161 index - honest unknown)
-        new(29, 0x5429E92B1B4C0142UL, 38.0f),   // Crude Mining Pickaxe  (rode the capture)
-        new(33, 0x5429E92B1B170140UL, 38.0f),   // Crude Hunting Bow     (rode the capture)
-        new(35, 0x5429E92B1AFA013FUL, 38.0f),   // Crude Herbalism Sickle (rode the capture)
-        new(38, 0x5429E92B1B2D0141UL, 38.0f),   // Crude Lumberjacking Axe (rode the capture)
+        new(26, 0x5429E92B1B6F0143UL, 38.0f),   // LIVE: Crude Mining Pickaxe (sec161 found NO name here)
+        new(29, 0x5429E92B1B4C0142UL, 38.0f),   // LIVE: Crude Lumberjacking Axe (sec161 mis-named it "Mining Pickaxe")
+        new(33, 0x5429E92B1B170140UL, 38.0f),   // sec161 label "Crude Hunting Bow" - UNVERIFIED
+        new(35, 0x5429E92B1AFA013FUL, 38.0f),   // sec161 label "Crude Herbalism Sickle" - UNVERIFIED
+        new(38, 0x5429E92B1B2D0141UL, 38.0f),   // sec161 label "Crude Lumberjacking Axe" - UNVERIFIED (the family carries an off-by-one)
     ];
 
     // ── the sec289 item ids (design ids verbatim from the table; names anchored in the sec161 index) ──
@@ -75,9 +75,13 @@ public sealed record StarterGearKit(string Name, IReadOnlyList<GearRow> Equipmen
     public const ulong RubyPowderId        = 0x5429E57C6224001FUL;   // Ruby Powder       (sec289 ROW 4)
     public const ulong BrooksteelDaggerId  = 0x5429E7D42BFD0030UL;   // Brooksteel Dagger (sec289 ROW 5)
     public const ulong RustyGreatswordId   = 0x5429E57C5E720000UL;   // Rusty Greatsword  (sec289 ROWS 0/6)
-    // curated caster pair (sec161-anchored rows of the SAME design family; see Mage below)
-    public const ulong RustyScepterId      = 0x5429E5E1E9FD0000UL;   // Rusty Scepter
-    public const ulong MustySpellbookId    = 0x5429E65DFDF50000UL;   // Musty Spellbook
+    // ── the two curated-weapon ids. r142 LIVE NAME LAW (2026-12-20 user boot, RenKaiMage): the
+    // client's in-world rendering is the ONLY name authority - the sec161 offline join was FALSIFIED
+    // (an off-by-one family shift; e.g. it called 0x5429E5E1E9FD0000 "Rusty Scepter"). LIVE = user-
+    // confirmed render; every OTHER name comment in this file is a sec161 LABEL ONLY - the design ids
+    // stay verbatim sec289 rows, only the names were wrong. ──
+    public const ulong OathScepterId       = 0x5429E5E1E9FD0000UL;   // LIVE: Verdant Oath Scepter (sec161 mis-named it "Rusty Scepter")
+    public const ulong ChallengePetitionId = 0x5429E65DFDF50000UL;   // LIVE: Torn Challenge Petition Piece - quest junk, NOT a weapon (sec161 mis-named it "Musty Spellbook")
 
     /// <summary>THE wire baseline: the 2026-12-17 live-verified captured rows, verbatim from
     /// <see cref="ItemStorageTable.StartingEquipment"/> / <see cref="ItemStorageTable.StartingBackpack"/>
@@ -123,12 +127,16 @@ public sealed record StarterGearKit(string Name, IReadOnlyList<GearRow> Equipmen
         [new(15, RustyDaggerId, 11.0f), new(16, SplinteredLongbowId, 11.0f), new(17, RustyGreatswordId, 11.0f)],
         spare: new(16, SplinteredLongbowId, 11.0f));
 
-    /// <summary>CURATED: sec289 carries no ...567F (Mage) row. Mage rides the caster pair named in
-    /// the design data (sec161-anchored Rusty Scepter + Musty Spellbook - the same two names the
-    /// 2026-12-17 live card reported), slots 17/15 by the fixture's main/off-hand pattern, family
-    /// f128 values (weapon 11.0 / prop 0.0).</summary>
+    /// <summary>CURATED (r142 FIX): sec289 carries no ...567F (Mage) row. The r141 boot rendered the
+    /// old curation wrong - the slot assumption was INVERTED (wire 15 = MAIN HAND, 17 = OFF-hand;
+    /// proof: the bag spare rode 0x5429E5E1E9FD0000 and read "Verdant Oath Scepter", the SAME name the
+    /// off-hand showed, while the slot-17 "weapon" read "Torn Challenge Petition Piece" - identical
+    /// ids always render identical names). Mage now wears ONLY the LIVE-confirmed weapon - the Verdant
+    /// Oath Scepter at slot 15 - no off-hand (no verified focus row exists; the petition piece is
+    /// quest junk and is dropped from the kit). Bag spare = the same scepter (worn+spare = the
+    /// fixture's own pattern).</summary>
     public static StarterGearKit Mage { get; } = Kit("Mage",
-        [new(15, MustySpellbookId, 0.0f), new(17, RustyScepterId, 11.0f)], spare: new(17, RustyScepterId, 11.0f));
+        [new(15, OathScepterId, 11.0f)], spare: new(15, OathScepterId, 11.0f));
 
     /// <summary>Assembly rule (fixture-anchored): equipment = the shared clothing + the class weapon
     /// rows + the shared tools, sorted by slot; backpack = the captured bag pattern - tool[0], the

@@ -104,7 +104,7 @@ public sealed class PerClassGearTests : IDisposable
     // ── 4. the sec289 weapon rows + the bag spare, per class ─────────────────────────
 
     [Theory]
-    //        class      eqCount  slot17               slot16                slot15              bag spare (slot 2)
+    //        class      eqCount  slot17 (=OFF-hand per the r142 live slot law)  slot16 (ranged)  slot15 (=MAIN-hand)     bag spare (slot 2)
     [InlineData("Bard",      13, StarterGearKit.MoonKeyId,           StarterGearKit.SplinteredLongbowId, StarterGearKit.RustyDaggerId,       StarterGearKit.SplinteredLongbowId)]
     [InlineData("Ranger",    11, StarterGearKit.RustyMaceId,         0UL,                                StarterGearKit.BrooksteelHatchetId, StarterGearKit.RustyMaceId)]
     [InlineData("Cleric",    11, StarterGearKit.WarpedWandId,        0UL,                                StarterGearKit.RubyPowderId,        StarterGearKit.WarpedWandId)]
@@ -112,14 +112,15 @@ public sealed class PerClassGearTests : IDisposable
     [InlineData("Summoner",  12, StarterGearKit.RustyGreatswordId,   StarterGearKit.SplinteredLongbowId, StarterGearKit.RustyDaggerId,       StarterGearKit.SplinteredLongbowId)]
     [InlineData("Tank",      12, StarterGearKit.MoonKeyId,           StarterGearKit.SplinteredLongbowId, StarterGearKit.RustyDaggerId,       StarterGearKit.SplinteredLongbowId)]
     [InlineData("Fighter",   12, StarterGearKit.RustyGreatswordId,   StarterGearKit.SplinteredLongbowId, StarterGearKit.RustyDaggerId,       StarterGearKit.SplinteredLongbowId)]
-    [InlineData("Mage",      11, StarterGearKit.RustyScepterId,      0UL,                                StarterGearKit.MustySpellbookId,    StarterGearKit.RustyScepterId)]
+    [InlineData("Mage",      10, 0UL,                                0UL,                                StarterGearKit.OathScepterId,       StarterGearKit.OathScepterId)]
     public void Kits_CarryTheDiscoveredRows(string classKey, int equipCount,
-        ulong mainHand, ulong ranged, ulong offHand, ulong bagSpare)
+        ulong slot17, ulong ranged, ulong mainHand, ulong bagSpare)
     {
         StarterGearKit kit = StarterGearKit.ForClassKey(classKey);
         Assert.Equal(equipCount, kit.Equipment.Count);
-        Assert.Equal(mainHand, kit.Equipment.Single(r => r.Slot == 17).RecordId);
-        Assert.Equal(offHand, kit.Equipment.Single(r => r.Slot == 15).RecordId);
+        if (slot17 == 0) { Assert.DoesNotContain(kit.Equipment, r => r.Slot == 17); }
+        else { Assert.Equal(slot17, kit.Equipment.Single(r => r.Slot == 17).RecordId); }
+        Assert.Equal(mainHand, kit.Equipment.Single(r => r.Slot == 15).RecordId);
         if (ranged == 0) { Assert.DoesNotContain(kit.Equipment, r => r.Slot == 16); }
         else { Assert.Equal(ranged, kit.Equipment.Single(r => r.Slot == 16).RecordId); }
         Assert.Equal(bagSpare, kit.Backpack.Single(r => r.Slot == 2).RecordId);
