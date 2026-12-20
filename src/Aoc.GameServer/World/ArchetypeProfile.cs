@@ -258,8 +258,11 @@ public sealed record ArchetypeProfile(
     //     plausible; the Quick-Wit rank rows are harmless stored state (real design ids the
     //     client resolves but never bars). A per-archetype leveling seed needs its own
     //     program (delta-header semantics dig) - tracked in PLAN.
-    //  5. STATS stay the fixture values (Str/Dex/Con/Int/Wis/Men from the r60 calibration) -
-    //     no per-class stat source; out of scope this round.
+    //  5. STATS stay the fixture values (Str/Dex/Con/Int/Wis/Men from the r60 calibration) for
+    //     EVERY profile - r143 CLOSED NEGATIVE (Debugging/stats_per_class_r143.md): the client
+    //     cache's StartingStats tables (dbc anchors 289/290/291) carry no per-class numerics.
+    //     The per-archetype swap point now EXISTS (World/StartingStatsKit, threaded like
+    //     StarterGear below); only an authentic value table is missing - nothing is fabricated.
 
     /// <summary>Phase 2's inserted group id (after the Hit-3 entry; in the bard capture it is
     /// the ONLY group id absent from KnownAbilities).</summary>
@@ -322,6 +325,15 @@ public sealed record ArchetypeProfile(
     /// two curated exceptions in World/StarterGearKit + Debugging/gear_per_class_r141.md).</summary>
     public StarterGearKit StarterGear { get; init; } = StarterGearKit.Bard;
 
+    /// <summary>r143: the six primary-stat starting values THIS profile's StatsComponent block
+    /// rides (the H3 head ops, keyed by stat record id at emission). Default = <see
+    /// cref="World.StartingStatsKit.Fixture"/>, which IS the captured Bard six - a profile built
+    /// without it (the pinned Bard baseline, byte-identity oracles) emits the captured values
+    /// unchanged. Catalog keys currently ALL ride the fixture: the r143 dig closed NEGATIVE on a
+    /// per-class table in CacheDB.dbc (World/StartingStats.cs header + Debugging/stats_per_class_r143.md);
+    /// the property is the swap point for a future authentic table.</summary>
+    public StartingStatsKit StartingStats { get; init; } = StartingStatsKit.Fixture;
+
     /// <summary>Assumption 1: the class-independent 56-entry action core (the wire 57 minus
     /// Quick Wit, capture order preserved).</summary>
     public static IReadOnlyList<ulong> GenericActionCore { get; } =
@@ -382,6 +394,10 @@ public sealed record ArchetypeProfile(
             // r141: and as its sec289 STARTER KIT - the worn/bagged item rows the ch3 + ch19
             // storage windows mint (unknown keys ride the captured Bard kit, same contract).
             StarterGear = StarterGearKit.ForClassKey(classKey),
+            // r143: and its STARTING STATS six (the StatsComponent H3 head values). ForClassKey is
+            // the fixture for every key today - closed negative, see World/StartingStats.cs; the
+            // threading is live so a discovered table swaps in with no emission change.
+            StartingStats = StartingStatsKit.ForClassKey(classKey),
         };
     }
 

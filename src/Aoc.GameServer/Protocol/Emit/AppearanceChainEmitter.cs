@@ -593,7 +593,7 @@ public static class AppearanceChainEmitter
         CheckSize(combat, ComponentChainEmitter.CombatBlockBits, "combat");
         Ue5BitWriter ability = new(4096); ComponentChainEmitter.WriteAbilityBlock(ability, block.AbilityComponent, 60, SpawnEmitters.RandomHash(block.AbilityComponent));
         CheckSize(ability, World.ArchetypeProfile.Current.AbilityBlockBits, "ability");   // r122 C2: profile shape (Bard = the 14,038 pin)
-        Ue5BitWriter stats = new(8192); StatsStreamEmitter.WriteStatsBlock(stats, block.StatsComponent, 60, SpawnEmitters.RandomHash(block.StatsComponent));
+        Ue5BitWriter stats = new(8192); StatsStreamEmitter.WriteStatsBlock(stats, block.StatsComponent, 60, SpawnEmitters.RandomHash(block.StatsComponent), World.ArchetypeProfile.Current.StartingStats);   // r143: profile kit (fixture today = byte-identical)
         CheckSize(stats, StatsEnd - StatsStart, "stats");
         Ue5BitWriter owner = new(128); ComponentChainEmitter.WriteOwnerInfoBlock(owner);
         CheckSize(owner, ComponentChainEmitter.OwnerBlockBits, "owner");

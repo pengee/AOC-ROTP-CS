@@ -39,17 +39,26 @@ public static class StatsStreamEmitter
         => w.WriteBits(valueBits, 32);
 
     /// <summary>Render one 128-bit-op member window ([u32 A][u32 0][u32 0][u32 D][1b 0] + ops).
-    /// Exposed for tests; production writes members directly.</summary>
+    /// Exposed for tests; production writes members directly.
+    /// r143: the optional <paramref name="startingStats"/> substitutes the f32 value bits of the
+    /// six PRIMARY stat record ids (World/StartingStatsKit.TryValueBits) — geometry, NetIds and
+    /// every other op stay verbatim. null (or a fixture-valued kit) = the captured bits unchanged
+    /// = byte-identical output (the 57,706-bit capture pin guards this).</summary>
     public static byte[] RenderStatWindow((uint Id, ulong Record, uint ValueBits)[] ops,
-        uint headerA, uint headerD, out int bits)
+        uint headerA, uint headerD, out int bits, World.StartingStatsKit? startingStats = null)
     {
         Ue5BitWriter window = new(1024);
         WriteWindowHeader(window, headerA, headerD);
         foreach ((uint id, ulong record, uint valueBits) in ops)
         {
+            uint bitsOut = valueBits;
+            if (startingStats is { } kit && kit.TryValueBits(record, out uint swapBits))
+            {
+                bitsOut = swapBits;
+            }
             window.WriteUInt32(id);
             window.WriteUInt64(record);
-            WriteFloatBits(window, valueBits);
+            WriteFloatBits(window, bitsOut);
         }
         bits = window.BitPosition;
         return window.RawBytes[..((bits + 7) / 8)].ToArray();
@@ -66,9 +75,9 @@ public static class StatsStreamEmitter
 
     /// <summary>Write one member's framed window: [SerializeInt(handle, 24)][SIP(bits)][window].</summary>
     private static void WriteMember(Ue5BitWriter w, uint handle, uint headerA, uint headerD,
-        (uint Id, ulong Record, uint ValueBits)[] ops)
+        (uint Id, ulong Record, uint ValueBits)[] ops, World.StartingStatsKit? startingStats)
     {
-        byte[] window = RenderStatWindow(ops, headerA, headerD, out int windowBits);
+        byte[] window = RenderStatWindow(ops, headerA, headerD, out int windowBits, startingStats);
         w.WriteSerializeInt(handle, BaseCharacterStatOps.OrdinalBound);
         w.WriteSip((ulong)windowBits);
         for (int i = 0; i < windowBits; i++)
@@ -79,12 +88,14 @@ public static class StatsStreamEmitter
 
     /// <summary>Write the complete Stats block property-stream payload: h3 + h5 + h6 + h10
     /// (the full default-character op tables — the r89 sparse h3-only form was live-proven
-    /// insufficient: the client parsed it cleanly but the stat state never became visible).</summary>
-    public static void WriteStatsPayload(Ue5BitWriter w)
+    /// insufficient: the client parsed it cleanly but the stat state never became visible).
+    /// r143: optional per-archetype starting-stat kit (only the H3 head's six primary-stat f32s
+    /// are record-keyed substitution points; null = the captured fixture bits).</summary>
+    public static void WriteStatsPayload(Ue5BitWriter w, World.StartingStatsKit? startingStats = null)
     {
-        WriteMember(w, OrdH3, H3HeaderA, H3HeaderD, BaseCharacterStatOps.H3);
-        WriteMember(w, OrdH5, H5HeaderA, H5HeaderD, BaseCharacterStatOps.H5);
-        WriteMember(w, OrdH6, H6HeaderA, H6HeaderD, BaseCharacterStatOps.H6);
+        WriteMember(w, OrdH3, H3HeaderA, H3HeaderD, BaseCharacterStatOps.H3, startingStats);
+        WriteMember(w, OrdH5, H5HeaderA, H5HeaderD, BaseCharacterStatOps.H5, startingStats);
+        WriteMember(w, OrdH6, H6HeaderA, H6HeaderD, BaseCharacterStatOps.H6, startingStats);
 
         // h10: 112-bit special element (NetId + Record + u16 tail) — no f32 value field.
         var (h10A, h10D, h10Id, h10Rec, h10Tail) = BaseCharacterStatOps.H10;
@@ -105,11 +116,13 @@ public static class StatsStreamEmitter
     /// <summary>Write the complete StatsComponent content block (header + payload). The block
     /// guid = the session's MINTED StatsComponent id (the same value the verbatim path's
     /// ApplyGuidRemaps rewrites the captured triple to — stably-named, pre-registered by the
-    /// 972 pInit exports). Total block size is constant: 57,706 bits (155 + 57,551).</summary>
-    public static void WriteStatsBlock(Ue5BitWriter w, ulong statsObjId, uint serverId, uint randomizer)
+    /// 972 pInit exports). Total block size is constant: 57,706 bits (155 + 57,551) — the r143
+    /// kit substitutes only 32-bit value fields, never geometry.</summary>
+    public static void WriteStatsBlock(Ue5BitWriter w, ulong statsObjId, uint serverId, uint randomizer,
+        World.StartingStatsKit? startingStats = null)
     {
         Ue5BitWriter payload = new(16384);
-        WriteStatsPayload(payload);
+        WriteStatsPayload(payload, startingStats);
 
         w.WriteBit(0);                                   // bHasRepLayout = 0 -> property stream
         w.WriteBit(0);                                   // bIsActor = 0
