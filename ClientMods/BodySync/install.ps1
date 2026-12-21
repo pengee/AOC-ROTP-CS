@@ -87,16 +87,32 @@ if (Test-Path -LiteralPath $proxy) {
     Write-Host '   [MISS] no dwmapi.dll next to AOCClient.exe - UE4SS will NOT load. The proxy ships renamed' -ForegroundColor Yellow
     Write-Host '          (dwmapi.dll.UE4SS). Renaming it is a HUMAN decision - see README P1.' -ForegroundColor Yellow
 }
-$ini = Join-Path $Ue4ssDir 'UE4SS-settings.ini'
-if (Test-Path -LiteralPath $ini) {
-    $hook = Select-String -LiteralPath $ini -Pattern '^\s*HookEngineTick\s*=\s*(\d)' | Select-Object -Last 1
-    if ($hook -and $hook.Matches[0].Groups[1].Value -eq '1') {
-        Write-Host '   [OK]   UE4SS-settings.ini HookEngineTick=1 (game-thread worker will fire)'
+# P3 check must target the config UE4SS ACTUALLY READS. Verified 2026-12-20: UE4SS v4.0.0 root
+# detection points it (and the log) into ue4ss\Game\ - 'ue4ss\UE4SS-settings.ini' is SILENTLY IGNORED.
+# Rule: trust the 'Config: <path>' line of the newest UE4SS.log; check every candidate copy otherwise.
+$cands = @((Join-Path $Ue4ssDir 'UE4SS-settings.ini'), (Join-Path $Ue4ssDir 'Game\UE4SS-settings.ini'))
+$liveLog = Get-ChildItem -LiteralPath $Ue4ssDir -Recurse -Filter 'UE4SS.log' -ErrorAction SilentlyContinue |
+    Sort-Object LastWriteTime -Descending | Select-Object -First 1
+$live = $null
+if ($liveLog) {
+    $m = Select-String -LiteralPath $liveLog.FullName -Pattern 'Config:\s*(.+UE4SS-settings\.ini)' | Select-Object -Last 1
+    if ($m) { $live = $m.Matches[0].Groups[1].Value.Trim().Replace('/', '\') }
+}
+if (-not $live) { $live = Join-Path $Ue4ssDir 'Game\UE4SS-settings.ini' }  # observed default for this install
+foreach ($p in ($cands | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -Unique)) {
+    $hook = Select-String -LiteralPath $p -Pattern '^\s*HookEngineTick\s*=\s*(\d)' | Select-Object -Last 1
+    $val  = if ($hook) { $hook.Matches[0].Groups[1].Value } else { 'absent' }
+    $isLive = ($live -and ((Resolve-Path -LiteralPath $p).Path -ieq [IO.Path]::GetFullPath($live)))
+    $tag = if ($isLive) { 'LIVE config' } else { 'IGNORED copy' }
+    if ($val -eq '1' -and $isLive) {
+        Write-Host '   [OK]   HookEngineTick=1 in the LIVE ini:' $p
+    } elseif ($isLive) {
+        Write-Host "   [MISS] LIVE ini $p has HookEngineTick=$val - GT worker NEVER runs (README P3)" -ForegroundColor Yellow
     } else {
-        Write-Host '   [MISS] HookEngineTick is not 1 in ' $ini ' - the game-thread worker NEVER runs' -ForegroundColor Yellow
-        Write-Host '          and BodySync stays at S1. Edit it by hand (README P3).' -ForegroundColor Yellow
+        Write-Host "   [note] $tag (UE4SS does not read it): $p HookEngineTick=$val"
     }
 }
+Write-Host '          UE4SS reads (per newest log): ' $live
 Write-Host ''
 Write-Host '[BodySync-install] DONE. Boot order + expected [BodySync] log lines: README.md RUN CARD.'
 Write-Host '[BodySync-install] Uninstall: pwsh -File uninstall.ps1 (removes ONLY the Mods\BodySync folder).'

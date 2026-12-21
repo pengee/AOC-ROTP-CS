@@ -189,10 +189,10 @@ dead UE4SS.
 
 | # | Check | Pass signal | Fix if failing |
 |---|---|---|---|
-| **P0** | UE4SS alive (30 s): boot game, open `UE4SS\UE4SS.log` | fresh timestamped lines incl. `Loading mods from …` | see P1 |
+| **P0** | UE4SS alive (30 s): boot game, open **today's** `UE4SS.log` under `ue4ss\` — on this install that is `ue4ss\Game\UE4SS.log` (v4 root-detection quirk, see §6) | fresh timestamped lines incl. `Loading mods from …` + a `Config: …` line (it names the LIVE ini — see P3) | see P1 |
 | **P1** | Injection proxy active | `Win64\dwmapi.dll` exists | rename `Win64\dwmapi.dll.UE4SS` → `dwmapi.dll` (HUMAN action; revert = rename back — that is also the global kill switch) |
 | **P2** | Mod enabled | log shows `Starting Lua mod 'BodySync'` + `[BodySync] v1.0.0 LOADED` | run `install.ps1`; `mod\enabled.txt` present ⇒ loads regardless of `mods.txt` |
-| **P3** | GT loop armed | `[BodySync] S3 GT worker live` appears | `[Hooks] HookEngineTick = 0` is the current shipped value in `UE4SS\UE4SS-settings.ini` (line ~233) — set it to `1` by hand (the mod logs a loud `S3 GT WORKER SILENT >120s` hint if this was missed) |
+| **P3** | GT loop armed | load-time: **no** `[EngineTick] Tried to install hook but hooking is disabled for this function.` line; in-world: `[BodySync] S3 GT worker live` | **THE LIVE-CONFIG TRAP (verified 2026-12-20):** UE4SS v4.0.0 reads its ini from wherever its `Config:` log line points — on this install `ue4ss\Game\UE4SS-settings.ini` — and **silently ignores** the sibling `ue4ss\UE4SS-settings.ini`. Editing the wrong copy leaves `HookEngineTick = 0` in force; the EngineTick hook install is then refused at load and BodySync logs `S3 GT WORKER SILENT >120s`. Fixed on disk 2026-12-20: `ue4ss\Game\UE4SS-settings.ini` now ships `HookEngineTick = 1` |
 | **P4** | Identity on the wire | host console: `BCI IDENTITY ON: writes Race=3 … Gender=1` + in-world labels read `Female Renkai …` | `AOC_BCI_IDENTITY`/`AOC_ARCHETYPE_DRIVE` default ON (r140) — check the BUILD STAMP line (stale-host law) and the r139 RERUN-B5 recipe |
 | **P5** | Stock mods stay disabled | `mods.txt` keeps `Keybinds : 0` and no `ConsoleEnablerMod`/`CheatManagerEnablerMod`-style lines re-enabled | the Nov-23 FExec-vtable crash was traced to the stock set — keep the minimal hygiene recorded in `mods.txt` |
 
@@ -252,7 +252,7 @@ One boot is diagnostic even on failure: the sequence pinpoints the first stage t
 | `Failed to execute main script: ...BPModLoaderMod...` (+ `error loading the chunk: UE4SS does not support loading mods for this game`) | stock BPModLoaderMod rejects this fork — **harmless for BodySync** (observed 2026-12-20; UE4SS proceeds to `Event loop start`, per-mod Lua still loads) | ignore; optionally disable BPModLoaderMod in mods.txt |
 | log stuck at `Still waiting for the KismetStringLibrary CDO` and no `Starting Lua mod` lines | **UE4SS init unresolved** (Nov-23 failure mode) | STOP; prerequisite follow-up per §4 — not a BodySync bug |
 | S1 SENTINEL forever `comps=0` | class name `CharacterAppearanceComponent` absent on this build (unlikely — Ord4 saw it) | log line has the evidence; adjust `COMP_CLASS_PATH` |
-| `S3 GT WORKER SILENT >120s` | `HookEngineTick=0` | P3 |
+| `S3 GT WORKER SILENT >120s` (+ at load time `[EngineTick] Tried to install hook but hooking is disabled for this function.`) | EngineTick hook refused = LIVE ini has `HookEngineTick = 0` — check the ini named by the boot log's `Config:` line, NOT `ue4ss\UE4SS-settings.ini` (P3 live-config trap; hit for real on the 2026-12-20 22:15 boot) | P3 |
 | `S3 IDLE menu/creator controller=…` while IN WORLD | denylist false-positive (controller class renamed) | capture the printed class name, tighten `MENU_CLASS_HINTS` (v1.1) |
 | `S3 RESOLVE FAIL` (bci/comp false flags) | pawn property names drifted from both spellings | printed tried-list + ERR lines drive a v1.1 name addition |
 | `S3 MIRROR raw:` shows non-`0`/`0` or ctx≠`8` on a fresh pawn | **mirror offsets wrong for this build** (offset law falsified) | STOP; re-derive from a trace — the mod's writes would be pointing at the wrong fields |
