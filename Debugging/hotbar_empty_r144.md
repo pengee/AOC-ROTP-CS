@@ -400,3 +400,10 @@ python -I -X utf8 Debugging\r144_hotbar_countcheck.py # LogAoC_Ability 100-vs-20
 ```
 All three are new (r144_ prefix), read-only, and write only into `Debugging/output/` (gitignored).
 Existing files were not modified; no git state changes; no dotnet invoked.
+
+## FINAL 2026-12-21: FIX-A LIVE PASSED BOTH BOOTS (user-verified)
+
+BOOT-1 RenKaiMage = icons on slots 1-9 (mechanism 2 CONFIRMED as root cause); BOOT-2 Bard control =
+Quick Wit intact. Trace run card NOT needed; sec 7.3 host-decoder follow-up stays banked for the
+genuine-vs-ours uplink asymmetry (genuine 0, ours 4 - display-independent, audit-confirmed again in
+`ClientLogs/AOC-r144-boot1-2026-12-21.log`).

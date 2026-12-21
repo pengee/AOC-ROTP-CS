@@ -242,3 +242,13 @@ TWO-BOOT VERDICT CARD: BOOT-1 plain + RenKaiMage -> hotbar slots 1-9 show abilit
 names UNVERIFIED per LIVE NAME LAW). BOOT-2 `AOC_ARCHETYPE_DRIVE=0` + Bard -> Quick Wit STILL visible
 (positive control - if it stops rendering, FIX-A broke something). BOOT-1 empty + BOOT-2 Quick Wit
 visible = FIX-A falsified -> trace run card `Debugging/hotbar_empty_r144.md` sec 7.
+
+## 11. r144 LIVE VERDICT 2026-12-21 - BOTH BOOTS PASS (user-verified)
+
+BOOT-1 (plain + RenKaiMage): hotbar slots 1-9 DISPLAY ABILITY ICONS - first non-captured ability set
+ever rendered on this client. BOOT-2 (`AOC_ARCHETYPE_DRIVE=0` + Bard): Quick Wit still visible.
+Fix-A CLOSED at first attempt; the use-type law is now live truth (1=Ability renders; 2=Skill renders
+only with a real rank; 2+rank0+ability-id renders NOTHING). Audit: `ClientLogs/AOC-r144-boot1-2026-12-21.log`
+clean (zero error tokens); the 4 uplinks persist = display-independent artifact, host-decoder
+follow-up banked (hotbar doc sec 7.3). THE BAR PROGRAM IS CLOSED: authentic granted content, class-
+correct, rendered.
