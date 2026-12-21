@@ -321,8 +321,10 @@ clone** definition (part refs byte-equal the KaeM runtime triplet), while the re
 female-Renkai chain exists but is wired to no shipped cell (def `0x0000637CE709567A` -> rec
 `0x5429E41084630004` -> meshset `0x5429E5A513B40001` = the very Guid this client logs for RenF). The
 earlier "key law" (race*2+gender) and the customization/preset-completion hypotheses are BOTH
-REFUTED there (Q1/Q4); the emitter is exonerated. Fix lane = BodySync in-memory cell-word patch
-(v1.2.0, Q5 card: anchor verified exactly-1 in-file, natural re-init only, fallback words declared).
+REFUTED there (Q1/Q4); the emitter is exonerated. Fix lane = in-memory cell-word patch; the UE4SS Lua surface has NO raw-memory API (v1.2.0 gate
+audited: blocked), so the shipped recipe is the MANUAL x64dbg card
+`Debugging/renf_cell_patch_r147_card.md` (Q5 anchor verified exactly-1 in-file, natural re-init only,
+fallback words declared).
 
 The Lua-thread property READ path itself is no longer a guess (Ord4 pattern, dozens of boots), and
 the resolution primitives are exactly the ones that ran for weeks in November. UE4SS liveness (§4)

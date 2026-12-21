@@ -70,6 +70,12 @@ The rung is implementable ONLY IF a raw-memory scan/write path exists for Lua on
 (docs audit first, local ue4ss Docs + installed API surface); otherwise DO NOT hack around it -
 produce the x64dbg manual-patch card instead (same anchor, pattern search, 8-byte edit, documented
 steps) and keep this rung design-only.
+**GATE AUDIT RESULT (2026-12-21): NO.** The shipped `ue4ss\Docs\lua-api\global-functions\` tree was
+read in full (51 functions) - zero raw-memory APIs; UE4SS.dll string scan concurs. **This rung is
+BLOCKED by the UE4SS Lua surface and stays design-only; the shipped lane is the MANUAL x64dbg
+card: `Debugging/renf_cell_patch_r147_card.md`** (pattern + five validated neighbor words +
+re-entry procedure + pre-declared outcome table; rec1 self-id `0x000061AF485F567A` confirms identity).
+Revisit v1.2.0 only if a future UE4SS build adds a memory API.
 Design when implementable (per `Debugging/renf_body_finish_r147.md` Q5): stage S2.5 after mirror
 VERIFY - locate loaded row rec1 by the pair anchor (slot0 word `0x62598D32567E`; `0x55A077F5C133D504`
 type tokens; keyed word `0x5429E5A50AFD0007` at the computed offset - framing from
