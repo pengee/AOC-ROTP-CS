@@ -1,5 +1,5 @@
 --[[
-BodySync v1.0.0 (2026-12-20) - CLIENT-SIDE body-mirror fixer for the AOC-ROTP emulator.
+BodySync v1.1.0 (2026-12-21) - CLIENT-SIDE body-mirror fixer for the AOC-ROTP emulator.
 Complement to the r131 server-side closure (Debugging/ord4_reader_runbook.md "r131 RUN VERDICT"):
 non-Kaelar world bodies are unreachable from server-emitted DATA (every shipped SAII row's cell0 is
 KaeM); the ONLY client-legal resolver, UBaseModularAppearanceComponent::AsyncInitSharedAppearanceInfo
@@ -10,24 +10,31 @@ live r129b/r139) and then watches for a NATURAL AsyncInit re-fire (3x/session, r
 
 Physics + citations: ClientMods/BodySync/README.md. Iteration ladder: VERSIONS.md.
 
-ARCHITECTURE = the R111K i6 / R123BodyProbe proven template for THIS fork (do not re-derive):
-  * LoopAsync (Lua thread) = COUNT-ONLY FindAllOf sentinel; NO property/method access there (i4/i5).
-  * LoopInGameThreadWithDelay = the only thread that touches objects; requires [Hooks] HookEngineTick=1.
-  * Never touch objects before LOAD+30s (i3 AV law). Everything pcall'd, error text printed once.
-  * Nothing runs during world load; state machine is idempotent and self-healing (re-checks mirror vs
-    intended every GT poll; rewrite only on mismatch; never acts while identity is default 0/0).
-
-v1 is deliberately CONSERVATIVE: mirror write + PASSIVE observation of natural re-resolution.
-The explicit re-trigger (OnRep_SharedAppearanceInfo) is OFF by default (CONFIG.AUTO_RETRIGGER=false)
-and only fires via the in-game console command `bodysync retrigger` - one boot then cleanly answers
-"did a natural re-init come after our write?" If the game console is unavailable, flip
-AUTO_RETRIGGER=true in this file for the next boot (that IS v2; see VERSIONS.md).
-
-Rollback: delete the BodySync mod folder (or uninstall.ps1). Zero persistent state: the mod only
-mutates two in-memory bytes on the LOCAL player's pawn appearance component.
+=== THE r146 FORK LAW (why v1.1.0 exists; Debugging/bodysync_gt_av_r146.md) ===============
+v1.0.0 attempt 3 (2026-12-21 09:28): every stage passed (S0, S1 comps=6 RELEASED, first worker
+tick +54s, 'S2 BIRTH ... constructed') and 5 ms later the process died: 0xC0000005 READ of 0xC at
+UE4SS.dll base 0x7FFE49640000 + 0xB0A64A, stack all UE4SS lua-exec frames. Same subsystem as
+R111K's two deterministic AVs (UE4SS+0xB0C10E, 2026-12-01), whose same-evening fix was the LIVE ini
+HookEngineTick=0. LAW: UE4SS Lua must NEVER do object work on the game thread on this build.
+Every live-verified object read (Ord4ReaderMod, Nov 2026, dozens of boots) ran on the ASYNC LUA
+THREAD after the +30s gate: FindAllOf, property-name access incl. structs/arrays,
+GetOuter():GetFName(), FName ToString, pi.Race/pi.Gender. v1.1.0 therefore:
+  * ONE LoopAsync(1000) cadence: sentinel (count-only) until released, then the worker.
+  * BANNED from the hot path (ScriptCall/UFunction-style, never proven on this fork):
+    GetWorld(), StaticFindObject('/Script/Engine.GameplayStatics'):GetPlayerController(...),
+    GetClass()/GetName(), GetPathName(). Resolution uses ONLY Ord4-proven primitives:
+    FindAllOf + NotifyOnNewObject objects -> comp:GetOuter() -> owner FName string match.
+  * THE LIVE ini MUST RUN HookEngineTick = 0. LoopInGameThreadWithDelay registration sits behind
+    CONFIG.USE_GT_WORKER=false below - do not arm it without re-reading the r146 forensics.
+  * THE LAST UNPROVEN CALL is RegisterCustomProperty (never once exercised - the v1 crash landed
+    before its completion line, so it is also a suspect). It is now a CHECKPOINTED stage:
+    'STEP RCP-BEGIN' before the first call and 'STEP RCP k/N cls=... ok/FAIL' after EACH call, so
+    the last line before any future crash names the exact culprit. Falsifiers: VERSIONS.md v1.1.
+State machine, stages S0..S5 + VERDICT, idempotency and self-healing semantics are unchanged from
+v1.0.0 - only the thread architecture and the resolution primitives moved.
 ]]
 
-local VERSION = 'v1.0.0'
+local VERSION = 'v1.1.0'
 local P = '[BodySync] '
 local LOAD_T = os.time()
 
@@ -38,11 +45,21 @@ local CONFIG = {
     FORCE_GENDER     = nil,    -- A/B override: 0..1 (ECharacterGender)
     WARMUP_S         = 30,     -- R111K law: no object work before load + this
     STABLE_TICKS     = 5,      -- sentinel: appearance-component count >=1 held this many 1s ticks
-    GT_START_DELAY_S = 10,     -- R123 law: GT worker idles this long after sentinel release
-    GT_POLL_MS       = 2000,   -- GT cadence
+    LOOP_MS          = 1000,   -- the ONE LoopAsync cadence (sentinel -> worker after release)
+    WORKER_START_DELAY_S = 10, -- worker idles this long after sentinel release (R123 rhythm)
     WATCH_S          = 240,    -- post-write window waiting for a NATURAL re-resolution
-    AUTO_RETRIGGER   = false,  -- v1 default: natural re-init ONLY (v2 flips this, see VERSIONS.md)
-    RETRIGGER_AFTER_S= 45,     -- v2: seconds after write before auto OnRep re-trigger fires
+    HEARTBEAT_TICKS  = 30,     -- ~30s cadence on the 1000ms loop
+    AUTO_RETRIGGER   = false,  -- v1 default: natural re-init ONLY (v2 decides, see VERSIONS.md)
+    RETRIGGER_AFTER_S= 45,     -- v2: seconds after write before an auto re-trigger would fire
+    USE_GT_WORKER    = false,  -- r146 FORK LAW: THE LIVE INI MUST RUN HookEngineTick = 0.
+                               -- LoopInGameThreadWithDelay executes Lua ON THE GAME THREAD and its
+                               -- first object tick AV'd inside UE4SS.dll (+0xB0A64A READ null+0xC)
+                               -- on 2026-12-21 (Debugging/bodysync_gt_av_r146.md; R111K
+                               -- UE4SS+0xB0C10E, Dec-1, same subsystem). Setting this true REQUIRES
+                               -- HookEngineTick=1 = re-arming the killer mechanism. Leave false.
+    ALLOW_RETRIGGER_CONSOLE = false, -- v1.1 gate: OnRep_SharedAppearanceInfo() is a UFunction call
+                               -- (ScriptCall) - banned-by-law-adjacent; v2 must re-qualify it
+                               -- against r146 before this flag may be flipped on.
     MIRROR_GENDER    = 0x782,  -- live-verified r128/r129b (rawm 8B at comp+0x782, LE byte0)
     MIRROR_RACE      = 0x783,  -- live-verified r128/r129b (rawm LE byte1)
     MIRROR_CTX       = 0x784,  -- read-only context dword (byte@0x784 low bit expected 0x08, r130)
@@ -70,13 +87,19 @@ local ORACLE = {
 }
 
 local COMP_CLASS_PATH = '/Script/GameSystemsPlugin.CharacterAppearanceComponent'
-local CUSTOM_PROP_CLASSES = {
-    COMP_CLASS_PATH,
-    '/Script/GameSystemsPlugin.BaseModularAppearanceComponent', -- belt-and-braces if IsA() vs exact-class semantics differ
-}
+-- ONE concrete class, three properties = 3 registrations (r146 brief: minimal surface; the v1
+-- base-class double-registration is removed - RegisterCustomProperty is the last unproven call,
+-- every needless invocation is a crash candidate. The concrete class is what FindAllOf returns.)
+local CUSTOM_PROP_CLASSES = { COMP_CLASS_PATH }
+
+-- r146 resolution law: local pawns appear as outer FName 'PlayerPawn_C_*' (r128 log quote);
+-- creators are CharacterCreatorActor (r130/R111K era Ord4 dump saw them); CDO/archetype outers are
+-- 'Default__...'. Matches are against GetOuter():GetFName():ToString() ONLY (proven primitive).
+local PAWN_ACCEPT_HINTS = { 'PlayerPawn', 'PlayerCharacter' }
+local MENU_CLASS_HINTS  = { 'Creator', 'Creation', 'CharacterCreator', 'ogin', 'obby', 'review', 'pectat', 'Default__' }
 
 -- --------------------------------------------------------------------------------------------
--- tiny helpers (patterns lifted from Ord4ReaderMod v5.3 / R123BodyProbe v1.0 / R111K i6)
+-- tiny helpers (patterns lifted from Ord4ReaderMod v5.3 - the LIVE-VERIFIED-ON-LUA-THREAD mod)
 -- --------------------------------------------------------------------------------------------
 local SEEN = {}
 local ERRS = {}
@@ -117,22 +140,18 @@ local function hx16(v)
     return string.format('0x%016X', n % (2 ^ 64))
 end
 
+-- GetFName():ToString() - THE proven Lua-thread name primitive (Ord4 fname_str, dozens of boots).
+-- v1.0.0's GetPathName()/GetClass():GetName() calls are dropped: never proven on the Lua thread
+-- (they sit in the exact window where the v1 crash occurred, 5 ms after the first name calls).
 local function fstr(f)
     local ok, s = pcall(function() return f:ToString() end)
     if ok and type(s) == 'string' then return s end
     return '?'
 end
 
-local function opath(o)
+local function oname(o)
     if o == nil then return 'nil' end
-    local ok, s = pcall(function() return o:GetPathName() end)
-    if ok and type(s) == 'string' then return s end
-    return '?'
-end
-
-local function oclass(o)
-    if o == nil then return 'nil' end
-    local ok, s = pcall(function() return o:GetClass():GetName() end)
+    local ok, s = pcall(function() return fstr(o:GetFName()) end)
     if ok and type(s) == 'string' then return s end
     return '?'
 end
@@ -175,7 +194,8 @@ local function expected_label(g, r)
     return (RACE_ABBR[r + 1] or '?') .. (g == 1 and 'F' or 'M') .. '-cell' .. cell
 end
 
--- struct-with-Name/Guid readers (FAppearanceInfoId / FRaceGenderAppearanceId shapes; Ord4 read_doid pattern)
+-- struct-with-Name/Guid readers (FAppearanceInfoId / FRaceGenderAppearanceId shapes; Ord4 read_doid
+-- pattern - proven on the Lua thread incl. struct fields in Nov 2026)
 local function read_id_struct(o, prop)
     local s = try_prop(o, prop)
     if s == nil then return nil end
@@ -188,59 +208,73 @@ end
 local function skeleton_name(comp)
     local sk = try_prop(comp, 'Skeleton')
     if sk == nil then return 'nil' end
-    local ok, s = pcall(function() return sk:GetFName():ToString() end)
-    return (ok and s) or '?'
+    return oname(sk) -- GetFName-based (Ord4 obj_name pattern)
+end
+
+local function name_matches(n, hints)
+    if n == nil then return false end
+    for _, h in ipairs(hints) do
+        if string.find(n, h, 1, true) then return true end
+    end
+    return false
 end
 
 -- --------------------------------------------------------------------------------------------
 -- state
 -- --------------------------------------------------------------------------------------------
 local S = {
-    released = false, release_t = 0, stable = 0, async_ticks = 0, gt_ticks = 0,
+    released = false, release_t = 0, stable = 0, async_ticks = 0, worker_ticks = 0,
+    worker_started = false,
     props_state = 'untried',        -- untried | ok | failed
-    births = {}, births_logged = 0,
-    pc = nil, pawn = nil, comp = nil, bci = nil,
-    comp_key = '', bci_key = '',
-    phase = 'INIT',                 -- INIT | IDLE | WAIT_IDENTITY | MONITOR | WRITTEN_WATCH | APPLIED | DEADLINE
-    base_rga_name = '', base_rga_guid = '', base_skel = '', base_ctx = nil,
+    pawn = nil, comp = nil, bci = nil,
+    pawn_key = '', comp_key = '', bci_key = '',
+    births = {}, births_logged = 0, seen_comps = {}, -- seen_comps: persistent birth union for scans
+    phase = 'INIT',                 -- INIT | WAIT_IDENTITY | WRITTEN_WATCH | APPLIED | DEADLINE | WRITE-FAIL
+    base_rga_name = '', base_rga_guid = '', base_skel = '',
     wrote_at = 0, wrote_g = nil, wrote_r = nil,
-    retrigger_fired = 0, retrigger_requested = false,
+    retrigger_fired = 0,
     ident_seen_at = 0, verdicts = 0,
     force_race = CONFIG.FORCE_RACE, force_gender = CONFIG.FORCE_GENDER,
 }
 
 -- --------------------------------------------------------------------------------------------
--- custom properties for the two non-reflected mirror bytes (+ read-only context dword)
--- RegisterCustomProperty = docs-verified (Docs/lua-api/global-functions/registercustomproperty.md,
--- PropertyTypes.ByteProperty). Lua-side __index/__newindex only - no game-visible reflection change.
+-- CHECKPOINTED custom-property registration - the ONLY still-unproven call in this mod (r146).
+-- print() is line-flushed to the UE4SS log, so the LAST 'STEP RCP ...' line before any future
+-- crash names the exact culprit call. If a crash boot ends at 'STEP RCP-BEGIN' or 'STEP RCP k/N',
+-- RegisterCustomProperty is dead on this fork -> VERSIONS.md v1.2 (other raw-byte mechanism or
+-- the client-mod path closes as infeasible).
 -- --------------------------------------------------------------------------------------------
 local function ensure_props()
     if S.props_state ~= 'untried' then return S.props_state == 'ok' end
-    S.props_state = 'ok'
     local defs = {
         { name = 'BodySyncGender', typ = PropertyTypes.ByteProperty, off = CONFIG.MIRROR_GENDER },
         { name = 'BodySyncRace',   typ = PropertyTypes.ByteProperty, off = CONFIG.MIRROR_RACE },
         { name = 'BodySyncCtx',    typ = PropertyTypes.IntProperty,  off = CONFIG.MIRROR_CTX },
     }
+    local plans = {}
     for _, cls in ipairs(CUSTOM_PROP_CLASSES) do
         for _, d in ipairs(defs) do
-            local ok, err = pcall(RegisterCustomProperty, {
-                ['Name'] = d.name,
-                ['Type'] = d.typ,
-                ['BelongsToClass'] = cls,
-                ['OffsetInternal'] = d.off,
-            })
-            if not ok then
-                -- second registration of the same name (hot reload / base-class collision) is fine;
-                -- the functional arbiter is the S4 VERIFY readback, not this line.
-                err1('reg:' .. d.name .. '@' .. cls, err)
-            end
+            plans[#plans + 1] = { cls = cls, d = d }
         end
     end
+    print(P .. 'STEP RCP-BEGIN (' .. tostring(#plans) .. ' RegisterCustomProperty calls - checkpointed; if this boot dies with a STEP RCP line as the last output, RCP is the culprit - VERSIONS.md v1.1.0 FAIL-A -> v1.2)')
+    local all_ok = true
+    for k, pl in ipairs(plans) do
+        local ok, err = pcall(RegisterCustomProperty, {
+            ['Name'] = pl.d.name,
+            ['Type'] = pl.d.typ,
+            ['BelongsToClass'] = pl.cls,
+            ['OffsetInternal'] = pl.d.off,
+        })
+        print(P .. 'STEP RCP ' .. k .. '/' .. #plans .. ' cls=' .. pl.cls .. ' prop=' .. pl.d.name
+            .. ' @0x' .. string.format('%X', pl.d.off) .. ' ' .. (ok and 'ok' or ('FAIL: ' .. tostring(err))))
+        if not ok then all_ok = false end
+    end
+    S.props_state = all_ok and 'ok' or 'failed'
     print(P .. 'S3 custom props registered: BodySyncGender@0x' .. string.format('%X', CONFIG.MIRROR_GENDER)
         .. ' BodySyncRace@0x' .. string.format('%X', CONFIG.MIRROR_RACE)
-        .. ' BodySyncCtx@0x' .. string.format('%X', CONFIG.MIRROR_CTX) .. ' (ByteProperty x2 + IntProperty ctx)')
-    return true
+        .. ' BodySyncCtx@0x' .. string.format('%X', CONFIG.MIRROR_CTX) .. ' ok=' .. tostring(all_ok))
+    return all_ok
 end
 
 local function mirror_get(comp)
@@ -261,63 +295,56 @@ local function mirror_set(comp, g, r)
 end
 
 -- --------------------------------------------------------------------------------------------
--- resolution: world -> local PC -> pawn -> BCI + appearance component (R123-proven accessors)
+-- r146 resolution: FindAllOf(+births) -> comp:GetOuter() -> FName string match -> outer IS the
+-- pawn. NO GetWorld, NO GameplayStatics, NO GetClass/GetPathName (safe-API law). Single-player
+-- world on the emulator: first-match + identity-sanity (never 0/0) keeps it local.
 -- --------------------------------------------------------------------------------------------
-local MENU_CLASS_HINTS = { 'reator', 'ogin', 'obby', 'review', 'pectat' } -- CharacterCreation/Login/Lobby/Preview/Spectator
-
-local function is_menu_controller(cname)
-    if cname == nil then return false end
-    for _, h in ipairs(MENU_CLASS_HINTS) do
-        if string.find(cname, h, 1, true) then return true end
-    end
-    return false
-end
-
-local function find_local_pawn()
+local function find_local_pair()
     local comps = nil
     local ok, r = pcall(FindAllOf, 'CharacterAppearanceComponent')
     if ok then comps = r end
-    if comps == nil or #comps == 0 then return nil, nil, nil, 'no appearance components yet' end
-    local tried = {}
-    for i = 1, math.min(#comps, 16) do
-        local w = nil
-        pcall(function() w = comps[i]:GetWorld() end)
-        if w ~= nil then
-            local wkey = opath(w)
-            if not tried[wkey] then
-                tried[wkey] = true
-                local pc = nil
-                local ok2, e2 = pcall(function()
-                    local gs = StaticFindObject('/Script/Engine.GameplayStatics')
-                    if gs == nil then return nil end
-                    return gs:GetPlayerController(w, 0)
-                end)
-                if not ok2 then err1('GetPlayerController', e2) end
-                if pc ~= nil then
-                    local pawn = try_prop(pc, 'Pawn')
-                    if pawn ~= nil then
-                        return pc, pawn, w, nil
-                    end
-                end
+    local list = {}
+    if comps then for i = 1, #comps do list[#list + 1] = comps[i] end end
+    for i = 1, #S.seen_comps do list[#list + 1] = S.seen_comps[i] end -- birthed comps stay scannable
+    if #list == 0 then return nil, nil, 'no appearance components yet' end
+    local scanned = 0
+    local done = {}
+    for i = 1, math.min(#list, 32) do
+        local comp = list[i]
+        local outer = nil
+        local ook = pcall(function() outer = comp:GetOuter() end)
+        if not ook then err1('GetOuter', outer) end
+        local onm = oname(outer)
+        if done[onm] then
+            -- same outer seen already this scan (FindAllOf x births union duplicate) - skip
+        else
+            done[onm] = true
+            scanned = scanned + 1
+            -- one log line per distinct outer name = the boot-time falsifier for name drift
+            if onm ~= '?' then
+                say('SCAN' .. onm, P .. 'S3 SCAN outer=' .. onm
+                    .. (name_matches(onm, MENU_CLASS_HINTS) and ' [skip: menu/creator/CDO]'
+                        or (name_matches(onm, PAWN_ACCEPT_HINTS) and ' [MATCH: pawn]' or ' [skip: not pawn-hint]')))
+            end
+            if onm ~= '?' and not name_matches(onm, MENU_CLASS_HINTS) and name_matches(onm, PAWN_ACCEPT_HINTS) then
+                return outer, comp, nil -- first match wins (single-player world; identity guard below)
             end
         end
     end
-    return nil, nil, nil, 'no PC.Pawn in any candidate world'
+    return nil, nil, 'no pawn-hint outer among ' .. scanned .. ' components (see S3 SCAN lines)'
 end
 
 local function on_first_resolve(pawn, comp, bci)
     local saii = read_id_struct(comp, 'SharedAppearanceInfoId')
     local rga = read_id_struct(comp, 'RaceGenderAppearanceId')
     local g, r, ctx = mirror_get(comp)
-    print(P .. 'S3 RESOLVE pawn=' .. opath(pawn) .. '[' .. oclass(pawn) .. ']'
-        .. ' comp=' .. opath(comp) .. '[' .. oclass(comp) .. ']'
-        .. ' bci=' .. opath(bci) .. '[' .. oclass(bci) .. ']')
+    print(P .. 'S3 RESOLVE pawn=' .. oname(pawn) .. ' comp=' .. oname(comp) .. ' bci=' .. oname(bci))
     print(P .. 'S3 STATE saii=' .. (saii and (saii.guid .. ' name=' .. saii.name) or '?')
         .. ' rga=' .. (rga and (rga.guid .. ' name=' .. rga.name) or '?')
         .. ' skeleton=' .. skeleton_name(comp))
     print(P .. 'S3 MIRROR raw: gender@0x782=' .. tostring(g) .. ' race@0x783=' .. tostring(r)
         .. ' ctx@0x784&0xFF=' .. tostring(ctx) .. ' (expect 0/0 + ctx 0x8 on an untouched pawn; r130 rawm decode)')
-    if saii and saii.guid and saii.guid:upper() ~= '0x5429E4D51CE60000' then
+    if saii and saii.guid and saii.guid ~= '?' and saii.guid:upper() ~= '0x5429E4D51CE60000' then
         print(P .. 'S3 NOTE saii != CAPTURED-CONSTANT row1 0x5429E4D51CE60000 (r131/r139) - cross-check host console ORD4 line')
     end
 end
@@ -333,12 +360,17 @@ local function reset_watch()
 end
 
 -- --------------------------------------------------------------------------------------------
--- re-resolution trigger (v1: manual only; v2 default-on candidate)
--- OnRep_SharedAppearanceInfo is a REFLECTED UFunction (SDK GameSystemsPlugin_classes.hpp:17764)
--- -> callable via UE4SS ProcessEvent marshalling (game thread), the safest available re-entry into
--- the AsyncInit path. UNVERIFIED whether it re-invokes AsyncInit - the rga watch decides.
+-- re-resolution trigger. v1 default: NEVER (natural re-init only). Under the r146 law a UFunction
+-- call from Lua is exactly the ScriptCall class that died on the GT; whether a Lua-THREAD
+-- ProcessEvent call is survivable is UNTESTED - which is why CONFIG.ALLOW_RETRIGGER_CONSOLE
+-- defaults false and v2 must re-qualify this before use (VERSIONS.md v2a).
 -- --------------------------------------------------------------------------------------------
 local function do_retrigger(comp, why)
+    if not CONFIG.ALLOW_RETRIGGER_CONSOLE then
+        print(P .. 'S5 RE-RESOLVE REFUSED - OnRep_SharedAppearanceInfo() is a UFunction/ScriptCall;'
+            .. ' r146 fork law keeps it un-armed (CONFIG.ALLOW_RETRIGGER_CONSOLE, see VERSIONS.md v2a re-qualification)')
+        return
+    end
     S.retrigger_fired = S.retrigger_fired + 1
     print(P .. 'S5 RE-RESOLVE #' .. tostring(S.retrigger_fired) .. ' calling CharacterAppearanceComponent:OnRep_SharedAppearanceInfo() (' .. why .. ')')
     local ok, err = pcall(function() return comp:OnRep_SharedAppearanceInfo() end)
@@ -351,55 +383,58 @@ local function do_retrigger(comp, why)
 end
 
 -- --------------------------------------------------------------------------------------------
--- the game-thread state machine
+-- the async (Lua-thread) worker - same state machine v1 ran "on GT"; only the thread and the
+-- resolution primitives changed (r146)
 -- --------------------------------------------------------------------------------------------
-local function gt_body()
-    if not S.released then return false end
-    local t = os.time()
-    if t < S.release_t + CONFIG.GT_START_DELAY_S then return false end
-    S.gt_ticks = S.gt_ticks + 1
-    if S.gt_ticks == 1 then print(P .. 'S3 GT worker live (first tick at +' .. (t - LOAD_T) .. 's)') end
+local function worker_body(t)
+    if t < S.release_t + CONFIG.WORKER_START_DELAY_S then return end
+    S.worker_ticks = S.worker_ticks + 1
+    if not S.worker_started then
+        S.worker_started = true
+        print(P .. 'S3 WORKER live (first tick at +' .. (t - LOAD_T) .. 's, LUA THREAD per r146 law)')
+    end
 
-    -- drain component-birth queue recorded by NotifyOnNewObject (thread-safe: plain table inserts there)
+    local okp = ensure_props()
+
+    -- drain component-birth queue (NotifyOnNewObject inserts are plain table ops; names resolved
+    -- here with the proven GetOuter/GetFName primitives only)
     while #S.births > 0 and S.births_logged < 64 do
         local o = table.remove(S.births, 1)
         S.births_logged = S.births_logged + 1
+        if #S.seen_comps < 32 then S.seen_comps[#S.seen_comps + 1] = o end
         local outer = nil
         pcall(function() outer = o:GetOuter() end)
-        print(P .. 'S2 BIRTH CharacterAppearanceComponent constructed: ' .. opath(o) .. ' outer=' .. opath(outer))
+        print(P .. 'S2 BIRTH CharacterAppearanceComponent constructed: ' .. oname(o) .. ' outer=' .. oname(outer))
     end
 
-    ensure_props()
+    if not okp then
+        say('NOPROPS', P .. 'S4 ABORT custom-property registration failed (see STEP RCP FAIL lines)')
+        return
+    end
 
-    local pc, pawn, world, why = find_local_pawn()
+    local pawn, comp, why = find_local_pair()
     if pawn == nil then
-        say_every('NOPAWN', 30, P .. 'S3 IDLE no local pawn yet (' .. tostring(why) .. ') os=' .. t)
-        return false
-    end
-    local cname = oclass(pc)
-    if is_menu_controller(cname) then
-        say_every('MENU' .. cname, 30, P .. 'S3 IDLE menu/creator controller=' .. cname .. ' world=' .. opath(world) .. ' - no-op by design')
-        return false
+        say_every('NOPAWN', 30, P .. 'S3 IDLE no local pawn comp yet (' .. tostring(why) .. ') os=' .. t)
+        return
     end
 
     local bci, bci_src = first_non_nil(pawn, { 'CharacterInformationComponent', 'BaseCharacterInfo' })
-    local comp, comp_src = first_non_nil(pawn, { 'CharacterAppearance', 'Character Appearance', 'AppearanceComponent' })
-    if comp == nil or bci == nil then
-        say_every('RESOLVEFAIL', 30, P .. 'S3 RESOLVE FAIL pawn=' .. opath(pawn) .. ' bci=' .. tostring(bci ~= nil)
-            .. '(' .. tostring(bci_src) .. ' tried) comp=' .. tostring(comp ~= nil) .. '(' .. tostring(comp_src) .. ' tried) - see ERR lines for name drift')
-        return false
+    if bci == nil then
+        say_every('BCIFAIL', 30, P .. 'S3 RESOLVE FAIL pawn=' .. oname(pawn) .. ' bci=false (tried CharacterInformationComponent, BaseCharacterInfo) - see ERR lines for name drift')
+        return
     end
 
-    local comp_key = opath(comp)
+    local comp_key = oname(comp)
     if comp_key ~= S.comp_key then
-        S.pc, S.pawn, S.comp, S.bci = pc, pawn, comp, bci
-        S.comp_key, S.bci_key = comp_key, opath(bci)
+        S.pawn, S.comp, S.bci = pawn, comp, bci
+        S.pawn_key, S.comp_key, S.bci_key = oname(pawn), comp_key, oname(bci)
         reset_watch()
         print(P .. 'S3 component identity (' .. comp_key .. ') - (re)arming state machine')
         on_first_resolve(pawn, comp, bci)
     end
 
-    -- identity from the replicated BCI (property-name access = layout-version-robust)
+    -- identity from the replicated BCI (property-name access = layout-version-robust; proven read
+    -- primitive class - Ord4 pi.Race/pi.Gender on the Lua thread)
     local r = bnum(try_prop(bci, 'Race'))
     local g = bnum(try_prop(bci, 'Gender'))
     if S.force_race ~= nil then r = S.force_race end
@@ -407,7 +442,7 @@ local function gt_body()
 
     if r == nil or g == nil or r < 0 or r > 8 or g < 0 or g > 1 then
         say_every('IDENTBAD', 30, P .. 'S5 IDENTITY out of range race=' .. tostring(r) .. ' gender=' .. tostring(g) .. ' - refusing to write')
-        return false
+        return
     end
 
     if r == 0 and g == 0 then
@@ -415,7 +450,7 @@ local function gt_body()
         -- landed yet (server gates: AOC_BCI_IDENTITY, default ON since r140). NEVER write 0/0 over
         -- a possibly-live mirror: the resolver already defaults to cell0 anyway.
         say_every('IDENT00', 30, P .. 'S5 WAIT-IDENTITY BCI=0/0 (Kaelar/Male or not-yet-replicated) - no write; heartbeat continues')
-        return false
+        return
     end
 
     if S.ident_seen_at == 0 then
@@ -428,7 +463,7 @@ local function gt_body()
     if cur_g == nil or cur_r == nil then
         err1('mirrorread', 'mirror custom-property read returned nil - register/readback failed')
         print(P .. 'S4 ABORT cannot read mirror custom properties (ByteProperty support?) - boot falsifier hit, report this line')
-        return false
+        return
     end
 
     if cur_g ~= g or cur_r ~= r then
@@ -452,7 +487,7 @@ local function gt_body()
                 .. '; waiting for a NATURAL AsyncInit re-resolution (r130 R3: ~3x/session). WATCH_S=' .. CONFIG.WATCH_S)
         else
             S.phase = 'WRITE-FAIL'
-            print(P .. 'VERDICT WRITE-FAIL readback mismatch - RegisterCustomProperty write semantics broken on this fork (VERSIONS.md v1.1 contingency: packed IntProperty write)')
+            print(P .. 'VERDICT WRITE-FAIL readback mismatch - custom-prop WRITE semantics broken on this fork (VERSIONS.md v1.1.1 contingency: packed IntProperty write)')
         end
     else
         say('ALREADY', P .. 'S4 SKIP mirror already matches intent ' .. expected_label(g, r) .. ' (idempotent)')
@@ -460,10 +495,6 @@ local function gt_body()
 
     -- ---- watch for application (natural re-init flips the reflected rga + skeleton) ----
     if S.phase == 'WRITTEN_WATCH' then
-        if S.retrigger_requested then
-            S.retrigger_requested = false
-            do_retrigger(comp, 'manual: console `bodysync retrigger`')
-        end
         if CONFIG.AUTO_RETRIGGER and S.retrigger_fired == 0 and (t - S.wrote_at) >= CONFIG.RETRIGGER_AFTER_S then
             do_retrigger(comp, 'auto: AUTO_RETRIGGER after ' .. CONFIG.RETRIGGER_AFTER_S .. 's - v2 mode')
         end
@@ -484,51 +515,60 @@ local function gt_body()
             S.phase = 'DEADLINE'
             print(P .. 'VERDICT WRITTEN-NOT-APPLIED mirror held ' .. expected_label(g, r) .. ' for ' .. CONFIG.WATCH_S
                 .. 's but rga stayed ' .. S.base_rga_name .. '/' .. S.base_rga_guid
-                .. ' - NO natural AsyncInit re-fire landed after the write. Next: `bodysync retrigger` (manual) then VERSIONS.md v2.')
+                .. ' - NO natural AsyncInit re-fire landed after the write. Next: VERSIONS.md v2 (re-qualified re-trigger).')
             S.verdicts = S.verdicts + 1
         end
     end
 
-    if (S.gt_ticks % 15) == 0 then
+    if (S.worker_ticks % CONFIG.HEARTBEAT_TICKS) == 0 then
         local rga = read_id_struct(comp, 'RaceGenderAppearanceId')
-        print(string.format('%sHEARTBEAT phase=%s mirror=%s/%s rga=%s/%s ident=%s/%s gt_ticks=%d +%ds',
+        print(string.format('%sHEARTBEAT phase=%s mirror=%s/%s rga=%s/%s ident=%s/%s worker_ticks=%d +%ds',
             P, S.phase, tostring(cur_g), tostring(cur_r),
             (rga and rga.name) or '?', (rga and rga.guid) or '?',
-            race_label(r), gender_label(g), S.gt_ticks, t - LOAD_T))
+            race_label(r), gender_label(g), S.worker_ticks, t - LOAD_T))
     end
-    return false
 end
 
 -- --------------------------------------------------------------------------------------------
--- async sentinel (Lua thread; COUNT-ONLY - R111K i4/i5 law)
+-- the ONE LoopAsync cadence (r146): sentinel (count-only) until released, then the worker.
+-- Everything here runs on the async Lua thread - the only thread ever proven to survive object
+-- work on this fork (Ord4, Nov 2026; BodySync S1 across 3 boots).
 -- --------------------------------------------------------------------------------------------
-local function sentinel()
+local function loop_tick()
     S.async_ticks = S.async_ticks + 1
     local t = os.time()
-    if t < LOAD_T + CONFIG.WARMUP_S then
-        say('WARM', P .. 'S1 warming up (R111K +30s gate; gt=' .. tostring(type(LoopInGameThreadWithDelay) == 'function') .. ')')
-        return false
-    end
-    if S.released then
-        -- GT liveness watchdog: sentinel runs on its own loop, safe to print
-        if S.gt_ticks == 0 and (t - S.release_t) > 120 then
-            say_every('GTSILENT', 60, P .. 'S3 GT WORKER SILENT >120s - set [Hooks] HookEngineTick=1 in ue4ss/UE4SS-settings.ini (prerequisite P3)')
+
+    if not CONFIG.ENABLED then return false end
+
+    if not S.released then
+        if t < LOAD_T + CONFIG.WARMUP_S then
+            say('WARM', P .. 'S1 warming up (R111K +30s gate; async Lua-thread cadence; gt_loop disabled per r146 law)')
+            return false
+        end
+        local ok, comps = pcall(FindAllOf, 'CharacterAppearanceComponent')
+        if (not ok) or comps == nil then
+            S.stable = 0
+            return false
+        end
+        if #comps >= 1 then S.stable = S.stable + 1 else S.stable = 0 end
+        print(string.format(P .. 'S1 SENTINEL comps=%d stable=%d +%ds', #comps, S.stable, t - LOAD_T))
+        if S.stable >= CONFIG.STABLE_TICKS then
+            S.released = true
+            S.release_t = t
+            print(P .. 'S1 RELEASED ASYNC WORKER (acts from +' .. (CONFIG.WARMUP_S + CONFIG.STABLE_TICKS + CONFIG.WORKER_START_DELAY_S)
+                .. 's; Lua thread - HookEngineTick must be 0 on this fork, r146 law)')
         end
         return false
     end
-    local ok, comps = pcall(FindAllOf, 'CharacterAppearanceComponent')
-    if (not ok) or comps == nil then
-        S.stable = 0
-        return false
+
+    -- async liveness: this same loop proves the loop is alive; the flag proves the worker body
+    -- passed its start gate. If it never starts, say so (no more HookEngineTick=1 advice - that
+    -- advice is what armed the r146 AV).
+    if not S.worker_started and (t - S.release_t) > 120 then
+        say_every('WORKERSILENT', 60, P .. 'S3 WORKER SILENT >120s after release - loop is alive (this line) but the worker body never ran; check no early exception above. NOTE (r146 law): HookEngineTick MUST be 0 - setting it to 1 arms UE4SS Lua-on-GT = deterministic AV.')
     end
-    if #comps >= 1 then S.stable = S.stable + 1 else S.stable = 0 end
-    print(string.format(P .. 'S1 SENTINEL comps=%d stable=%d +%ds', #comps, S.stable, t - LOAD_T))
-    if S.stable >= CONFIG.STABLE_TICKS then
-        S.released = true
-        S.release_t = t
-        print(P .. 'S1 RELEASED GT worker (acts from +' .. (CONFIG.WARMUP_S + CONFIG.STABLE_TICKS + CONFIG.GT_START_DELAY_S)
-            .. 's; needs HookEngineTick=1) - no object writes on the Lua thread, ever')
-    end
+
+    worker_body(t)
     return false
 end
 
@@ -541,9 +581,8 @@ local function guard(fn)
 end
 
 -- --------------------------------------------------------------------------------------------
--- console command: `bodysync status|retrigger|rewrite|setrace <n>|setgender <n>|clear|help`
--- (RegisterConsoleCommandHandler - docs-verified; requires the game console to be reachable.
--- v1 does NOT depend on this - it is an in-boot A/B tool.)
+-- console command: `bodysync status|rewrite|setrace <n>|setgender <n>|help`
+-- ('retrigger' exists but is refused while ALLOW_RETRIGGER_CONSOLE=false - r146 ScriptCall law)
 -- --------------------------------------------------------------------------------------------
 local function register_console()
     if type(RegisterConsoleCommandHandler) ~= 'function' then
@@ -554,10 +593,10 @@ local function register_console()
         local sub = (params and params[1]) or 'status'
         local function reply(s) print(P .. 'CMD ' .. s); if out ~= nil then pcall(function() out:Log(P .. s) end) end end
         if sub == 'help' then
-            reply('status|retrigger|rewrite|setrace <0..8>|setgender <0..1>|clear  (see ClientMods/BodySync/README.md)')
+            reply('status|rewrite|setrace <0..8>|setgender <0..1>|clear|retrigger(refused until v2-qualified)  - see ClientMods/BodySync/README.md')
         elseif sub == 'status' then
             if S.comp == nil then
-                reply('no component resolved yet (phase=' .. S.phase .. ', released=' .. tostring(S.released) .. ', gt_ticks=' .. S.gt_ticks .. ')')
+                reply('no component resolved yet (phase=' .. S.phase .. ', released=' .. tostring(S.released) .. ', worker_ticks=' .. S.worker_ticks .. ')')
             else
                 local g, r, ctx = mirror_get(S.comp)
                 local rga = read_id_struct(S.comp, 'RaceGenderAppearanceId')
@@ -570,7 +609,7 @@ local function register_console()
         elseif sub == 'rewrite' then
             S.wrote_at = 0
             SEEN['ALREADY'] = nil
-            reply('re-arm requested - next GT tick re-checks identity vs mirror')
+            reply('re-arm requested - next worker tick re-checks identity vs mirror')
         elseif sub == 'setrace' then
             local n = params and tonumber(params[2])
             if n == nil or n < 0 or n > 8 then reply('setrace needs 0..8') else S.force_race = n; reply('force race := ' .. race_label(n) .. ' (use `clear` to restore BCI)') end
@@ -593,21 +632,17 @@ end
 -- S0 - load-time (no UE object access here; only registrations)
 -- --------------------------------------------------------------------------------------------
 local function s0_probe()
-    local api = {}
-    for _, n in ipairs({ 'LoopAsync', 'LoopInGameThreadWithDelay', 'RegisterCustomProperty', 'RegisterConsoleCommandHandler',
-                         'NotifyOnNewObject', 'StaticFindObject', 'FindAllOf', 'ExecuteInGameThread' }) do
-        api[n] = type(_G[n])
-    end
+    local names = { 'LoopAsync', 'LoopInGameThreadWithDelay', 'RegisterCustomProperty', 'RegisterConsoleCommandHandler',
+                    'NotifyOnNewObject', 'StaticFindObject', 'FindAllOf', 'ExecuteInGameThread' }
     local parts = {}
-    for _, n in ipairs({ 'LoopAsync', 'LoopInGameThreadWithDelay', 'RegisterCustomProperty', 'RegisterConsoleCommandHandler',
-                         'NotifyOnNewObject', 'StaticFindObject', 'FindAllOf', 'ExecuteInGameThread' }) do
-        parts[#parts + 1] = n .. '=' .. api[n]
+    for _, n in ipairs(names) do
+        parts[#parts + 1] = n .. '=' .. type(_G[n])
     end
     print(P .. 'S0 API: ' .. table.concat(parts, ' '))
     local okU, u2f = pcall(function() return type(UE and UE.NativeFunction) end)
     local okU2, u3f = pcall(function() return type(UE and UE.RemoteFunction) end)
     print(P .. 'S0 API(v2-probe): UE.NativeFunction=' .. tostring(okU and u2f or 'ERR')
-        .. ' UE.RemoteFunction=' .. tostring(okU2 and u3f or 'ERR') .. ' (v2 hook/call path availability, VERSIONS.md)')
+        .. ' UE.RemoteFunction=' .. tostring(okU2 and u3f or 'ERR') .. ' (v2 hook/call path availability, VERSIONS.md - r146 law applies to BOTH)')
     print(P .. 'S0 PropertyTypes=' .. tostring(type(PropertyTypes)) .. ' ByteProperty='
         .. tostring(type(PropertyTypes) == 'table' and PropertyTypes.ByteProperty ~= nil))
 end
@@ -617,13 +652,13 @@ if not CONFIG.ENABLED then
     return
 end
 
-print(P .. VERSION .. ' LOADED (client body-mirror fixer; r131-closure complement). Physics+run card: ClientMods/BodySync/README.md')
+print(P .. VERSION .. ' LOADED (client body-mirror fixer, ASYNC LUA-THREAD per r146 fork law). Physics+run card: ClientMods/BodySync/README.md')
 s0_probe()
 
 register_console()
 
--- component-birth watcher: RECORD ONLY (the callback thread is whatever runs StaticConstructObject -
--- never touch fields here beyond a table insert + plain print; names are logged on GT).
+-- component-birth watcher: RECORD ONLY (plain table insert + print; the callback thread is
+-- whatever runs StaticConstructObject - object touches happen later on the async worker).
 if type(NotifyOnNewObject) == 'function' then
     local ok, err = pcall(NotifyOnNewObject, COMP_CLASS_PATH, function(obj)
         if #S.births < 64 then S.births[#S.births + 1] = obj end
@@ -634,11 +669,21 @@ end
 
 local a_ok = false
 if type(LoopAsync) == 'function' then
-    a_ok = pcall(function() LoopAsync(1000, guard(sentinel)) end)
+    a_ok = pcall(function() LoopAsync(CONFIG.LOOP_MS, guard(loop_tick)) end)
 end
-local g_ok = false
-if type(LoopInGameThreadWithDelay) == 'function' then
-    g_ok = pcall(function() LoopInGameThreadWithDelay(CONFIG.GT_POLL_MS, guard(gt_body)) end)
+
+-- FORK LAW (r146): DO NOT ARM. LoopInGameThreadWithDelay executes Lua ON THE GAME THREAD; its
+-- first object tick AV'd inside UE4SS.dll+0xB0A64A (READ null+0xC) on 2026-12-21 with
+-- HookEngineTick=1. R111K (UE4SS+0xB0C10E, 2026-12-01) is the same subsystem; the standing fix is
+-- the LIVE ini HookEngineTick = 0. Full forensics: Debugging/bodysync_gt_av_r146.md.
+local g_ok = 'not-registered(r146)'
+if CONFIG.USE_GT_WORKER and type(LoopInGameThreadWithDelay) == 'function' then
+    print(P .. 'WARNING: CONFIG.USE_GT_WORKER=true - THIS REQUIRES HookEngineTick=1 WHICH IS THE r146 KILLER MECHANISM. Re-reading Debugging/bodysync_gt_av_r146.md before proceeding is mandatory.')
+    g_ok = pcall(function() LoopInGameThreadWithDelay(CONFIG.LOOP_MS, guard(function()
+        if S.released then worker_body(os.time()) end
+        return false
+    end)) end)
 end
-print(P .. 'S0 REGISTRY async_sentinel=' .. tostring(a_ok) .. ' gt_worker=' .. tostring(g_ok)
-    .. ' gt_requires_HookEngineTick=1')
+
+print(P .. 'S0 REGISTRY async_worker_loop=' .. tostring(a_ok) .. ' gt_loop=' .. tostring(g_ok)
+    .. ' HookEngineTick_MUST_BE_0=true (r146 law)')
