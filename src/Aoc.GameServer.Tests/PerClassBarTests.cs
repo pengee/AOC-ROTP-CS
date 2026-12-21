@@ -108,7 +108,7 @@ public sealed class PerClassBarTests : IDisposable
     {
         Assert.Equal(0, row.BankIndex);
         Assert.Equal(slot, row.SlotIndex);
-        Assert.Equal(2, row.UseType);          // design form (the live-ridden r122 form)
+        Assert.Equal(1, row.UseType);          // r144 FIX-A: EActionbarUseType::Ability (SDK enum; the r122/r143 use=2 was the misread)
         Assert.Equal(0, row.Instigator);
         Assert.Equal(abilityId, row.AbilityId);
         Assert.Equal(0UL, row.SkillRankId);    // no rank grant for design-form pushes (r122 law)

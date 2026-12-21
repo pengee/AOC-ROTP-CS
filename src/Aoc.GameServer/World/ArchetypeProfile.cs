@@ -248,9 +248,10 @@ public sealed record ArchetypeProfile(
     //  2. GROUP STRUCTURE = same law as the bard capture: GroupAbilityIds = Known[1..] with
     //     GroupInsertId after 0x5429E688310D01C5 (the Hit-3 entry sits in the generic core),
     //     root = Unstuck, tail group carries no id.
-    //  3. NON-BARD BAR ROWS ARE CURATED (r143 SUPERSEDES the r122 guess): up to 9 DISTINCTIVE
-    //     GRANTED abilities ride bank 0 in the design form (use=2, SkillRankId 0 - the r122
-    //     row form that rode live), SEC24 template row order first for Ranger/Mage (the two
+    //  3. NON-BARD BAR ROWS ARE CURATED (r143 SUPERSEDES the r122 guess; r144 FIX-A): up to 9 DISTINCTIVE
+    //     GRANTED abilities ride bank 0 as EActionbarUseType::ABILITY (use=1, SkillRankId 0 - the r122
+    //     "use=2 design form" was an ENUM MISREAD; use=2 is the Skill form and renders only WITH a real
+    //     rank grant, cf. Quick Wit), SEC24 template row order first for Ranger/Mage (the two
     //     classes whose SEC24 rows are real sets; the other six rows are byte-identical Mage
     //     copies), the class's keyed catalog grants ascending; tail = the four class-
     //     independent bank-4 quick-slots transcribed verbatim. Every AbilityId is a REAL

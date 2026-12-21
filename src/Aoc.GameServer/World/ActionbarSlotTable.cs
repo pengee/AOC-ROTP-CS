@@ -53,7 +53,9 @@ public static class ActionbarSlotTable
 
     /// <summary>The default bard bar rows (r122: MOVED to <see cref="ArchetypeProfile.Bard"/>;
     /// this property is the compatibility view - e0 = the Quick Wit grant (AbilityId
-    /// 0x5429E58601CD0000, SkillRankId 0x5429E58602DA0005; use=2 = the design-ability form),
+    /// 0x5429E58601CD0000, SkillRankId 0x5429E58602DA0005; use=2 = the SKILL form WITH its real
+    /// rank grant - the ONLY bank-0 row ever observed to RENDER an icon (r77/r102b/r119); r144:
+    /// the r122 note calling this "the design-ability form" was an enum misread),
     /// e1-e4 = bank-4 quick-slots (use=1 / use=7 forms; ids ride verbatim - no NetGUID).</summary>
     public static IReadOnlyList<ActionbarSlotRuntimeData> DefaultBardBar => ArchetypeProfile.Bard.BarSlots;
 
@@ -72,9 +74,14 @@ public static class ActionbarSlotTable
     // are BYTE-IDENTICAL copies of the Mage template, so those classes are sourced from their
     // catalog grants ONLY (sourcing them from SEC24 would put mage spells on a Tank bar).
     //
-    // COMPOSITION LAW (r143): bank 0 slots 0..8 = up to DistinctiveSlotCap DISTINCTIVE granted
-    // abilities in DESIGN FORM (use=2, SkillRankId 0 - the live-ridden r122 row form; no rank
-    // grant exists client-side for a non-fabricated one either, and rank 0 rode clean), SEC24
+    // COMPOSITION LAW (r143 + r144 FIX-A): bank 0 slots 0..8 = up to DistinctiveSlotCap DISTINCTIVE
+    // granted abilities as EActionbarUseType::ABILITY (use=1, SkillRankId 0). [r144: the r122 "design
+    // form use=2" was an ENUM MISREAD - SDK EActionbarUseType is 1=Ability, 2=Skill; use=2 with an
+    // ABILITY-table id + rank 0 resolves to NOTHING and is the common factor of EVERY zero-icon
+    // observation (r122 B2-B4, r139-r143), while the only rows ever OBSERVED to render (Quick Wit,
+    // r77/r102b/r119) rode use=2 + a REAL SkillRankId = the Skill form. The captured quick-slot rows
+    // themselves ride use=1 - the enum-correct plain-Ability reference our ids fit. Display verdict =
+    // the r144 boot card; Debugging/hotbar_empty_r144.md.] SEC24
     // stored row order first (the only order-BEARING authentic artifact - NOT a claimed layout,
     // the captured Bard bar itself ignores its own SEC24 row), the remainder of the class's
     // keyed catalog grants ascending; tail = the four bank-4 quick-slot rows transcribed
@@ -142,7 +149,7 @@ public static class ActionbarSlotTable
         var rows = new List<ActionbarSlotRuntimeData>(distinctive.Count + 4);
         for (int i = 0; i < distinctive.Count; i++)
         {
-            rows.Add(new ActionbarSlotRuntimeData(0, i, 2, 0, distinctive[i], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+            rows.Add(new ActionbarSlotRuntimeData(0, i, 1, 0, distinctive[i], 0, 0, 0, 0, 0, 0, 0, 0, 0, 0));   // r144 FIX-A: use=1 Ability
         }
         rows.AddRange(ArchetypeProfile.Bard.BarSlots.Skip(1));   // the four bank-4 quick-slots
         return rows;

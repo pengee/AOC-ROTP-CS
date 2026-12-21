@@ -307,10 +307,10 @@ public sealed class ArchetypeProfileTests : IDisposable
         // r143 replaces - PerClassBarTests + Debugging/bar_per_class_r143.md are the new arbiter).
         // Two granted class ids < the 9-cap -> both ride bank 0 ascending + the 4 quick-slots.
         Assert.Equal(6, mage.BarSlots.Count);
-        Assert.Equal((0, 0, 2, 0x5429E58601FF0001UL, 0UL),
+        Assert.Equal((0, 0, 1, 0x5429E58601FF0001UL, 0UL),
             (mage.BarSlots[0].BankIndex, mage.BarSlots[0].SlotIndex, mage.BarSlots[0].UseType,
              mage.BarSlots[0].AbilityId, mage.BarSlots[0].SkillRankId));
-        Assert.Equal((0, 1, 2, 0x5429E58601FF0002UL, 0UL),
+        Assert.Equal((0, 1, 1, 0x5429E58601FF0002UL, 0UL),
             (mage.BarSlots[1].BankIndex, mage.BarSlots[1].SlotIndex, mage.BarSlots[1].UseType,
              mage.BarSlots[1].AbilityId, mage.BarSlots[1].SkillRankId));
         Assert.Equal(ArchetypeProfile.Bard.BarSlots.Skip(1), mage.BarSlots.Skip(2));

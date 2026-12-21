@@ -609,3 +609,18 @@ re-scored by the r141 census (`Debugging/per_class_ground_truth_census_r141.md`,
 - Exporter: two `--stable` runs byte-identical; pins incl. 57/57 wire cross-check.
 - Dev DB re-imported: 212 keyed guids, QW numeric-exact (typeof()/numeric checks only).
 - Mage synthetic block + FromCatalog-mage block both walk to the exact end offline.
+
+## 12. r144 BAR FIX-A (2026-12-21): enum-correct use-type on curated bank-0 rows
+
+Dig `Debugging/hotbar_empty_r144.md` (mechanism table + genuine/emulator log diff): the only bank-0 row
+form ever observed to RENDER = use=2 (Skill) + REAL SkillRankId (Quick Wit, user cards r77/r102b/r119);
+every zero-icon observation rode the r122 "design form" = use=2 + rank 0 with ABILITY-table ids -
+unresolvable, because `EActionbarUseType` (SDK `GameSystemsPlugin_structs.hpp:715-726`) is 1=Ability /
+2=Skill, NOT the "design-ability form" the r122 comment claimed. FIX-A: `ComposeClassBar` emits use=1
+(the captured quick-slots' own plain-Ability form) - one constant + test re-pins (`PerClassBarTests`,
+`ArchetypeProfileTests.FromCatalog_mage`); Bard captured rows untouched = in-boot positive control.
+TWO-BOOT VERDICT CARD: BOOT-1 plain + RenKaiMage -> hotbar slots 1-9 show ability icons; BOOT-2
+`AOC_ARCHETYPE_DRIVE=0` + Bard -> Quick Wit still visible. BOOT-1 empty while BOOT-2 visible = FIX-A
+falsified cleanly -> trace run card (hotbar doc sec 7), no further guessing. Follow-up banked: the 4
+`ServerSetActionbarSlotUseData` uplinks (genuine sends ZERO - our own artifact; targets unknown; the
+no-debugger host-side decoder spec at hotbar doc sec 7.3 settles it).

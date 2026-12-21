@@ -226,3 +226,19 @@ Boot the merged plain host (no flags needed: `AOC_ARCHETYPE_DRIVE` default ON, s
 3. **Swap check:** restart with `AOC_FORCE_CLASSKEY=Ranger` → bar leads AirStrike, Headshot,
    HuntOfTheBear, Barrage, Disengage, Snipe, ThunderingShot, EnhanceArmament_Weight, RainingDeath.
 4. **Gate check:** `AOC_ARCHETYPE_DRIVE=0` → captured Bard bar byte-identical (Quick Wit first).
+
+## 10. r144 CORRECTION - USE-TYPE ENUM MISREAD (this doc's "design form use=2" is WRONG)
+
+The composition law above shipped bank-0 rows as `use=2, SkillRankId 0` calling it "the design-ability
+form". `EActionbarUseType` (SDK `GameSystemsPlugin_structs.hpp:715-726`) says otherwise: 1=Ability,
+2=Skill - use=2 is the SKILL form and only renders WITH a real rank grant (Quick Wit's captured row:
+use=2 + rank 0x5429E58602DA0005 = the only bank-0 row EVER observed rendering: user cards r77/r102b/
+r119). ABILITY-table ids under use=2 + rank 0 resolve to NOTHING = the common factor of every
+zero-icon boot (full dig + genuine-vs-emulator log diff: `Debugging/hotbar_empty_r144.md`).
+FIX-A (r144): `ComposeClassBar` emits use=1 (plain Ability - the captured quick-slots' own form);
+re-pinned `PerClassBarTests` (bank-0 UseType) + `ArchetypeProfileTests.FromCatalog_mage`. Bard
+captured rows UNTOUCHED. EVERY "use=2/DESIGN FORM" MENTION ABOVE STAYS AS HISTORY - r144 is the law.
+TWO-BOOT VERDICT CARD: BOOT-1 plain + RenKaiMage -> hotbar slots 1-9 show ability icons (nine rows;
+names UNVERIFIED per LIVE NAME LAW). BOOT-2 `AOC_ARCHETYPE_DRIVE=0` + Bard -> Quick Wit STILL visible
+(positive control - if it stops rendering, FIX-A broke something). BOOT-1 empty + BOOT-2 Quick Wit
+visible = FIX-A falsified -> trace run card `Debugging/hotbar_empty_r144.md` sec 7.
