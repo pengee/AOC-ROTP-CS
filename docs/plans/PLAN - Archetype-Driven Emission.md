@@ -585,6 +585,7 @@ re-scored by the r141 census (`Debugging/per_class_ground_truth_census_r141.md`,
   byte-identical. Evidence + live card: `Debugging/bar_per_class_r143.md`.
 - Per-archetype GCD - **CLOSED by the census:** the 8 s GCD is a client CDO constant (`ABaseCharacter+0xBE8`),
   zero global-cooldown data file-wide; per-ability cooldowns already ride compiled expressions.
+- **BARS (wire-verified, DISPLAY OPEN - user 2026-12-21):** the r143 curated Mage bar rode cleanly (receipt fingerprint = the known-good Bard baseline: AddPropertyCmd waves + 4x client ServerSetActionbarSlotUseData echoes, zero error tokens across 57,391 lines) - BUT the hotbar UI has shown ZERO abilities in EVERY emulator boot (user-confirmed r143 + "not on past runs"). Wire-law SHIPPED and correct; VISIBLE population is an open display-side item pending the genuine-server comparison datum (did the real Nov-2026 server session's hotbar actually show icons?) - candidate mechanisms banked: client HUD reads a locally-filtered bar (r122 client-local ability filter), FTUE-gated visibility, or post-receipt client reset (the 4 Set RPCs). The r122 guess it replaced: e0 = classIds[0] + 4 quick-slots.
 - Per-archetype leveling seed (FFMap delta-header semantics: alloc/changed count meaning)
   — needed before non-Bard PROGRESSION can ship honestly. NEW (r141): the authentic GLOBAL curves exist
   (anchor[295] `Adventuring_LevelUpCurve` family) - no per-class XP curve does, so the seed stays curated
