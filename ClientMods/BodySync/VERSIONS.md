@@ -36,7 +36,7 @@ names the exact culprit.
   `VERDICT PASS` + eyes: correct body. → the async pattern is the permanent mod architecture.
 * **FAIL-A (the designated falsifier):** boot dies with last line `STEP RCP-BEGIN` or
   `STEP RCP k/3 …` → **`RegisterCustomProperty` itself is dead on this fork even on the Lua thread**
-  → **v1.2** below. This is now the mod's ONLY single-call crash candidate — everything after the
+  → **v1.9** below (renumbered from v1.2 by r147). This is now the mod's ONLY single-call crash candidate — everything after the
   checkpoints uses primitives Ord4 ran for weeks.
 * **FAIL-B:** `S4 ABORT cannot read mirror custom properties` / `VERDICT WRITE-FAIL` (RCP survived,
   semantics differ) → **v1.1.1** below.
@@ -53,25 +53,44 @@ names the exact culprit.
   `rga 0x62598D32567E → 0x5429E5A50AFD0000` keyed-record flip + fresh `RenF` MeshSet query in
   `AOC.log` (+46 s).
   README §9 records the numbers. FAIL-A..E all retired unspent.
-  **New open item is NOT a mod rung:** visual result is a PARTIAL RenF body (head=male,
-  legs/pelvis/wrists missing) because the keyed k7=(Ren,F) override in our saii row points at the
-  incomplete `0x5429E5A50AFD` "special!" record and the per-part completion data (creator
-  customization, ch19 morph block) still rides the captured Bard payload. Track under
-  `Debugging/renf_body_finish_r147.md` (offline dbc forensics → server-side customization lever);
-  the mod stays exactly as shipped — it is now the proven delivery mechanism for whatever the
-  forensics pick next (including live `bodysync setrace/setgender` key-law experiments, which need
-  `ALLOW_RETRIGGER_CONSOLE` to stay false - setrace/setgender are pure mirror writes, already safe).
+  **Visual result was a PARTIAL RenF body** (head=male, legs/pelvis/wrists missing) - diagnosis
+  FINALIZED by r147 offline forensics (`Debugging/renf_body_finish_r147.md`): a **wiring bug in the
+  shipped data** - the keyed cell word leads to a KaeM-clone definition, while the real complete
+  female-Renkai chain (def `0x0000637CE709567A`) is wired to no shipped cell. The first-version
+  hypotheses here (key law race*2+gender; creator-customization completion) are BOTH REFUTED there
+  (Q1/Q4; supersedes commit 14eccb4's STATUS wording). The fix lane is a BodySync IN-MEMORY
+  cell-word patch (new v1.2.0 rung below) - server stays untouched; `setrace`/`setgender` stay the
+  safe pure-mirror tools (`ALLOW_RETRIGGER_CONSOLE` remains false).
 
-## v1.1.1 (contingency, code-ready pattern) — packed IntProperty mirror write
+## v1.2.0 (PROPOSED, r147) — CELL-PATCH stage: finish the RenF body
+
+*Gate before any code:* v1.1.0's proven primitives (RCP, property reads, FindAllOf) can only touch
+**UObject fields** - the RaceGenderAppearanceMap cell lives in the parsed record-store (raw data).
+The rung is implementable ONLY IF a raw-memory scan/write path exists for Lua on this UE4SS build
+(docs audit first, local ue4ss Docs + installed API surface); otherwise DO NOT hack around it -
+produce the x64dbg manual-patch card instead (same anchor, pattern search, 8-byte edit, documented
+steps) and keep this rung design-only.
+Design when implementable (per `Debugging/renf_body_finish_r147.md` Q5): stage S2.5 after mirror
+VERIFY - locate loaded row rec1 by the pair anchor (slot0 word `0x62598D32567E`; `0x55A077F5C133D504`
+type tokens; keyed word `0x5429E5A50AFD0007` at the computed offset - framing from
+`r147_q1_map_framing.py`, in-file uniqueness verified: exactly 1 hit at `0x5C7DB60`), then write
+`0x0000637CE709567A` over the RenF cell word; checkpointed `S2.5 SCAN FOUND/NOT-FOUND`,
+`S2.5 PATCH ok readback=...`; CONFIG.CELL_PATCH word table (primary + fallbacks `5429E6EC55E00003`
+complete-RenM / `5429E41083370002` builtin); Lua thread only; natural re-init only (ScriptCall ban);
+never the dbc file (GameFiles read-only law); NOT-FOUND degrades to today's behavior (mirror-only).
+Honest gap (from the card): live re-read of a cell WORD within a session is unobserved - if 240 s
+watch shows no rga change after a successful patch, the re-boot lane decides.
+
+## v1.1.1 (contingency, code-ready pattern) - packed IntProperty mirror write
 
 Only if FAIL-B (RCP survived, ByteProperty get/set semantics differ): replace the two ByteProperty
 props with ONE `IntProperty` custom prop at `+0x782` covering bytes `782..785`: read the dword,
 preserve the high half (`ctx` bytes at 0x784/0x785 — r130 saw 0x08 at 0x784), write
 `(gender | race<<8) | (old & 0xFFFF0000)`. Config delta: `MIRROR_PACKED_INT=true`.
 * **PASS** = `S4 VERIFY OK` with readback `(g, r, ctx preserved)`; then FAIL-C/D/E branches apply.
-* **FAIL** = readback mismatch again → custom-property access is unusable → merge into v1.2.
+* **FAIL** = readback mismatch again → custom-property access is unusable → merge into v1.9.
 
-## v1.2 (design-before-code) — alternative raw-byte mechanism, or honest closure
+## v1.9 (contingency, design-before-code; renumbered from v1.2 by r147 to free v1.2.0 for CELL-PATCH) - alternative raw-byte mechanism, or honest closure
 
 Only if FAIL-A (RCP faults on the Lua thread too). Candidates to evaluate offline BEFORE any boot:
 (a) small C++ UE4SS mod (native `FProperty`-free direct pointer writes; UE4SS cpp-api is

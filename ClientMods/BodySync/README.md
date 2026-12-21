@@ -278,7 +278,7 @@ One boot is diagnostic even on failure: the sequence pinpoints the first stage t
 | log stuck at `Still waiting for the KismetStringLibrary CDO` and no `Starting Lua mod` lines | **UE4SS init unresolved** (Nov-23 failure mode) | STOP; prerequisite follow-up per §4 — not a BodySync bug |
 | S1 SENTINEL forever `comps=0` | class name `CharacterAppearanceComponent` absent on this build (unlikely — Ord4 saw it) | log line has the evidence; adjust `COMP_CLASS_PATH` |
 | **process dies at `S2 BIRTH …` / first worker tick, dump = `UE4SS.dll` + `0xB0A64A`, READ null+0xC** | **GT executor armed — the r146 AV** (v1.0.0 attempt 3, 2026-12-21): LIVE ini had `HookEngineTick = 1` | LIVE ini back to `HookEngineTick = 0` (P3; r146 law — 1 is the danger value). v1.1 never registers the GT loop, so this signature means the ini or the deployed main.lua is not v1.1 — verify the `gt_loop=not-registered(r146)` S0 line |
-| process dies with last line = `STEP RCP-BEGIN` / `STEP RCP k/3 …` (or right after `S3 WORKER live`) | **`RegisterCustomProperty` itself faults on this fork even on the Lua thread** — the sole remaining single-call crash candidate | VERSIONS.md **v1.2**: another raw-byte mechanism (or the client-mod path closes as infeasible). Report the last STEP line + dump base+offset |
+| process dies with last line = `STEP RCP-BEGIN` / `STEP RCP k/3 …` (or right after `S3 WORKER live`) | **`RegisterCustomProperty` itself faults on this fork even on the Lua thread** — the sole remaining single-call crash candidate | VERSIONS.md **v1.9** (renumbered): another raw-byte mechanism (or the client-mod path closes as infeasible). Report the last STEP line + dump base+offset |
 | `S3 WORKER SILENT >120s after release …` | loop alive (the line itself proves it) but the worker body never passed its start gate — check for `ERROR in loop body` lines just above. NOT a HookEngineTick question — this fork MUST stay 0 (r146) | paste the surrounding lines; missing `S3 WORKER live` = early throw inside `worker_body` |
 | `S3 SCAN` lines exist but all `[skip: not pawn-hint]` while IN WORLD | outer naming differs from the r128 quote (`PlayerPawn_C_*`) | the SCAN lines name the actual outers — add the observed hint to `PAWN_ACCEPT_HINTS` (v1.1.x, name drift only) |
 | `S3 RESOLVE FAIL pawn=… bci=false (tried CharacterInformationComponent, BaseCharacterInfo)` | pawn found but BCI property names drifted | ERR lines + pawn name drive a v1.1.x name addition |
@@ -307,21 +307,22 @@ fresh `RenF` MeshSet decal query 46 s later (r129 decal law holding). The async 
 permanent architecture. The three assumptions v1.1.0 shipped with, resolved by the same boot:
 
 1. **`RegisterCustomProperty` survives on the Lua thread** — **PROVEN** (`STEP RCP 3/3 ok`, no AV;
-   the v1.2 contingency stays unshelved-but-unneeded).
+   the v1.9 contingency stays unshelved-but-unneeded).
 2. **Custom-property READ/WRITE semantics** (ByteProperty get/set) — **PROVEN** (raw `0/0` read,
    `S4 WRITE readback g=1 r=3`, persisted through re-init; v1.1.1 stays a contingency).
 3. **A natural AsyncInit re-fire lands after the write window** — **PROVEN, emphatically**: the
    re-init fired **one second** after the write (r130 R3's timing worry dissolved).
 
-**OPEN — PARTIAL BODY (the honest half-win):** eyes report hair/upper-torso/pants CORRECT Renkai
-female, but head = standard male, lower-torso/upper-legs/wrists missing. Diagnosis from the fixture
-map decode (runbook W8a/r130): our row's map carries a **keyed k7 override** (= race 3 x gender 1 =
-exactly Renkai-Female) pointing at the `0x5429E5A50AFD` "special!" record - the resolver picked the
-keyed record over the plain e9 (RenF) slot, and that record is an INCOMPLETE base definition; the
-per-part completion a real client adds comes from the CREATOR CUSTOMIZATION (ch19 morph block), which
-on this wire still rides the captured Bard payload. The finish-the-body lever is therefore the
-customization/preset layer (server-side, W8b seam territory), tracked in
-`Debugging/renf_body_finish_r147.md` (next round); the mod itself did its declared job.
+**OPEN — PARTIAL BODY (corrected diagnosis by r147; supersedes this section's first version):** eyes
+report hair/upper-torso/pants CORRECT Renkai female, head = standard male, lower-torso/upper-legs/
+wrists missing. Offline forensics (`Debugging/renf_body_finish_r147.md`) closed the WHY: a **wiring
+bug in shipped data** - the keyed cell word `0x5429E5A50AFD0007` in our row's map leads to a **KaeM
+clone** definition (part refs byte-equal the KaeM runtime triplet), while the real complete
+female-Renkai chain exists but is wired to no shipped cell (def `0x0000637CE709567A` -> rec
+`0x5429E41084630004` -> meshset `0x5429E5A513B40001` = the very Guid this client logs for RenF). The
+earlier "key law" (race*2+gender) and the customization/preset-completion hypotheses are BOTH
+REFUTED there (Q1/Q4); the emitter is exonerated. Fix lane = BodySync in-memory cell-word patch
+(v1.2.0, Q5 card: anchor verified exactly-1 in-file, natural re-init only, fallback words declared).
 
 The Lua-thread property READ path itself is no longer a guess (Ord4 pattern, dozens of boots), and
 the resolution primitives are exactly the ones that ran for weeks in November. UE4SS liveness (§4)
