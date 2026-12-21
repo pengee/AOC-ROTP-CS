@@ -58,8 +58,21 @@ if (Test-Path -LiteralPath $dst) {
     Write-Host '[BodySync-install] -Force: overwriting files in place (folder itself is never deleted)...'
 }
 
-# Copy payload (creates the folder when new; overwrites matching files when -Force)
-Copy-Item -Path (Join-Path $src '*') -Destination $dst -Recurse -Force -ErrorAction Stop
+# EXPLICIT structural copy - do NOT use a wildcard Copy-Item here. The 2026-12-20 first
+# install used 'Copy-Item $src\* -Recurse' and the tree FLATTENED (main.lua landed at
+# Mods\BodySync\main.lua); UE4SS v4 only loads Mods\<mod>\scripts\main.lua and silently
+# ignored the flat file - the mod never ran and produced no log lines.
+$scriptsDst = Join-Path $dst 'scripts'
+New-Item -ItemType Directory -Path $scriptsDst -Force | Out-Null
+Copy-Item -LiteralPath (Join-Path $src 'enabled.txt')      -Destination $dst        -Force -ErrorAction Stop
+Copy-Item -LiteralPath (Join-Path $src 'scripts\main.lua') -Destination $scriptsDst -Force -ErrorAction Stop
+
+# Self-repair a previous flat install (main.lua sitting at the folder root).
+$flat = Join-Path $dst 'main.lua'
+if (Test-Path -LiteralPath $flat) {
+    Move-Item -LiteralPath $flat -Destination $scriptsDst -Force
+    Write-Host '[BodySync-install] self-repaired flat layout: moved main.lua -> scripts\'
+}
 
 Write-Host '[BodySync-install] Copied files:'
 Get-ChildItem -Recurse -LiteralPath $dst | ForEach-Object { Write-Host '   ' $_.FullName.Substring($dst.Length + 1) }

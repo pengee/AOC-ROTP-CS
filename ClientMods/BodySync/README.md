@@ -221,6 +221,14 @@ nothing across updates — keep notes in this folder, not there. Runtime overrid
 
 ## 6. RUN CARD — expected console/log lines, in order
 
+**Where the `[BodySync]` lines appear: the UE4SS log, NOT `AOC.log`.** On this install the LIVE file is
+`Win64\ue4ss\Game\UE4SS.log` (UE4SS v4.0.0 root-detection quirk — its startup prints
+`IterateGameDirectories: Could not locate the root directory`, so it writes under `ue4ss\Game\`; the
+older `ue4ss\UE4SS.log` is stale from Nov-23). Practical rule: **whichever `UE4SS.log` under `ue4ss\`
+has today's timestamp**. Verified 2026-12-20 first attempt: UE4SS booted (proxy armed, HookEngineTick=1,
+`Setting up mods...` + `Starting mods (from enabled.txt ...)` all present), but zero `[BodySync]` lines —
+cause was the flat-install bug below (fixed on disk + in install.ps1; re-boot needed).
+
 Server + client per the r139/RERUN-B5 boot (identity gates default ON); play the female Renkai Mage.
 
 | stage | expected line(s) (`[BodySync]`) | meaning |
@@ -240,7 +248,8 @@ One boot is diagnostic even on failure: the sequence pinpoints the first stage t
 
 | signature | diagnosis | action |
 |---|---|---|
-| no `[BodySync]` lines at all | mod not loaded | P1/P2; check path is `Mods\BodySync\scripts\main.lua` (i1: top-level `mod.lua`/layout mistakes load silently) |
+| no `[BodySync]` lines at all | mod not loaded | P1/P2; check path is `Mods\BodySync\scripts\main.lua` (i1: top-level `main.lua` loads SILENTLY — this exact flat-layout bug is what happened on the 2026-12-20 first attempt; install.ps1 now copies explicitly + self-repairs; also confirm you're reading TODAY's `UE4SS.log`, see §6) |
+| `Failed to execute main script: ...BPModLoaderMod...` (+ `error loading the chunk: UE4SS does not support loading mods for this game`) | stock BPModLoaderMod rejects this fork — **harmless for BodySync** (observed 2026-12-20; UE4SS proceeds to `Event loop start`, per-mod Lua still loads) | ignore; optionally disable BPModLoaderMod in mods.txt |
 | log stuck at `Still waiting for the KismetStringLibrary CDO` and no `Starting Lua mod` lines | **UE4SS init unresolved** (Nov-23 failure mode) | STOP; prerequisite follow-up per §4 — not a BodySync bug |
 | S1 SENTINEL forever `comps=0` | class name `CharacterAppearanceComponent` absent on this build (unlikely — Ord4 saw it) | log line has the evidence; adjust `COMP_CLASS_PATH` |
 | `S3 GT WORKER SILENT >120s` | `HookEngineTick=0` | P3 |
