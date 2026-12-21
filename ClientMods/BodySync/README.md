@@ -298,19 +298,30 @@ two in-memory bytes on the local pawn's component only; the next clean boot is c
 
 ## 9. Honest status (v1.1.0)
 
-**v1.0.0 met reality twice; v1.1.0 is static-verified and never booted — the human's next run is the
-arbiter, and iteration is expected.** What the two attempts PROVED: mod loads (v4 layout,
-enabled.txt rule), `NotifyOnNewObject` arms, the S1 sentinel sees 6 comps and releases, UE4SS v4.0.0
-is alive on this install (dormant-Nov-23 fear dead), and the game itself is healthy through the
-mod's whole window. What v1.1.0 still assumes, each with a same-boot falsifier printed by the mod:
+**LIVE PASSED 2026-12-21 10:06 (attempt 4) — VERDICT PASS, the mirror law confirmed end-to-end.**
+Async worker lived through every stage: `STEP RCP 1..3 ok` (RegisterCustomProperty survives on the
+Lua thread), `S3 SCAN outer=PlayerPawn_C_2147478876 [MATCH]`, raw mirror `0/0 ctx 8` exactly as the
+r130 decode predicted, `S4 WRITE g=1 r=3 readback OK` → **natural** re-init landed ONE SECOND later →
+`rga 0x62598D32567E (KaeM slot-0 default) → 0x5429E5A50AFD0000`, and `AOC.log` independently shows a
+fresh `RenF` MeshSet decal query 46 s later (r129 decal law holding). The async pattern is now the
+permanent architecture. The three assumptions v1.1.0 shipped with, resolved by the same boot:
 
-1. **`RegisterCustomProperty` survives on the Lua thread** (the only unexercised call; co-suspect of
-   the r146 crash). *Falsifier:* crash boot whose last line is `STEP RCP-BEGIN`/`STEP RCP k/3` →
-   VERSIONS.md v1.2 (other raw-byte mechanism or client-mod path closes as infeasible).
-2. **Custom-property READ/WRITE semantics** (ByteProperty get/set). *Falsifier:*
-   `S4 ABORT …` / `VERDICT WRITE-FAIL` → v1.1.1 packed-IntProperty contingency.
-3. **A natural AsyncInit re-fire lands after the write window** (r130 R3 counted 3 but never timed
-   them vs a late write). *Falsifier:* `VERDICT WRITTEN-NOT-APPLIED` → v2 (re-qualified trigger).
+1. **`RegisterCustomProperty` survives on the Lua thread** — **PROVEN** (`STEP RCP 3/3 ok`, no AV;
+   the v1.2 contingency stays unshelved-but-unneeded).
+2. **Custom-property READ/WRITE semantics** (ByteProperty get/set) — **PROVEN** (raw `0/0` read,
+   `S4 WRITE readback g=1 r=3`, persisted through re-init; v1.1.1 stays a contingency).
+3. **A natural AsyncInit re-fire lands after the write window** — **PROVEN, emphatically**: the
+   re-init fired **one second** after the write (r130 R3's timing worry dissolved).
+
+**OPEN — PARTIAL BODY (the honest half-win):** eyes report hair/upper-torso/pants CORRECT Renkai
+female, but head = standard male, lower-torso/upper-legs/wrists missing. Diagnosis from the fixture
+map decode (runbook W8a/r130): our row's map carries a **keyed k7 override** (= race 3 x gender 1 =
+exactly Renkai-Female) pointing at the `0x5429E5A50AFD` "special!" record - the resolver picked the
+keyed record over the plain e9 (RenF) slot, and that record is an INCOMPLETE base definition; the
+per-part completion a real client adds comes from the CREATOR CUSTOMIZATION (ch19 morph block), which
+on this wire still rides the captured Bard payload. The finish-the-body lever is therefore the
+customization/preset layer (server-side, W8b seam territory), tracked in
+`Debugging/renf_body_finish_r147.md` (next round); the mod itself did its declared job.
 
 The Lua-thread property READ path itself is no longer a guess (Ord4 pattern, dozens of boots), and
 the resolution primitives are exactly the ones that ran for weeks in November. UE4SS liveness (§4)

@@ -48,6 +48,20 @@ names the exact culprit.
   falsify the Ord4-proven-primitive claim for that exact call; paste last line + dump base+offset
   (expect a DIFFERENT UE4SS offset than 0xB0A64A — that delta is the new datum).
 
+* **LIVE RESULT, attempt 4 (2026-12-21 10:06): PASS.** Full clean run: RCP 3/3 ok → SCAN MATCH →
+  MIRROR raw 0/0 ctx 8 → WRITE readback g=1 r=3 → **natural** re-init at +1 s →
+  `rga 0x62598D32567E → 0x5429E5A50AFD0000` keyed-record flip + fresh `RenF` MeshSet query in
+  `AOC.log` (+46 s).
+  README §9 records the numbers. FAIL-A..E all retired unspent.
+  **New open item is NOT a mod rung:** visual result is a PARTIAL RenF body (head=male,
+  legs/pelvis/wrists missing) because the keyed k7=(Ren,F) override in our saii row points at the
+  incomplete `0x5429E5A50AFD` "special!" record and the per-part completion data (creator
+  customization, ch19 morph block) still rides the captured Bard payload. Track under
+  `Debugging/renf_body_finish_r147.md` (offline dbc forensics → server-side customization lever);
+  the mod stays exactly as shipped — it is now the proven delivery mechanism for whatever the
+  forensics pick next (including live `bodysync setrace/setgender` key-law experiments, which need
+  `ALLOW_RETRIGGER_CONSOLE` to stay false - setrace/setgender are pure mirror writes, already safe).
+
 ## v1.1.1 (contingency, code-ready pattern) — packed IntProperty mirror write
 
 Only if FAIL-B (RCP survived, ByteProperty get/set semantics differ): replace the two ByteProperty
