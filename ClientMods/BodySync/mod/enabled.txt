@@ -1,0 +1,3 @@
+BodySync v1.0.0 - presence of this file makes UE4SS load the mod regardless of mods.txt state
+(UE4SS v4 Changelog: "Mods that have 'enabled.txt' present in their mod directory are now always
+loaded"). Rollback: run uninstall.ps1 (deletes only this folder) or rename this file.
